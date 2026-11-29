@@ -6,9 +6,12 @@
 // AI_CACHE_DAYS days, default 30), so a word is translated once. A visitor may have SEARCH_TRANSLATIONS_PER_DAY
 // requests that reach the model (default 30); words already kept are always answered. The model call uses the
 // site's provider budgets but no user's AI actions (src/org/ai.js complete with charge: false).
+// A request that reaches the model needs a session or a visitor pass (src/pass.js); without one the kept words are
+// answered with pass: "required", and the page gets a pass and asks again.
 
 import { complete, parseJsonObject } from "./org/ai.js";
 import { utcDay, visitorHash, visitorHit } from "./budget.js";
+import { modelGate, sameOrigin } from "./pass.js";
 
 const ORG = "_search", MAX_WORDS = 8;
 const num = (v, d) => (v !== undefined && v !== "" && !isNaN(+v) ? +v : d);
@@ -45,6 +48,7 @@ export function cleanKeywords(v) {
 }
 
 export async function handleQueryEn({ request, env, now = Date.now(), fetchImpl = fetch, waitUntil = (p) => p }) {
+  if (!sameOrigin(request)) return json({ error: "origin" }, 403);
   let body; try { body = await request.json(); } catch { return json({ error: "bad_request" }, 400); }
   const words = cleanWords(body);
   if (!words.size) return json({ en: {} });
@@ -59,6 +63,8 @@ export async function handleQueryEn({ request, env, now = Date.now(), fetchImpl 
   }
   const missing = new Map([...words].filter(([w]) => !(w in en)));
   if (!missing.size || env.CHAT_ENABLED === "false") return json({ en: pick(en) });
+  const gate = await modelGate(request, env, now, "search");
+  if (!gate.ok) return json(gate.reason === "pass" ? { en: pick(en), pass: "required" } : { en: pick(en), limited: true });
   // One visitor's daily requests that reach the model (salted hash of IP and day; the IP is not stored).
   const day = utcDay(now);
   const vhash = await visitorHash((request.headers.get("cf-connecting-ip") || "") + "|search", day, env.HASH_SALT || "eligiblecalls");

@@ -60,7 +60,7 @@ export async function handleChat({ request, env, waitUntil = (p) => p, now = Dat
   // Fallback chain: Workers AI, then each Groq model with daily tokens left. A Groq model whose
   // per-minute limit is smaller than the request gets the same question with fewer matching calls
   // (built only when that model is actually tried, to keep CPU time low).
-  const order = [];
+  let order = [];
   if (env.AI && usage["workers-ai"].neurons + neurons(wModel, tokIn, maxOut) <= neuronBudget) order.push({ provider: "workers-ai", built, maxOut });
   if (env.GROQ_API_KEY) {
     for (const g of groqModels(env)) {
@@ -77,6 +77,14 @@ export async function handleChat({ request, env, waitUntil = (p) => p, now = Dat
     return t + o.maxOut <= 0.9 * o.tpm;
   };
   if (!order.length) return json({ error: "resting", resetAt: new Date(nextReset(now)).toISOString() }, 503);
+  // Speed: Groq streams several times faster than Workers AI, so the public chat asks a Groq model first while that
+  // model has used less than CHAT_GROQ_FIRST_SHARE of its daily budget (default 0.5). The rest of each budget stays for
+  // the workspace's evaluations (which also prefer Groq) and for fallback. Same chain, same budgets: only the order changes.
+  const fastShare = num(env.CHAT_GROQ_FIRST_SHARE, 0.5);
+  if (fastShare > 0) {
+    const fast = order.filter((o) => o.provider === "groq" && groqTokens(usage, o.model) + Math.min(tokIn + maxOut, 0.9 * o.tpm) <= fastShare * o.budget);
+    if (fast.length) order = [...fast, ...order.filter((o) => !fast.includes(o))];
+  }
 
   const perVisitor = num(env.DAILY_VISITOR_LIMIT, 10);
   const vhash = await visitorHash(ip, day, env.HASH_SALT || "eligiblecalls");

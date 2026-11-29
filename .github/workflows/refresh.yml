@@ -29,11 +29,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 50   # ingest/deploy_needed.py looks back for the last commit that Pages built
 
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
           cache: pip
@@ -94,12 +94,12 @@ jobs:
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
           if ! git diff --cached --quiet; then
-            # Cloudflare Pages builds every commit to main (500 builds a month on the free plan). A commit that changes
-            # nothing under site/ (only the importer's state files), or only timestamps there while the last build is
-            # less than 6 hours old (ingest/deploy_needed.py), starts with [CF-Pages-Skip], so Pages skips its build.
+            # Cloudflare Pages builds every commit to main (500 builds a month on the free plan). ingest/deploy_needed.py
+            # compares site/ with the last built commit: it builds when something published changed and that build is
+            # at least 4 hours old, or when it is 6 hours old; otherwise the commit starts with [CF-Pages-Skip] and its
+            # data goes out with the next build.
             skip=""
-            if git diff --cached --quiet -- site; then skip="[CF-Pages-Skip] ";
-            elif [ "$(python ingest/deploy_needed.py)" = "skip" ]; then skip="[CF-Pages-Skip] "; fi
+            if [ "$(python ingest/deploy_needed.py)" = "skip" ]; then skip="[CF-Pages-Skip] "; fi
             git commit -m "${skip}Data refresh $(date -u +%Y-%m-%dT%H:%MZ)"
             # main also receives pull requests while a run takes several minutes, so the first push can be rejected
             # (non-fast-forward). Rebase the data commit on the new main and push again; on a file changed in both,
@@ -123,7 +123,7 @@ jobs:
       # variable CF_PAGES_PROJECT (the project name, as in <name>.pages.dev). Skipped until they exist.
       - name: Deploy to Cloudflare Pages
         if: (steps.commit.outputs.changed == 'true' || github.event_name == 'workflow_dispatch') && vars.CF_PAGES_PROJECT != ''
-        uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd # v3.15.0
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

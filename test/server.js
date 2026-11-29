@@ -36,7 +36,7 @@ function demoAI(seen) {
     const sys = input.messages[0].content;
     if (sys.startsWith("You translate single search words")) {
       // Search words: a few known words, others unknown.
-      const known = { pcelarstvo: "beekeeping, apiculture", vinarija: "winery, wine", zadruga: "cooperative" };
+      const known = { pcelarstvo: "beekeeping, apiculture", vinarija: "winery, wine", zadruga: "cooperative", vodenica: "watermill", kosnica: "beehive" };
       const words = JSON.parse(input.messages[1].content).map((x) => x.split(" ")[0]);
       const text = JSON.stringify({ words: Object.fromEntries(words.map((w) => [w, known[w] || ""])) });
       return sseStream([{ response: text }, { response: "", usage: { prompt_tokens: 200, completion_tokens: 30 } }]);

@@ -55,12 +55,12 @@ Considered and not imported (21 October 2026): COST (robots.txt blocks automated
 
 ## What it costs
 
-Nothing, within these free limits (checked 1 October 2026):
+Nothing, within these free limits (checked 1 October 2026; Pages builds and repository visibility rechecked 29 November 2026):
 
 | Service | Free limit | Eligible Calls use |
 |---|---|---|
-| GitHub Actions | free in a public repository; 2,000 minutes a month in a private one | about 1,100 minutes (12 runs a day, about 3 minutes each) |
-| Cloudflare Pages | 500 builds a month per account; static files unlimited | at most 12 builds a day (only when data changed), about 360 a month |
+| GitHub Actions | free in a public repository (this one is public); 2,000 minutes a month in a private one | 12 to 13 refresh runs a day, 3 to 8 minutes each: about 1,500 to 2,500 minutes a month, so a private repository would run out |
+| Cloudflare Pages | 500 builds a month per account (preview builds of branches count too); 20,000 files per site; static requests unlimited | before 29 Nov 2026 about 12 data builds a day plus every development push: about 430 in November. Since then a refresh that changes only timestamps skips the build unless the last build is 6 hours old (`ingest/deploy_needed.py`): about 6 to 7 data builds a day. About 1,700 files |
 | Pages Functions (Workers free) | 100,000 requests a day, 10 ms CPU per request | 2 requests per assistant message |
 | D1 | 5 GB, 5 million rows read and 100,000 written a day | a few rows per message |
 | Workers AI | 10,000 neurons a day | about 180 neurons per message, so about 50 messages a day |
@@ -80,7 +80,7 @@ You need a free GitHub account and a free Cloudflare account. About 30 minutes.
 
 ### 1. GitHub
 
-1. Create a new **private** repository (private repositories get 2,000 free Actions minutes; scheduled workflows in public repositories stop after 60 days without activity).
+1. Create a new repository. The live one, vekicmilica02-design/eligiblecalls, is **public**: Actions minutes are free without limit there, while a private repository's 2,000 free minutes a month are fewer than the refresh needs. GitHub stops the schedule of a public repository after 60 days without activity; the data commits keep it active.
 2. Upload the contents of this folder to it (GitHub web: "uploading an existing file", or `git push`). Make sure the hidden `.github` folder is included: it holds the schedule. On a Mac, press Cmd+Shift+. in Finder to show hidden folders before dragging.
 3. Repository **Settings → Actions → General → Workflow permissions**: choose **Read and write permissions** and save. The workflow needs this to commit new data.
 4. **Actions** tab → **Refresh calls** → **Run workflow**. After 2 to 5 minutes it should finish green and commit `Data refresh …`. This first run also confirms that GitHub's servers can reach the EU Portal API. If it fails, open the run log; the error is printed there and GitHub emails you about failed runs.
@@ -91,9 +91,11 @@ The live project is **eligiblecalls** (eligiblecalls.pages.dev), connected to th
 
 To set it up again: **Workers & Pages → Create → Pages → Import an existing Git repository**, pick the repository (if it is not listed, add it to the "Cloudflare Workers and Pages" app under GitHub → Settings → Applications → Configure), Framework preset **None**, Build command empty, Build output directory **`site`**.
 
-Refresh timer: GitHub delays or skips scheduled runs under load (in early November 2026 the 2-hour schedule ran only about 3 times a day), so the refresh is started by the Cloudflare Worker **eligiblecalls-refresh** (code in `worker/refresh-timer.js`, cron trigger `17 */2 * * *` UTC). It calls GitHub's workflow-dispatch API with the Worker secret `GITHUB_TOKEN`: a fine-grained token of vekicmilica02-design, repository eligiblecalls only, permission Actions: Read and write, no expiration. If the token is deleted or the Worker stops, the workflow's daily fallback schedule (04:53 UTC) still refreshes once a day. To replace the token: create a new one with the same settings, then Workers & Pages → eligiblecalls-refresh → Settings → Variables and Secrets → edit `GITHUB_TOKEN`. Runs started by the Worker show in GitHub as "Manually run by vekicmilica02-design".
+Refresh timer: GitHub delays or skips scheduled runs under load (in early November 2026 the 2-hour schedule ran only about 3 times a day), so the refresh is started by the Cloudflare Worker **eligiblecalls-refresh** (code in `worker/refresh-timer.js`, cron trigger `17 */2 * * *` UTC). It calls GitHub's workflow-dispatch API with the Worker secret `GITHUB_TOKEN`: a fine-grained token of vekicmilica02-design, repository eligiblecalls only, permission Actions: Read and write. The token in use was made without an expiry date; when you replace it, give it a one-year expiry and put a reminder in your calendar two weeks before. If the token is deleted or the Worker stops, the workflow's daily fallback schedule (04:53 UTC) still refreshes once a day. To replace the token: GitHub → Settings → Developer settings → Fine-grained tokens → Generate new token (resource owner vekicmilica02-design, only the repository eligiblecalls, permission Actions: Read and write, expiry 1 year); then Workers & Pages → eligiblecalls-refresh → Settings → Variables and Secrets → edit `GITHUB_TOKEN` and paste it; then check that the next run at hh:17 (every 2 hours, UTC) shows in GitHub Actions as "Manually run"; only then delete the old token in GitHub. Runs started by the Worker show in GitHub as "Manually run by vekicmilica02-design".
 
-Refresh frequency: the workflow runs every 2 hours and commits only when the data changed, so at most 12 Pages builds a day (the free plan allows 500 builds a month per account). Actions minutes: about 1,100 a month; free without limit while the repository is public. GitHub disables the schedule of a public repository after 60 days without repository activity; the data commits of the workflow keep it active as long as calls change. In a private repository the 2,000 free minutes a month cover the 2-hour schedule.
+Refresh frequency and builds: the workflow runs every 2 hours and commits only when something changed. Pages builds every commit to `main` unless its message contains `[CF-Pages-Skip]`. The workflow adds that mark when the commit changes nothing under `site/`, or only timestamps there (import time, "checked" dates) while the last build is less than 6 hours old (`ingest/deploy_needed.py`, `MAX_AGE_HOURS`). New, changed and closed calls always build at once. Keep preview builds off (Pages project → Settings → Builds → Branch control: preview branches **None**), because every pushed branch otherwise builds too and counts toward the 500.
+
+Failed builds and runs: GitHub e-mails the account owner about failed workflow runs. For failed Pages builds, add a free notification: Cloudflare dashboard → Notifications → Add → Pages → "Deployment failure" (or "Project updates"), project eligiblecalls, e-mail vekicmilica02@gmail.com.
 
 The workflow also has an optional Wrangler deploy step for a Direct Upload project (one created by dragging files into the dashboard). It is skipped unless the repository variable `CF_PAGES_PROJECT` and the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are set. It is not needed with the Git connection above.
 
@@ -125,6 +127,7 @@ Optional: `GROQ_MODELS` replaces the chain, as `model:tokens_per_day:tokens_per_
 1. Register eligiblecalls.com at any registrar (Cloudflare Registrar sells at cost).
 2. Pages project → **Custom domains → Set up a domain**, enter `eligiblecalls.com`, and follow the DNS steps shown. If the domain is registered at Cloudflare, the records are added for you.
 3. Add `eligiblecalls.com` to the Turnstile widget's hostnames if you use Turnstile.
+4. Change `SITE_URL` (Pages variable) and the address in `site/robots.txt`, the canonical link in `site/index.html` and `SITE_URL` for `ingest/pages.py` (workflow `env`) to the new domain. In `site/_headers`, `Strict-Transport-Security` can then get `includeSubDomains` if every subdomain is HTTPS.
 
 ### 6. Bot protection (recommended once you share the link)
 
@@ -133,6 +136,8 @@ Optional: `GROQ_MODELS` replaces the chain, as `model:tokens_per_day:tokens_per_
 3. Add the **secret key** to the Pages project as a secret named `TURNSTILE_SECRET`, then redeploy.
 
 Without Turnstile, a script could use up the day's free allowance; the per-visitor limit slows that down but does not stop it.
+
+The same secret protects the two other public AI endpoints, `/api/translate-text` and `/api/query-en` (`src/pass.js`). Stored translations are answered to everyone. A request that needs the model needs a signed-in session or a visitor pass: a cookie for 6 hours (`PASS_HOURS`) that the page gets from `/api/pass` after one invisible Turnstile check. Each pass may make `TEXT_TRANSLATIONS_PER_DAY` (80) and `SEARCH_TRANSLATIONS_PER_DAY` (30) model requests a day, and all anonymous model requests together `ANON_AI_PER_DAY` (400). The pass is signed with `PASS_SECRET` if set, else `HASH_SALT`.
 
 ## Keeping the data right
 
@@ -156,8 +161,16 @@ ingest/state.json               checksums and topic details from the last run (w
 site/index.html                 the whole website
 site/config.js                  public settings (Turnstile site key)
 site/_headers                   security and cache headers for Cloudflare Pages
-site/data/                      calls.json, index.json, changes.json, programmes.json, taxonomy.json, audit.md
-functions/api/chat.js, health.js  Pages Functions (thin wrappers)
+                                (HSTS without includeSubDomains: pages.dev already redirects http:// and .dev is HSTS-preloaded;
+                                other *.pages.dev sites are not ours. Keep this file free of comment lines.)
+site/data/                      calls.json (complete), list.json (the page's first load: calls.json without the conditions texts),
+                                conditions.json (loaded on demand), index.json, changes.json, programmes.json, taxonomy.json, audit.md
+site/call/<id>/index.html       one static page per open or forthcoming call, for search engines (ingest/pages.py)
+site/sitemap.xml, robots.txt, 404.html, static-page.css   search-engine files and the not-found page
+ingest/pages.py                 writes site/call/ and site/sitemap.xml after each import
+ingest/deploy_needed.py         decides whether a data commit needs a Pages build
+.github/dependabot.yml          weekly update pull requests for the Actions (pinned to commit SHAs) and Python packages
+functions/api/chat.js, health.js, pass.js  Pages Functions (thin wrappers)
 src/                            assistant code: retrieval and prompt (core.js), providers, usage counters
 schema.sql                      D1 tables
 test/                           API tests, a local preview server, a sample import
@@ -171,7 +184,7 @@ Organisation accounts at `#org`: profile, document and website extraction, eligi
 - API: `src/org/api.js` behind `functions/api/auth/[[path]].js`, `functions/api/me.js`, `functions/api/orgs/[[path]].js`, `functions/api/admin/[[path]].js`. Roles owner, editor, viewer.
 - Sign-in: Google (`/api/auth/google`, OpenID Connect code flow with PKCE, scope `openid email profile`; the name is shown to administrators). Sign-in by one-time e-mail link exists in `src/org/auth.js` but is off until `EMAIL_LOGIN = "1"` and a Resend sending domain (`RESEND_API_KEY`, `EMAIL_FROM`) are set.
 - Documents: PDF (text or scanned), JPG, PNG, TIFF, DOCX and TXT are read in the browser; pages without text go through OCR (tesseract.js with Serbian Cyrillic, Serbian Latin and English models, loaded from jsDelivr). `src/org/autofill.js` writes values with a found quote and high or medium confidence into empty fields, with their source in `profile._meta`; values that differ from the profile are listed as conflicts and never overwritten.
-- Premium access (`src/org/access.js`): one free idea generation per user (setting), then idea generation, the proposal PDF (`src/org/proposal.js`, drawn in the browser with pdfmake) and the Erasmus+ evaluation (`src/org/evaluate.js`, official KA210/KA220 award criteria) need an access request approved by an administrator at `#org/admin`. Plans, prices and payment instructions are settings in that page. Requests are e-mailed to `ADMIN_NOTIFY_EMAILS` or `ADMIN_EMAILS` through Resend (`RESEND_API_KEY`, `EMAIL_FROM`).
+- Premium access (`src/org/access.js`): one free idea generation per user (setting), then idea generation, the proposal PDF (`src/org/proposal.js`, drawn in the browser with pdfmake) and the Erasmus+ evaluation (`src/org/evaluate.js`, official KA210/KA220 award criteria) need an access request approved by an administrator at `#org/admin`. Plans, prices and payment instructions are settings in that page. Requests are e-mailed to `ADMIN_NOTIFY_EMAILS` or `ADMIN_EMAILS` through Resend (`RESEND_API_KEY`, `EMAIL_FROM`). The admin page (`#org/admin`) opens with "Setup for paid access": the e-mail settings that are missing (names only), whether payment instructions and prices are filled in, and the requests waiting, with how many of them had no admin e-mail. A request whose admin e-mail failed shows the provider's reason (for example a Resend 403 for an unverified sender) and a "Send the admin e-mail again" button (`POST /api/admin/access/<id>/notify`).
 - AI: `src/org/extract.js` (document text and user-named web pages), through the assistant's providers and daily budgets (`src/org/ai.js`). Uploaded files are read in the browser and not stored; every proposed field carries a quote that is checked against the source.
 - Erasmus+: `python ingest/erasmus_guide.py` writes `site/org/erasmus-<year>.json` from the Programme Guide (award criteria parsed from the official pages, deadlines and eligibility quoted). `ingest/sources/erasmus_na.py` publishes the national-agency rounds (KA210, KA220) while their deadline is in the future. Run `GUIDE_YEAR=2027 python ingest/erasmus_guide.py` when the 2027 guide is out.
 - Eligibility in two parts. Mandatory eligibility (country, organisation type, legal form, consortium and the other conditions of the call) decides the status: one unmet condition makes a call not eligible whatever its score, and a condition that could not be verified stays "to verify". Strategic compatibility (`site/org/rules.js`, weights in `DEFAULT_WEIGHTS`) is a separate percentage: high from 70, medium 50 to 69, low below 50 (`HIGH`, `MEDIUM`, `BANDS`, used by every page).

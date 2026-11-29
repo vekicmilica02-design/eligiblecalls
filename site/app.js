@@ -1313,19 +1313,32 @@ function chatError(code, info) {
 }
 
 /* Turnstile (bot check) on the public site, when a site key is configured */
-const TS = { ready: null, id: null, token: null };
+const TS = { ready: null, id: null, token: null, asking: false };
 function setupTurnstile() {
   if (TS.ready || !CFG.turnstileSiteKey) return;
   TS.ready = new Promise((res) => { window.__konkursiTs = res; });
   loadScript("https://challenges.cloudflare.com/turnstile/v0/api.js?onload=__konkursiTs&render=explicit").catch(() => {});
-  TS.ready.then(() => { TS.id = window.turnstile.render("#chatTs", { sitekey: CFG.turnstileSiteKey, appearance: "interaction-only", size: "flexible", "refresh-expired": "auto", callback: (tok) => { TS.token = tok; } }); });
+  TS.ready.then(() => { TS.id = window.turnstile.render("#chatTs", tsOptions((tok) => { TS.token = tok; }, (on) => { TS.asking = on; })); });
+}
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+async function waitFor(fn, ms) { for (let t = 0; t < ms && !fn(); t += 250) await pause(250); return fn(); }
+// Shared widget options. "asking" is true while Turnstile shows the visitor a check to click.
+function tsOptions(onToken, onAsking) {
+  return { sitekey: CFG.turnstileSiteKey, appearance: "interaction-only", size: "flexible", "refresh-expired": "auto", callback: onToken,
+    "before-interactive-callback": () => onAsking(true), "after-interactive-callback": () => onAsking(false) };
+}
+// A first render now and then gives no token at all; one reset produces a new one within seconds (seen live in
+// November 2026). Never reset while the visitor is being shown a check.
+async function tokenOrReset(get, id, asking) {
+  if (await waitFor(get, 8000)) return get();
+  if (id() != null && window.turnstile && !asking()) { try { window.turnstile.reset(id()); } catch (err) {} }
+  return (await waitFor(get, 20000)) || "";
 }
 async function turnstileToken() {
   if (!TS.ready && CHAT.health && CHAT.health.turnstile) setupTurnstile();
   if (!TS.ready) return "";
-  await Promise.race([TS.ready, new Promise((r) => setTimeout(r, 8000))]);
-  for (let i = 0; i < 80 && !TS.token; i++) await new Promise((r) => setTimeout(r, 250));
-  return TS.token || "";
+  await Promise.race([TS.ready, pause(8000)]);
+  return tokenOrReset(() => TS.token, () => TS.id, () => TS.asking);
 }
 function resetTurnstile() { if (TS.id != null && window.turnstile) { TS.token = null; try { window.turnstile.reset(TS.id); } catch (err) {} } }
 
@@ -1334,10 +1347,17 @@ async function sendApi(bubble) {
     messages: CHAT.turns, lang,
     profile: { country: F.country || null, sectors: F.sectors, applicants: F.applicants, text: profileText() },
     doc: CHAT.doc ? { name: CHAT.doc.name, text: CHAT.doc.text } : null,
-    turnstile: await turnstileToken(),
   };
-  const r = await fetch("api/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal: CHAT.ctl.signal });
-  resetTurnstile();
+  let r;
+  // A token Turnstile rejects (expired, or used by an earlier send) gets one fresh token and one more try.
+  for (let tries = 0; ; tries++) {
+    body.turnstile = await turnstileToken();
+    r = await fetch("api/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal: CHAT.ctl.signal });
+    resetTurnstile();
+    if (r.status !== 403 || tries > 0 || !TS.ready) break;
+    const j = await r.clone().json().catch(() => ({}));
+    if (j.error !== "verification") break;
+  }
   if (!r.ok || !(r.headers.get("content-type") || "").includes("event-stream")) {
     const j = await r.json().catch(() => ({}));
     throw Object.assign(new Error(j.error || "failed"), { code: j.error || "failed", info: j });
@@ -1417,6 +1437,9 @@ async function apiHealth() {
 async function initChat() {
   const e = chatEls(); if (!e.panel) return;
   document.addEventListener("click", (ev) => { if (ev.target.closest && ev.target.closest("[data-chat-open]")) openChat(); });
+  // Start Turnstile when a visitor points at or tabs to an assistant button, so the token is usually ready by the first send.
+  const warm = (ev) => { if (ev.target.closest && ev.target.closest("[data-chat-open]") && CHAT.health && CHAT.health.turnstile) setupTurnstile(); };
+  document.addEventListener("pointerover", warm, { passive: true }); document.addEventListener("focusin", warm);
   document.getElementById("chatClose").addEventListener("click", closeChat);
   document.getElementById("chatClear").addEventListener("click", () => { CHAT.ctl?.abort(); CHAT.turns = []; CHAT.doc = null; chatStatic(); });
   e.send.addEventListener("click", sendChat);
@@ -1563,9 +1586,9 @@ async function turnstileInto(el) {
   setupTurnstile();
   await Promise.race([TS.ready, new Promise((r) => setTimeout(r, 8000))]);
   if (!window.turnstile) return () => Promise.resolve("");
-  let token = null;
-  const id = window.turnstile.render(el, { sitekey: CFG.turnstileSiteKey, appearance: "interaction-only", size: "flexible", "refresh-expired": "auto", callback: (tok) => { token = tok; } });
-  return async () => { for (let i = 0; i < 80 && !token; i++) await new Promise((r) => setTimeout(r, 250)); const v = token || ""; token = null; try { window.turnstile.reset(id); } catch (err) {} return v; };
+  let token = null, asking = false;
+  const id = window.turnstile.render(el, tsOptions((tok) => { token = tok; }, (on) => { asking = on; }));
+  return async () => { const v = await tokenOrReset(() => token, () => id, () => asking); token = null; try { window.turnstile.reset(id); } catch (err) {} return v; };
 }
 // Visitor pass (src/pass.js): one Turnstile check gives a cookie for a few hours, needed when a translation or a search
 // word has to be asked of the model. Several requests waiting at once share one check.

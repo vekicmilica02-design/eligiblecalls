@@ -1,0 +1,14 @@
+# Dependabot: weekly pull requests for the GitHub Actions (pinned to commit SHAs) and the importer's Python packages.
+# The site and the Functions have no npm dependencies; libraries loaded from cdnjs/jsDelivr are pinned by version in the code.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+  - package-ecosystem: pip
+    directory: /ingest
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3

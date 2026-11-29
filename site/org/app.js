@@ -258,6 +258,13 @@ const S = {
     admWhen: "Requested", admUser: "User", admPlanCol: "Plan", admStatus: "Status", admJoined: "Joined", admRuns: "Idea runs",
     admPaidAt: (t) => `paid ${t}`, admRef: "Reference", admOld: "older request", admGranted: (d) => `granted ${d}`, admEnds: (d) => `ends ${d}`,
     admMailed: "admin e-mail sent", admNotMailed: (e) => `admin e-mail not sent (${e})`, admBy: (e) => `by ${e}`,
+    admSetup: "Setup for paid access", admSetupOk: "E-mail notifications and payment settings are complete.",
+    admMailOff: (m) => `Admin e-mails are not sent: set ${m} in Cloudflare (Workers & Pages → eligiblecalls → Settings → Variables and Secrets), then redeploy.`,
+    admMailFrom: (f) => `Sender: ${f}. With Resend's test sender (onboarding@resend.dev) e-mails reach only the Resend account's own address; verify a domain in Resend to write to other addresses.`,
+    admPayOff: "No payment instructions yet: users who ask for access are told that the administrator will contact them.",
+    admUnpriced: (n) => `Plans without a price: ${n}.`,
+    admWaiting: (n, m) => `${n} request${n === 1 ? "" : "s"} waiting${m ? `, ${m} without an admin e-mail` : ""}.`,
+    admResend: "Send the admin e-mail again", admResent: "Admin e-mail sent.", admResendFail: (e) => `Admin e-mail not sent: ${e}`,
     admManage: "Manage", admNote: "Note (shown to the user)", admDays: "Days of access (empty = default)",
     admApprove: "Approve and activate", admMarkPaid: "Mark as paid", admReject: "Reject", admRevoke: "Revoke", admExpire: "Mark expired", admGrant: "Grant access",
     admDone: "Saved.", admSave: "Save settings", admCsv: "Download users (CSV)",
@@ -507,6 +514,13 @@ const S = {
     admWhen: "Zatraženo", admUser: "Korisnik", admPlanCol: "Paket", admStatus: "Status", admJoined: "Registrovan", admRuns: "Generisanja",
     admPaidAt: (t) => `plaćeno ${t}`, admRef: "Poziv na broj", admOld: "stariji zahtev", admGranted: (d) => `odobreno ${d}`, admEnds: (d) => `ističe ${d}`,
     admMailed: "administratoru poslat e-mail", admNotMailed: (e) => `e-mail nije poslat (${e})`, admBy: (e) => `odlučio/la ${e}`,
+    admSetup: "Podešavanje plaćenog pristupa", admSetupOk: "Obaveštenja e-poštom i podešavanja plaćanja su potpuna.",
+    admMailOff: (m) => `E-mailovi administratoru se ne šalju: podesite ${m} u Cloudflare-u (Workers & Pages → eligiblecalls → Settings → Variables and Secrets), pa ponovo objavite sajt.`,
+    admMailFrom: (f) => `Pošiljalac: ${f}. Sa probnim pošiljaocem servisa Resend (onboarding@resend.dev) e-mailovi stižu samo na adresu Resend naloga; da biste slali na druge adrese, potvrdite domen u Resend-u.`,
+    admPayOff: "Još nema uputstva za plaćanje: korisnici koji zatraže pristup dobijaju poruku da će ih administrator kontaktirati.",
+    admUnpriced: (n) => `Paketi bez cene: ${n}.`,
+    admWaiting: (n, m) => `Zahteva na čekanju: ${n}${m ? `, bez e-maila administratoru: ${m}` : ""}.`,
+    admResend: "Ponovo pošalji e-mail administratoru", admResent: "E-mail administratoru je poslat.", admResendFail: (e) => `E-mail administratoru nije poslat: ${e}`,
     admManage: "Upravljaj", admNote: "Napomena (vidi je korisnik)", admDays: "Dana pristupa (prazno = podrazumevano)",
     admApprove: "Odobri i aktiviraj", admMarkPaid: "Označi kao plaćeno", admReject: "Odbij", admRevoke: "Opozovi", admExpire: "Označi kao isteklo", admGrant: "Dodeli pristup",
     admDone: "Sačuvano.", admSave: "Sačuvaj podešavanja", admCsv: "Preuzmi korisnike (CSV)",
@@ -669,7 +683,9 @@ function aiLeftDraw() { const el = document.getElementById("oiAiLeft"); if (el) 
 
 /* ---------- state ---------- */
 const ST = { me: undefined, org: null, results: null, resultsKey: "", stats: null, statsGen: "", filters: { status: "", prog: "", dl: "", high: false, sort: "score", shown: 30 }, review: null, guide: null, evalSel: {}, compare: new Set() };
-const app = () => document.getElementById("app");
+// A workspace view finishing after the visitor has left the workspace must not paint over the page now shown.
+const DETACHED = document.createElement("div");
+const app = () => (/^#(org|signin=)/.test(location.hash) ? document.getElementById("app") : DETACHED);
 const go = (h) => { if (location.hash === "#" + h) EC.route(); else location.hash = h; };
 const fmtTime = (ms) => new Intl.DateTimeFormat(L() === "sr" ? "sr-Latn-RS" : "en-GB", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(ms));
 
@@ -807,7 +823,7 @@ async function renderAdmin(parts) {
       <td>${r.name ? `<b>${esc(r.name)}</b><div class="fine">${esc(r.email)}</div>` : `<b>${esc(r.email)}</b>`}${r.org ? `<div class="fine">${esc(r.org)}</div>` : ""}</td>
       <td>${esc(planName(r.plan))}${r.paymentRef ? `<div class="fine">${esc(T("admRef"))}: ${esc(r.paymentRef)}</div>` : ""}</td>
       <td>${stBadge(r.effective)}${r.current ? "" : `<div class="fine">${esc(T("admOld"))}</div>`}${r.grantedAt ? `<div class="fine">${esc(T("admGranted", dOnly(r.grantedAt)))}</div>` : ""}${r.expiresAt ? `<div class="fine">${esc(T("admEnds", dOnly(r.expiresAt)))}</div>` : ""}
-        <div class="fine">${r.notified ? esc(T("admMailed")) : `<span class="bad">${esc(T("admNotMailed", r.notifyError || "-"))}</span>`}</div>${r.decidedBy ? `<div class="fine">${esc(T("admBy", r.decidedBy))}</div>` : ""}${r.adminNote ? `<div class="fine">“${esc(r.adminNote)}”</div>` : ""}</td>
+        <div class="fine">${r.notified ? esc(T("admMailed")) : `<span class="bad">${esc(T("admNotMailed", r.notifyError || "-"))}</span> <button type="button" class="linkbtn" data-rn="${esc(r.id)}">${esc(T("admResend"))}</button>`}</div>${r.decidedBy ? `<div class="fine">${esc(T("admBy", r.decidedBy))}</div>` : ""}${r.adminNote ? `<div class="fine">“${esc(r.adminNote)}”</div>` : ""}</td>
       <td><details class="adm-act"${r.id === focus ? " open" : ""}><summary>${esc(T("admManage"))}</summary>
         <div class="fld"><label for="an-${esc(r.id)}">${esc(T("admNote"))}</label><input type="text" id="an-${esc(r.id)}" maxlength="1000" value="${esc(r.adminNote)}"></div>
         <div class="fld"><label for="ad-${esc(r.id)}">${esc(T("admDays"))}</label><input type="number" id="ad-${esc(r.id)}" min="1" max="3660" placeholder="${set.accessDays || "∞"}"></div>
@@ -819,6 +835,18 @@ async function renderAdmin(parts) {
   const userRow = (u) => `<tr><td>${u.name ? `<b>${esc(u.name)}</b><div class="fine">${esc(u.email)}</div>` : `<b>${esc(u.email)}</b>`}</td><td>${esc(dOnly(u.createdAt))}</td><td class="num">${u.ideaRuns}</td>
       <td>${stBadge(u.status)}${u.grantedAt && u.status === "active" ? `<div class="fine">${esc(T("admGranted", dOnly(u.grantedAt)))}</div>` : ""}${u.expiresAt && u.status === "active" ? `<div class="fine">${esc(T("admEnds", dOnly(u.expiresAt)))}</div>` : ""}</td>
       <td>${u.status === "active" ? `<button type="button" class="btn ghost" data-ua="revoke" data-uid="${esc(u.id)}">${esc(T("admRevoke"))}</button>` : `<button type="button" class="btn quiet" data-ua="grant" data-uid="${esc(u.id)}">${esc(T("admGrant"))}</button>`}</td></tr>`;
+  // What still has to be set up, and the requests waiting (so nothing waits unseen when an e-mail failed).
+  const setupHTML = () => {
+    const c = d.config || { email: { ready: true, missing: [] }, payment: { instructions: true, unpriced: [] } };
+    const waiting = d.requests.filter((r) => r.current && isOpen(r)), unmailed = waiting.filter((r) => !r.notified).length;
+    const items = [];
+    if (!c.email.ready) items.push(T("admMailOff", c.email.missing.join(", ")));
+    else if (/resend\.dev/i.test(c.email.from || "")) items.push(T("admMailFrom", c.email.from));
+    if (!c.payment.instructions) items.push(T("admPayOff"));
+    if (c.payment.unpriced.length) items.push(T("admUnpriced", c.payment.unpriced.join(", ")));
+    const wait = waiting.length ? `<p class="note${unmailed ? " err" : ""}">${esc(T("admWaiting", waiting.length, unmailed))}</p>` : "";
+    return `<section class="oi-card adm-setup"><h2>${esc(T("admSetup"))}</h2>${wait}${items.length ? `<ul>${items.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : `<p class="fine">${esc(T("admSetupOk"))}</p>`}</section>`;
+  };
   const planRow = (pl, i) => `<fieldset class="adm-plan" data-plan="${i}"><legend>${esc(T("admPlan"))} ${i + 1}</legend>
       <div class="fld"><label>${esc(T("admPlanId"))}<input type="text" data-k="id" maxlength="40" value="${esc(pl.id)}"></label></div>
       <div class="fld"><label>${esc(T("admPlanName"))}<input type="text" data-k="name" maxlength="80" value="${esc(pl.name)}"></label></div>
@@ -828,6 +856,7 @@ async function renderAdmin(parts) {
   app().innerHTML = `<div class="wrap page adm">
     <p class="fine"><a href="#org">← ${esc(T("nav.overview"))}</a> · <a href="/api/admin/users.csv">${esc(T("admCsv"))}</a></p>
     <h1>${esc(T("adminTitle"))}</h1><p class="lede">${esc(T("admLede"))}</p>
+    ${setupHTML()}
     ${usageHTML(u)}
     <div class="adm-f" role="group" aria-label="${esc(T("admFilter"))}">${["open", ...ADM_ST, "all"].map((k) => `<button type="button" class="chip${k === f ? " on" : ""}" data-f="${k}" aria-pressed="${k === f}">${esc(k === "open" ? T("admOpen") : k === "all" ? T("admAll") : T("admSt." + k))}${k === "open" ? ` (${counts.pending_payment + counts.payment_submitted})` : k === "all" ? "" : ` (${counts[k]})`}</button>`).join("")}</div>
     <section class="oi-card"><h2>${esc(T("admRequests"))}</h2><div role="status" id="admMsg"></div>
@@ -850,6 +879,14 @@ async function renderAdmin(parts) {
   document.querySelectorAll("[data-ra]").forEach((b) => b.addEventListener("click", () => {
     const id = b.dataset.id, days = parseInt(document.getElementById("ad-" + id).value, 10);
     busy(b, document.getElementById("admMsg"), () => api("POST", `/admin/access/${id}`, { action: b.dataset.ra, note: document.getElementById("an-" + id).value, ...(days > 0 ? { days } : {}) }));
+  }));
+  document.querySelectorAll("[data-rn]").forEach((b) => b.addEventListener("click", async () => {
+    const out = document.getElementById("admMsg"); b.disabled = true; opState(out, "saving");
+    try {
+      const r = await api("POST", `/admin/access/${b.dataset.rn}/notify`);
+      if (r.sent) { ST.admNote = T("admResent"); await renderAdmin(parts); }
+      else { out.className = "note err"; out.textContent = T("admResendFail", r.reason || "-"); b.disabled = false; }
+    } catch (e) { out.className = "note err"; out.textContent = errText(e); b.disabled = false; }
   }));
   document.querySelectorAll("[data-ua]").forEach((b) => b.addEventListener("click", () => busy(b, document.getElementById("admUMsg"), () => api("POST", `/admin/users/${b.dataset.uid}/access`, { action: b.dataset.ua }))));
   const readPlans = () => [...document.querySelectorAll("#asPlans .adm-plan")].map((fs) => Object.fromEntries([...fs.querySelectorAll("[data-k]")].map((i) => [i.dataset.k, i.value])));

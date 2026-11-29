@@ -35,7 +35,7 @@ const fetchLog = [];
 const fetchImpl = async (url, init) => {
   const u = String(url);
   fetchLog.push({ url: u, init });
-  if (u in web) { const [status, type, body, headers] = web[u]; return new Response(body, { status, headers: { "content-type": type, ...(headers || {}) } }); }
+  if (u in web) { const [status, type, body, headers] = typeof web[u] === "function" ? web[u](init) : web[u]; return new Response(body, { status, headers: { "content-type": type, ...(headers || {}) } }); }
   return new Response("not found", { status: 404, headers: { "content-type": "text/html" } });
 };
 async function call(method, path, { body, cookie, csrf = true, headers = {} } = {}) {
@@ -473,6 +473,15 @@ await t("premium access: one free generation, then paywall; request e-mails the 
   web["https://api.resend.com/emails"] = [200, "application/json", "{}"];
   nt = await call("POST", `/api/admin/access/${qid}/notify`, { cookie: adm });
   assert.equal(nt.j.sent, true);
+  // two addresses, Resend's test sender reaches only one: the record names the address that failed
+  env.ADMIN_NOTIFY_EMAILS = "admin@example.org, second@example.org";
+  web["https://api.resend.com/emails"] = (init) => (JSON.parse(init.body).to[0] === "admin@example.org" ? [200, "application/json", "{}"]
+    : [403, "application/json", JSON.stringify({ statusCode: 403, message: "You can only send testing emails to your own email address" })]);
+  nt = await call("POST", `/api/admin/access/${qid}/notify`, { cookie: adm });
+  assert.equal(nt.j.sent, false);
+  assert.match(nt.j.reason, /^sent to 1 of 2; second@example\.org: provider_403: You can only send testing emails/);
+  delete env.ADMIN_NOTIFY_EMAILS; web["https://api.resend.com/emails"] = [200, "application/json", "{}"];
+  assert.equal((await call("POST", `/api/admin/access/${qid}/notify`, { cookie: adm })).j.sent, true, "one address again: sent");
   assert.equal((await call("GET", "/api/admin/access", { cookie: adm })).j.requests.find((x) => x.id === qid).notified, true);
   assert.equal((await call("GET", "/api/admin/access", { cookie: adm })).j.requests.find((x) => x.id === qid).effective, "pending_payment", "sending again changes no status");
   assert.equal((await call("POST", "/api/access/payment", { cookie: await signIn("rhea@example.org"), body: {} })).j.error, "no_open_request");

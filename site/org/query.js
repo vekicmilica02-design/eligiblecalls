@@ -1,4 +1,4 @@
-// Search words in Serbian meet the calls' English text. Used by the keyword search on the home page (site/index.html)
+// Search words in Serbian meet the calls' English text. Used by the keyword search on the home page (site/app.js)
 // and by the chat's call ranking (src/core.js).
 //
 // A query is cut into groups of words. A group is found in a call's text when all its own words are there, or when

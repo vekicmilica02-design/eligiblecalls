@@ -158,9 +158,13 @@ ingest/build.py                 eligibility engine, deadlines, change log, chat 
 ingest/watch_lists.py           weekly check of the participating-country lists
 ingest/reviewed.json            calls whose restriction text you have reviewed
 ingest/state.json               checksums and topic details from the last run (written by the workflow)
-site/index.html                 the whole website
+site/index.html                 the page (markup, styles, the theme script)
+site/app.js                     the page's application code (search, filters, call views, assistant, router)
 site/config.js                  public settings (Turnstile site key)
-site/_headers                   security and cache headers for Cloudflare Pages
+site/_headers                   security and cache headers for Cloudflare Pages. No comment lines (Pages rejects them).
+                                The Content-Security-Policy allows no inline scripts except the theme script at the top of
+                                site/index.html, by its SHA-256 hash. After editing that script, put its new hash in
+                                script-src: `npm test` (test/csp.test.js) fails and prints the hash to use.
                                 (HSTS without includeSubDomains: pages.dev already redirects http:// and .dev is HSTS-preloaded;
                                 other *.pages.dev sites are not ours. Keep this file free of comment lines.)
 site/data/                      calls.json (complete), list.json (the page's first load: calls.json without the conditions texts),

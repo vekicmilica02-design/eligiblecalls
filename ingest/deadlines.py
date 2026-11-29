@@ -5,7 +5,7 @@ Three forms:
   2026-11-30T12:00|Europe/Belgrade the organiser states a time and a time zone.
   2026-11-30|~                     the organiser states only a date. The call is treated as open until
                                    23:59 Brussels time on that date and the page says the time is not stated.
-Strings sort by date. site/index.html (dlParse) and src/core.js (deadlineMs) read the same forms.
+Strings sort by date. site/app.js (dlParse) and src/core.js (deadlineMs) read the same forms.
 """
 import datetime, re
 from zoneinfo import ZoneInfo

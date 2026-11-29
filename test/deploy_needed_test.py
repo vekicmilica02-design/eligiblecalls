@@ -29,13 +29,25 @@ with tempfile.TemporaryDirectory() as d:
         # a real change: a deadline moved
         calls["calls"][0]["deadline"] = "2027-02-01"; w("site/data/calls.json", json.dumps(calls)); run("git", "add", "-A", cwd=d)
         assert D.material_changes() == ["site/data/calls.json"]
-        assert D.decide(["site/data/calls.json"], 0.5)[0] == "build"
+        assert D.decide(["site/data/calls.json"], 0.5)[0] == "skip", "at most one data build every MIN_GAP_HOURS"
+        assert D.decide(["site/data/calls.json"], 4.5)[0] == "build"
+        assert D.decide(["site/data/calls.json"], 6.5)[0] == "build"
+        assert D.decide([], 7.0, pending=False)[0] == "skip", "nothing differs from the last build"
+        # the same calls in another order are not a change
+        calls2 = dict(calls, calls=list(reversed(calls["calls"] + [{"id": "Z", "deadline": "2027-05-01"}])))
+        calls3 = dict(calls, calls=[{"id": "Z", "deadline": "2027-05-01"}] + calls["calls"])
+        assert D.same_content("site/data/calls.json", json.dumps(calls2).encode(), json.dumps(calls3).encode())
         # a new file (a new call page) always counts
         os.makedirs("site/call/B"); w("site/call/B/index.html", "<p>B</p>"); run("git", "add", "-A", cwd=d)
         assert "site/call/B/index.html" in D.material_changes()
         # skipped commits do not count as builds
         run("git", "commit", "-q", "-m", "[CF-Pages-Skip] Data refresh 2", cwd=d)
         assert D.hours_since_last_build(now=time.time() + 7200) >= 2
+        # a change held back by a skipped commit is still pending in the next refresh, which changes only timestamps
+        calls["generated"] = "2026-11-29T18:17:30Z"; w("site/data/calls.json", json.dumps(calls)); run("git", "add", "-A", cwd=d)
+        pending = D.material_changes()
+        assert "site/data/calls.json" in pending and "site/call/B/index.html" in pending, pending
+        assert D.last_built() and D.staged_paths()
     finally:
         os.chdir(old)
-print("deploy_needed: 9 checks passed")
+print("deploy_needed: 15 checks passed")

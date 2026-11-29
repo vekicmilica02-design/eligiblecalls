@@ -54,14 +54,14 @@ LISTS = "https://ec.europa.eu/info/funding-tenders/opportunities/docs/2021-2027/
 PROGRAMMES = {
  "HORIZON": {"fp":"43108390","name":"Horizon Europe","short":"Horizon Europe",
    "summary":"EU framework programme for research and innovation.",
-   "list":{"url":LISTS.format("common","horizon-euratom"),"version":"V4.1 – 16.09.2026"},
+   "list":{"url":LISTS.format("common","horizon-euratom"),"version":"V4.2 – 07.10.2026"},
    "countries":{**{c:["Y",""] for c in EU27}, **{c:["Y","Associated to Horizon Europe."] for c in HE_ASSOC if c!="GB"},
                 "GB":["Y","Associated to the entire programme except the EIC Fund (equity); transitional arrangements for the EIC Fund from 2026."],
                 "LI":["N","Liechtenstein does not intend to associate to Horizon Europe."]},
    "complete":True},
  "EURATOM": {"fp":"43298916","name":"Euratom Research and Training Programme","short":"Euratom",
    "summary":"EU research and training programme for nuclear research.",
-   "list":{"url":LISTS.format("common","horizon-euratom"),"version":"V4.1 – 16.09.2026"},
+   "list":{"url":LISTS.format("common","horizon-euratom"),"version":"V4.2 – 07.10.2026"},
    "countries":{**{c:["Y",""] for c in EU27}, "CH":["Y","Associated to Euratom from 2025."], "UA":["Y","Associated to Euratom."]},
    "complete":True},
  "DIGITAL": {"fp":"43152860","name":"Digital Europe Programme","short":"Digital Europe",
@@ -149,6 +149,41 @@ CALL_RULES = {
  "HORIZON-JU-EUROHPC-2026-STAND-05-01": allow(EU27+["NO","IS"]+HE_ASSOC, "Participation is limited to legal entities established in Member States, Norway and Iceland and countries associated to Horizon Europe."),
  "HORIZON-EURATOM-2027-01-01": allow(EU27+["UA","CH"], "Participation is limited to legal entities established in Member States and in countries associated to the Euratom Research and Training Programme (Ukraine and Switzerland)."),
 }
+# Reviewed 29 Nov 2026 (GitHub issue #1): restrictions quoted from the official topic conditions.
+_Q_IS_NO_6 = "Participation is limited to legal entities established in Member States, Iceland and Norway and the following additional associated countries: Canada, Israel, Republic of Korea, New Zealand, Switzerland, and the United Kingdom."
+for _id in ["HORIZON-CL4-2027-04-DATA-03", "HORIZON-CL4-2027-04-DATA-08", "HORIZON-CL4-2027-04-DIGITAL-EMERGING-04",
+            "HORIZON-CL4-2027-04-DIGITAL-EMERGING-05", "HORIZON-CL4-2027-04-DIGITAL-EMERGING-11"]:
+    CALL_RULES[_id] = allow(EU27+["IS","NO","CA","IL","KR","NZ","CH","GB"], _Q_IS_NO_6)
+CALL_RULES["HORIZON-BRIDGING-2027-01-13"] = allow(EU27+["IS","NO","CA","IL","KR","NZ","GB","CH","JP"],
+    "Participation is limited to legal entities established in Member States, Iceland and Norway and the following additional associated countries: Canada, Israel, Republic of Korea, New-Zealand, United Kingdom, Switzerland and Japan.")
+for _id in ["HORIZON-BRIDGING-2027-01-10", "HORIZON-BRIDGING-2027-01-12"]:
+    CALL_RULES[_id] = allow(EU27+["IS","NO"]+HE_ASSOC, "Participation is limited to legal entities established in Member States, Iceland and Norway and associated countries.")
+for _id in ["HORIZON-CL4-2027-SPACE-03-12", "HORIZON-CL4-2027-SPACE-03-33"]:
+    CALL_RULES[_id] = allow(EU27+["IS","NO","CA","NZ","GB","CH"],
+        "Participation is limited to legal entities established in Member States, Iceland and Norway and the following additional associated countries: Canada, New-Zealand, United Kingdom and Switzerland.")
+for _id in ["HORIZON-CL4-2027-SPACE-03-21", "HORIZON-CL4-2027-SPACE-03-34", "HORIZON-CL4-2027-SPACE-03-71",
+            "HORIZON-CL4-2027-SPACE-07-83", "HORIZON-CL4-2027-SPACE-07-84"]:
+    CALL_RULES[_id] = allow(EU27+["NO","IS"], "Participation is limited to legal entities established in Member States, Norway and Iceland.")
+for _id in ["HORIZON-CL3-2027-02-CS-ECCC-01", "HORIZON-CL3-2027-02-CS-ECCC-02", "HORIZON-CL3-2027-02-CS-ECCC-03",
+            "HORIZON-CL3-2027-02-CS-ECCC-04", "HORIZON-HLTH-2027-03-TOOL-08"]:
+    CALL_RULES[_id] = allow(EU27+HE_ASSOC, "Participation is limited to legal entities established in Member States and Associated Countries.")
+# Associated countries, OECD and MERCOSUR countries: of the countries offered on the site, only Liechtenstein is none of these.
+CALL_RULES["HORIZON-CL4-2027-05-DIGITAL-EMERGING-03"] = allow(EU27+["IS","NO"]+HE_ASSOC,
+    "Participation is limited to legal entities established in Member States, Iceland and Norway, associated countries, OECD countries and MERCOSUR countries.")
+_Q_RAW = ("Participation is limited to legal entities established in Member States, associated countries, OECD countries, African Union Member States, MERCOSUR, "
+          "CARIFORUM, Andean Community and countries with which the EU has concluded strategic partnerships on raw materials as well as trade agreements "
+          "containing raw materials cooperation provisions.")
+def _raw_materials(c):
+    if c in EU27 or c in HE_ASSOC: return ("Y", _Q_RAW)
+    if c == "LI": return ("C", "Liechtenstein is not an associated or OECD country; whether one of its agreements with the EU counts as a trade agreement with raw materials provisions is not stated. " + _Q_RAW)
+    return ("N", _Q_RAW)
+for _id in ["HORIZON-CL4-2027-01-MAT-PROD-16", "HORIZON-CL4-2027-01-MAT-PROD-17", "HORIZON-CL4-2027-01-MAT-PROD-22"]:
+    CALL_RULES[_id] = _raw_materials
+for _id in ["HORIZON-EIC-2027-STEP", "HORIZON-EIC-2027-DEFENCE-01"]:
+    CALL_RULES[_id] = allow(EU27+["UA","IS","NO"], "Participation is limited to SMEs, including start-ups, and small mid-caps established in the Union, in Ukraine, or in an EEA member associated to Horizon Europe (Article 48(2) Horizon Europe Regulation).")
+CALL_RULES["HORIZON-EURATOM-2027-02-01"] = allow(EU27+["UA","CH"], "Participation is limited to legal entities established in Member States and in countries associated to the Euratom Research and Training Programme (Ukraine and Switzerland).")
+CALL_RULES["HORIZON-WIDERA-2027-05-ERA-05"] = allow(EU27+["NO","IS"], "Participation is limited to legal entities established in Member States and the following Associated Countries: Norway and Iceland.")
+
 # Calls whose conditions text on the Portal states the eligible countries in words (not a country list).
 EEA3 = ["IS", "LI", "NO"]
 def _socpl(c):
@@ -168,6 +203,10 @@ CALL_NOTES = {
  "HORIZON-WIDERA-2027-04-WIDENING-01": "Coordinators must be legal entities established in Widening countries as defined in the Horizon Europe Regulation.",
  "DIGITAL-ECCC-2027-DEPLOY-CYBER-11-NCC": "Subject to Article 12(5) of the Digital Europe Regulation for security reasons (see Appendix 3 of the Work Programme).",
  "DIGITAL-ECCC-2027-DEPLOY-CYBER-11-REGCABH": "Subject to the restrictions of Article 12(5) of the Digital Europe Regulation, as specified in Appendix 3 of the Work Programme.",
+ "HORIZON-WIDERA-2027-02-WIDENING-01": "Coordinators must be legal entities established in Widening countries as defined in the Horizon Europe Regulation.",
+ "HORIZON-WIDERA-2027-02-WIDENING-02": "Coordinators must be legal entities established in Widening countries as defined in the Horizon Europe Regulation.",
+ "DIGITAL-ECCC-2027-DEPLOY-CYBER-12-CBCH": "Subject to the restrictions of Article 12(5) of the Digital Europe Regulation, as specified in Appendix 3 of the Work Programme, until the mapping under the Cyber Solidarity Act is completed.",
+ "DIGITAL-ECCC-2027-DEPLOY-CYBER-12-NATCH": "Subject to the restrictions of Article 12(5) of the Digital Europe Regulation, as specified in Appendix 3 of the Work Programme, until the mapping under the Cyber Solidarity Act is completed.",
  "HORIZON-EIC-2026-ACCELERATOR-01": "Applicants from a non-associated third country can apply only if they intend to establish or relocate an SME to a Member State or Associated Country.",
 }
 
@@ -561,6 +600,16 @@ json.dump({"generated": raw["fetchedAt"], "source": raw["source"], "query": raw[
            "statusLegend": {"Y":"Eligible","P":"Eligible with a condition","N":"Not eligible","C":"Not available from the source"},
            "countries": COUNTRIES,
            "calls": calls}, open(CALLS_PATH,"w",encoding="utf-8"), ensure_ascii=False, separators=(",",":"))
+
+# The home page loads list.json: calls.json without the official conditions texts (about a third of its size). The
+# texts are in conditions.json, which the page loads when a call page, the assistant or the workspace needs them.
+# calls.json stays complete for the importer, the tests and the server.
+_full = json.load(open(CALLS_PATH, encoding="utf-8"))
+_conds = {c["id"]: c["conditions"] for c in _full["calls"] if c.get("conditions")}
+_full["calls"] = [{k: v for k, v in c.items() if k != "conditions"} for c in _full["calls"]]
+json.dump(_full, open(os.path.join(OUT, "list.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",",":"))
+json.dump({"generated": _full["generated"], "conditions": _conds}, open(os.path.join(OUT, "conditions.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",",":"))
+del _full, _conds
 
 # ---------- change log: new, changed, closed ----------
 def fsum(c): return (c.get("funding") or {}).get("topicBudget")

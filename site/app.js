@@ -1633,7 +1633,7 @@ function progsInLang() {
 window.EC = {
   get lang() { return lang; }, t, esc, nm, trs, fmtDate, nextDl, isOpen, leftText, money, loadScript, keyOf, turnstileInto, route,
   PDFJS, PDFJS_WORKER, MAMMOTH,
-  needConditions, get dataReady() { return DATA_READY; },
+  needConditions, get dataReady() { return startData(); },
   get CALLS() { return CALLS; }, get TAX() { return TAX; }, get META() { return META; }, get P() { return progsInLang(); }, get BYKEY() { return BYKEY; },
 };
 lang = store.get("lang", "en") === "sr" ? "sr" : "en";
@@ -1679,16 +1679,24 @@ function initWelcome() {
   </div></section><div class="wrap loading" id="bootMsg">${lang === "sr" ? "Učitavam pozive…" : "Loading calls…"}</div>`;
   app.querySelector("#builder").addEventListener("submit", (e) => e.preventDefault());
 })();
-// An Organization Intelligence address is drawn as soon as its module is ready, without waiting for the call list.
+// The call list is loaded once, on first need. Every page needs it at once, except an Organization Intelligence
+// address: that is drawn as soon as its module is ready, and the list starts loading after that first paint (a
+// signed-in view asks for it at once through EC.dataReady), so the sign-in page does not share the network with it.
 let DATA_READY = null;
+function startData() {
+  if (DATA_READY) return DATA_READY;
+  DATA_READY = load();
+  DATA_READY.then(() => { applyLang(); updateSavedCount(); window.addEventListener("hashchange", route); route(); openSig = sigNow(); initChat(); initWelcome(); maybeWelcome(); })
+    .catch((err) => { document.getElementById("app").innerHTML = `<div class="wrap page"><h1>${lang === "sr" ? "Datoteke sa podacima nisu mogle da se učitaju" : "Could not load the data files"}</h1><p>${esc(err.message)}</p></div>`; });
+  return DATA_READY;
+}
 (function preOrg() {
   const h = decodeURIComponent(location.hash.slice(1));
-  if (!(h === "org" || h.startsWith("org/") || h.startsWith("signin="))) return;
+  if (!(h === "org" || h.startsWith("org/") || h.startsWith("signin="))) return startData();
   orgEarly = h; lastRoute = "org";
-  const go = () => { if (decodeURIComponent(location.hash.slice(1)) === h) window.ECOrg.render(h); };
+  const later = () => requestAnimationFrame(() => setTimeout(startData, 0));
+  const go = () => { if (decodeURIComponent(location.hash.slice(1)) === h) Promise.resolve(window.ECOrg.render(h)).finally(later); else startData(); };
   if (window.ECOrg) go(); else window.addEventListener("ecorg-ready", go, { once: true });
+  setTimeout(startData, 5000); // in case the module never reports ready
 })();
-DATA_READY = load();
-DATA_READY.then(() => { applyLang(); updateSavedCount(); window.addEventListener("hashchange", route); route(); openSig = sigNow(); initChat(); initWelcome(); maybeWelcome(); })
-  .catch((err) => { document.getElementById("app").innerHTML = `<div class="wrap page"><h1>${lang === "sr" ? "Datoteke sa podacima nisu mogle da se učitaju" : "Could not load the data files"}</h1><p>${esc(err.message)}</p></div>`; });
 })();

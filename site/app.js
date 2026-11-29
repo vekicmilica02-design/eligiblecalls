@@ -453,9 +453,17 @@ function qGroups(q) {
   if (QG.key !== key) QG = { key, groups: QX.m.queryGroups(q, QX.idx, { extra: QEN, plain: norm }) };
   return QG.groups;
 }
+// The result per call is kept for the current query: the filter counts ask the same call once per option.
+let QM = { key: "", m: new WeakMap() };
 function qMatch(c, q) {
-  if (!QX) return norm(q).split(/\s+/).filter(Boolean).every((w) => hay(c).includes(w));
-  return QX.m.matchGroups(hay(c), qGroups(q));
+  const key = (QX ? "x" : "p") + q + "\u0000" + Object.keys(QEN).length;
+  if (QM.key !== key) QM = { key, m: new WeakMap() };
+  let v = QM.m.get(c);
+  if (v === undefined) {
+    v = QX ? QX.m.matchGroups(hay(c), qGroups(q)) : norm(q).split(/\s+/).filter(Boolean).every((w) => hay(c).includes(w));
+    QM.m.set(c, v);
+  }
+  return v;
 }
 const qAlsoEn = (q) => (QX && q ? QX.m.groupAlternatives(qGroups(q)) : []);
 // Ask the server for English of the query's words that the glossary does not know and that find fewer than 3 open calls.

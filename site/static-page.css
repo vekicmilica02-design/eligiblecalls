@@ -1,0 +1,23 @@
+/* Style of the static pages for search engines (site/call/<id>/, 404.html), written by ingest/pages.py. Same palette as site/index.html. */
+:root { --bg: #fffcf3; --surface: #ffffff; --ink: #232323; --muted: #5d5868; --line: #e6dfcd; --act: #756594; --act-hover: #5f5179; }
+@media (prefers-color-scheme: dark) { :root { --bg: #232323; --surface: #2a2a2a; --ink: #f6f3ea; --muted: #a3abb3; --line: #3a3a3a; --act: #6ac2b8; --act-hover: #86d1c8; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+a { color: var(--act); }
+a:hover { color: var(--act-hover); }
+.sp-top { display: flex; gap: 12px; align-items: baseline; padding: 16px 20px; border-bottom: 1px solid var(--line); }
+.sp-top span { color: var(--muted); font-size: 14px; }
+.sp-brand { font-weight: 700; font-size: 18px; text-decoration: none; color: var(--ink); }
+.sp-main { max-width: 820px; margin: 0 auto; padding: 24px 20px 48px; }
+h1 { font-size: clamp(24px, 4vw, 34px); line-height: 1.2; margin: 8px 0; }
+h2 { font-size: 20px; margin: 28px 0 8px; }
+.sp-crumb, .sp-lede, .sp-fine, .sp-note { color: var(--muted); }
+.sp-fine { font-size: 14px; margin-top: 32px; }
+.sp-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0; }
+.sp-btn { display: inline-block; padding: 10px 16px; border-radius: 8px; background: var(--act); color: #fff; text-decoration: none; font-weight: 600; min-height: 44px; }
+.sp-btn:hover { background: var(--act-hover); color: #fff; }
+.sp-ghost { background: transparent; color: var(--act); border: 1px solid var(--act); }
+.sp-ghost:hover { color: #fff; }
+table { border-collapse: collapse; width: 100%; background: var(--surface); }
+th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+th { width: 28%; font-weight: 600; }

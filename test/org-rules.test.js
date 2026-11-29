@@ -469,6 +469,68 @@ t("a fuller profile text does not lower the thematic match; the closest calls re
   assert.ok(b >= 3, `full profile has calls at 70%+: ${b}`);
   assert.ok(b >= a * 0.7, `full profile ${b} vs short ${a}: more text must not sink the scores`);
 });
+t("MEDIA production schemes: only audiovisual production companies; a cultural centre fails, a company is to verify", () => {
+  const media = call({ id: "CREA-MEDIA-2027-DEVSLATE", programme: "CREA", title: "European Slate Development" });
+  const centre = assess({ ...ngo, orgType: "public-body" }, media, { now: NOW });
+  assert.equal(centre.status, "ineligible");
+  assert.equal(centre.checks.find((x) => x.id === "mediaCompany").code, "rule.media.fail");
+  assert.deepEqual([centre.role.coordinator, centre.role.partner], ["no", "no"]);
+  const firm = assess({ ...ngo, orgType: "sme" }, media, { now: NOW });
+  assert.equal(firm.checks.find((x) => x.id === "mediaCompany").result, "unknown");
+  assert.equal(firm.status, "potential");
+  const dist = assess({ ...ngo, orgType: "public-body" }, call({ id: "CREA-MEDIA-2027-FILMDIST", programme: "CREA" }), { now: NOW });
+  assert.equal(dist.checks.find((x) => x.id === "mediaCompany").params.kind, "dist");
+  assert.equal(dist.status, "ineligible");
+  assert.equal(assess({ ...ngo, orgType: "public-body" }, call({ id: "CREA-MEDIA-2027-AUDFILMEDU" }), { now: NOW }).checks.some((x) => x.id === "mediaCompany"), false);
+  assert.equal(assess({ ...ngo, orgType: "public-body" }, call({ id: "CREA-MEDIA-2027-INNOVBUSMOD" }), { now: NOW }).checks.some((x) => x.id === "mediaCompany"), false);
+});
+t("PCP and PPI: public buyers pass, companies are warned they bid as suppliers, coordinator not offered", () => {
+  const pcp = call({ id: "HORIZON-CL5-2027-D3-04", programme: "HORIZON", typesOfAction: ["HORIZON-PCP HORIZON Pre-Commercial Procurement"] });
+  const city = assess({ ...ngo, orgType: "public-authority" }, pcp, { now: NOW });
+  assert.equal(city.checks.find((x) => x.id === "procurer").result, "pass");
+  const firm = assess({ ...ngo, orgType: "sme" }, pcp, { now: NOW });
+  const ch = firm.checks.find((x) => x.id === "procurer");
+  assert.equal(ch.result, "warn"); assert.equal(ch.code, "rule.procurer.supplier");
+  assert.notEqual(firm.status, "eligible");
+  assert.deepEqual([firm.role.coordinator, firm.role.code], ["no", "role.pcp"]);
+  assert.equal(assess({ ...ngo, orgType: "sme" }, call({ typesOfAction: ["HORIZON-RIA HORIZON Research and Innovation Actions"] }), { now: NOW }).checks.some((x) => x.id === "procurer"), false);
+});
+t("COFUND: programme owners only; a municipality is to verify and an NGO is warned", () => {
+  const cf = call({ id: "HORIZON-CL5-2027-02-D3-08", programme: "HORIZON", typesOfAction: ["HORIZON-COFUND HORIZON Programme Cofund Actions"] });
+  assert.equal(assess({ ...ngo, orgType: "public-authority" }, cf, { now: NOW }).checks.find((x) => x.id === "programmeOwner").result, "unknown");
+  const n = assess(ngo, cf, { now: NOW });
+  assert.equal(n.checks.find((x) => x.id === "programmeOwner").result, "warn");
+  assert.equal(n.status, "potential");
+});
+t("CBHE and CB-VET: coordinator conditions; other organisations are offered the partner role", () => {
+  const cbhe = call({ id: "ERASMUS-EDU-2027-CBHE-REGION-1", programme: "ERASMUS" });
+  const se = assess({ ...ngo, orgType: "social-enterprise" }, cbhe, { now: NOW });
+  assert.equal(se.checks.find((x) => x.id === "coordType").result, "warn");
+  assert.equal(se.role.coordinator, "no");
+  assert.equal(assess({ ...ngo, orgType: "university" }, cbhe, { now: NOW }).checks.find((x) => x.id === "coordType").result, "pass");
+  const vet = assess({ ...ngo, orgType: "social-enterprise" }, call({ id: "ERASMUS-EDU-2027-CB-VET-WB", programme: "ERASMUS" }), { now: NOW });
+  assert.equal(vet.checks.find((x) => x.id === "coordType").result, "unknown");
+  assert.equal(vet.role.coordinator, "check");
+});
+t("role: partner eligibility does not imply coordinator eligibility", () => {
+  const plain = assess(ngo, call(), { now: NOW });
+  assert.equal(plain.status, "eligible");
+  assert.deepEqual([plain.role.coordinator, plain.role.partner, plain.role.code], ["check", "yes", "role.document"]);
+  const he = assess({ ...ngo, orgType: "research" }, call({ id: "HORIZON-CL6-2027-01-BIODIV-01", programme: "HORIZON" }), { now: NOW });
+  assert.equal(he.role.code, "role.horizon");
+  const alone = assess(ngo, call({ partnership: "alone" }), { now: NOW });
+  assert.deepEqual([alone.role.coordinator, alone.role.partner], ["yes", "na"]);
+  const none = assess({ ...ngo, country: "AL" }, call(), { now: NOW });
+  assert.deepEqual([none.role.coordinator, none.role.partner], ["no", "no"]);
+  assert.equal(assess({ ...ngo, orgType: "" }, call(), { now: NOW }).role.code, "role.missing");
+  const ju = assess({ ...ngo, orgType: "research" }, call({ id: "HORIZON-JU-CBE-2027-01", programme: "HORIZON" }), { now: NOW });
+  assert.equal(ju.role.code, "role.document");
+});
+t("role: an official non-profit coordinator condition leaves a company the partner role only", () => {
+  const elig = { calls: { "TEST-1": { status: "verified", conditions: [{ type: "coordinatorNonProfit", quote: "The coordinator must be a non-profit legal entity." }] } }, frameworks: {} };
+  const r = assess({ ...ngo, orgType: "sme" }, call(), { now: NOW, elig });
+  assert.deepEqual([r.role.coordinator, r.role.partner, r.role.code], ["no", "yes", "role.coordNonProfit"]);
+});
 await import("../site/org/datatext.js");
 t("Serbian page: texts the importer writes in English have a Serbian form; quotes from the source stay as they are", () => {
   const { data, prog, critSum, critNote } = globalThis.ECsr;

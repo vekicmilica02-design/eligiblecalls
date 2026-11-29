@@ -1,5 +1,7 @@
 # Dependabot: weekly pull requests for the GitHub Actions (pinned to commit SHAs) and the importer's Python packages.
 # The site and the Functions have no npm dependencies; libraries loaded from cdnjs/jsDelivr are pinned by version in the code.
+# Neither ecosystem changes the deployed site, so Dependabot commits carry [CF-Pages-Skip] and its branches use no
+# Cloudflare Pages preview builds.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -7,8 +9,12 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 3
+    commit-message:
+      prefix: "[CF-Pages-Skip]"
   - package-ecosystem: pip
     directory: /ingest
     schedule:
       interval: weekly
     open-pull-requests-limit: 3
+    commit-message:
+      prefix: "[CF-Pages-Skip]"

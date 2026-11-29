@@ -1580,13 +1580,13 @@ const darkNow = () => document.documentElement.dataset.theme ? document.document
 function syncThemeBtn() { const b = document.getElementById("themeBtn"); if (b) { const d = darkNow(); b.setAttribute("aria-label", d ? (lang === "sr" ? "Svetla tema" : "Switch to light theme") : (lang === "sr" ? "Tamna tema" : "Switch to dark theme")); b.title = b.getAttribute("aria-label"); } }
 document.getElementById("themeBtn").addEventListener("click", () => { const next = darkNow() ? "light" : "dark"; document.documentElement.dataset.theme = next; store.set("theme", next); document.getElementById("themeColor").content = next === "dark" ? "#232323" : "#fffcf3"; syncThemeBtn(); Wave.refresh(); });
 if (window.matchMedia) matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", syncThemeBtn);
-/* Organization Intelligence lives in site/org/app.js (an ES module). It reads the loaded data through this bridge. */
+/* Organization Intelligence lives in site/org/app.js (an ES module). It reads the loaded data through this bridge. *// The module waits for the call data itself, and only for a signed-in user (EC.dataReady, EC.needConditions): the
+// sign-in page needs none of it.
+let orgEarly = null;
+/
 function renderOrg(h) {
-  if (CONDS.gen !== META.generated) {
-    document.getElementById("app").innerHTML = `<div class="wrap loading">${lang === "sr" ? "Učitavanje…" : "Loading…"}</div>`;
-    needConditions().then(() => { if (lastRoute === "org") renderOrg(decodeURIComponent(location.hash.slice(1))); });
-    return;
-  }
+  iforgEarly === h) { orgEarly = null; return; } // drawn already by preOrg(), before the data arrived
+  orgEarly = null; }
   if (window.ECOrg) return window.ECOrg.render(h);
   document.getElementById("app").innerHTML = `<div class="wrap loading">${lang === "sr" ? "Učitavanje…" : "Loading…"}</div>`;
   window.addEventListener("ecorg-ready", () => { if (lastRoute === "org") window.ECOrg.render(decodeURIComponent(location.hash.slice(1))); }, { once: true });
@@ -1632,7 +1632,8 @@ function progsInLang() {
 }
 window.EC = {
   get lang() { return lang; }, t, esc, nm, trs, fmtDate, nextDl, isOpen, leftText, money, loadScript, keyOf, turnstileInto, route,
-  PDFJS, PDFJS_WORKER, MAMMOTH,
+  PDFJS, PDFJS_WORKER, MAMMOTH  needConditions, get dataReady() { return DATA_READY; },
+,
   get CALLS() { return CALLS; }, get TAX() { return TAX; }, get META() { return META; }, get P() { return progsInLang(); }, get BYKEY() { return BYKEY; },
 };
 lang = store.get("lang", "en") === "sr" ? "sr" : "en";
@@ -1677,7 +1678,16 @@ function initWelcome() {
     <button type="button" class="hero-ask" data-chat-open><span aria-hidden="true">✦</span> <span data-ci18n="heroAsk">${esc(ct("heroAsk"))}</span></button>
   </div></section><div class="wrap loading" id="bootMsg">${lang === "sr" ? "Učitavam pozive…" : "Loading calls…"}</div>`;
   app.querySelector("#builder").addEventListener("submit", (e) => e.preventDefault());
+})()// An Organization Intelligence address is drawn as soon as its module is ready, without waiting for the call list.
+let DATA_READY = null;
+(function preOrg() {
+  const h = decodeURIComponent(location.hash.slice(1));
+  if (!(h === "org" || h.startsWith("org/") || h.startsWith("signin="))) return;
+  orgEarly = h; lastRoute = "org";
+  const go = () => { if (decodeURIComponent(location.hash.slice(1)) === h) window.ECOrg.render(h); };
+  if (window.ECOrg) go(); else window.addEventListener("ecorg-ready", go, { once: true });
 })();
-load().then(() => { applyLang(); updateSavedCount(); window.addEventListener("hashchange", route); route(); openSig = sigNow(); initChat(); initWelcome(); maybeWelcome(); })
+DATA_READY = load();
+DATA_READY().then(() => { applyLang(); updateSavedCount(); window.addEventListener("hashchange", route); route(); openSig = sigNow(); initChat(); initWelcome(); maybeWelcome(); })
   .catch((err) => { document.getElementById("app").innerHTML = `<div class="wrap page"><h1>${lang === "sr" ? "Datoteke sa podacima nisu mogle da se učitaju" : "Could not load the data files"}</h1><p>${esc(err.message)}</p></div>`; });
 })();

@@ -11,7 +11,8 @@ const NOW = Date.parse("2026-09-30T12:00:00Z");
 let pass = 0;
 const t = async (name, fn) => { try { await fn(); pass++; console.log("ok  ", name); } catch (e) { console.log("FAIL", name); throw e; } };
 const req = (body, headers = {}) => new Request("https://eligiblecalls.pages.dev/api/chat", { method: "POST", headers: { "content-type": "application/json", "cf-connecting-ip": "203.0.113.7", ...headers }, body: JSON.stringify(body) });
-const env = (o = {}) => ({ ASSETS: mockAssets(), DB: mockD1(), AI: mockAI(), ...o });
+// The fallback-chain tests below run with Workers AI first (CHAT_GROQ_FIRST_SHARE 0); the Groq-first order has its own test.
+const env = (o = {}) => ({ ASSETS: mockAssets(), DB: mockD1(), AI: mockAI(), CHAT_GROQ_FIRST_SHARE: "0", ...o });
 
 await t("deadline is 17:00 Brussels (CEST and CET)", () => {
   assert.equal(new Date(deadlineMs("2026-10-01")).toISOString(), "2026-10-01T15:00:00.000Z");
@@ -217,6 +218,45 @@ await t("Turnstile is enforced when a secret is set", async () => {
 await t("no AI configured: health says chat is off", async () => {
   const h = await (await handleHealth({ env: { DB: mockD1() }, now: NOW })).json();
   assert.equal(h.chat, false); assert.equal(h.resting, false);
+});
+
+await t("public chat: Groq first while under half its daily budget, Workers AI first after that", async () => {
+  _resetIndex();
+  const e = env({ GROQ_API_KEY: "test", CHAT_GROQ_FIRST_SHARE: undefined }); const log = [];
+  let ev = await readSSE(await handleChat({ request: req({ messages: [{ role: "user", content: "AI startup" }] }), env: e, now: NOW, fetchImpl: mockFetch(log) }));
+  assert.equal(ev[0].meta.provider, "groq", "Groq answers first");
+  // both Groq models past half of their budget: Workers AI first again, Groq stays as the fallback
+  e.DB._db.prepare("INSERT INTO usage VALUES ('2026-09-30','groq:openai/gpt-oss-120b',0,100000,20),('2026-09-30','groq:openai/gpt-oss-20b',0,100000,20) ON CONFLICT(day, provider) DO UPDATE SET tokens = excluded.tokens").run();
+  ev = await readSSE(await handleChat({ request: req({ messages: [{ role: "user", content: "AI startup" }] }, { "cf-connecting-ip": "203.0.113.8" }), env: e, now: NOW, fetchImpl: mockFetch(log) }));
+  assert.equal(ev[0].meta.provider, "workers-ai");
+  // Groq down: Workers AI still answers
+  const e2 = env({ GROQ_API_KEY: "test", CHAT_GROQ_FIRST_SHARE: undefined });
+  ev = await readSSE(await handleChat({ request: req({ messages: [{ role: "user", content: "AI startup" }] }), env: e2, now: NOW, fetchImpl: mockFetch([], { groqStatus: 500 }) }));
+  assert.equal(ev[0].meta.provider, "workers-ai");
+});
+
+await t("assistant context: eligibility and deadlines in words, no internal codes", async () => {
+  const r = cleanRequest({ messages: [{ role: "user", content: "We are a research organisation in Serbia working on artificial intelligence." }] });
+  const sys = buildMessages(index, r, NOW).messages[0].content;
+  assert.match(sys, /Eligibility for applicants from Serbia: (eligible|eligible with a condition|not confirmed by the source data)/);
+  assert.doesNotMatch(sys, /Eligibility for RS: [YPNC]\b/);
+  assert.doesNotMatch(sys, /hours from now/);
+  assert.match(sys, /Next deadline: \d{1,2} (January|February|March|April|May|June|July|August|September|October|November|December) \d{4}/);
+  assert.match(sys, /(\d+ days left|\d+ hours? left)/);
+  assert.match(sys, /Never show internal codes/);
+  const anyCountry = buildMessages(index, cleanRequest({ messages: [{ role: "user", content: "film distribution" }] }), NOW).messages[0].content;
+  assert.match(anyCountry, /Who can apply: /);
+  assert.doesNotMatch(anyCountry, /\(Y\/P\)/);
+});
+
+await t("time left: hours under two days, days after that", async () => {
+  const { timeLeft, readableDeadline } = await import("../src/core.js");
+  assert.equal(timeLeft(30 * 36e5), "30 hours left");
+  assert.equal(timeLeft(3 * 864e5 + 5 * 36e5), "3 days left");
+  assert.equal(timeLeft(-1), "closed");
+  assert.equal(readableDeadline("2027-03-18"), "18 March 2027, 17:00 Brussels time");
+  assert.equal(readableDeadline("2026-12-02T11:00|Europe/London"), "2 December 2026, 11:00 London time");
+  assert.equal(readableDeadline("2026-11-30|~"), "30 November 2026 (closing time not stated by the organiser)");
 });
 
 console.log(`\n${pass} tests passed`);

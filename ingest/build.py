@@ -432,7 +432,9 @@ def doc_list_text(cond):
     return ", ".join(parts)
 
 def d10(s): return str(s)[:10] if s else None
-def clean(t): return re.sub(r'^"?>\s*', "", re.sub(r"[ \t]+"," ", html.unescape(t or "")).strip())
+# No-break and narrow no-break spaces (some Portal titles use U+202F between every word) become ordinary spaces,
+# so titles can wrap on small screens.
+def clean(t): return re.sub(r'^"?>\s*', "", re.sub(r"[ \t\u00a0\u2007\u202f]+"," ", html.unescape(t or "")).strip())
 
 calls, audit_rows, dropped, unreviewed = [], [], [], []
 for r in RECS:
@@ -666,11 +668,31 @@ def tf_of(e):
             tf[term] = tf.get(term, 0) + w
     return tf
 
+# National calls (scope other than "eu") are written in their country's language; their sectors in English words let an
+# English question find them ("small business", "artificial intelligence"). The names follow taxonomy.json below.
+SECTOR_WORDS = {"ai": "artificial intelligence", "smes": "SMEs small business companies", "startups": "startups", "it": "IT computing software",
+  "digital": "digital technology", "innovation": "innovation", "research": "research", "education": "education skills training",
+  "youth": "youth young people", "employment": "employment jobs", "social-inclusion": "social inclusion", "energy": "energy",
+  "environment": "environment", "climate": "climate", "culture": "culture", "film": "film audiovisual", "media": "media",
+  "creative-industries": "creative industries", "health": "health", "food": "food agriculture", "transport": "transport",
+  "cities": "cities urban", "regional-dev": "regional development", "entrepreneurship": "entrepreneurship", "tourism": "tourism"}
+def index_keywords(c):
+    k = list(c["keywords"][:8])
+    if c.get("scope", "eu") != "eu":
+        k += [SECTOR_WORDS[x] for x in c["sectors"] if x in SECTOR_WORDS and SECTOR_WORDS[x] not in k]
+    return k
+def action_name(c):
+    """Type of action in words, from the Portal's type list ("HORIZON-PCP HORIZON Pre-commercial Procurement")."""
+    ta = (c.get("typesOfAction") or [""])[0] or ""
+    name = re.sub(r"^[A-Z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)+\s+[A-Z][A-Z0-9-]*\s+", "", ta).strip()
+    return "" if name.lower().endswith("type of action") else name[:70]
+
 idx = [{"id": c["id"], "t": c["title"], "p": c["programme"], "dl": [d for d in c["deadlines"] if deadline_instant(d) > NOW],
         "ty": c["type"], "st": c["status"], "op": c["opens"], "s": c["sectors"], "a": c["applicants"], "pt": c["partnership"],
         "f": c["funding"]["maxPerGrant"] or c["funding"]["approxPerGrant"], "fb": c["funding"]["topicBudget"], "cur": c["funding"]["currency"],
         "e": "".join(c["eligibility"][cc][0] for cc in COUNTRIES), "r": [c["eligibility"][cc][1] for cc in COUNTRIES], "rs": c["reasons"],
-        "k": c["keywords"][:8], "x": excerpt(c["description"], 700), "n": c["notes"], "u": c["url"], **({"sc": c["scope"]} if c["scope"] != "eu" else {})} for c in calls]
+        "k": index_keywords(c), "x": excerpt(c["description"], 700), "n": c["notes"], "u": c["url"], **({"sc": c["scope"]} if c["scope"] != "eu" else {}),
+        **({"ta": action_name(c)} if action_name(c) else {})} for c in calls]
 inv = {}  # term -> [call position, weight, call position, weight, ...]
 for i, e in enumerate(idx):
     e["dm"] = [int(deadline_instant(d).timestamp() * 1000) for d in e["dl"]]

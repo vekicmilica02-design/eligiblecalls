@@ -70,4 +70,14 @@ t("script-src has no 'unsafe-eval', and pdf.js never compiles fonts with eval (C
   }
 });
 
+t("Organization Intelligence: the sign-in page does not wait for the call data; signed-in views do", () => {
+  const page = readFileSync(path.join(SITE, "app.js"), "utf8"), org = readFileSync(path.join(SITE, "org/app.js"), "utf8");
+  const renderOrg = page.slice(page.indexOf("function renderOrg("), page.indexOf("\n}\n", page.indexOf("function renderOrg(")));
+  assert.ok(!/needConditions|META/.test(renderOrg), "renderOrg must not wait for the call data");
+  assert.match(page, /\(function preOrg\(\)/, "an org address is drawn before load() resolves");
+  assert.match(page, /needConditions, get dataReady\(\)/, "the bridge gives the module the data promises");
+  const r = org.slice(org.indexOf("async function render(h)"));
+  const login = r.indexOf("if (!me.user) return renderLogin("), wait = r.indexOf("await EC.needConditions()");
+  assert.ok(login > 0 && wait > login, "the module waits for the data only after the signed-in check");
+});
 console.log(`\n${pass} tests passed`);

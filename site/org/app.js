@@ -794,6 +794,12 @@ async function render(h) {
     const parts = h.split("/");
     const me = await loadMe(parts[1] === "signin-error");
     if (!me.user) return renderLogin(parts[1] === "signin-error" ? parts[2] : me.error, me.signin);
+    // Signed in: the views below read the call data (with the conditions texts), which may still be loading.
+    if (!EC.META || !(await EC.needConditions())) {
+      app().innerHTML = `<div class="wrap loading">${esc(T("loadingPage"))}</div>`;
+      await EC.dataReady; await EC.needConditions();
+      if (decodeURIComponent(location.hash.slice(1)) !== h) return;
+    }
     if (parts[1] === "signin-error") return location.replace("#org");
     if (h === "org") {
       if (!me.orgs.length) return renderCreate();

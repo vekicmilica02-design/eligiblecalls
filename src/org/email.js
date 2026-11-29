@@ -29,6 +29,11 @@ export async function sendEmail(env, { to, subject, text }, fetchImpl = fetch) {
     headers: { "content-type": "application/json", authorization: "Bearer " + env.RESEND_API_KEY },
     body: JSON.stringify({ from: env.EMAIL_FROM, to: [to], subject, text, html }),
   });
-  if (!r.ok) return { sent: false, reason: "provider_" + r.status };
+  if (!r.ok) {
+    // Resend explains refusals in words (for example a sender domain that is not verified); kept for the admin dashboard.
+    const j = await r.json().catch(() => ({}));
+    const why = String((j && (j.message || (j.error && j.error.message) || j.error)) || "").replace(/\s+/g, " ").slice(0, 160);
+    return { sent: false, reason: "provider_" + r.status + (why ? ": " + why : "") };
+  }
   return { sent: true };
 }

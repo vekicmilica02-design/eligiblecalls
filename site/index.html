@@ -9,7 +9,14 @@
 <script>/* Light by default; dark only when the visitor picked it with the theme button (kept on this device). */
 var th = "light"; try { if (JSON.parse(localStorage.getItem("konkursi.theme")) === "dark") th = "dark"; } catch (e) {}
 document.documentElement.dataset.theme = th; if (th === "dark") document.getElementById("themeColor").content = "#232323";</script>
-<meta name="description" content="Open EU funding calls from the Funding & Tenders Portal, with eligibility checked for your country.">
+<meta name="description" content="Open calls from EU programmes and other official European funders, with eligibility checked for your country.">
+<link rel="canonical" href="https://eligiblecalls.pages.dev/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Eligible Calls">
+<meta property="og:title" content="Eligible Calls: European funding you can apply for">
+<meta property="og:description" content="Open calls from EU programmes and other official European funders, checked against the official country lists and each call's own conditions.">
+<meta property="og:url" content="https://eligiblecalls.pages.dev/">
+<meta name="twitter:card" content="summary">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="org/org.css">
@@ -242,9 +249,9 @@ details.facet[open] summary::after { transform: rotate(-135deg); }
 details.facet summary .fine { font-weight: 400; font-size: 11.5px; }
 details.facet summary .n { font-family: var(--f-mono); font-size: 11px; background: var(--green); color: var(--green-ink); border-radius: 10px; padding: 0 6px; }
 .opts { display: grid; gap: 0; margin-top: 8px; }
-.opt { display: grid; grid-template-columns: 16px 1fr auto; gap: 10px; align-items: start; font-size: 14px; padding: 5px 0; cursor: pointer; color: var(--ink-2); }
+.opt { display: grid; grid-template-columns: 18px 1fr auto; gap: 10px; align-items: start; font-size: 14px; padding: 5px 0; min-height: 28px; cursor: pointer; color: var(--ink-2); } /* the whole row is the target (WCAG 2.5.8) */
 .opt:hover { color: var(--ink); }
-.opt input { margin: 3px 0 0; margin-top: calc((1lh - 15px) / 2); accent-color: var(--green); width: 15px; height: 15px; }
+.opt input { margin: 3px 0 0; margin-top: calc((1lh - 17px) / 2); accent-color: var(--green); width: 17px; height: 17px; }
 .opt .c { line-height: inherit; }
 .opt .c { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .opt.zero { opacity: .45; }
@@ -441,6 +448,8 @@ table.progs a.pname:hover { color: var(--green); text-decoration: underline; }
 .prose p, .prose li { color: var(--ink-2); }
 .prose code { font-family: var(--f-mono); font-size: 13px; background: var(--sunk); padding: 1px 5px; border-radius: 3px; }
 footer.site { border-top: 1px solid var(--line); background: var(--surface); }
+/* Space for the page before the data arrives, so the footer does not jump down when the list renders (layout shift). */
+#app { min-height: calc(100vh - 64px); }
 footer.site .wrap { padding-block: 28px; font-size: 13px; color: var(--muted); display: grid; gap: 6px; }
 .loading { padding: 48px 0; color: var(--muted); }
 .num { font-variant-numeric: tabular-nums; }
@@ -497,6 +506,8 @@ body.chat-open .chat-fab { display: none; }
 .chat-note:empty { display: none; }
 .chat-note.info { color: var(--ink-2); }
 .chat-ts:empty { display: none; }
+.pass-ts { position: fixed; left: 12px; bottom: 12px; z-index: 70; max-width: 320px; }
+.pass-ts:empty { display: none; }
 .badge.new { background: var(--orange-soft); color: var(--orange); font-weight: 600; }
 .badge.scope { background: var(--accent-soft, var(--sunk)); color: var(--accent-text, var(--ink-2)); }
 .updates { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--line); }
@@ -824,20 +835,39 @@ function setData(tax, progs, calls) {
   for (const k of ["countries", "sectors", "applicants", "types", "partnership", "fundingBands", "deadlineBuckets", "sectorGroups", "applicantGroups"]) { IDX[k] = {}; TAX[k].forEach((x) => (IDX[k][x.id] = x)); }
   CALLS.forEach((c) => { c.key = keyOf(c); BYKEY[c.key] = c; });
 }
+// The page starts from data/list.json: data/calls.json without the official conditions texts (a third of its size).
+// The texts come from data/conditions.json when a call page, the assistant or the workspace needs them (needConditions).
+// Until an import has written list.json (or if it is missing), the complete calls.json is used: then the texts are already there.
+const getList = () => getJSON("data/list.json").catch(() => getJSON("data/calls.json"));
+const hasConds = (d) => d.calls.some((c) => c.conditions);
 async function load() {
-  const [tax, progs, calls] = await Promise.all([getJSON("data/taxonomy.json"), getJSON("data/programmes.json"), getJSON("data/calls.json")]);
+  const [tax, progs, calls] = await Promise.all([getJSON("data/taxonomy.json"), getJSON("data/programmes.json"), getList()]);
   setData(tax, progs, calls);
+  if (hasConds(calls)) CONDS.gen = META.generated;
+}
+const CONDS = { gen: null, run: null };
+function needConditions() {
+  if (META && CONDS.gen === META.generated) return Promise.resolve(true);
+  if (CONDS.run) return CONDS.run;
+  CONDS.run = getJSON("data/conditions.json").then((d) => {
+    const m = d.conditions || {};
+    CALLS.forEach((c) => { if (m[c.id]) c.conditions = m[c.id]; });
+    HAY.clear(); CONDS.gen = META.generated; return true;
+  }).catch(() => false).finally(() => { CONDS.run = null; });
+  return CONDS.run;
 }
 /* New imports are published every few hours. An open page checks every 15 minutes and swaps in the new data
    (the request is conditional, so an unchanged file costs a 304). */
 async function checkForNewData() {
   if (document.hidden || !META) return;
   try {
-    const calls = await getJSON("data/calls.json");
+    const calls = await getList();
     if (calls.generated === META.generated) return;
+    const hadConds = CONDS.gen !== null;
     const [tax, progs] = await Promise.all([getJSON("data/taxonomy.json"), getJSON("data/programmes.json")]);
     const typing = document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && document.getElementById("app").contains(document.activeElement);
     setData(tax, progs, calls); CHANGES = null; ID_RE = null;
+    if (hasConds(calls)) CONDS.gen = META.generated; else if (hadConds) await needConditions();
     const y = window.scrollY;
     if (lastRoute === "home" && typing) { renderResults(); renderFilters(); } else route();
     applyLang(); updateSavedCount(); window.scrollTo(0, y); openSig = sigNow();
@@ -913,10 +943,13 @@ const ELCLS = { Y: "yes", P: "partial", N: "no", C: "unknown" };
 // translation for all visitors, so each text is translated once.
 const trs = (s) => `<span data-tr="s">${esc(s)}</span>`;
 const TRX = { mem: new Map(), busy: false, again: false };
-async function trPost(mode, texts) {
+async function trPost(mode, texts, again) {
   try {
     const r = await fetch("api/translate-text", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ lang, mode, texts }) });
-    return r.ok ? await r.json() : null;
+    const j = r.ok ? await r.json() : null;
+    // New texts reach the model only with a visitor pass (one Turnstile check); kept translations come without one.
+    if (j && j.pass === "required" && !again && await visitorPass()) return trPost(mode, texts, true);
+    return j;
   } catch (err) { return null; }
 }
 // An official text in pieces of at most 7,000 characters, cut at paragraph breaks (the server takes 8,000).
@@ -1070,8 +1103,9 @@ function askQueryEn() {
     words.forEach((w) => QASKED.add(w));
     const typed = Object.fromEntries(QX.m.queryWords(q).map((w) => [w.folded, w.plain]));
     try {
-      const r = await fetch("/api/query-en", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ words: words.map((w) => ({ w, s: typed[w] || w })) }) });
-      const j = r.ok ? await r.json() : {};
+      const ask = () => fetch("/api/query-en", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ words: words.map((w) => ({ w, s: typed[w] || w })) }) });
+      let r = await ask(), j = r.ok ? await r.json() : {};
+      if (j.pass === "required" && await visitorPass()) { r = await ask(); j = r.ok ? await r.json() : {}; }
       let added = false;
       for (const [w, en] of Object.entries(j.en || {})) if (en && !QEN[w]) { QEN[w] = en; added = true; }
       if (added && F.q === q && lastRoute === "home") renderResults();
@@ -1429,6 +1463,7 @@ function renderResults() {
   col.querySelector("#openFilters").addEventListener("click", () => document.getElementById("filters").classList.add("open"));
   bindSaves(col);
   moreCards(col.querySelector(".cards"), list, Math.min(resN, list.length), (n) => { resN = n; });
+  syncSearchHash();
 }
 function renderBrowse() {
   const el = document.getElementById("browse"); const open = CALLS.filter(isOpen);
@@ -1449,6 +1484,7 @@ function countryGroupsHTML(getStatus) {
 }
 function renderDetail(key) {
   const c = BYKEY[key]; const app = document.getElementById("app");
+  if (c && CONDS.gen !== META.generated) needConditions().then((ok) => { if (ok && c.conditions && lastRoute === "detail" && decodeURIComponent(location.hash.slice(1)) === "c-" + key) renderDetail(key); });
   if (!c) { app.innerHTML = `<div class="wrap page"><h1>${esc(t("notFound"))}</h1><p><a href="#">${esc(t("back"))}</a></p></div>`; return; }
   const p = P[c.programme] || {}; const cc = F.country;
   const e = cc ? elig(c, cc) : null;
@@ -1856,7 +1892,7 @@ function renderDocChip() {
 function autosize() { const b = chatEls().box; b.style.height = "auto"; b.style.height = Math.min(b.scrollHeight, 220) + "px"; }
 function addMsg(role, html) { const e = chatEls(); if (!CHAT.turns.length && e.log.querySelector(".chat-empty")) e.log.innerHTML = ""; const d = document.createElement("div"); d.className = "msg " + role; d.innerHTML = html; e.log.appendChild(d); e.log.scrollTop = e.log.scrollHeight; return d; }
 function setBusy(b) { CHAT.busy = b; const e = chatEls(); e.send.textContent = b ? ct("stop") : ct("send"); e.send.classList.toggle("stop", b); e.box.disabled = false; }
-function openChat() { const e = chatEls(); e.panel.hidden = false; document.body.classList.add("chat-open"); chatStatic(); setTimeout(() => e.box.focus(), 50); }
+function openChat() { needConditions(); const e = chatEls(); e.panel.hidden = false; document.body.classList.add("chat-open"); chatStatic(); setTimeout(() => e.box.focus(), 50); }
 function closeChat() { chatEls().panel.hidden = true; document.body.classList.remove("chat-open"); }
 
 async function readDoc(file) {
@@ -2055,8 +2091,44 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) tick
 
 /* ---------- router ---------- */
 let lastRoute = "home", homeScroll = 0;
+// Search and filters in the address (#s?q=...&country=RS&sectors=g-green): a search can be shared, bookmarked, reloaded,
+// and Back from a call returns to it. Only values that differ from the defaults are written.
+const ARR_F = ["status", "scope", "applicants", "sectors", "programmes", "deadline", "types", "partnership", "elig"];
+function filtersToHash(f) {
+  const p = new URLSearchParams();
+  if (f.q) p.set("q", f.q);
+  if (f.country) p.set("country", f.country);
+  for (const k of ARR_F) { const v = f[k] || [], def = k === "elig" ? ["Y", "P", "C"] : []; if (v.join(",") !== def.join(",")) p.set(k, v.join(",")); }
+  if (f.budget && f.budget.length === 2) p.set("budget", f.budget.map((x) => Math.round(x)).join("-"));
+  if (f.budgetUnknown) p.set("budgetUnknown", "1");
+  if (f.sort && f.sort !== "deadline") p.set("sort", f.sort);
+  const s = p.toString();
+  return s ? "#s?" + s : "";
+}
+function hashToFilters(h) {
+  const p = new URLSearchParams(h.slice(2)), f = emptyFilters();
+  const list = (k) => (p.get(k) || "").split(",").map((x) => x.trim()).filter((x) => /^[A-Za-z0-9_.:-]{1,60}$/.test(x)).slice(0, 40);
+  f.q = (p.get("q") || "").slice(0, 200);
+  const cc = (p.get("country") || "").toUpperCase(); if (IDX.countries && IDX.countries[cc]) f.country = cc;
+  for (const k of ARR_F) if (p.has(k)) f[k] = list(k);
+  const b = (p.get("budget") || "").split("-").map(Number); if (b.length === 2 && b.every((x) => isFinite(x) && x >= 0) && b[0] <= b[1]) f.budget = b;
+  f.budgetUnknown = p.get("budgetUnknown") === "1";
+  if (/^[a-z-]{1,30}$/.test(p.get("sort") || "")) f.sort = p.get("sort");
+  return f;
+}
+// Keeps the address in step with the filters while the home view is shown (replaceState: no history entry per click).
+function syncSearchHash() {
+  if (lastRoute !== "home" || !/^(#|#s\?.*)?$/.test(location.hash)) return;
+  const want = filtersToHash(F);
+  if (location.hash === want || (!want && (location.hash === "" || location.hash === "#"))) return;
+  try { history.replaceState(null, "", location.pathname + location.search + want); } catch (err) { /* address stays as it was */ }
+}
+const KNOWN = /^(c-|p-|s\?|org$|org\/|signin=)|^(programmes|deadlines|saved|updates|about)?$/;
 function route() {
-  const h = decodeURIComponent(location.hash.slice(1)); let r = "home";
+  let h = decodeURIComponent(location.hash.slice(1)); let r = "home";
+  // an address the site does not know opens the home page, with a clean address
+  if (!KNOWN.test(h)) { try { history.replaceState(null, "", location.pathname + location.search); } catch (err) {} h = ""; }
+  if (h.startsWith("s?")) { const f = hashToFilters(h); F = f; if (f.country) store.set("country", f.country); }
   if (h.startsWith("c-")) { r = "detail"; renderDetail(h.slice(2)); }
   else if (h.startsWith("p-")) { r = "programmes"; renderProgramme(h.slice(2)); }
   else if (h === "programmes") { r = "programmes"; renderProgrammes(); }
@@ -2069,6 +2141,9 @@ function route() {
   document.querySelectorAll("nav.main a").forEach((a) => { if (a.dataset.route === r) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
   if (r === "home" && lastRoute === "detail" && homeScroll) window.scrollTo(0, homeScroll); else if (r !== "home" || lastRoute !== "home") window.scrollTo(0, 0);
   lastRoute = r;
+  if (r === "home") syncSearchHash();
+  // a title per view, for the browser tab, history and bookmarks
+  setTimeout(() => { const hd = document.querySelector("#app h1"); document.title = r === "home" || !hd || !hd.textContent.trim() ? "Eligible Calls" : hd.textContent.trim().slice(0, 90) + " | Eligible Calls"; }, 0);
 }
 window.addEventListener("scroll", () => { if (lastRoute === "home") homeScroll = window.scrollY; }, { passive: true });
 function applyLang() {
@@ -2093,6 +2168,11 @@ document.getElementById("themeBtn").addEventListener("click", () => { const next
 if (window.matchMedia) matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", syncThemeBtn);
 /* Organization Intelligence lives in site/org/app.js (an ES module). It reads the loaded data through this bridge. */
 function renderOrg(h) {
+  if (CONDS.gen !== META.generated) {
+    document.getElementById("app").innerHTML = `<div class="wrap loading">${lang === "sr" ? "Učitavanje…" : "Loading…"}</div>`;
+    needConditions().then(() => { if (lastRoute === "org") renderOrg(decodeURIComponent(location.hash.slice(1))); });
+    return;
+  }
   if (window.ECOrg) return window.ECOrg.render(h);
   document.getElementById("app").innerHTML = `<div class="wrap loading">${lang === "sr" ? "Učitavanje…" : "Loading…"}</div>`;
   window.addEventListener("ecorg-ready", () => { if (lastRoute === "org") window.ECOrg.render(decodeURIComponent(location.hash.slice(1))); }, { once: true });
@@ -2105,6 +2185,29 @@ async function turnstileInto(el) {
   let token = null;
   const id = window.turnstile.render(el, { sitekey: CFG.turnstileSiteKey, appearance: "interaction-only", size: "flexible", "refresh-expired": "auto", callback: (tok) => { token = tok; } });
   return async () => { for (let i = 0; i < 80 && !token; i++) await new Promise((r) => setTimeout(r, 250)); const v = token || ""; token = null; try { window.turnstile.reset(id); } catch (err) {} return v; };
+}
+// Visitor pass (src/pass.js): one Turnstile check gives a cookie for a few hours, needed when a translation or a search
+// word has to be asked of the model. Several requests waiting at once share one check.
+const VPASS = { until: 0, run: null };
+function visitorPass() {
+  if (Date.now() < VPASS.until) return Promise.resolve(true);
+  if (VPASS.run) return VPASS.run;
+  VPASS.run = (async () => {
+    try {
+      let box = document.getElementById("passTs");
+      if (!box) { box = document.createElement("div"); box.id = "passTs"; box.className = "pass-ts"; document.body.appendChild(box); }
+      const get = await turnstileInto(box);
+      const token = await get();
+      if (CFG.turnstileSiteKey && !token) return false;
+      const r = await fetch("api/pass", { method: "POST", headers: { "content-type": "application/json", "x-requested-with": "eligiblecalls" }, body: JSON.stringify({ turnstile: token }) });
+      if (!r.ok) return false;
+      const j = await r.json().catch(() => ({}));
+      VPASS.until = Date.now() + Math.max(0, (j.ttl || 0) - 120) * 1000;
+      return true;
+    } catch (err) { return false; }
+    finally { VPASS.run = null; }
+  })();
+  return VPASS.run;
 }
 // Programmes with their names and summaries in the page language (org/datatext.js), for org/app.js.
 let P_SR = null;

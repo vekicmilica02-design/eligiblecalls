@@ -1,0 +1,5 @@
+# Eligible Calls: search engines may read every page; the API is not for crawling.
+User-agent: *
+Disallow: /api/
+
+Sitemap: https://eligiblecalls.pages.dev/sitemap.xml

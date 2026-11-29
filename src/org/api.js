@@ -151,7 +151,7 @@ export async function handleApi({ request, env, now = Date.now(), fetchImpl = fe
           ...rows.map((r) => [q(r.email), iso(r.created_at), iso(r.last_login_at), r.lang, r.news_opt_in ? "yes" : "no", iso(r.news_opt_in_at), r.terms_version].join(","))].join("\n");
         return new Response(csv, { headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": "attachment; filename=eligiblecalls-users.csv", "cache-control": "no-store" } });
       }
-      return await adminRoute({ env, db, user, M, parts, body, now });
+      return await adminRoute({ env, db, user, M, parts, body, now, fetchImpl });
     }
 
     // ----- premium access: the user's own status and requests -----

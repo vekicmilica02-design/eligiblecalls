@@ -29,9 +29,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 50   # ingest/deploy_needed.py looks back for the last commit that Pages built
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.12"
           cache: pip
@@ -76,11 +78,15 @@ jobs:
         run: python ingest/call_files.py
         continue-on-error: true   # without the files the server reads the full files, as before
 
+      - name: Write the pages for search engines (site/call/<id>/, sitemap.xml)
+        run: python ingest/pages.py
+        continue-on-error: true   # without them the previous pages and sitemap stay; the app itself does not use them
+
       - name: Commit if anything changed
         run: |
           git config user.name "eligiblecalls-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add site/data site/org ingest/state.json ingest/review.md ingest/extra.json ingest/extra_state.json
+          git add site/data site/org site/call site/sitemap.xml ingest/state.json ingest/review.md ingest/extra.json ingest/extra_state.json
           if git diff --cached --quiet -- site/data; then
             echo "No changes to the site data."
             echo "changed=false" >> "$GITHUB_OUTPUT"
@@ -89,9 +95,11 @@ jobs:
           fi
           if ! git diff --cached --quiet; then
             # Cloudflare Pages builds every commit to main (500 builds a month on the free plan). A commit that changes
-            # nothing under site/ (only the importer's state files) starts with [CF-Pages-Skip], so Pages skips its build.
+            # nothing under site/ (only the importer's state files), or only timestamps there while the last build is
+            # less than 6 hours old (ingest/deploy_needed.py), starts with [CF-Pages-Skip], so Pages skips its build.
             skip=""
-            if git diff --cached --quiet -- site; then skip="[CF-Pages-Skip] "; fi
+            if git diff --cached --quiet -- site; then skip="[CF-Pages-Skip] ";
+            elif [ "$(python ingest/deploy_needed.py)" = "skip" ]; then skip="[CF-Pages-Skip] "; fi
             git commit -m "${skip}Data refresh $(date -u +%Y-%m-%dT%H:%MZ)"
             # main also receives pull requests while a run takes several minutes, so the first push can be rejected
             # (non-fast-forward). Rebase the data commit on the new main and push again; on a file changed in both,
@@ -115,7 +123,7 @@ jobs:
       # variable CF_PAGES_PROJECT (the project name, as in <name>.pages.dev). Skipped until they exist.
       - name: Deploy to Cloudflare Pages
         if: (steps.commit.outputs.changed == 'true' || github.event_name == 'workflow_dispatch') && vars.CF_PAGES_PROJECT != ''
-        uses: cloudflare/wrangler-action@v3
+        uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd # v3.15.0
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

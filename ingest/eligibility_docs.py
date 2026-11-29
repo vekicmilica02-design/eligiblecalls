@@ -117,7 +117,14 @@ def countries_condition(text):
     t = re.sub(r"\s+", " ", text or "")
     m = re.search(r"established in (?:one of )?the eligible countries,? i\.\s?e\.:?\s*", t, re.I)
     if not m:
-        return None
+        # The short form of some calls (Just Transition Mechanism, for example): "be legal entities (...) established in
+        # an EU Member State." with nothing after the country but the end of the requirement.
+        m2 = re.search(r"established in an EU Member State\s*[.;]", t)
+        if not m2:
+            return None
+        dot = t.rfind(". ", 0, m2.start())
+        start = max(dot + 2 if dot >= 0 else 0, m2.start() - 300)
+        return {"type": "countries", "eu": True, "named": [], "excluded": [], "open": False, "quote": t[start:m2.end()].strip()[:600]}
     rest = t[m.end():m.end() + 2500]
     end = LIST_END.search(rest)
     if not end or end.start() < 5:

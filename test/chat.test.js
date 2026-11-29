@@ -259,4 +259,27 @@ await t("time left: hours under two days, days after that", async () => {
   assert.equal(readableDeadline("2026-11-30|~"), "30 November 2026 (closing time not stated by the organiser)");
 });
 
+await t("assistant context: type of action, procurement and coordinator rules, official link asked for", async () => {
+  const ix = JSON.parse(readFileSync(path.join(ROOT, "site/data/index.json"), "utf8"));
+  const c = ix.calls.find((x) => x.dl.length && x.e && x.p === "HORIZON");
+  c.ta = "Pre-commercial Procurement";
+  const sys = buildMessages(ix, cleanRequest({ messages: [{ role: "user", content: `Small company in Serbia, is ${c.id} for us?` }] }), NOW).messages[0].content;
+  assert.match(sys, new RegExp(`### ${c.id}\\n[^#]*Type of action: Pre-commercial Procurement`));
+  assert.match(sys, /applied for by public buyers/);
+  assert.match(sys, /call document sets the coordinator rules/);
+  assert.match(sys, /official page link/);
+  delete c.ta;
+  assert.doesNotMatch(buildMessages(ix, cleanRequest({ messages: [{ role: "user", content: `about ${c.id}` }] }), NOW).messages[0].content, new RegExp(`### ${c.id}\\n[^#]*Type of action`));
+});
+
+await t("ranking keeps a place for a national call of the applicant's country that matches reasonably", () => {
+  const ix = JSON.parse(readFileSync(path.join(ROOT, "site/data/index.json"), "utf8"));
+  const nat = ix.calls.find((c) => c.sc === "rs" && c.dl.length && c.dl.some((d) => deadlineMs(d) > NOW));
+  if (!nat) return;   // no open Serbian national call in today's data
+  const q = nat.t + " " + "innovation research digital technology energy climate health education culture ".repeat(3);
+  const ids = (country) => rank(ix, { query: q, country, now: NOW, limit: 8 }).map((h) => h.c.id);
+  assert.ok(ids("RS").includes(nat.id), "found for a Serbian applicant");
+  assert.ok(!ids("HR").includes(nat.id), "not offered to another country");
+});
+
 console.log(`\n${pass} tests passed`);

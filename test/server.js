@@ -10,11 +10,12 @@ import { handleChat, handleHealth } from "../src/chat.js";
 import { handleApi } from "../src/org/api.js";
 import { handleQueryEn } from "../src/queryen.js";
 import { handleTranslateText } from "../src/texttr.js";
+import { handlePass } from "../src/pass.js";
 import { mockD1, mockAI, mockFetch, sseStream, ROOT } from "./mocks.js";
 
 const SITE = path.join(ROOT, "site");
 const DATA = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(SITE, "data");
-const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".json": "application/json", ".md": "text/markdown; charset=utf-8", ".css": "text/css" };
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".json": "application/json", ".md": "text/markdown; charset=utf-8", ".css": "text/css", ".xml": "application/xml", ".txt": "text/plain; charset=utf-8", ".svg": "image/svg+xml" };
 
 // _headers: path patterns with "/*" suffix or exact paths
 const rules = [];
@@ -220,6 +221,7 @@ const server = http.createServer(async (req, res) => {
       let r;
       if (url.pathname === "/api/chat" && req.method === "POST") r = await handleChat({ request, env, now: nowFn(), fetchImpl: mockFetch() });
       else if (url.pathname === "/api/health") r = await handleHealth({ env, now: nowFn() });
+      else if (url.pathname === "/api/pass" && req.method === "POST") r = await handlePass({ request, env, now: nowFn(), fetchImpl: mockFetch() });
       else if (url.pathname === "/api/query-en" && req.method === "POST") r = await handleQueryEn({ request, env, now: nowFn(), fetchImpl: mockFetch() });
       else if (url.pathname === "/api/translate-text" && req.method === "POST") r = await handleTranslateText({ request, env, now: nowFn(), fetchImpl: mockFetch() });
       else if (/^\/api\/(auth|orgs|admin|access)(\/|$)|^\/api\/me(\/|$)/.test(url.pathname)) r = await handleApi({ request, env, now: nowFn(), fetchImpl: googleStub });
@@ -230,10 +232,14 @@ const server = http.createServer(async (req, res) => {
       if (r.body) for await (const c of r.body) res.write(c);
       return res.end();
     }
-    let p = url.pathname === "/" ? "/index.html" : url.pathname;
+    // Like Cloudflare Pages: "/dir/" serves dir/index.html, and an unknown path gets 404.html with status 404.
+    let p = url.pathname.endsWith("/") ? url.pathname + "index.html" : url.pathname;
     const file = p.startsWith("/data/") ? path.join(DATA, p.slice(6)) : path.join(SITE, path.normalize(p));
     if (!file.startsWith(SITE) && !file.startsWith(DATA)) { res.writeHead(403); return res.end(); }
-    if (!existsSync(file) || statSync(file).isDirectory()) { res.writeHead(404); return res.end("not found"); }
+    if (!existsSync(file) || statSync(file).isDirectory()) {
+      const nf = path.join(SITE, "404.html");
+      res.writeHead(404, { "content-type": "text/html; charset=utf-8" }); return res.end(existsSync(nf) ? readFileSync(nf) : "not found");
+    }
     res.writeHead(200, { "content-type": TYPES[path.extname(file)] || "application/octet-stream", ...Object.fromEntries(headersFor(p)) });
     res.end(readFileSync(file));
   } catch (e) { console.error(e); res.writeHead(500); res.end(String(e)); }

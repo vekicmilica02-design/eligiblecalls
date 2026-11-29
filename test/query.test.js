@@ -12,7 +12,7 @@ const t = async (name, fn) => { try { await fn(); pass++; console.log("ok  ", na
 const read = (p) => JSON.parse(readFileSync(path.join(ROOT, p), "utf8"));
 const GL = read("site/org/glossary-sr-en.json"), idx = parseGlossary(GL);
 const DATA = read("site/data/calls.json"), TAX = read("site/data/taxonomy.json");
-// The home page's folding and call text (site/index.html norm and hay).
+// The home page's folding and call text (site/app.js norm and hay).
 const norm = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const sect = Object.fromEntries(TAX.sectors.map((s) => [s.id, s]));
 const HAYS = DATA.calls.map((c) => norm([c.title, c.id, c.callId, c.callTitle, c.programmeName, (c.keywords || []).join(" "), (c.tags || []).join(" "), c.description, (c.sectors || []).map((s) => (sect[s] ? sect[s].en + " " + sect[s].sr : s)).join(" ")].join(" ")));

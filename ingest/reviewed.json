@@ -1,4 +1,15 @@
 {
   "note": "Ids of calls whose participation restriction was read in the call document and is already handled correctly by the programme rules. Add an id here only after reading the call text.",
-  "ids": []
+  "ids": [
+    "HORIZON-CL4-2027-01-MAT-PROD-02",
+    "HORIZON-WIDERA-2027-05-ERA-03",
+    "HORIZON-CL6-2027-01-BIODIV-07",
+    "HORIZON-EIE-2027-02-CONNECT-01"
+  ],
+  "why": {
+    "HORIZON-CL4-2027-01-MAT-PROD-02": "'not restricted to' in a list of technologies; no participation restriction (checked 29 Nov 2026).",
+    "HORIZON-WIDERA-2027-05-ERA-03": "'Subcontracting is not restricted'; no participation restriction (checked 29 Nov 2026).",
+    "HORIZON-CL6-2027-01-BIODIV-07": "Matched in the list of reference documents; no participation restriction in the conditions (checked 29 Nov 2026).",
+    "HORIZON-EIE-2027-02-CONNECT-01": "Limits the number of hubs per country by population, not the eligible countries (checked 29 Nov 2026)."
+  }
 }

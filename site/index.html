@@ -450,7 +450,7 @@ table.progs a.pname:hover { color: var(--green); text-decoration: underline; }
 .prose code { font-family: var(--f-mono); font-size: 13px; background: var(--sunk); padding: 1px 5px; border-radius: 3px; }
 footer.site { border-top: 1px solid var(--line); background: var(--surface); }
 /* Space for the page before the data arrives, so the footer does not jump down when the list renders (layout shift). */
-#app { min-height: calc(100vh - 64px); }
+#app { min-height: calc(100vh - 64px); overflow-wrap: anywhere; } /* a title with no-break spaces or a long URL wraps instead of widening a 320 px screen */
 footer.site .wrap { padding-block: 28px; font-size: 13px; color: var(--muted); display: grid; gap: 6px; }
 .loading { padding: 48px 0; color: var(--muted); }
 .num { font-variant-numeric: tabular-nums; }

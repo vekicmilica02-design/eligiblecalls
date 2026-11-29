@@ -462,10 +462,27 @@ await t("premium access: one free generation, then paywall; request e-mails the 
   const quinn = await signIn("quinn@example.org");
   r = await call("POST", "/api/access/request", { cookie: quinn, body: {} });
   assert.equal(r.status, 201); assert.equal(r.j.request.notified, false); assert.equal(r.j.request.notifyError, "provider_500");
+  // the provider's own explanation is kept, and an administrator can send the e-mail again once e-mail works
+  const qid = r.j.request.id;
+  web["https://api.resend.com/emails"] = [403, "application/json", JSON.stringify({ statusCode: 403, message: "You can only send testing emails to your own email address" })];
+  let nt = await call("POST", `/api/admin/access/${qid}/notify`, { cookie: adm });
+  assert.equal(nt.j.sent, false); assert.match(nt.j.reason, /^provider_403: You can only send testing emails/);
+  assert.match((await call("GET", "/api/admin/access", { cookie: adm })).j.requests.find((x) => x.id === qid).notifyError, /^provider_403: You can only/);
+  assert.equal((await call("POST", `/api/admin/access/${qid}/notify`, { cookie: pia })).status, 404, "administrators only");
+  assert.equal((await call("POST", "/api/admin/access/nope/notify", { cookie: adm })).status, 404);
+  web["https://api.resend.com/emails"] = [200, "application/json", "{}"];
+  nt = await call("POST", `/api/admin/access/${qid}/notify`, { cookie: adm });
+  assert.equal(nt.j.sent, true);
+  assert.equal((await call("GET", "/api/admin/access", { cookie: adm })).j.requests.find((x) => x.id === qid).notified, true);
+  assert.equal((await call("GET", "/api/admin/access", { cookie: adm })).j.requests.find((x) => x.id === qid).effective, "pending_payment", "sending again changes no status");
   assert.equal((await call("POST", "/api/access/payment", { cookie: await signIn("rhea@example.org"), body: {} })).j.error, "no_open_request");
   delete env.RESEND_API_KEY; delete env.EMAIL_FROM; delete web["https://api.resend.com/emails"];
   // the dashboard lists requests and users with their status
   let d = (await call("GET", "/api/admin/access", { cookie: adm })).j;
+  // what is still to be set up: names only, never values
+  assert.deepEqual(d.config.email, { ready: false, missing: ["RESEND_API_KEY", "EMAIL_FROM"], recipients: 1, from: "" });
+  assert.deepEqual(d.config.payment, { instructions: true, unpriced: [] });
+  assert.ok(!JSON.stringify(d.config).includes("re_test"));
   const row = d.requests.find((x) => x.id === rid);
   assert.deepEqual([row.effective, row.email, row.org, row.notified, row.paymentRef], ["payment_submitted", "pia@example.org", "Pia org", true, "RF 12-345"]);
   assert.equal(d.users.find((u) => u.email === "pia@example.org").status, "payment_submitted");

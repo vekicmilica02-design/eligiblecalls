@@ -9,9 +9,12 @@
 //   mode "long":   one text of at most 8,000 characters, one model request.
 // A visitor may have TEXT_TRANSLATIONS_PER_DAY requests that reach the model (default 80). The model call uses the
 // site's provider budgets but no user's AI actions (src/org/ai.js complete with charge: false).
+// A request that reaches the model needs a session or a visitor pass (src/pass.js); without one the kept translations
+// are answered with pass: "required", and the page gets a pass and asks again.
 
 import { complete } from "./org/ai.js";
 import { utcDay, visitorHash, visitorHit } from "./budget.js";
+import { modelGate, sameOrigin } from "./pass.js";
 import { SR_STYLE } from "./core.js";
 import { detectLang, serbianLexFix } from "../site/org/lang.js";
 import { toLatin } from "../site/org/templates.js";
@@ -62,6 +65,7 @@ function cleanLong(text, src, lang) {
 const finish = (t, lang) => (lang === "sr" ? serbianLexFix(toLatin(t)) : t);
 
 export async function handleTranslateText({ request, env, now = Date.now(), fetchImpl = fetch, waitUntil = (p) => p }) {
+  if (!sameOrigin(request)) return json({ error: "origin" }, 403);
   let body; try { body = await request.json(); } catch { return json({ error: "bad_request" }, 400); }
   const lang = body && body.lang === "sr" ? "sr" : body && body.lang === "en" ? "en" : null;
   const mode = ["lookup", "short", "long"].includes(body && body.mode) ? body.mode : "short";
@@ -85,6 +89,8 @@ export async function handleTranslateText({ request, env, now = Date.now(), fetc
   }
   const missing = texts.map((t, i) => i).filter((i) => tr[i] === null && texts[i]);
   if (mode === "lookup" || !missing.length || env.CHAT_ENABLED === "false") return json({ tr });
+  const gate = await modelGate(request, env, now, "text");
+  if (!gate.ok) return json(gate.reason === "pass" ? { tr, pass: "required" } : { tr, limited: true });
   const day = utcDay(now);
   const vhash = await visitorHash((request.headers.get("cf-connecting-ip") || "") + "|text", day, env.HASH_SALT || "eligiblecalls");
   if ((await visitorHit(db, day, vhash)) > num(env.TEXT_TRANSLATIONS_PER_DAY, 80)) return json({ tr, limited: true });

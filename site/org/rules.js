@@ -507,7 +507,31 @@ export function assess(profile, call, { now = Date.now(), weights = null, stats 
 
   const gaps = checks.filter((x) => x.result !== "pass");
   const next = recommendations(p, c, checks, dims, missing);
-  return { callId: c.id, status, score, capApplied, band: band(score), weights: w, dims, checks, gaps, strengths, missing, next, at: new Date(now).toISOString() };
+  const role = roleOf(p, c, checks, status, e0);
+  return { callId: c.id, status, score, capApplied, band: band(score), weights: w, dims, checks, gaps, strengths, missing, next, role, at: new Date(now).toISOString() };
+}
+
+// Coordinator and partner: what the data supports, separately from the overall status. coordinator and partner are
+// "yes", "no", "check" or (partner, single-applicant calls) "na"; code names the basis the page explains. Partner eligibility never implies coordinator
+// eligibility: the coordinator is "yes" only where a source says so (a single-applicant call, or Horizon Europe,
+// whose General Annex B sets no condition for the coordinator beyond the beneficiaries' own).
+export function roleOf(p, c, checks, status, elig) {
+  const by = Object.fromEntries(checks.map((x) => [x.id, x]));
+  if (!p.country || !p.orgType) return { coordinator: "check", partner: "check", code: "role.missing" };
+  if (status === "ineligible") return { coordinator: "no", partner: "no", code: "role.none" };
+  if (by.procurer && by.procurer.result !== "pass") return { coordinator: "no", partner: "check", code: "role.pcp" };
+  if (by.coordType && by.coordType.result !== "pass") {
+    const cb = by.coordType.result === "warn" ? "no" : "check";
+    return { coordinator: cb, partner: checks.every((x) => x.id === "coordType" || x.result === "pass") ? "yes" : "check", code: cb === "no" ? "role.coordType" : "role.coordRule" };
+  }
+  if (by["off.coordinator"]) return { coordinator: "no", partner: "yes", code: by["off.coordinator"].code === "off.coordinator.forProfit" ? "role.coordNonProfit" : "role.forProfitPartner" };
+  if (by.europeanNgo || (by.heis && by.heis.result !== "pass")) return { coordinator: "check", partner: status === "eligible" ? "yes" : "check", code: "role.coordRule" };
+  const conds = (elig && elig.status === "verified" && elig.conditions) || [];
+  const single = c.partnership === "alone" || conds.some((x) => x.type === "minApplicants" && x.value === 1);
+  if (single) return { coordinator: status === "eligible" ? "yes" : "check", partner: "na", code: "role.single" };
+  if ((c.programme === "HORIZON" || c.programme === "EURATOM") && by.country && by.country.result === "pass" && !/^HORIZON-JU|^HORIZON-EIC|^HORIZON-MSCA|^HORIZON-ERC/.test(c.id))
+    return { coordinator: status === "eligible" ? "yes" : "check", partner: status === "eligible" ? "yes" : "check", code: "role.horizon" };
+  return { coordinator: "check", partner: status === "eligible" ? "yes" : "check", code: "role.document" };
 }
 
 function recommendations(p, c, checks, dims, missing) {

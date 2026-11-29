@@ -100,7 +100,7 @@ export async function notifyAdmins(env, db, reqId, event, fetchImpl) {
       if (!one.sent) res = one;
     }
   }
-  await db.prepare("UPDATE access_requests SET notified = ?, notify_error = ? WHERE id = ?").bind(res.sent ? 1 : 0, res.sent ? null : String(res.reason || "failed").slice(0, 80), r.id).run();
+  await db.prepare("UPDATE access_requests SET notified = ?, notify_error = ? WHERE id = ?").bind(res.sent ? 1 : 0, res.sent ? null : String(res.reason || "failed").slice(0, 200), r.id).run();
   return res;
 }
 
@@ -139,22 +139,35 @@ export async function userAccessRoute({ env, db, user, M, parts, body, now, fetc
   throw new HttpError(404, "not_found");
 }
 
+// What the administrator still has to set up before paid access works end to end. Names only, never values.
+export function adminConfig(env, sub) {
+  const missing = [];
+  if (!env.RESEND_API_KEY) missing.push("RESEND_API_KEY");
+  if (!env.EMAIL_FROM) missing.push("EMAIL_FROM");
+  const to = String(env.ADMIN_NOTIFY_EMAILS || env.ADMIN_EMAILS || "").split(",").map((x) => x.trim()).filter(Boolean);
+  if (!to.length) missing.push("ADMIN_NOTIFY_EMAILS");
+  return {
+    email: { ready: !missing.length, missing, recipients: to.length, from: env.EMAIL_FROM ? String(env.EMAIL_FROM).slice(0, 120) : "" },
+    payment: { instructions: !!sub.paymentInstructions, unpriced: sub.plans.filter((p) => !p.price).map((p) => p.name) },
+  };
+}
+
 // ---------- administrator: /api/admin/access, /api/admin/users/:id/access, /api/admin/settings, /api/admin/usage ----------
 const ACTIONS = {
   approve: "active", reject: "rejected", revoke: "revoked", expire: "expired",
   pending: "pending_payment", paid: "payment_submitted",
 };
-export async function adminRoute({ env, db, user, M, parts, body, now }) {
+export async function adminRoute({ env, db, user, M, parts, body, now, fetchImpl = fetch }) {
   if (!isAdmin(env, user)) throw new HttpError(404, "not_found");
   if (parts[1] === "usage" && M === "GET" && !parts[2]) return json(await usageReport({ env, db, now }));
   const sub = await getSubscription(db);
   if (parts[1] === "settings") {
-    if (M === "GET") return json({ subscription: sub });
+    if (M === "GET") return json({ subscription: sub, config: adminConfig(env, sub) });
     if (M === "PUT") {
       const v = cleanSubscription(body.subscription);
       await db.prepare("INSERT INTO app_settings (key, value, updated_at, updated_by) VALUES ('subscription', ?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at, updated_by = excluded.updated_by")
         .bind(JSON.stringify(v), now, user.id).run();
-      return json({ subscription: v });
+      return json({ subscription: v, config: adminConfig(env, v) });
     }
   }
   if (parts[1] === "access" && M === "GET" && !parts[2]) {
@@ -164,13 +177,20 @@ export async function adminRoute({ env, db, user, M, parts, body, now }) {
     for (const r of [...reqs].sort((a, b) => b.requested_at - a.requested_at || b.rn - a.rn)) if (!latest.has(r.user_id)) latest.set(r.user_id, r);
     const st = (r) => (!r ? "none" : r.status === "active" && r.expires_at && r.expires_at <= now ? "expired" : r.status);
     return json({
-      settings: sub,
+      settings: sub, config: adminConfig(env, sub),
       requests: reqs.map((r) => ({ ...rowOut(r), userId: r.user_id, email: r.email, name: r.uname || "", org: r.oname || "", decidedBy: r.decider || "", current: latest.get(r.user_id) === r, effective: st(r) })),
       users: users.map((u) => { const r = latest.get(u.id); return { id: u.id, email: u.email, name: u.name || "", createdAt: u.created_at, lastLogin: u.last_login_at, ideaRuns: u.idea_runs || 0, status: st(r), requestId: r ? r.id : null, grantedAt: r ? r.granted_at : null, expiresAt: r ? r.expires_at : null }; }),
     });
   }
+  // send the administrators' e-mail about a request again (after a failure, or once e-mail is set up)
+  if (parts[1] === "access" && parts[2] && parts[3] === "notify" && M === "POST") {
+    const r = await db.prepare("SELECT id, status FROM access_requests WHERE id = ?").bind(parts[2]).first();
+    if (!r) throw new HttpError(404, "not_found");
+    const res = await notifyAdmins(env, db, r.id, r.status === "payment_submitted" ? "payment" : "request", fetchImpl);
+    return json({ ok: true, sent: !!res.sent, reason: res.sent ? null : res.reason || "failed" });
+  }
   // change one request's status
-  if (parts[1] === "access" && parts[2] && M === "POST") {
+  if (parts[1] === "access" && parts[2] && !parts[3] && M === "POST") {
     const r = await db.prepare("SELECT * FROM access_requests WHERE id = ?").bind(parts[2]).first();
     if (!r) throw new HttpError(404, "not_found");
     const to = ACTIONS[body.action];

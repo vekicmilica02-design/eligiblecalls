@@ -94,11 +94,16 @@ export async function notifyAdmins(env, db, reqId, event, fetchImpl) {
   ].join("\n");
   let res = { sent: false, reason: "no_admin_address" };
   if (to.length) {
-    res = { sent: true };
+    // One e-mail per address. With several addresses the record says which ones failed, so a partial delivery (for
+    // example Resend's test sender, which reaches only the Resend account's own address) is not read as "nothing sent".
+    const failed = [];
     for (const addr of to) {
       const one = await sendEmail(env, { to: addr, subject, text }, fetchImpl).catch((e) => ({ sent: false, reason: "error" }));
-      if (!one.sent) res = one;
+      if (!one.sent) failed.push([addr, one.reason || "failed"]);
     }
+    res = !failed.length ? { sent: true }
+      : to.length === 1 ? { sent: false, reason: failed[0][1] }
+      : { sent: false, reason: `sent to ${to.length - failed.length} of ${to.length}; ` + failed.map(([a, w]) => `${a}: ${w}`).join("; ") };
   }
   await db.prepare("UPDATE access_requests SET notified = ?, notify_error = ? WHERE id = ?").bind(res.sent ? 1 : 0, res.sent ? null : String(res.reason || "failed").slice(0, 200), r.id).run();
   return res;

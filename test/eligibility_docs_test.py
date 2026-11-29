@@ -76,6 +76,10 @@ def test_eligible_countries_list():
     assert E.countries_condition("Applicants must be established in an eligible country.") is None
     assert E.countries_condition(head + "\u2212 EU Member States") is None
     assert any(c["type"] == "countries" for c in E.conditions(head + "\u2212 EU Member States (including OCTs)" + tail))
+    # the short form "established in an EU Member State." (Just Transition Mechanism public sector loan facility)
+    jtm = E.countries_condition("In order to be eligible, the applicants must: \u2212 be legal entities (public bodies or private bodies entrusted with a public service mission) established in an EU Member State. \u2212 be ...")
+    assert jtm["eu"] is True and jtm["named"] == [] and jtm["open"] is False and jtm["quote"].startswith("In order to be eligible")
+    assert E.countries_condition("Applicants must be established in an EU Member State or in a country associated to the programme.") is None
 
 
 def test_number_words_and_file_names():

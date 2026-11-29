@@ -1082,6 +1082,8 @@ ${lang === "sr" ? aboutSr(k, st) : aboutEn(k, st)}
    In the claude.ai preview, where /api is absent, it falls back to the viewer's Claude through the `sample` capability. */
 const CHAT = { mode: null, sample: null, toolsOk: false, turns: [], doc: null, ctl: null, busy: false, health: null };
 const CFG = window.KONKURSI_CONFIG || {};
+// pdf.js 3.11 can compile font outlines with eval (CVE-2024-4367, fixed in 4.2.67); every getDocument call sets
+// isEvalSupported: false, and the CSP has no 'unsafe-eval' either.
 const PDFJS = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
 const PDFJS_WORKER = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 const MAMMOTH = "https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js";
@@ -1287,7 +1289,7 @@ async function readDoc(file) {
     let text = ""; const name = file.name; const ext = name.split(".").pop().toLowerCase();
     if (ext === "pdf" || file.type === "application/pdf") {
       await loadScript(PDFJS_WORKER); await loadScript(PDFJS);
-      const pdf = await window.pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+      const pdf = await window.pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false }).promise;
       for (let p = 1; p <= pdf.numPages && text.length < DOC_MAX + 2000; p++) { const pg = await pdf.getPage(p); const tc = await pg.getTextContent(); text += tc.items.map((i) => i.str).join(" ") + "\n\n"; }
     } else if (ext === "docx") {
       await loadScript(MAMMOTH);

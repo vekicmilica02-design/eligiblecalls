@@ -61,4 +61,13 @@ t("no inline event handlers or javascript: links in the pages and the page code"
   }
 });
 
+t("script-src has no 'unsafe-eval', and pdf.js never compiles fonts with eval (CVE-2024-4367)", () => {
+  assert.ok(!scriptSrc.includes("'unsafe-eval'"), scriptSrc.join(" "));
+  for (const f of ["app.js", "org/app.js"]) {
+    const calls = readFileSync(path.join(SITE, f), "utf8").match(/getDocument\(\{.*?\}\)\.promise/g) || [];
+    assert.ok(calls.length, `${f}: no pdf.js getDocument call found`);
+    for (const c of calls) assert.match(c, /isEvalSupported:\s*false/, `${f}: ${c}`);
+  }
+});
+
 console.log(`\n${pass} tests passed`);

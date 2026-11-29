@@ -1402,6 +1402,17 @@ await t("POST /api/translate-text: call titles and official texts in the page la
   r = await go({ lang: "en", mode: "long", texts: ["Drugi javni poziv za podršku privrednim društvima u Republici Srbiji."] });
   assert.equal(r.tr[0], null); assert.equal(r.unavailable, true, "a copy still in Serbian is not kept");
   assert.equal((await go({ lang: "xx", texts: ["a"] })).error, "bad_request");
+  // "slate" (a set of film projects) read as gravel: corrected in new and in kept translations
+  aiAnswer = "1. Evropski razvoj šljunka";
+  r = await go({ lang: "sr", mode: "short", texts: ["European slate development"] });
+  assert.deepEqual(r.tr, ["Evropski razvoj paketa projekata"]);
+  assert.match(seen.messages[0].content, /paket projekata/, "the prompt names the term");
+  const { fixTerms } = await import("../src/texttr.js");
+  assert.equal(fixTerms("Slate funding", "Šljunak i finansiranje", "sr"), "Paket projekata i finansiranje");
+  assert.equal(fixTerms("Gravel roads", "Putevi od šljunka", "sr"), "Putevi od šljunka", "only when the source says slate");
+  env.DB._db.prepare("UPDATE ai_cache SET text = 'Mini razvoj šljunka' WHERE org_id = '_text' AND text = 'Evropski razvoj paketa projekata'").run();
+  r = await go({ lang: "sr", mode: "lookup", texts: ["European slate development"] }, "198.51.100.9");
+  assert.deepEqual(r.tr, ["Mini razvoj paketa projekata"], "a kept translation is corrected when read");
 });
 
 await t("profile assistant: a question for each empty field, answered from statute passages and the website, quotes checked", async () => {

@@ -1419,7 +1419,7 @@ async function readDocument(file, say) {
   const addOcr = (r) => { out.text += r.text + "\n\n"; out.ocrPages++; if (r.conf < 55) out.lowConf++; };
   if (ext === "pdf" || file.type === "application/pdf") {
     await EC.loadScript(EC.PDFJS_WORKER); await EC.loadScript(EC.PDFJS);
-    const pdf = await window.pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+    const pdf = await window.pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false }).promise;
     out.pages = pdf.numPages;
     for (let i = 1; i <= pdf.numPages && out.text.length < CHUNK * MAX_PARTS; i++) {
       say(T("readingPage", i, pdf.numPages), "reading", (100 * (i - 1)) / pdf.numPages);

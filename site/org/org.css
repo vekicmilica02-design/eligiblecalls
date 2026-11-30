@@ -428,6 +428,29 @@ mark.tbc[data-tbcmark] { cursor: pointer; }
 mark.tbc.flash { animation: tbcflash 1.6s ease-out 1; }
 @keyframes tbcflash { 0%, 40% { box-shadow: 0 0 0 4px #ff9f1c; } 100% { box-shadow: 0 0 0 0 transparent; } }
 @media (prefers-reduced-motion: reduce) { mark.tbc.flash { animation: none; outline: 3px solid #ff9f1c; } }
+/* Project Generator (site/org/projects.js) */
+.pg-modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 6px 0 16px; }
+.pg-modes a { display: flex; flex-direction: column; gap: 3px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); color: inherit; text-decoration: none; }
+.pg-modes a[aria-current="page"] { border-color: var(--green); background: var(--green-soft); }
+.pg-modes a:focus-visible { box-shadow: 0 0 0 3px var(--green-soft); outline: none; }
+.pg-flag { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; color: var(--ink); background: var(--peach-soft); }
+.src-chip { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; white-space: nowrap; vertical-align: 1px; }
+.src-chip.src-user { color: var(--sc-high); background: var(--sc-high-soft); }
+.src-chip.src-profile { color: var(--green); background: var(--green-soft); }
+.src-chip.src-ai { color: var(--muted); border: 1px solid var(--line); }
+.src-chip.src-confirm { color: var(--sc-medium); background: var(--sc-medium-soft); }
+.pg-list { margin: 0; padding-left: 18px; }
+.pg-list li { margin: 4px 0; }
+.pg-field h4 { margin: 14px 0 4px; }
+.pg-legend { line-height: 1.9; }
+.pg-form textarea, .pg-form input[type=text], #pgEditForm textarea, #pgEditForm input[type=text], #pgQ textarea { width: 100%; box-sizing: border-box; }
+.pg-scores { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin: 8px 0; }
+.pg-call.pg-target { border-color: var(--green); }
+.pg-revs { list-style: none; padding: 0; margin: 0; }
+.pg-revs li { padding: 6px 0; border-bottom: 1px solid var(--line); }
+.pg-rev:empty { display: none; }
+.pg-rev { margin: 6px 0 4px 12px; padding-left: 10px; border-left: 3px solid var(--line); }
+.pg-sub > summary { cursor: pointer; font-weight: 600; }
 /* profile assistant (Profile page) */
 .as { margin-bottom: 18px; }
 .as-src { display: grid; gap: 6px; }

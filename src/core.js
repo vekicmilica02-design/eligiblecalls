@@ -1,5 +1,5 @@
 import { expandQuery } from "../site/org/query.js";
-import { concepts, spaced, regions, domains, applicantTypes, RESEARCH_INTENT, REGION_ANY, DOMAIN_ANY } from "./concepts.js";
+import { concepts, conceptVersion, spaced, regions, domains, applicantTypes, RESEARCH_INTENT, REGION_ANY, DOMAIN_ANY } from "./concepts.js";
 import { ROLE_QUOTES } from "../site/org/call_rules.js";
 // Retrieval and prompt building for the chat assistant. Pure functions, no I/O.
 // The index is site/data/index.json, written by ingest/build.py.
@@ -87,16 +87,23 @@ export function prepare(index) {
     index._names.push([re, code, k.length, pre]);
   }
   index._names.sort((a, b) => b[2] - a[2]);
-  index._txt = new Array(index.calls.length); index._ttl = new Array(index.calls.length); index._kw = new Array(index.calls.length); index._fam = new Array(index.calls.length); index._tt = new Array(index.calls.length); index._cx = new Array(index.calls.length); index._cdf = new Map();
+  index._txt = new Array(index.calls.length); index._ttl = new Array(index.calls.length); index._kw = new Array(index.calls.length); index._fam = new Array(index.calls.length); index._tt = new Array(index.calls.length); index._cx = new Array(index.calls.length); index._cm = new Array(index.calls.length); index._cdf = new Map();
   index._prepared = true;
   return index;
 }
 
 export function detectCountry(index, text) {
   const t = " " + norm(text).replace(/[^a-z]+/g, " ") + " ";
-  for (const [re, code, , pre] of index._names) if (t.includes(pre) && re.test(t)) return code;
-  if (index._cidx.RS !== undefined && RS_CITIES.test(t)) return "RS";
-  return null;
+  // The country named first: the applicant usually says where it is before naming partner countries
+  // ("an agency from eastern Serbia ... projects with Bulgaria and Romania").
+  let best = null, at = Infinity;
+  for (const [re, code, , pre] of index._names) {
+    if (!t.includes(pre)) continue;
+    const m = re.exec(t);
+    if (m && m.index < at) { best = code; at = m.index; }
+  }
+  if (index._cidx.RS !== undefined) { const m = RS_CITIES.exec(t); if (m && m.index < at) best = "RS"; }
+  return best;
 }
 
 const dlInstant = (c, i) => (c.dm ? c.dm[i] : deadlineMs(c.dl[i]));
@@ -144,6 +151,34 @@ const titleTerms = (index, i) => index._tt[i] || (index._tt[i] = terms(index.cal
 const cancelled = (index, i) => index._cx[i] !== undefined ? index._cx[i] : (index._cx[i] = /CANCELLED/i.test(index.calls[i].id) || /\bcancell?ed\b/i.test(index.calls[i].t));
 // Title and type of action: what the call is about, as opposed to what its text mentions.
 const callTitle = (index, i) => (index._ttl[i] || (index._ttl[i] = spaced(norm(index.calls[i].t + " " + (index.calls[i].ta || "")))));
+// Where a concept is found in a call: 0 not at all, 1 only in the excerpt, 2 in the keywords, 3 in the title or type of
+// action. ingest/precompute.mjs stores these per call ("cm": concept position, level, ...) under the concept version
+// ("cmv"); without them, or with another version, the call's text is matched here, once per call and concept.
+const LEVEL_W = [0, 0.6, 1, 1.5];
+export function conceptLevel(index, i, k) {
+  let m = index._cm[i];
+  if (!m) {
+    m = index._cm[i] = new Map();
+    const c = index.calls[i];
+    if (index.cmv === conceptVersion()) { const pos = conceptIndex(), cm = c.cm || []; for (let j = 0; j < cm.length; j += 2) m.set(pos[cm[j]], cm[j + 1]); m.pre = true; }
+  }
+  if (m.pre) return m.get(k.id) || 0;
+  let lv = m.get(k.id);
+  if (lv === undefined) {
+    lv = !k.cre.test(callText(index, i)) ? 0 : k.cre.test(callTitle(index, i)) ? 3 : k.cre.test(callKw(index, i)) ? 2 : 1;
+    m.set(k.id, lv);
+  }
+  return lv;
+}
+let conceptIds = null;
+const conceptIndex = () => conceptIds || (conceptIds = concepts().map((k) => k.id));
+// Every concept's level for one call, as stored by ingest/precompute.mjs: [position, level, ...] for levels above 0.
+export function conceptLevels(index, i) {
+  const out = [];
+  concepts().forEach((k, j) => { const lv = conceptLevel(index, i, k); if (lv) out.push(j, lv); });
+  return out;
+}
+
 // A concept's weight falls with the number of calls that use any of its words (counted from the inverted index, which
 // is cheap: a regular expression over every call's text took about 30 ms on a cold Worker).
 function conceptWeight(index, k) {
@@ -171,6 +206,13 @@ export function analyze(text, extraTypes = []) {
   for (const t of extraTypes) if (ROLE_TYPES[t]) types.add(ROLE_TYPES[t]);
   if (types.has("startup")) types.delete("sme");
   if (types.has("social-enterprise") || types.has("cooperative")) types.delete("sme");
+  // "Javno komunalno preduzeće" (public utility company), a large company: "preduzeće" or "company" alone also matches
+  // the SME words; the more specific kind decides.
+  // "A large IT services company", "600 staff": a large company (an SME has fewer than 250 employees).
+  const big = / (large|big|velik[a-z]*) ([a-z]+ ){0,3}(compan|preduzec|kompanij|firm|enterpris)/.test(first) || / (2[5-9]\d|[3-9]\d\d|\d{4,}) (staff|employees|people|zaposlen)/.test(first);
+  if (big) { types.add("large-company"); types.delete("sme"); }
+  if (types.has("large-company")) types.delete("sme");
+  if (types.has("public") && /(javn|komunaln)[a-z]* (komunaln[a-z]* )?preduzec|public (utilit|enterprise|company)|utility company/.test(first + s)) types.delete("sme");
   return {
     concepts: concepts().filter((k) => k.qre.test(s)),
     types: [...types],
@@ -192,11 +234,15 @@ function actionFit(c, q) {
   if (/^ERC/.test(ta)) return academic ? [1, null] : [0.3, "frontier research grant for a researcher and host institution"];
   if (/^TMA MSCA|MSCA/.test(ta)) return academic ? [1, null] : [q.research ? 0.7 : 0.45, "researcher training and mobility action"];
   const individualOnly = c.pt === "individual" || (c.a.length && c.a.every((a) => a === "researcher" || a === "student" || a === "individual"));
-  if (individualOnly && !types.includes("individual")) return [0.5, "for individual researchers or students"];
+  // Applicant tags guessed from words in the call text (ab "k", ingest/applicants.py) are not a stated rule: shown as
+  // uncertain with a small weight, never as a reason to drop the call.
+  if (individualOnly && !types.includes("individual")) return c.ab === "k" ? [0.85, "may be for individuals only (applicant types not stated in the data): check the call page"] : [0.5, "for individual applicants (researchers, students or professionals), not organisations"];
   const ria = /^Research and Innovation/i.test(ta) || /^EIC Grants/.test(ta) && /PATHFINDER/.test(c.id);
+  // Research actions are led by research organisations as a rule, but companies, NGOs, patient groups and public bodies
+  // take part as partners: a note on the role and a moderate weight, not an exclusion.
   if (ria && !academic) {
-    if (types.some((t) => t === "sme" || t === "startup")) return [q.research ? 0.9 : 0.75, "research action: usually led by research organisations"];
-    return [q.research ? 0.8 : 0.55, "research action: usually led by research organisations"];
+    if (types.some((t) => t === "sme" || t === "startup")) return [q.research ? 0.9 : 0.8, "research action: usually led by research organisations; companies often join as partners"];
+    return [q.research ? 0.85 : 0.7, "research action: usually led by research organisations; other organisations usually join as partners"];
   }
   if (/^Innovation Actions/i.test(ta) && types.every((t) => t === "ngo" || t === "social-enterprise")) return [0.8, null];
   return [1, null];
@@ -277,11 +323,11 @@ export function rank(index, { query, country, sectors = [], applicants = [], now
   // Stages 2 and 3: concept match and fit.
   const cw = new Map(q.concepts.map((k) => [k.id, conceptWeight(index, k)]));
   for (const h of cand) {
-    const txt = callText(index, h.i), ttl = callTitle(index, h.i);
+    const ttl = callTitle(index, h.i);
     let cs = 0; const got = [];
     // A concept counts more in the title (x1.5) than in the keywords (x1) or only in the excerpt (x0.6): an excerpt that
     // mentions schools or wastewater in passing does not make the call about them.
-    for (const k of q.concepts) if (k.cre.test(txt)) { cs += cw.get(k.id) * (k.cre.test(ttl) ? 1.5 : k.cre.test(callKw(index, h.i)) ? 1 : 0.6); got.push(k); }
+    for (const k of q.concepts) { const lv = conceptLevel(index, h.i, k); if (lv) { cs += cw.get(k.id) * LEVEL_W[lv]; got.push(k); } }
     let f = (h.s + 2 * cs) * (got.length > 1 ? Math.min(1.5, 1 + 0.12 * (got.length - 1)) : 1);
     const notes = [];
     if (REGION_ANY.test(ttl)) for (const r of regions()) if (r.cre.test(ttl) && !q.regions.has(r.id) && !(country && r.set.has(country))) { f *= 0.2; notes.push("written for " + r.id.replace(/-/g, " ")); break; }
@@ -295,7 +341,10 @@ export function rank(index, { query, country, sectors = [], applicants = [], now
     // A call whose applicant tags name only other kinds of applicant (vouchers for SMEs, asked by a research institute).
     if (q.types.length && h.c.a.length && !h.c.a.includes("organisation") && af === 1) {
       const mine = new Set(q.types.flatMap((t) => (applicantTypes().find((a) => a.id === t) || { tags: [] }).tags));
-      if (!h.c.a.some((a) => mine.has(a))) { f *= 0.5; notes.push("for " + h.c.a.join(", ") + " only"); }
+      if (!h.c.a.some((a) => mine.has(a))) {
+        if (h.c.ab === "k") { f *= 0.85; notes.push("applicant types guessed from the call text (" + h.c.a.join(", ") + "): check the call page"); }
+        else { f *= 0.5; notes.push("for " + h.c.a.join(", ") + " only"); }
+      }
     }
     if (h.el) f *= h.el.status === "C" ? 0.8 : h.el.status === "P" ? 0.95 : 1.05;
     const tags = new Set(q.types.flatMap((t) => (applicantTypes().find((a) => a.id === t) || { tags: [] }).tags.filter((x) => x !== "organisation")));

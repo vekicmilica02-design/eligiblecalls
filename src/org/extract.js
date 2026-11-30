@@ -197,10 +197,10 @@ export async function extractFromText({ env, db, org, user, body, now, fetchImpl
   const label = `uploaded document "${sourceName}"${parts > 1 ? `, part ${part} of ${parts}` : ""}`;
   // The same part of the same document read before for this organisation: the stored answer, no AI action
   // (body.fresh asks the model again).
-  // A document of one part (most statutes) goes to the hosted providers first: Workers AI took 40 to 95 s for one part
-  // on production (29 and 30 Nov 2026). A document of several parts keeps Workers AI first, so its parts do not
-  // run into the hosted providers' per-minute token limits. An answer that is not a JSON object moves to the next
-  // provider instead of failing the part.
+  // A document of one part (most statutes) goes to the hosted providers first. One statute extraction on production
+  // took 95.5 s (30 Nov 2026, provider not recorded); whether the hosted providers answer sooner is not measured yet.
+  // A document of several parts keeps Workers AI first, so its parts do not run into the hosted providers' per-minute
+  // token limits. An answer that is not a JSON object moves to the next provider instead of failing the part.
   const prefer = parts === 1 && FAST_EXTRACT(env) ? "fast" : null;
   const r = await complete({ env, userId: user.id, messages: extractionMessages(tax, label, text), agent: "extract", maxOut: 1800, now, fetchImpl, waitUntil, cacheOrg: org.id, fresh: body.fresh === true,
     prefer, accept: (t) => !!parseJsonObject(t) });

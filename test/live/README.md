@@ -15,7 +15,7 @@ What it checks:
 - **Usage:** usage that could not be read is shown as missing, not as zero.
 - **Secrets:** key values are removed from saved text.
 - **Shape:** items without text, unknown source labels, questions without text.
-- **Dates:** English and Serbian month names with case endings, numeric dates and quarters; only months before the test month count as past.
+- **Dates:** English and Serbian month names with case endings, numeric dates and quarters; only months before the test month count as past. A year written alone counts as past when it is before the test year.
 - **Partners:** a partner labelled `ai` or `confirm` whose text says it already agreed.
 - **Case expectations:** patterns that must not appear with a given label, and numbers that must appear with a given label.
 - **Second round:** numbers from the answers that now appear with label `user`, label counts before and after, open questions before and after.

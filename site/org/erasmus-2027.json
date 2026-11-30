@@ -1,0 +1,534 @@
+{
+ "programme": "Erasmus+",
+ "guideYear": 2027,
+ "callYear": 2027,
+ "guideVersion": "Version 1 of 18.11.2026",
+ "guideUrl": "https://erasmus-plus.ec.europa.eu/erasmus-programme-guide",
+ "countriesUrl": "https://erasmus-plus.ec.europa.eu/programme-guide/part-a/eligible-countries",
+ "nationalAgenciesUrl": "https://erasmus-plus.ec.europa.eu/about-erasmus/contacts/national-agencies",
+ "retrieved": "2026-11-30",
+ "notice": "Preliminary self-assessment aid. Evaluators score against the official guide of the call year; the guide prevails.",
+ "actions": [
+  {
+   "id": "KA210",
+   "name": {
+    "en": "Small-scale Partnerships",
+    "sr": "Partnerstva malog obima"
+   },
+   "fields": [
+    "school",
+    "vet",
+    "adult",
+    "youth"
+   ],
+   "managedBy": "national-agency",
+   "rules": {
+    "applicantCountries": "EU27+ASSOC",
+    "minOrganisations": 2,
+    "minCountries": 2,
+    "minYearsEstablished": null,
+    "lumpSums": [
+     30000,
+     60000
+    ],
+    "durationMonths": [
+     6,
+     24
+    ]
+   },
+   "quotes": {
+    "applicant": "Any participating organisation established in an EU Member State or third country associated to the Programme can be the applicant.",
+    "partners": "A Small-scale Partnership is transnational and involves minimum two organisations from two different EU Member States or third countries associated to the Programme.",
+    "lumpSums": "There are two pre-defined lump sums grants : EUR 30 000 and EUR 60 000."
+   },
+   "url": "https://erasmus-plus.ec.europa.eu/programme-guide/part-b/key-action-2/small-scale-partnerships",
+   "rounds": [
+    {
+     "deadline": "2027-03-09T12:00|Europe/Brussels",
+     "kind": "main",
+     "quote": "Applicants have to submit their grant application by 9 March at 12:00:00 (midday Brussels time) for projects starting between 1 September and 31 December of the same year."
+    },
+    {
+     "deadline": "2027-10-05T12:00|Europe/Brussels",
+     "kind": "optional",
+     "quote": "If the additional round is organised, applicants have to submit their grant application by 5 October at 12:00:00 (midday Brussels time ), for projects starting between 1 January and 31 August of the following year."
+    }
+   ],
+   "criteria": [
+    {
+     "id": "c1",
+     "name": "Relevance",
+     "max": 30,
+     "points": [
+      "the project proposal is relevant to the objectives and the priorities of the Action. In addition the proposal will be considered as highly relevant if:",
+      "it addresses the priority \"inclusion and diversity\"",
+      "in case of projects managed by the Erasmus+ National Agencies: if it addresses one or more \"European Priorities in the national context\", as announced by the National Agency",
+      "the proposal is relevant for the respect and promotion of shared EU values, such as respect for human dignity, freedom, democracy, equality, the rule of law and respect for human rights, as well as fighting any sort of discrimination",
+      "the profile, experience and activities of the participating organisations are relevant for the field of the application",
+      "the proposal brings added value at EU level by building capacity of organisations to engage in cross-border cooperation and networking"
+     ],
+     "min": 21
+    },
+    {
+     "id": "c2",
+     "name": "Quality of the project design and implementation",
+     "max": 30,
+     "points": [
+      "the project objectives are clearly defined, realistic and address the needs and goals of the participating organisations and the needs of their target groups",
+      "the project is initiated, developed, and carried out by organisations actively involved in the field of application",
+      "the activities are designed in an accessible and inclusive way and are open to people with fewer opportunities",
+      "the proposed methodology is clear, adequate and feasible:",
+      "the project work plan is clear, complete and effective, including appropriate phases for preparation, implementation and sharing project results",
+      "the project is cost-effective and allocates appropriate resources to each activity",
+      "the project incorporates the use of digital tools and learning methods to complement their physical activities, and to improve the cooperation with partner organisations",
+      "if applicable: the extent to which the project makes use of Erasmus+ online platforms (European Education Platform, EPALE, Europass, European Youth Portal, Youthpass, etc) as tools for preparation, implementation and follow-up of the project activities",
+      "the project is designed in an eco-friendly way and incorporates green practices in different project phases",
+      "the project encourages participation and civic engagement"
+     ],
+     "min": 15
+    },
+    {
+     "id": "c3",
+     "name": "Quality of the partnership and cooperation arrangements",
+     "max": 20,
+     "points": [
+      "the project involves an appropriate mix of participating organisations in terms of their profile",
+      "the project includes organisations with demonstrated experience relevant to the field of the application",
+      "the project involves newcomers and less experienced organisations to the Action",
+      "the proposed allocation of tasks demonstrates the commitment and active contribution of all participating organisations",
+      "the proposal includes effective mechanisms for coordination and communication between the participating organisations"
+     ],
+     "min": 10
+    },
+    {
+     "id": "c4",
+     "name": "Impact",
+     "max": 20,
+     "points": [
+      "the project proposal includes concrete and logical steps to integrate the project results in the regular work of participating organisation",
+      "the project has the potential to positively impact its participants and participating organisations, as well as the wider community",
+      "the project proposal includes an appropriate way to evaluate the project outcomes",
+      "the project proposal includes concrete and effective steps to make the results of the project known within the participating organisations, to share the results with other organisations and the public, and to publicly acknowledge the European Union funding"
+     ],
+     "min": 10
+    }
+   ],
+   "threshold": {
+    "total": 60,
+    "perCriterion": "half of each maximum, rounded up"
+   },
+   "tieBreak": "In cases where two or more applications receive the same total score (ex aequo cases), priority will first be given to the highest score for \"relevance of the project\", followed by “impact”."
+  },
+  {
+   "id": "KA220",
+   "name": {
+    "en": "Cooperation Partnerships",
+    "sr": "Partnerstva za saradnju"
+   },
+   "fields": [
+    "school",
+    "vet",
+    "adult",
+    "youth",
+    "higher"
+   ],
+   "managedBy": "national-agency",
+   "rules": {
+    "applicantCountries": "EU27+ASSOC",
+    "minOrganisations": 3,
+    "minCountries": 3,
+    "minYearsEstablished": 2,
+    "lumpSums": [
+     120000,
+     250000,
+     400000
+    ],
+    "durationMonths": [
+     12,
+     36
+    ]
+   },
+   "quotes": {
+    "applicant": "Any participating organisation established in an EU Member State or third country associated to the Programme can be the applicant/coordinator.",
+    "established": "In order to be eligible, applicant/coordinator organisations must have been legally established at least 2 years before the application deadline.",
+    "partners": "A Cooperation Partnership is a transnational project and must involve minimum three organisations from three different EU Member States or third countries associated to the Programme.",
+    "nonAssociated": "However, organisations from third countries not associated to the Programme (regions 1 to 3, with the exception of Belarus) can be involved as partners (not as applicants), if their participation brings an essential added value to the project and as long as the minimum participation from three organisations from three different EU Member States or third countries associated to the Programme is fulfilled."
+   },
+   "url": "https://erasmus-plus.ec.europa.eu/programme-guide/part-b/key-action-2/cooperation-partnerships",
+   "rounds": [
+    {
+     "deadline": "2027-03-09T12:00|Europe/Brussels",
+     "kind": "main",
+     "quote": "Applicants have to submit their grant application by 9 March at 12:00:00 (midday Brussels time) for projects starting between 1 September and 31 December of the same year."
+    },
+    {
+     "deadline": "2027-10-05T12:00|Europe/Brussels",
+     "kind": "optional",
+     "quote": "If a second round is organised, applicants must submit their grant application by 5 October at 12:00:00 (midday Brussels time) for projects starting between 1 January and 31 August of the following year"
+    }
+   ],
+   "criteria": [
+    {
+     "id": "c1",
+     "name": "Relevance of the project",
+     "max": 25,
+     "points": [
+      "the proposal is relevant for objectives and priorities of the Action. In addition the proposal will be considered as highly relevant if:",
+      "it addresses the priority \"inclusion and diversity\"",
+      "In case of projects managed by the Erasmus+ National Agencies: if it addresses one or more \"European Priorities in the national context\", as announced by the National Agency",
+      "In case of projects submitted by ENGOs in the fields of education, training or youth to the European Education and Culture Executive Agency: the extent to which the applicant runs activities that support the implementation of EU policies in one of these sectors",
+      "the proposal is relevant for the respect and promotion of shared EU values, such as respect for human dignity, freedom, democracy, equality, the rule of law and respect for human rights, as well as fighting any sort of discrimination",
+      "the profile, experience and activities of the participating organisations are relevant for the field of the application",
+      "the proposal is based on a genuine and adequate needs analysis",
+      "the proposal is suitable for creating synergies between different fields of education, training, youth and sport or it has potentially a strong impact on one or more of those fields",
+      "the proposal is innovative",
+      "the proposal is complementary to other initiatives already carried out by the participating organisations",
+      "the proposal brings added value at EU level through results that would not be attained by activities carried out in a single country"
+     ],
+     "min": 18
+    },
+    {
+     "id": "c2",
+     "name": "Quality of the project design and implementation",
+     "max": 30,
+     "points": [
+      "the project objectives are clearly defined, realistic and address needs and goals of the participating organisations and the needs of their target groups",
+      "the project is initiated, developed, and carried out by organisations actively involved in the field of application",
+      "the proposed methodology is clear, adequate and feasible",
+      "the project work plan is clear, complete and effective, including appropriate phases for preparation, implementation and sharing project results",
+      "the project is cost-effective and allocates appropriate resources to each activity",
+      "the project proposes appropriate quality control, monitoring and evaluation measures to ensure that the project implementation is of high quality, completed in time and on budget",
+      "both qualitative and quantitative indicators are realistic, feasible, and are suitable for demonstrating the overall quality of the project proposal",
+      "the activities are designed in an accessible and inclusive way and are open to people with fewer opportunities",
+      "the project incorporates the use of digital tools and learning methods to complement their physical activities, and to improve the cooperation between partner organisations",
+      "if Erasmus+ online platforms and tools are available in the field(s) of the participating organisations: the extent to which the project makes use of Erasmus+ online platforms and tools, where relevant (European School Education Platform, including eTwinning, EPALE, Europass, European Youth Portal, YouthPass) as tools for preparation, implementation and follow-up of the project activities.",
+      "the project is designed in an eco-friendly way and incorporates green practices in different project phases",
+      "the project encourages participation and civic engagement",
+      "If the project includes training, teaching, or learning activities:",
+      "the extent to which these activities are appropriate for the project's objectives and involve the appropriate profile and number of participants",
+      "the quality of practical arrangements, management and support modalities in learning, teaching and training activities",
+      "the quality of arrangements for the recognition and validation of participants' learning outcomes, in line with European transparency and recognition tools and principles"
+     ],
+     "min": 15
+    },
+    {
+     "id": "c3",
+     "name": "Quality of the partnership and the cooperation arrangements",
+     "max": 20,
+     "points": [
+      "the project involves an appropriate mix of participating organisations in terms of profile, including grassroots organisations, past experience in the Programme and expertise to successfully complete all project objectives",
+      "the project includes organisations with demonstrated experience relevant to the field of the application",
+      "for partnerships in the fields of education and training or youth submitted by European NGOs: the consortium includes partner organisations outside the applying European NGO, opening it up to cooperation beyond its national organisations/branches",
+      "the project involves newcomers and less experienced organisations to the Action",
+      "the proposed allocation of tasks demonstrates the commitment and active contribution of all participating organisations",
+      "the proposal includes effective mechanisms for coordination and communication between the participating organisations, as well as with other relevant stakeholders",
+      "If applicable, the extent to which the involvement of a participating organisation from a third country not associated to the Programme brings an essential added value to the project (if this condition is not fulfilled, the participating organisation from a third country not associated to the Programme will be excluded from the project proposal at assessment stage)"
+     ],
+     "min": 10
+    },
+    {
+     "id": "c4",
+     "name": "Impact",
+     "max": 25,
+     "points": [
+      "the project proposal includes concrete and logical steps to integrate the project results in the regular work of participating organisations",
+      "the project has the potential to positively impact its participants and participating organisations, as well as their wider communities",
+      "the expected project results have the potential to be used outside the organisations participating in the project during and after the project lifetime, and at local, regional, national or European level",
+      "the project proposal includes concrete and effective steps to make the results of the project known within the participating organisations, to share the results with other organisations and the public, and to publicly acknowledge the European Union funding",
+      "if relevant, the extent to which the proposal describes how the materials, documents and media produced will be made freely available and promoted through open licences, and does not contain disproportionate limitations",
+      "the project proposal includes concrete and effective steps to ensure the sustainability of the project, its capacity to continue having an impact and producing results after the EU grant has been used up."
+     ],
+     "min": 13
+    }
+   ],
+   "threshold": {
+    "total": 70,
+    "perCriterion": "half of each maximum, rounded up"
+   },
+   "tieBreak": "In cases where two or more applications receive the same total score (ex aequo cases), priority will first be given to the highest score for \"relevance of the project\", followed by “impact”."
+  },
+  {
+   "id": "KA152",
+   "name": {
+    "en": "Youth Exchanges",
+    "sr": "Razmene mladih"
+   },
+   "fields": [
+    "youth"
+   ],
+   "managedBy": "national-agency",
+   "rules": {
+    "applicantCountries": "EU27+ASSOC",
+    "minOrganisations": 2,
+    "minCountries": 2,
+    "minYearsEstablished": null,
+    "lumpSums": null,
+    "durationMonths": null
+   },
+   "quotes": {
+    "applicant": "Any eligible participating organisation or group established in an EU Member State or third country associated to the Programme can be the applicant.",
+    "where": "To the National Agency of the country in which the applicant is established.",
+    "partners": "Minimum two participating organisations (at least one sending and at least one receiving organisation) from different countries must be involved."
+   },
+   "url": "https://erasmus-plus.ec.europa.eu/programme-guide/part-b/key-action-1/youth-exchanges",
+   "rounds": [
+    {
+     "deadline": "2027-02-11T12:00|Europe/Brussels",
+     "kind": "main",
+     "quote": "11 February at 12:00:00 (midday Brussels time) for projects starting between 1 June and 31 December of the same year"
+    },
+    {
+     "deadline": "2027-10-05T12:00|Europe/Brussels",
+     "kind": "main",
+     "quote": "5 October at 12:00:00 (midday Brussels time) for projects starting between 1 February and 30 June of the following year"
+    }
+   ],
+   "criteria": [
+    {
+     "id": "c1",
+     "name": "Relevance, rationale and impact",
+     "max": 30,
+     "points": [
+      "the applicant’s profile, experience, activities and target population of young people are relevant for the field of youth",
+      "the project will address one or more of the priorities of the EU Youth Dialogue or the Youth Goals",
+      "the project is suitable for contributing to the inclusion and diversity, green, digital and participatory dimensions of the Programme",
+      "the project is relevant for the objectives of the Action",
+      "the project is relevant for the respect and promotion of shared EU values, such as respect for human dignity, freedom, democracy, equality, the rule of law and respect for human rights, as well as fighting any sort of discrimination",
+      "the project and the proposed activities address needs of the participating organisations and participants of the exchange",
+      "the project is suitable or producing high-quality learning outcomes for the participants",
+      "the project is likely to have an impact",
+      "on participants and participating organisations during and after the project lifetime",
+      "and outside the organisations and individuals directly participating in the project, at local, regional, national and/or European or global level",
+      "the project introduces newcomers and less experienced organisations to the Action"
+     ],
+     "min": 15
+    },
+    {
+     "id": "c2",
+     "name": "Quality of project design",
+     "max": 40,
+     "points": [
+      "The extent to which",
+      "the proposal describes in a clear and comprehensive manner all the phases of the project: preparation, implementation of activities and follow-up and the involvement of young people in all phases of the activities",
+      "the balanced representation of participants in terms of countries and gender is respected and the activities are designed in an accessible and inclusive way and are open to participants with diverse backgrounds and abilities",
+      "the activities incorporate sustainable and environmental-friendly practices",
+      "the proposed learning methods, including of any online/digital components are appropriate for the activities",
+      "the reflection process, the identification and documentation of the participants' learning outcomes, and the use of European transparency and recognition tools, in particular Youthpass are appropriate"
+     ],
+     "min": 20
+    },
+    {
+     "id": "c3",
+     "name": "Quality of project management",
+     "max": 30,
+     "points": [
+      "The extent to which",
+      "The quality of the practical arrangements, management and support modalities are satisfying",
+      "the measures foreseen to ensure safety and protection of participants are adequate and effective",
+      "the tasks and responsibilities for the activities are clearly defined in accordance with Erasmus Quality Standards",
+      "the plan for the cooperation and communication between the participating organisations, as well as with other relevant stakeholders provides a supporting framework for the management of the project",
+      "the applicant has proposed an appropriate way of evaluating the different phases and outcomes of the project in relation to its objectives",
+      "the applicant has proposed an appropriate way of disseminating the outcomes within and outside the participating organisations",
+      "the project contains measures aimed at making its results sustainable beyond the project's lifetime"
+     ],
+     "min": 15
+    }
+   ],
+   "threshold": {
+    "total": 60,
+    "perCriterion": "half of each maximum, rounded up"
+   },
+   "tieBreak": "In cases where two or more applications have received the same total score (ex aequo cases), priority will first be given to the highest score for \"relevance, rationale and impact\" and then to “quality of project design”."
+  },
+  {
+   "id": "KA153",
+   "name": {
+    "en": "Mobility projects for youth workers",
+    "sr": "Projekti mobilnosti omladinskih radnika"
+   },
+   "fields": [
+    "youth"
+   ],
+   "managedBy": "national-agency",
+   "rules": {
+    "applicantCountries": "EU27+ASSOC",
+    "minOrganisations": 2,
+    "minCountries": 2,
+    "minYearsEstablished": null,
+    "lumpSums": null,
+    "durationMonths": null
+   },
+   "quotes": {
+    "applicant": "Any eligible participating organisation established in an EU Member State or third country associated to the Programme can be the applicant.",
+    "where": "To the National Agency of the country in which the applicant organisation is established.",
+    "partners": "Minimum two participating organisations (at least one sending and at least one receiving organisation) from different countries must be involved."
+   },
+   "url": "https://erasmus-plus.ec.europa.eu/programme-guide/part-b/key-action-1/mobility-youth-workers",
+   "rounds": [
+    {
+     "deadline": "2027-02-11T12:00|Europe/Brussels",
+     "kind": "main",
+     "quote": "11 February at 12:00:00 (midday Brussels time) for projects starting between 1 June and 31 December of the same year"
+    },
+    {
+     "deadline": "2027-10-05T12:00|Europe/Brussels",
+     "kind": "main",
+     "quote": "5 October at 12:00:00 (midday Brussels time) for projects starting between 1 February and 30 June of the following year"
+    }
+   ],
+   "criteria": [
+    {
+     "id": "c1",
+     "name": "Relevance, rationale and impact",
+     "max": 30,
+     "points": [
+      "The extent to which",
+      "the applicant’s profile, experience and activities are relevant to the youth work field",
+      "the project will address one or more of the project to:priorities of the EU Youth Dialogue or the Youth Goals",
+      "the project is suitable for contributing to the inclusion and diversity, green, digital and participatory dimensions of the Programme",
+      "the project proposal is relevant for the objectives of the Action",
+      "the project is relevant for the respect and promotion of shared EU values, such as respect for human dignity, freedom, democracy, equality, the rule of law and respect for human rights, as well as fighting any sort of discrimination",
+      "the project and the proposed activities address the needs of development of the participating youth workers and youth work organisation",
+      "the project is suitable for:",
+      "reinforcing or transforming the participating organisations’ practice, in relation to quality, innovation and recognition of youth work, as well as their scope, from local to global as appropriate",
+      "producing high-quality learning outcomes for participating youth workers;involving participants active in youth work in the participating organisations as well as organisations who undertake concrete youth work and regular work with young people on local level",
+      "producing impact on participating youth workers and participating organisations during and after the project lifetime",
+      "producing impact outside the organisations and on individuals not directly participating in the project, at local, regional, national and/or European or global level.(if applicable) the proposed system development and outreach activities are contributing to the development of youth work environment",
+      "the project introduces newcomers and less experienced organisations to the Action"
+     ],
+     "min": 15
+    },
+    {
+     "id": "c2",
+     "name": "Quality of the project design and implementation",
+     "max": 40,
+     "points": [
+      "The extent to which",
+      "the proposal demonstrates a consistency between identified needs, project objectives, participant profiles and activities proposed",
+      "the proposal describes in a clear and convincing manner all the phases of the project (preparation, implementation and follow-up) and the active involvement of the participants in all the phases",
+      "the balanced representation of participants in terms of countries and gender is respected",
+      "the measures for selecting youth workers are appropriate and in line with youth worker definition in legal base",
+      "the activities are designed in an accessible and inclusive way and are open to participants with diverse backgrounds and abilities",
+      "the activities incorporate sustainable and environmental-friendly practices",
+      "the proposed learning methods, including digital tools or virtual components, are appropriate for the activities",
+      "the support measures for reflection process, the identification and documentation of the participants' learning outcomes, and the use of transparency and recognition tools, in particular Youthpass, are appropriate",
+      "(if applicable) the tools and practices proposed under “system development and outreach activities” are appropriate and can be replicated and inspire other organisations"
+     ],
+     "min": 20
+    },
+    {
+     "id": "c3",
+     "name": "Quality of project management",
+     "max": 30,
+     "points": [
+      "The extent to which",
+      "the quality of the practical arrangements, management and support modalities are satifying",
+      "the measures foreseen to ensure safety and protection of participants are adequate and effective",
+      "the tasks and responsibilities for the activities are clearly defined in accordance with Erasmus Quality Standards",
+      "the plan for cooperation and communication between the participants of the group(s), participating organisations, as well as with other relevant stakeholders; provides a supporting framework for the management of the project",
+      "the applicant has proposed an appropriate way of evaluating the different phases and outcomes of the project in relation to its objectives",
+      "the applicant has proposed an appropriate way of disseminating the project outcomes within and outside the participating organisations",
+      "the project contains measures aimed at making its results sustainable beyond the project’s lifetime"
+     ],
+     "min": 15
+    }
+   ],
+   "threshold": {
+    "total": 60,
+    "perCriterion": "half of each maximum, rounded up"
+   },
+   "tieBreak": "In cases where two or more applications have received the same total score (ex aequo cases), priority will first be given to the highest score for \"relevance, rationale and impact\" and then to “quality of project design”."
+  },
+  {
+   "id": "KA154",
+   "name": {
+    "en": "Youth participation activities",
+    "sr": "Aktivnosti učešća mladih"
+   },
+   "fields": [
+    "youth"
+   ],
+   "managedBy": "national-agency",
+   "rules": {
+    "applicantCountries": "EU27+ASSOC",
+    "minOrganisations": null,
+    "minCountries": null,
+    "minYearsEstablished": null,
+    "lumpSums": null,
+    "durationMonths": null
+   },
+   "quotes": {
+    "applicant": "Any eligible participating organisation established in an EU Member State or third country associated to the Programme can be the applicant.",
+    "where": "To the National Agency of the country in which the applicant organisation is established."
+   },
+   "url": "https://erasmus-plus.ec.europa.eu/programme-guide/part-b/key-action-1/youth-participation",
+   "rounds": [
+    {
+     "deadline": "2027-02-11T12:00|Europe/Brussels",
+     "kind": "main",
+     "quote": "11 February at 12:00:00 (midday Brussels time) for projects starting between 1 June and 31 December of the same year"
+    },
+    {
+     "deadline": "2027-10-05T12:00|Europe/Brussels",
+     "kind": "main",
+     "quote": "5 October at 12:00:00 (midday Brussels time) for projects starting between 1 February and 30 June of the following year"
+    }
+   ],
+   "criteria": [
+    {
+     "id": "c1",
+     "name": "Relevance, rationale and impact",
+     "max": 30,
+     "points": [
+      "The extent to which",
+      "the applicant’s profile, experience, activities and target group(s) are relevant for the field of youth",
+      "the project will address one or more of the priorities of the EU Youth Dialogue or the Youth Goals",
+      "the project is suitable for contributing to the inclusion and diversity, green, digital and participatory dimensions of the Programme",
+      "the project is relevant for the objectives of the Action",
+      "the project is relevant for the respect and promotion of shared EU values, such as respect for human dignity, freedom, democracy, equality, the rule of law and respect for human rights, as well as fighting any sort of discrimination",
+      "the project and the proposed activities address the needs of the young people and participating organisations",
+      "the project provides a European added value",
+      "the extent to which the project is suitable for producing high-quality learning outcomes for the participants",
+      "the project is likely to have an impact for participants and participating organisations, as well as for young people and organisations not directly participating in the project, at local, regional, national and/or European or global level",
+      "the project introduces newcomers and less experienced organisations to the Action, including groups of young people"
+     ],
+     "min": 15
+    },
+    {
+     "id": "c2",
+     "name": "Quality of project design",
+     "max": 40,
+     "points": [
+      "the proposal demonstrates a consistency between identified needs, project objectives, participant profiles and activities proposed",
+      "the proposal describes in a clear and convincing manner the preparation, implementation and follow-up phases of the project, and the involvement of young people in all phases",
+      "the activities are designed in an accessible and inclusive way and are open to participants with diverse backgrounds and abilities",
+      "the activities incorporate sustainable and environmental-friendly practices",
+      "the project makes use of alternative, innovative and smart forms of youth participation",
+      "the proposed learning methods, including digital tools or virtual components, are appropriate for the activities and include a reflection process to identify and document the participants’ learning outcomes and use the European transparency and recognition tools, in particular Youthpass"
+     ],
+     "min": 20
+    },
+    {
+     "id": "c3",
+     "name": "Quality of project management",
+     "max": 30,
+     "points": [
+      "practical arrangements, management, and support modalities are satisfying",
+      "measures to ensure safety and protection of participants, are adequate and effective",
+      "the tasks and responsibilities are clearly defined for the activities in accordance with Erasmus Quality Standards",
+      "the plan for cooperation and communication between the participants, participating organisations, as well as with other relevant stakeholders provides a supporting framework for the management of the project",
+      "the applicant has proposed an appropriate way of evaluating the project outcomes in relation to its objectives",
+      "the applicant has proposed an appropriate way of disseminating project outcomes within and outside the participating organisations",
+      "the project contains measures aimed at making its results sustainable beyond the project’s lifetime"
+     ],
+     "min": 15
+    }
+   ],
+   "threshold": {
+    "total": 60,
+    "perCriterion": "half of each maximum, rounded up"
+   },
+   "tieBreak": "In cases where two or more applications have received the same total score (ex aequo cases), priority will first be given to the highest score for \"relevance, rationale and impact\" and then to “quality of project design”."
+  }
+ ]
+}

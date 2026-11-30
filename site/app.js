@@ -1207,24 +1207,54 @@ function searchCalls(q) {
 
 /* safe rendering: escape, then a small markdown subset; call IDs become links */
 let ID_RE = null;
+// Links in an answer: a markdown link or a bare https address becomes a link only when it is a Funding & Tenders
+// Portal page or a call's own official page; any other address stays plain text. Links are set aside before call IDs
+// are linked, so an ID inside an address is not linked a second time. Markdown tables become HTML tables.
+let CALL_URLS = null;
+const linkOk = (u) => /^https:\/\/ec\.europa\.eu\//.test(u) || (CALL_URLS || (CALL_URLS = new Set(CALLS.map((c) => c.url).filter(Boolean)))).has(u);
 function renderMd(src) {
-  if (!ID_RE) ID_RE = new RegExp("\\b(" + CALLS.map((c) => c.id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).sort((a, b) => b.length - a.length).join("|") + ")\\b", "g");
-  const inline = (s) => esc(s)
-    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
-    .replace(/\[([^\]]+)\]\((https:\/\/ec\.europa\.eu\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
-    .replace(ID_RE, (m) => { const c = CALLS.find((x) => x.id === m); return c ? `<a href="#c-${c.key}" class="cid">${m}</a>` : m; });
-  const lines = src.split("\n"); let html = "", list = null;
+  if (!ID_RE) { ID_RE = new RegExp("\\b(" + CALLS.map((c) => c.id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).sort((a, b) => b.length - a.length).join("|") + ")\\b", "g"); CALL_URLS = null; }
+  const inline = (s) => {
+    const keep = [];
+    const put = (html) => `\u0000${keep.push(html) - 1}\u0000`;
+    const link = (u, label) => { const url = u.replace(/[.,;:]+$/, ""); const rest = u.slice(url.length); return linkOk(url) ? put(`<a href="${esc(url)}" target="_blank" rel="noopener">${esc(label == null ? url : label)}</a>`) + esc(rest) : null; };
+    s = s.replace(/\[([^\]]+)\]\((https:\/\/[^\s)]+)\)/g, (m, label, u) => link(u, label) ?? m)
+      .replace(/https:\/\/[^\s<>()|"'\]]+/g, (u) => link(u) ?? u);
+    return esc(s)
+      .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+      .replace(/(^|[\s(])\*([^*\s][^*]*?)\*(?=[\s).,;:]|$)/g, "$1<em>$2</em>")
+      .replace(ID_RE, (m) => { const c = CALLS.find((x) => x.id === m); return c ? `<a href="#c-${c.key}" class="cid">${m}</a>` : m; })
+      .replace(/\u0000(\d+)\u0000/g, (m, i) => keep[+i]);
+  };
+  const lines = src.split("\n"); let html = "", list = null, table = null;
   const close = () => { if (list) { html += `</${list}>`; list = null; } };
+  const cells = (l) => l.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((c) => c.trim());
+  // A table of up to 3 columns stays a table. A wider one (the usual call shortlist) is shown as one card per row:
+  // the row's first real cell as its title, the other cells under their column names, which reads well in the panel.
+  const endTable = () => {
+    if (!table) return;
+    const [head, ...rows] = table;
+    if (head.length <= 3 || !rows.length) html += `<div class="md-table"><table>${table.map((r, i) => `<tr>${r.map((c) => (i ? `<td>${inline(c)}</td>` : `<th>${inline(c)}</th>`)).join("")}</tr>`).join("")}</table></div>`;
+    else {
+      const first = /^#?$|^no\.?$|^rank$/i.test(head[0]) ? 1 : 0;
+      html += rows.map((r) => `<div class="md-card"><div class="md-card-t">${first && r[0] ? `<span class="md-n">${inline(r[0])}</span> ` : ""}${inline(r[first] || "")}</div><dl>${head.slice(first + 1).map((h, i) => (r[first + 1 + i] ? `<div><dt>${inline(h)}</dt><dd>${inline(r[first + 1 + i])}</dd></div>` : "")).join("")}</dl></div>`).join("");
+    }
+    table = null;
+  };
   for (const raw of lines) {
     const l = raw.trimEnd();
     let m;
-    if (!l.trim()) { close(); continue; }
-    if ((m = l.match(/^#{1,4}\s+(.*)/))) { close(); html += `<h4>${inline(m[1])}</h4>`; continue; }
+    if (/^\s*\|.*\|\s*$/.test(l)) { close(); if (!/^[\s|:-]+$/.test(l)) (table = table || []).push(cells(l)); continue; }
+    if (!l.trim()) { if (!table) close(); continue; }   // a blank line between table rows keeps the table
+    endTable();
+    if ((m = l.match(/^#{1,4}\s+(.*)/)) || (m = l.match(/^\s*\*\*([^*]+)\*\*:?\s*$/))) { close(); html += `<h4>${inline(m[1].replace(/\*\*/g, ""))}</h4>`; continue; }
+    if (/^\s*(-{3,}|\*{3,}|_{3,})\s*$/.test(l)) { close(); html += "<hr>"; continue; }
+    if ((m = l.match(/^\s*>\s?(.*)/))) { close(); html += `<p class="md-note">${inline(m[1])}</p>`; continue; }
     if ((m = l.match(/^\s*[-*•]\s+(.*)/))) { if (list !== "ul") { close(); html += "<ul>"; list = "ul"; } html += `<li>${inline(m[1])}</li>`; continue; }
     if ((m = l.match(/^\s*\d+[.)]\s+(.*)/))) { if (list !== "ol") { close(); html += "<ol>"; list = "ol"; } html += `<li>${inline(m[1])}</li>`; continue; }
     close(); html += `<p>${inline(l)}</p>`;
   }
-  close(); return html;
+  endTable(); close(); return html;
 }
 
 function chatEls() { return { panel: document.getElementById("chatPanel"), log: document.getElementById("chatLog"), box: document.getElementById("chatBox"), send: document.getElementById("chatSend"), file: document.getElementById("chatFile"), doc: document.getElementById("chatDoc"), note: document.getElementById("chatNote"), ctx: document.getElementById("chatCtx") }; }
@@ -1373,7 +1403,7 @@ async function sendApi(bubble) {
     throw Object.assign(new Error(j.error || "failed"), { code: j.error || "failed", info: j });
   }
   const reader = r.body.getReader(); const dec = new TextDecoder();
-  let buf = "", text = "", done = false;
+  let buf = "", text = "", done = false, cut = false;
   const e = chatEls();
   for (;;) {
     const { value, done: end } = await reader.read();
@@ -1385,12 +1415,12 @@ async function sendApi(bubble) {
       if (!line.startsWith("data:")) continue;
       let ev; try { ev = JSON.parse(line.slice(5)); } catch (err) { continue; }
       if (ev.d) { text += ev.d; bubble.innerHTML = renderMd(text); e.log.scrollTop = e.log.scrollHeight; }
-      else if (ev.done) done = true;
+      else if (ev.done) { done = true; cut = !!ev.truncated; }
       else if (ev.error) throw Object.assign(new Error(ev.error), { code: ev.error, text });
     }
   }
   if (!done) throw Object.assign(new Error("interrupted"), { code: "interrupted", text });
-  return { text, truncated: false };
+  return { text, truncated: cut };
 }
 
 async function sendSample(bubble, status) {

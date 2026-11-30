@@ -450,6 +450,7 @@ mark.tbc.flash { animation: tbcflash 1.6s ease-out 1; }
 .pg-modes a { display: flex; flex-direction: column; gap: 3px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); color: inherit; text-decoration: none; }
 .pg-modes a[aria-current="page"] { border-color: var(--green); background: var(--green-soft); }
 .pg-modes a:focus-visible { box-shadow: 0 0 0 3px var(--green-soft); outline: none; }
+.pg-flag { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; color: var(--ink); background: var(--peach-soft); }
 .src-chip { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; white-space: nowrap; vertical-align: 1px; }
 .src-chip.src-user { color: var(--sc-high); background: var(--sc-high-soft); }
 .src-chip.src-profile { color: var(--green); background: var(--green-soft); }

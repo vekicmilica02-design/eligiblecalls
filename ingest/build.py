@@ -317,6 +317,7 @@ def extra_eligibility(rec):
         elif spec.get("ukri"):
             if c == "GB": out[c] = ("Y", "UK organisations that meet UKRI's eligibility rules can apply." + qs)
             elif spec.get("norway") and c == "NO": out[c] = ("P", "Under the UKRI and Research Council of Norway Money Follows Cooperation agreement, a project co-lead can be based in a Norwegian institution." + qs)
+            elif c in (spec.get("partners") or []): out[c] = ("P", "Bilateral call: UKRI funds only the UK organisations, and the call asks for a partner in this country, who applies under this country's own programme named on the call page. Check the call." + qs)
             elif spec.get("complete"): out[c] = ("N", "UKRI funds UK organisations; organisations elsewhere can usually join only as project partners funding their own involvement." + qs)
             else: out[c] = ("C", "Check the call page." + qs)
         else:

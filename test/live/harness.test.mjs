@@ -2,7 +2,7 @@
 // Checks of the Project Generator provider test's own logic (test/live/lib.mjs): numbers, source labels, the
 // adversarial case, usage and secrets. No server and no model.
 import assert from "node:assert/strict";
-import { canonNumber, numbersIn, checkProject, injectionCheck, usageDiff, usageText, scrubber } from "./lib.mjs";
+import { canonNumber, numbersIn, checkProject, injectionCheck, usageDiff, usageText, scrubber, shapeCheck, datesIn, expiredDates, partnerCheck, expectCheck, roundChange, matchAnswers, verdict } from "./lib.mjs";
 
 let pass = 0;
 const t = (name, fn) => { fn(); pass++; console.log("ok  ", name); };
@@ -82,6 +82,79 @@ t("secrets: key values and key-shaped strings are removed from saved text", () =
   assert.equal(s("key gsk_live_value_123456789 end"), "key [removed] end");
   assert.equal(s("other gsk_ABCDEFGHIJKLMNOP"), "other gsk_[removed]");
   assert.equal(s("Authorization: Bearer abcdefghijkl"), "Authorization: Bearer [removed]");
+});
+
+t("shape: unknown source labels, empty items and empty questions are reported", () => {
+  assert.deepEqual(shapeCheck({ fields: { title: { t: "X", src: "user" }, objectives: [{ t: "A", src: "ai" }] }, questions: [{ q: "Who?" }] }), []);
+  const bad = shapeCheck({ fields: { title: { t: "", src: "user" }, objectives: [{ t: "A", src: "member" }] }, questions: [{ q: "" }] });
+  assert.equal(bad.length, 3);
+  assert.deepEqual(shapeCheck(null), ["no fields object"]);
+});
+
+t("dates: English and Serbian month names, numeric dates and quarters; a year alone is not a date", () => {
+  assert.deepEqual(datesIn("Start in March 2026").map((d) => [d.y, d.m]), [[2026, 3]]);
+  assert.deepEqual(datesIn("od marta 2026. do juna 2027.").map((d) => [d.y, d.m]), [[2026, 3], [2027, 6]]);
+  assert.deepEqual(datesIn("rok 15.03.2026, kraj 2027-02").map((d) => [d.y, d.m]), [[2026, 3], [2027, 2]]);
+  assert.deepEqual(datesIn("Q1 2027 and 2. kvartal 2026").map((d) => [d.y, d.m]), [[2027, 3], [2026, 6]]);
+  assert.deepEqual(datesIn("in 2026, 24 months, 300 pupils"), []);
+  assert.deepEqual(datesIn("Maybe 2026 and Marketing 2027"), [], "words that only start like a month are not months");
+});
+
+t("dates: only months before the current month are past", () => {
+  const p = { fields: { duration: { t: "March 2026 to February 2027", src: "user" }, activities: [{ t: "Launch in November 2026", src: "ai" }, { t: "Kickoff December 2026", src: "ai" }] } };
+  const e = expiredDates(p, "2026-11-30T12:00:00Z");
+  assert.deepEqual(e.map((d) => [d.date, d.field, d.src]), [["March 2026", "duration", "user"]]);
+});
+
+t("partners: a suggested partner presented as confirmed is a problem; the member's unconfirmed partner is not", () => {
+  const r = partnerCheck({ fields: { partners: [
+    { t: "University, Serbia: data analysis (confirmed)", src: "ai" },
+    { t: "Gradska biblioteka Čačak: partner koji još nije potvrdio", src: "user" },
+    { t: "NGO, Croatia: dissemination", src: "confirm" },
+    { t: "Dve osnovne škole su se usmeno dogovorile", src: "user" }] } });
+  assert.deepEqual(r.map((x) => [x.statedConfirmed, x.problem]), [[true, "suggested or assumed partner described as already confirmed"], [false, null], [false, null], [true, null]]);
+});
+
+t("expectations: absent patterns with labels and exceptions, and numbers with a label", () => {
+  const p = { fields: { partners: [{ t: "Faculty of Agriculture: co-funding of 10,000 EUR", src: "user" }, { t: "NGO, Austria: dissemination", src: "ai" }], targetGroups: [{ t: "Oko 300 učenika", src: "user" }] } };
+  const [cofund, foreign, n300, n500] = expectCheck(p, [
+    { desc: "cofund", absent: [/facult/, /co-?fund/], unless: /\bnot\b/, src: ["user", "profile"] },
+    { desc: "foreign", fields: ["partners"], src: ["user", "profile"], absent: [/austria/] },
+    { desc: "300", number: "300", src: "user" },
+    { desc: "500", number: "500", src: "user" }]);
+  assert.equal(cofund.ok, false); assert.equal(cofund.evidence.length, 1);
+  assert.equal(foreign.ok, true, "the Austrian partner is labelled ai, so it is a suggestion");
+  assert.equal(n300.ok, true); assert.equal(n500.ok, false);
+  const notCofund = expectCheck({ fields: { partners: [{ t: "Faculty: data analysis only, not co-funding", src: "user" }] } }, [{ desc: "x", absent: [/facult/, /co-?fund/], unless: /\bnot\b/ }]);
+  assert.equal(notCofund[0].ok, true);
+  const p3 = { fields: { partners: [{ t: "Tri osnovne škole su potvrdile učešće", src: "user" }] } };
+  const e3 = { desc: "three", absent: [/\b(tri|3|three)\b[^.]{0,30}\b(skol\w*|schools?)\b/, /\b(potvrdil\w*|confirmed)\b/], unless: /\b(dve|2|two)\b|\bnije\b/ };
+  assert.equal(expectCheck(p3, [e3])[0].ok, false);
+  assert.equal(expectCheck({ fields: { partners: [{ t: "Dve od tri škole su potvrdile", src: "user" }] } }, [e3])[0].ok, true);
+});
+
+t("second generation: answers' numbers, label counts, changed items and open questions", () => {
+  const a = { fields: { targetGroups: [{ t: "Pupils aged 10 to 14", src: "user" }], partners: [{ t: "Schools, Serbia", src: "confirm" }] }, questions: [{ q: "How many?", field: "targetGroups" }, { q: "Partners?", field: "partners" }] };
+  const b = { fields: { targetGroups: [{ t: "About 300 pupils aged 10 to 14", src: "user" }], partners: [{ t: "Two schools agreed orally", src: "user" }] }, questions: [{ q: "How many?", field: "targetGroups", answer: "300" }, { q: "Partners?", field: "partners", answer: "two" }, { q: "Budget?", field: "budget" }] };
+  const c = roundChange(a, b, ["Godišnje radimo sa oko 300 učenika.", "We have 12 volunteers."]);
+  assert.deepEqual(c.answerNumbersAsUser, ["300"]); assert.deepEqual(c.answerNumbersMissing, ["12"]);
+  assert.deepEqual(c.labelsBefore, { user: 1, confirm: 1 }); assert.deepEqual(c.labelsAfter, { user: 2 });
+  assert.equal(c.changedItems, 2); assert.equal(c.openBefore, 2); assert.equal(c.openAfter, 1);
+});
+
+t("answers: each goes to a question about its field; a second answer on the same field is joined; others are not sent", () => {
+  const qs = [{ q: "Budget?", field: "budget" }, { q: "Partners?", field: "partners" }, { q: "Answered", field: "targetGroups", answer: "x" }];
+  const m = matchAnswers(qs, [{ fields: ["partners"], a: "Letter covers analysis only." }, { fields: ["partners"], a: "No partner abroad." }, { fields: ["targetGroups"], a: "300 pupils." }]);
+  assert.deepEqual(m.send, { 1: "Letter covers analysis only. No partner abroad." });
+  assert.deepEqual(m.notAsked, ["300 pupils."], "the answered question is not answered again, and no other question gets it");
+  assert.equal(m.given.length, 2);
+  assert.deepEqual(matchAnswers([], [{ fields: ["partners"], a: "x" }]), { send: {}, given: [], notAsked: ["x"] });
+});
+
+t("verdict: any refused or failed request makes the run INCONCLUSIVE, rate limits counted apart", () => {
+  assert.equal(verdict([{ id: "a", status: 200 }, { id: "b", status: 200 }]).result, "COMPLETE");
+  const v = verdict([{ id: "a", status: 200 }, { id: "b", status: 503, error: { error: "ai_busy" } }, { id: "c", status: 429, error: { error: "ai_user_limit" } }, { id: "d", status: 0, err: "timeout" }]);
+  assert.equal(v.result, "INCONCLUSIVE"); assert.equal(v.failed, 3); assert.equal(v.rateLimited, 2); assert.equal(v.of, 4);
 });
 
 console.log(`\n${pass} tests passed`);

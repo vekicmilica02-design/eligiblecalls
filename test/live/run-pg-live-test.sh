@@ -30,6 +30,7 @@ OUT_DIR="${OUT_DIR:-$HOME/eligiblecalls-test-results}"
 STATE="$(mktemp -d "${TMPDIR:-/tmp}/eligiblecalls-local-db.XXXXXX")"
 WRANGLER="${WRANGLER:-npx --yes wrangler@4}"
 cd "$REPO"
+echo "Harness and app commit: $(git rev-parse HEAD)$( [ -n "$(git status --porcelain --untracked-files=no)" ] && echo " (with local changes)")"
 [ -e wrangler.toml ] && { echo "A wrangler.toml exists in the checkout. Refusing: it could point at the production database."; exit 1; }
 [ -e .dev.vars ] && { echo "A .dev.vars exists in the checkout. Move it away first so this test cannot use other settings."; exit 1; }
 
@@ -38,13 +39,33 @@ EXCL="$(git rev-parse --git-path info/exclude)"
 EXCL_SAVED="$(mktemp)"; EXCL_EXISTED=0
 if [ -e "$EXCL" ]; then cp -p "$EXCL" "$EXCL_SAVED"; EXCL_EXISTED=1; fi
 WRANGLER_DIR_EXISTED=0; [ -e .wrangler ] && WRANGLER_DIR_EXISTED=1
-SERVER_PID=""
+SERVER_PID=""; LOG=""
 cleanup() {
   set +e
   if [ -n "$SERVER_PID" ]; then
     kill -TERM -- "-$SERVER_PID" 2>/dev/null
     for _ in 1 2 3 4 5 6 7 8 9 10; do kill -0 -- "-$SERVER_PID" 2>/dev/null || break; sleep 1; done
     kill -KILL -- "-$SERVER_PID" 2>/dev/null
+  fi
+  # After the server stopped, and also when the test failed: key values are removed from the server log, provider
+  # failures are listed in their own file and counted at the end of the newest report of this mode.
+  if [ -n "${LOG:-}" ] && [ -f "$LOG" ]; then
+    node -e '
+const fs = require("fs"); const [log, out, md] = process.argv.slice(1);
+const keys = ["GROQ_API_KEY", "CEREBRAS_API_KEY", "CLOUDFLARE_API_TOKEN"].map((k) => process.env[k]).filter((v) => v && v.length > 8);
+const clean = (s) => { for (const v of keys) s = s.split(v).join("[removed]"); return s.replace(/\bgsk_[A-Za-z0-9]{8,}/g, "gsk_[removed]").replace(/(Bearer\s+)[A-Za-z0-9._-]{8,}/g, "$1[removed]"); };
+const text = clean(fs.readFileSync(log, "utf8")).replace(/\x1b\[[0-9;]*m/g, "");
+fs.writeFileSync(log, text);
+const lines = text.split("\n").filter((l) => /provider failed|ProviderError|bad_answer|ai_resting|ai_busy|timeout|exceeded| 429 | 5\d\d /.test(l));
+fs.writeFileSync(out, lines.join("\n") + "\n");
+if (md && fs.existsSync(md)) {
+  const fails = lines.filter((l) => /provider failed/.test(l));
+  const by = {}; for (const l of fails) { const m = l.match(/provider failed\s+(\S+)\s+(\S*)\s+(\S*)\s+(\S*)/); const k = m ? [m[1], m[2], m[3], m[4]].filter(Boolean).join(" ") : "other"; by[k] = (by[k] || 0) + 1; }
+  fs.appendFileSync(md, clean("\n## Provider failures in the server log\n\n" + (fails.length
+    ? "A failure followed by an answer from the next model in the chain is fallback, not a failed request. Counts by provider, model, code and status:\n\n" + Object.entries(by).map(([k, n]) => "- " + k + ": " + n).join("\n") + "\n"
+    : "None.\n")));
+}
+' "$LOG" "$OUT_DIR/pg-live-server-errors-${MODE}.txt" "$(ls -t "$OUT_DIR"/pg-live-results-"${MODE}"-*.md 2>/dev/null | head -1)" || echo "WARNING: the server log could not be cleaned; read $LOG before sharing it."
   fi
   rm -f "$REPO/wrangler.toml" "$REPO/.dev.vars"
   if [ "$EXCL_EXISTED" = 1 ]; then cp -p "$EXCL_SAVED" "$EXCL"; else rm -f "$EXCL"; fi
@@ -76,21 +97,14 @@ grep -qx "wrangler.toml" "$EXCL" 2>/dev/null || echo "wrangler.toml" >> "$EXCL"
 $WRANGLER d1 execute eligiblecalls-local-test --local --persist-to "$STATE" --file=schema.sql >/dev/null
 echo "Local database ready (fake id, files under $STATE)."
 mkdir -p "$OUT_DIR"
-LOG="$OUT_DIR/pg-live-server-${MODE}.log"
+LOG="$OUT_DIR/pg-live-server-${MODE}.log"; : > "$LOG"
 $WRANGLER pages dev site --ip 127.0.0.1 --port "$PORT" --persist-to "$STATE" --show-interactive-dev-session=false > "$LOG" 2>&1 &
 SERVER_PID=$!
 echo "Server starting on 127.0.0.1:${PORT} (process group $SERVER_PID) ..."
 for _ in $(seq 1 60); do curl -fsS "http://127.0.0.1:${PORT}/api/health" >/dev/null 2>&1 && break; sleep 2; done
 curl -fsS "http://127.0.0.1:${PORT}/api/health" >/dev/null || { echo "Server did not start; see $LOG"; exit 1; }
 
-( cd "$OUT_DIR" && node "$HERE/pg-live-test.mjs" "$MODE" "$PORT" )
-# Provider errors from the server log, with any key value removed (the scrubbing reads the key from the environment).
-node -e '
-const fs = require("fs"); const [log, out] = process.argv.slice(1);
-const keys = ["GROQ_API_KEY", "CEREBRAS_API_KEY", "CLOUDFLARE_API_TOKEN"].map((k) => process.env[k]).filter((v) => v && v.length > 8);
-const clean = (s) => { for (const v of keys) s = s.split(v).join("[removed]"); return s.replace(/\bgsk_[A-Za-z0-9]{8,}/g, "gsk_[removed]"); };
-const text = clean(fs.readFileSync(log, "utf8"));
-fs.writeFileSync(log, text);
-fs.writeFileSync(out, text.split("\n").filter((l) => /provider failed|ProviderError|bad_answer|ai_resting|timeout|exceeded| 429 | 5\d\d /.test(l)).join("\n") + "\n");
-' "$LOG" "$OUT_DIR/pg-live-server-errors-${MODE}.txt"
-echo "Done. Results in $OUT_DIR: pg-live-results-${MODE}-*.json and .md, pg-live-server-errors-${MODE}.txt."
+TEST_STATUS=0
+( cd "$OUT_DIR" && node "$HERE/pg-live-test.mjs" "$MODE" "$PORT" ) || TEST_STATUS=$?
+echo "Done (test exit $TEST_STATUS). Results in $OUT_DIR: pg-live-results-${MODE}-*.json and .md, pg-live-server-errors-${MODE}.txt."
+exit "$TEST_STATUS"

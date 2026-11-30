@@ -52,7 +52,7 @@ function answer(input) {
   return "{}";
 }
 const env = {
-  DB: mockD1(), ASSETS: mockAssets(), DEV_LOGIN_LINKS: "1", EMAIL_LOGIN: "1", SITE_URL: `http://localhost:${port}`,
+  DB: mockD1(), ASSETS: mockAssets(), DEV_LOGIN_LINKS: "1", EMAIL_LOGIN: "1", SITE_URL: `http://localhost:${port}`, ADMIN_EMAILS: process.env.ADMIN_EMAILS || "",
   AI: { run: async (model, input) => { seen.push(input); return sseStream([{ response: answer(input) }, { response: "", usage: { prompt_tokens: 2000, completion_tokens: 500 } }]); } },
 };
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon", ".txt": "text/plain", ".xml": "application/xml", ".webmanifest": "application/manifest+json" };

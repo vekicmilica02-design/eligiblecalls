@@ -24,7 +24,7 @@ export const CONCEPTS = [
   { id: "biodiversity", label: "nature and biodiversity", q: ["biodivers*", "nature protection", "nature conservation", "protected area*", "zastit* prirod*", "zasticen* podruc*", "wetland*", "mocvar*", "habitat*", "species", "vrst*", "ecosystem*", "ekosistem*", "restoration", "obnov* ekosist*", "wildlife", "natura 2000"], c: ["biodiversity", "nature", "ecosystem*", "habitat*", "species", "wetland*", "restoration", "natura 2000", "protected area*", "pollinator*"] },
   { id: "water", label: "rivers and water", q: ["river*", "reka", "reke", "rekama", "recn*", "dunav*", "danube", "water*", "voda", "vode", "vodu", "vodom", "vodama", "vodn*", "vodosnabd*", "freshwater", "lake*", "jezer*", "flood*", "poplav*"], c: ["river*", "water*", "freshwater", "danube", "basin*", "lake*", "flood*", "aquatic", "wastewater"] },
   { id: "pollution", label: "pollution and environmental monitoring", q: ["pollution", "zagadj*", "air quality", "kvalitet vazduha", "monitoring", "pracenj*", "pesticid*", "contaminat*", "toxic*", "pfas"], c: ["pollution", "pollutant*", "air quality", "monitoring", "pesticide*", "contaminant*", "zero pollution", "emission*"] },
-  { id: "env-education", label: "environmental education and citizen engagement", q: ["environmental education", "ekolosk* obrazovanj*", "citizen science", "gradjansk* nauk*", "citizen monitoring", "awareness", "podizanj* svesti", "civic engagement", "citizen* engagement", "public participation", "ucesc* gradjana", "local communit*", "lokaln* zajednic*"], c: ["citizen science", "citizen*", "awareness", "engagement", "participat*", "civil society", "communities", "environmental education"] },
+  { id: "env-education", label: "environmental education and citizen engagement", q: ["environmental education", "ekolosk* obrazovanj*", "citizen science", "gradjansk* nauk*", "citizen monitoring", "environmental awareness", "ekolosk* svest*", "civic engagement", "citizen* engagement", "public participation", "ucesc* gradjana", "local communit*", "lokaln* zajednic*"], c: ["citizen science", "citizen*", "awareness", "engagement", "participat*", "civil society", "communities", "environmental education"] },
   { id: "adaptation", label: "climate adaptation and resilience", q: ["adapt* to climate", "climate adaptation", "adaptation", "prilagodj*", "resilien*", "otpornost*", "heat wave*", "heatwave*", "toplotn* talas*", "drought*", "susa", "suse", "susn*", "flood risk"], c: ["adaptation", "climate resilien*", "resilience", "climate risk*", "heatwave*", "heat wave*", "extreme heat", "drought*", "flood*"] },
   { id: "mitigation", label: "climate neutrality and emissions", q: ["climate neutral*", "klimatsk* neutral*", "decarboni*", "dekarbonizac*", "emission*", "emisij*", "carbon", "ugljen*", "net zero"], c: ["climate neutral*", "decarboni*", "emission*", "carbon", "net zero", "greenhouse"] },
   { id: "circular", label: "circular economy and waste", q: ["circular*", "cirkular*", "waste", "otpad*", "recycl*", "reciklir*", "reuse", "ponovn* upotreb*", "repair*", "popravk*"], c: ["circular*", "waste", "recycl*", "reuse", "repair*", "remanufactur*", "secondary raw", "end of life", "lifecycle*", "product life"] },
@@ -46,9 +46,12 @@ export const CONCEPTS = [
   // Business and innovation
   { id: "sme-growth", label: "SME growth and digitalisation", q: ["sme*", "msp", "small compan*", "small and medium", "small or medium", "mal* preduzec*", "mal* i srednj*", "company", "compan*", "preduzec*", "firm*", "firm*", "manufactur*", "proizvodn*", "factory", "fabrik*", "digitalis*", "digitaliz*", "industry 4 0", "automation", "automatiz*"], c: ["sme*", "small and medium", "companies", "manufactur*", "factory", "production line*", "production process*", "digitali*", "industry 4 0", "automation", "made in europe", "uptake"] },
   { id: "startup", label: "startups and scale-up", q: ["startup*", "start up*", "startap*", "scale up*", "scaleup*", "skaliranj*", "investor*", "investitor*", "venture", "equity", "accelerat*", "akcelerat*", "seed"], c: ["startup*", "start up*", "scale up*", "scaleup*", "investor*", "venture", "equity", "accelerat*", "commerciali*", "market uptake", "go to market"] },
+  { id: "market-expansion", label: "new markets and internationalisation", q: ["new market*", "eu market*", "european market*", "foreign market*", "international market*", "internationali*", "export*", "izvoz*", "nov* trzist*", "inostran* trzist*", "evropsk* trzist*", "scale to", "expand abroad", "expand to", "grow into", "siren* na", "prosiren* poslovanj*"], c: ["new market*", "european market*", "market expansion", "international market*", "internationali*", "export*", "market entry", "go to market", "cross border expansion"] },
+  { id: "edtech", label: "education technology and digital learning", q: ["edtech", "ed tech", "education technolog*", "educational technolog*", "e learning", "elearning", "learning platform*", "online learning", "digital learning", "digital education", "teaches programming", "teach programming", "coding for*", "programiranj*", "digitaln* nastav*", "digitaln* obrazovanj*", "onlajn nastav*", "platform* za ucenj*"], c: ["edtech", "education technolog*", "digital education", "digital learning", "e learning", "learning technolog*", "online learning", "digital skills", "learning environment*"] },
   { id: "entrepreneurship", label: "entrepreneurship and business support", q: ["entrepreneur*", "preduzetni*", "business support", "podrsk* poslovanj*", "business development", "self employ*", "samozaposl*", "business plan*"], c: ["entrepreneur*", "business support", "business development", "self employ*", "business"] },
   { id: "ai-digital", label: "AI and digital technology", q: ["artificial intelligence", "vestack* inteligencij*", "ai", "machine learning", "masinsk* ucenj*", "data", "podac*", "software", "softver*", "digital*", "digitaln*", "app", "aplikacij*", "platform*", "platform*"], c: ["artificial intelligence", "ai", "machine learning", "data", "software", "digital*", "platform*", "algorithm*"] },
   { id: "language-tech", label: "language technology", q: ["natural language", "nlp", "language technolog*", "jezick* tehnolog*", "obrad* prirodn* jezik*", "prirodn* jezik*", "language model*", "jezick* model*", "llm*", "speech recognition", "prepoznavanj* govor*", "machine translation", "masinsk* prevod*", "multilingual*", "visejezic*"], c: ["language technolog*", "natural language", "language model*", "large language", "llm*", "multilingual*", "speech", "machine translation", "language data", "languages"] },
+  { id: "health-civil-society", label: "patient and health civil-society organisations", q: ["patient* association*", "patient* organi*", "patients group*", "patient group*", "patient advoca*", "udruzenj* pacijen*", "udruzenj* obolel*", "obolel*", "rare disease*", "retk* bolest*", "health ngo*", "health civil society", "zdravstven* udruzenj*"], c: ["patient organi*", "patients organi*", "patient association*", "health ngo*", "health non governmental", "patient advoca*", "rare disease*"] },
   { id: "health-innovation", label: "health and medical technology", q: ["medical", "medicin*", "health*", "zdravlj*", "hospital*", "bolnic*", "diagnos*", "dijagnost*", "patient*", "pacijent*", "clinical", "klinick*"], c: ["health*", "medical", "diagnos*", "patient*", "clinical", "hospital*"] },
   { id: "research", label: "research and innovation", q: ["research*", "istrazivan*", "istrazivac*", "r d", "r and d", "scientific", "naucn*", "science", "nauk*", "laborator*", "researchers", "innovat*", "inovac*", "inovativ*", "develop* a new product", "new product", "nov* proizvod*", "prototype*", "prototip*", "pilot*", "demonstrat*"], c: ["research*", "innovation*", "scientific", "pilot*", "demonstrat*", "prototype*"] },
 
@@ -81,19 +84,29 @@ export const CONCEPTS = [
 // cost about 4 ms). Call-side patterns run on long texts, where the regular expression alone is faster.
 function pattern(list, quick = false) {
   const words = list.map((p) => p.trim().split(/\s+/));
-  const alt = words.map((ws) => ws.map((w) => (w.endsWith("*") ? w.slice(0, -1).replace(/[^a-z0-9]/g, "") + "[a-z0-9]*" : w.replace(/[^a-z0-9]/g, ""))).join(" "));
-  const re = new RegExp(" (?:" + alt.join("|") + ")(?= )");
+  const source = () => " (?:" + words.map((ws) => ws.map((w) => (w.endsWith("*") ? w.slice(0, -1).replace(/[^a-z0-9]/g, "") + "[a-z0-9]*" : w.replace(/[^a-z0-9]/g, ""))).join(" ")).join("|") + ")(?= )";
+  if (!quick) return new RegExp(source());
+  // Question side: the regular expression is built only when the prefilter passes.
   const pre = [...new Set(words.map((ws) => " " + ws[0].replace(/\*$/, "").replace(/[^a-z0-9]/g, "")))];
-  if (!quick) return re;
-  const test = RegExp.prototype.test;
-  re.test = function (s) { for (const p of pre) if (s.includes(p)) return test.call(this, s); return false; };
-  return re;
+  let re = null;
+  return { test(s) { for (const p of pre) if (s.includes(p)) return (re || (re = new RegExp(source()))).test(s); return false; }, get source() { return (re || (re = new RegExp(source()))).source; } };
 }
 let compiled = null;
 export function concepts() {
   // cre (call side) is compiled on first use: most questions show a handful of concepts.
   if (!compiled) compiled = CONCEPTS.map((k) => { let cre = null; return { ...k, qre: pattern(k.q, true), get cre() { return cre || (cre = pattern(k.c)); } }; });
   return compiled;
+}
+
+// Version of the call-side patterns: ingest/precompute.mjs stores each call's concept matches in the index with this
+// version, and src/core.js uses them only when the versions agree (otherwise it matches the text itself).
+let version = null;
+export function conceptVersion() {
+  if (version) return version;
+  const s = JSON.stringify(CONCEPTS.map((k) => [k.id, k.c]));
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return (version = (h >>> 0).toString(36) + "." + CONCEPTS.length);
 }
 
 // Text in the form the patterns expect: folded words separated by single spaces, with a space at each end.
@@ -126,9 +139,10 @@ export const APPLICANT_TYPES = [
   { id: "university", q: ["universit*", "univerzitet*", "faculty", "faculties", "fakultet*", "higher education institution*", "visokoskolsk*", "college*"], tags: ["university", "organisation"] },
   { id: "research", q: ["research institute*", "research centre*", "research center*", "research organi*", "istrazivack* institut*", "naucn* institut*", "institute*", "institut", "instituta", "institutu", "institutom", "laborator*"], tags: ["university", "organisation"] },
   { id: "ngo", q: ["ngo*", "nvo", "non governmental", "nevladin*", "non profit", "nonprofit", "neprofitn*", "association*", "udruzenj*", "udruga", "civil society organi*", "organizacij* civilnog drustva", "foundation", "fondacij*", "youth organi*", "omladinsk* organizacij*", "cultural organi*", "student organi*", "studentsk* organizacij*"], tags: ["ngo", "organisation"] },
-  { id: "public", q: ["municipalit*", "opstin*", "city of", "city council", "grad ", "local authorit*", "local government", "lokaln* samouprav*", "public institution*", "javn* ustanov*", "public body", "ministr*", "ministarstv*", "public agenc*", "javn* preduzec*", "region of", "pokrajin*", "public school*", "osnovn* skol*", "srednj* skol*", "public hospital*", "dom zdravlja"], tags: ["public", "organisation"] },
+  { id: "public", q: ["municipalit*", "opstin*", "city of", "city council", "grad ", "local authorit*", "local government", "lokaln* samouprav*", "public institution*", "javn* ustanov*", "public body", "ministr*", "ministarstv*", "public agenc*", "javn* preduzec*", "javn* komunaln* preduzec*", "komunaln* preduzec*", "public utilit*", "public enterprise*", "public company", "utility company", "region of", "pokrajin*", "public school*", "osnovn* skol*", "srednj* skol*", "public hospital*", "general hospital*", "opst* bolnic*", "klinick* centar*", "clinical centre*", "clinical center*", "dom zdravlja", "health centre*", "regional development agenc*", "regionaln* razvojn* agencij*", "chamber of commerce", "privredn* komor*"], tags: ["public", "organisation"] },
   { id: "sme", q: ["sme*", "msp", "small compan*", "small and medium", "small or medium", "mal* preduzec*", "mal* i srednj*", "srednj* preduzec*", "company", "companies", "preduzec*", "firm", "firma", "firmu", "doo", "manufacturer*", "proizvodjac*"], tags: ["sme", "organisation"] },
   { id: "startup", q: ["startup*", "start up*", "startap*", "spin off*", "spinoff*"], tags: ["startup", "sme", "organisation"] },
+  { id: "large-company", q: ["large compan*", "large enterprise*", "large it compan*", "big compan*", "multinational*", "velik* preduzec*", "velik* kompanij*", "velik* firm*"], tags: ["organisation"] },
   { id: "social-enterprise", q: ["social enterprise*", "socijaln* preduzec*", "social cooperative*", "socijaln* zadrug*", "work integration social"], tags: ["ngo", "sme", "organisation"] },
   { id: "cooperative", q: ["cooperative*", "co operative*", "zadrug*", "farmers association*", "growers", "producer organi*", "proizvodjack* organizacij*"], tags: ["sme", "organisation"] },
   { id: "funder", q: ["funding agenc*", "research funding organi*", "fond za", "innovation fund", "programme owner*", "program owner*"], tags: ["public", "organisation"] },

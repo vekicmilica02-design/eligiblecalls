@@ -21,7 +21,8 @@ const S = {
     myProjects: "Your projects", none: "No projects yet.", open: "Open", updated: (t) => `Updated ${t}`, openQ: (n) => `${n} open question${n === 1 ? "" : "s"}`, notDeveloped: "not developed yet",
     stage: { idea: "Idea", developing: "In development", ready: "Ready to apply", submitted: "Submitted", archived: "Archived" }, stageL: "Status",
     origin: { user: "Submitted by your organisation", generated: "Started from a generated idea" },
-    back: "All projects", submission: "Your submission (kept as you wrote it)", submissionNone: "Nothing was written.",
+    back: "All projects", submission: "Your submission (kept as you wrote it)", submissionGen: "The generated idea this project started from (written by AI)", submissionNone: "Nothing was written.",
+    flag: { past_date: "date already past: check it", unverified: "named institution not verified: check it" },
     develop: "Develop with AI", redevelop: "Develop again", developBusy: "The AI is developing the concept… about 20 seconds.", developed: (t) => `Developed ${t}`, cachedNote: "Nothing changed since the last development, so the stored result is shown.",
     legend: "Where each part comes from", src: { user: "Your input", profile: "From profile", ai: "AI suggestion", confirm: "To confirm" },
     srcHelp: { user: "written or confirmed by a member", profile: "taken from the saved organisation profile", ai: "suggested by AI: check before using it", confirm: "an assumption about your organisation: confirm or change it" },
@@ -48,7 +49,8 @@ const S = {
     myProjects: "Vaši projekti", none: "Još nema projekata.", open: "Otvori", updated: (t) => `Izmenjeno ${t}`, openQ: (n) => `Otvorenih pitanja: ${n}`, notDeveloped: "još nije razrađen",
     stage: { idea: "Ideja", developing: "U razradi", ready: "Spreman za prijavu", submitted: "Podnet", archived: "Arhiviran" }, stageL: "Status",
     origin: { user: "Predložila vaša organizacija", generated: "Nastao od generisane ideje" },
-    back: "Svi projekti", submission: "Vaš predlog (čuva se kako ste ga napisali)", submissionNone: "Ništa nije upisano.",
+    back: "Svi projekti", submission: "Vaš predlog (čuva se kako ste ga napisali)", submissionGen: "Generisana ideja od koje je projekat nastao (napisao AI)", submissionNone: "Ništa nije upisano.",
+    flag: { past_date: "datum je već prošao: proverite ga", unverified: "imenovana institucija nije proverena: proverite je" },
     develop: "Razradi uz AI", redevelop: "Razradi ponovo", developBusy: "AI razrađuje koncept… oko 20 sekundi.", developed: (t) => `Razrađeno ${t}`, cachedNote: "Od poslednje razrade ništa se nije promenilo, pa je prikazan sačuvani rezultat.",
     legend: "Odakle potiče svaki deo", src: { user: "Vaš unos", profile: "Iz profila", ai: "Predlog AI", confirm: "Za potvrdu" },
     srcHelp: { user: "napisao ili potvrdio član organizacije", profile: "preuzeto iz sačuvanog profila organizacije", ai: "predlog AI: proverite pre upotrebe", confirm: "pretpostavka o vašoj organizaciji: potvrdite je ili izmenite" },
@@ -173,8 +175,10 @@ export function makeProjects(D) {
   const valueHTML = (k, v) => {
     if (!v) return `<p class="fine">–</p>`;
     const conf = (it, j) => (it.src === "confirm" && canEdit() ? ` <button type="button" class="linkbtn" data-confirm="${esc(k)}${j === null ? "" : ":" + j}">${esc(P("confirmBtn"))}</button>` : "");
-    if (Array.isArray(v)) return `<ul class="pg-list">${v.map((it, j) => `<li>${chip(it.src)} ${esc(it.t)}${conf(it, j)}</li>`).join("")}</ul>`;
-    return `<p>${chip(v.src)} ${esc(v.t)}${conf(v, null)}</p>`;
+    // Checks made by the server (src/org/projects.js checkFields): a date already past, an institution nobody named.
+    const flags = (it) => (it.flags || []).filter((f) => f === "past_date" || f === "unverified").map((f) => ` <span class="pg-flag">${esc(P("flag." + f))}</span>`).join("");
+    if (Array.isArray(v)) return `<ul class="pg-list">${v.map((it, j) => `<li>${chip(it.src)} ${esc(it.t)}${flags(it)}${conf(it, j)}</li>`).join("")}</ul>`;
+    return `<p>${chip(v.src)} ${esc(v.t)}${flags(v)}${conf(v, null)}</p>`;
   };
   async function workspaceHTML(pid) {
     const x = (await api("GET", `/orgs/${ST.org.id}/projects/${pid}`)).project;
@@ -193,7 +197,7 @@ export function makeProjects(D) {
         <span class="fine">${esc(P("origin." + x.origin))}</span>${x.developedAt ? `<span class="fine">· ${esc(P("developed", fmtTime(x.developedAt)))}</span>` : ""}</div>
       ${note ? `<p class="note ${note.warn ? "warn" : "ok"}">${esc(note.text)}</p>` : ""}
       <p class="fine">${esc(P("target"))}: ${x.target ? `<b>${trs(callName(x.target))}</b>` : esc(P("noTarget"))}</p>
-      <details class="oi-card pg-sub"><summary>${esc(P("submission"))}</summary>${sub || `<p class="fine">${esc(P("submissionNone"))}</p>`}</details>
+      <details class="oi-card pg-sub"><summary>${esc(P(x.origin === "generated" ? "submissionGen" : "submission"))}</summary>${sub || `<p class="fine">${esc(P("submissionNone"))}</p>`}</details>
       ${can ? `<div class="oi-row"><button type="button" class="btn" id="pgDev">${esc(P(f ? "redevelop" : "develop"))}</button><span class="fine">${esc(P("aiUse"))}</span></div><div id="pgDevMsg" role="status"></div>` : ""}
       <section class="oi-card"><h2>${esc(P("conceptT"))}</h2>
         <p class="fine pg-legend">${esc(P("legend"))}: ${["user", "profile", "ai", "confirm"].map((s) => `${chip(s)} <span>${esc(P("srcHelp." + s))}</span>`).join(" · ")}</p>

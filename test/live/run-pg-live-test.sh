@@ -1,0 +1,96 @@
+#!/usr/bin/env bash
+# Project Generator test with a real AI provider on a local `wrangler pages dev` server (PR #50). Nothing is deployed
+# and no Cloudflare setting is changed: the server listens on 127.0.0.1 and uses a LOCAL D1 database whose id is fake.
+#
+#   test/live/run-pg-live-test.sh <mode>          (run from anywhere inside the eligiblecalls checkout)
+#
+# mode:
+#   groq        Groq only. No Workers AI binding, so no Cloudflare neurons are used. Needs GROQ_API_KEY.
+#   workers-ai  Workers AI only. Uses the Cloudflare account's daily free neurons (shared with the live site).
+#   both        Workers AI first, then Groq (the live site's order). Uses neurons too.
+#   The last two run only with CONFIRM_WORKERS_AI=1.
+#
+# Read from the shell environment, never printed or written to the results:
+#   GROQ_API_KEY            modes groq and both
+#   CLOUDFLARE_ACCOUNT_ID   optional, only if the wrangler login has several accounts (an id, not a secret)
+# Optional: PORT (default 8788), OUT_DIR (default ~/eligiblecalls-test-results), KEEP_STATE=1 keeps the local database,
+#           PG_CALLS_A / PG_CALLS_B (comma-separated call ids for Generate Ideas).
+set -euo pipefail
+set +x
+set -m   # background jobs get their own process group, so the server and its children can be stopped together
+
+MODE="${1:?mode: groq | workers-ai | both}"
+PORT="${PORT:-8788}"
+case "$MODE" in groq) ;; workers-ai|both) [ "${CONFIRM_WORKERS_AI:-}" = "1" ] || { echo "Mode $MODE uses Workers AI neurons. Set CONFIRM_WORKERS_AI=1 to run it."; exit 2; } ;; *) echo "mode must be groq, workers-ai or both"; exit 2;; esac
+if [ "$MODE" != "workers-ai" ] && [ -z "${GROQ_API_KEY:-}" ]; then echo "GROQ_API_KEY is not set in this shell."; exit 1; fi
+
+HERE="$(cd "$(dirname "$0")" && pwd)"
+REPO="$(cd "$HERE/../.." && pwd)"
+OUT_DIR="${OUT_DIR:-$HOME/eligiblecalls-test-results}"
+STATE="$(mktemp -d "${TMPDIR:-/tmp}/eligiblecalls-local-db.XXXXXX")"
+WRANGLER="${WRANGLER:-npx --yes wrangler@4}"
+cd "$REPO"
+[ -e wrangler.toml ] && { echo "A wrangler.toml exists in the checkout. Refusing: it could point at the production database."; exit 1; }
+[ -e .dev.vars ] && { echo "A .dev.vars exists in the checkout. Move it away first so this test cannot use other settings."; exit 1; }
+
+# State to restore on exit: .git/info/exclude byte for byte, and whether .wrangler/ existed.
+EXCL="$(git rev-parse --git-path info/exclude)"
+EXCL_SAVED="$(mktemp)"; EXCL_EXISTED=0
+if [ -e "$EXCL" ]; then cp -p "$EXCL" "$EXCL_SAVED"; EXCL_EXISTED=1; fi
+WRANGLER_DIR_EXISTED=0; [ -e .wrangler ] && WRANGLER_DIR_EXISTED=1
+SERVER_PID=""
+cleanup() {
+  set +e
+  if [ -n "$SERVER_PID" ]; then
+    kill -TERM -- "-$SERVER_PID" 2>/dev/null
+    for _ in 1 2 3 4 5 6 7 8 9 10; do kill -0 -- "-$SERVER_PID" 2>/dev/null || break; sleep 1; done
+    kill -KILL -- "-$SERVER_PID" 2>/dev/null
+  fi
+  rm -f "$REPO/wrangler.toml" "$REPO/.dev.vars"
+  if [ "$EXCL_EXISTED" = 1 ]; then cp -p "$EXCL_SAVED" "$EXCL"; else rm -f "$EXCL"; fi
+  rm -f "$EXCL_SAVED"
+  [ "$WRANGLER_DIR_EXISTED" = 0 ] && rm -rf "$REPO/.wrangler"
+  [ "${KEEP_STATE:-}" = "1" ] || rm -rf "$STATE"
+  if [ -n "$SERVER_PID" ] && kill -0 -- "-$SERVER_PID" 2>/dev/null; then echo "WARNING: server processes still running (process group $SERVER_PID)."; fi
+}
+trap cleanup EXIT INT TERM
+
+# Temporary configuration, kept out of git while it exists. The database id is fake: even a mistaken --remote could
+# not reach the production database.
+mkdir -p "$(dirname "$EXCL")"
+grep -qx "wrangler.toml" "$EXCL" 2>/dev/null || echo "wrangler.toml" >> "$EXCL"
+{
+  echo 'name = "eligiblecalls-local-test"'
+  echo 'pages_build_output_dir = "site"'
+  echo 'compatibility_date = "2026-09-01"'
+  if [ "$MODE" != "groq" ]; then printf '\n[ai]\nbinding = "AI"\n'; fi
+  printf '\n[[d1_databases]]\nbinding = "DB"\ndatabase_name = "eligiblecalls-local-test"\ndatabase_id = "00000000-0000-0000-0000-00000000test"\n'
+} > wrangler.toml
+# Settings for this server only (.dev.vars is in .gitignore). The key goes into this file, not onto a command line.
+( umask 077
+  { echo "DEV_LOGIN_LINKS=1"; echo "EMAIL_LOGIN=1"; echo "ADMIN_EMAILS=admin@example.test"; echo "SITE_URL=http://127.0.0.1:${PORT}"
+    echo "AI_MODEL=@cf/meta/llama-4-scout-17b-16e-instruct"; echo "DAILY_NEURON_BUDGET=9000"
+    if [ "$MODE" != "workers-ai" ]; then printf 'GROQ_API_KEY=%s\n' "$GROQ_API_KEY"; fi
+  } > .dev.vars )
+
+$WRANGLER d1 execute eligiblecalls-local-test --local --persist-to "$STATE" --file=schema.sql >/dev/null
+echo "Local database ready (fake id, files under $STATE)."
+mkdir -p "$OUT_DIR"
+LOG="$OUT_DIR/pg-live-server-${MODE}.log"
+$WRANGLER pages dev site --ip 127.0.0.1 --port "$PORT" --persist-to "$STATE" --show-interactive-dev-session=false > "$LOG" 2>&1 &
+SERVER_PID=$!
+echo "Server starting on 127.0.0.1:${PORT} (process group $SERVER_PID) ..."
+for _ in $(seq 1 60); do curl -fsS "http://127.0.0.1:${PORT}/api/health" >/dev/null 2>&1 && break; sleep 2; done
+curl -fsS "http://127.0.0.1:${PORT}/api/health" >/dev/null || { echo "Server did not start; see $LOG"; exit 1; }
+
+( cd "$OUT_DIR" && node "$HERE/pg-live-test.mjs" "$MODE" "$PORT" )
+# Provider errors from the server log, with any key value removed (the scrubbing reads the key from the environment).
+node -e '
+const fs = require("fs"); const [log, out] = process.argv.slice(1);
+const keys = ["GROQ_API_KEY", "CEREBRAS_API_KEY", "CLOUDFLARE_API_TOKEN"].map((k) => process.env[k]).filter((v) => v && v.length > 8);
+const clean = (s) => { for (const v of keys) s = s.split(v).join("[removed]"); return s.replace(/\bgsk_[A-Za-z0-9]{8,}/g, "gsk_[removed]"); };
+const text = clean(fs.readFileSync(log, "utf8"));
+fs.writeFileSync(log, text);
+fs.writeFileSync(out, text.split("\n").filter((l) => /provider failed|ProviderError|bad_answer|ai_resting|timeout|exceeded| 429 | 5\d\d /.test(l)).join("\n") + "\n");
+' "$LOG" "$OUT_DIR/pg-live-server-errors-${MODE}.txt"
+echo "Done. Results in $OUT_DIR: pg-live-results-${MODE}-*.json and .md, pg-live-server-errors-${MODE}.txt."

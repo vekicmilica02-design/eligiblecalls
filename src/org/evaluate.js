@@ -28,7 +28,9 @@ async function asset(env, url, path) {
   if (!r.ok) throw new HttpError(503, "data_unavailable");
   return r.json();
 }
-export async function loadGuide(env, url) { return GUIDE || (GUIDE = await asset(env, url, "/org/erasmus-2026.json")); }
+// The Erasmus+ Programme Guide of the current call year (ingest/erasmus_guide.py). KA210 and KA220 criteria, totals,
+// rules and fields are the same in the 2026 and 2027 files; 2027 sets 70% of the maximum as the minimum for relevance.
+export async function loadGuide(env, url) { return GUIDE || (GUIDE = await asset(env, url, "/org/erasmus-2027.json")); }
 export async function loadCriteria(env, url) { return CRIT || (CRIT = await asset(env, url, "/org/criteria.json")); }
 export function _resetGuide() { GUIDE = null; CRIT = null; }
 

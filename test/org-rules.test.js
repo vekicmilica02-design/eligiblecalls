@@ -72,6 +72,15 @@ t("calls for individuals only exclude organisations; other unlisted types need c
   assert.equal(assess(ngo, call({ partnership: "individual" }), { now: NOW }).status, "ineligible");
 });
 
+t("applicant tags guessed from words in the call text never fail or confirm an organisation", () => {
+  const r = assess(ngo, call({ applicants: ["researcher"], applicantBasis: "keywords" }), { now: NOW });
+  assert.equal(r.status, "potential");
+  assert.equal(r.checks.find((x) => x.id === "applicant").code, "applicant.guessed");
+  const r2 = assess(ngo, call({ applicants: ["ngo", "organisation"], applicantBasis: "keywords" }), { now: NOW });
+  assert.equal(r2.checks.find((x) => x.id === "applicant").result, "unknown");
+  assert.equal(assess(ngo, call({ applicants: ["researcher", "individual"], applicantBasis: "stated" }), { now: NOW }).status, "ineligible");
+});
+
 t("missing country or type: insufficient information, listed as missing", () => {
   const r = assess({ ...ngo, country: undefined }, call(), { now: NOW });
   assert.equal(r.status, "insufficient");

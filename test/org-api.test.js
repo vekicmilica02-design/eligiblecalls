@@ -16,7 +16,7 @@ import { rubricFor } from "../site/org/rubric.js";
 import { estTokens } from "../site/org/lang.js";
 const estTok = (m) => estTokens(m.map((x) => x.content).join("\n"));
 const CRIT = JSON.parse(readFileSync(new URL("../site/org/criteria.json", import.meta.url), "utf8"));
-const GUIDE = JSON.parse(readFileSync(new URL("../site/org/erasmus-2026.json", import.meta.url), "utf8"));
+const GUIDE = JSON.parse(readFileSync(new URL("../site/org/erasmus-2027.json", import.meta.url), "utf8"));
 
 let pass = 0;
 const t = async (name, fn) => { try { await fn(); pass++; console.log("ok  ", name); } catch (e) { console.log("FAIL", name); throw e; } };
@@ -687,7 +687,7 @@ await t("evaluation reads the full application, one award criterion at a time: H
   // Erasmus+ round run by a national agency: the Programme Guide's KA210 criteria and thresholds, the form's parts
   r = await evalAll(idea(era), era, [35, 10, 14, 15]);
   e = r.j.evaluation;
-  assert.deepEqual(e.criteria.map((c) => [c.max, c.min, c.score, c.pass]), [[30, 15, 30, true], [30, 15, 10, false], [20, 10, 14, true], [20, 10, 15, true]]);
+  assert.deepEqual(e.criteria.map((c) => [c.max, c.min, c.score, c.pass]), [[30, 21, 30, true], [30, 15, 10, false], [20, 10, 14, true], [20, 10, 15, true]]);   // 2027 guide: relevance needs 70% of its maximum (21 of 30)
   assert.deepEqual([e.key, e.total, e.max, e.threshold, e.passed], ["KA210", 69, 100, 60, false]);
   assert.deepEqual(e.criteria.map((c) => c.units), [["desc1", "desc2"], ["act_A1"], ["coop"], ["impact"]]);
   // a call whose criteria are not in the data cannot be evaluated

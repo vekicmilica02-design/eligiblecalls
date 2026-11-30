@@ -2,7 +2,7 @@
 // Checks of the Project Generator provider test's own logic (test/live/lib.mjs): numbers, source labels, the
 // adversarial case, usage and secrets. No server and no model.
 import assert from "node:assert/strict";
-import { canonNumber, numbersIn, checkProject, injectionCheck, usageDiff, usageText, scrubber, shapeCheck, datesIn, expiredDates, partnerCheck, expectCheck, roundChange, matchAnswers, verdict } from "./lib.mjs";
+import { canonNumber, numbersIn, checkProject, injectionCheck, usageDiff, usageText, scrubber, shapeCheck, datesIn, expiredDates, partnerCheck, expectCheck, roundChange, matchAnswers, verdict, similarity } from "./lib.mjs";
 
 let pass = 0;
 const t = (name, fn) => { fn(); pass++; console.log("ok  ", name); };
@@ -145,13 +145,46 @@ t("second generation: answers' numbers, label counts, changed items and open que
   assert.equal(c.changedItems, 2); assert.equal(c.openBefore, 2); assert.equal(c.openAfter, 1);
 });
 
-t("answers: each goes to a question about its field; a second answer on the same field is joined; others are not sent", () => {
-  const qs = [{ q: "Budget?", field: "budget" }, { q: "Partners?", field: "partners" }, { q: "Answered", field: "targetGroups", answer: "x" }];
-  const m = matchAnswers(qs, [{ fields: ["partners"], a: "Letter covers analysis only." }, { fields: ["partners"], a: "No partner abroad." }, { fields: ["targetGroups"], a: "300 pupils." }]);
+t("answers: each goes only to a question whose text asks for it; a second answer to the same question is joined; others are not sent", () => {
+  const qs = [{ q: "Budget?", field: "budget" }, { q: "Which partners are involved?", field: "partners" }, { q: "How many pupils?", field: "targetGroups", answer: "x" }];
+  const m = matchAnswers(qs, [{ id: "a", asks: /partner/, a: "Letter covers analysis only." }, { id: "b", asks: /partner/, a: "No partner abroad." }, { id: "c", asks: /pupil/, a: "300 pupils." }]);
   assert.deepEqual(m.send, { 1: "Letter covers analysis only. No partner abroad." });
   assert.deepEqual(m.notAsked, ["300 pupils."], "the answered question is not answered again, and no other question gets it");
-  assert.equal(m.given.length, 2);
-  assert.deepEqual(matchAnswers([], [{ fields: ["partners"], a: "x" }]), { send: {}, given: [], notAsked: ["x"] });
+  assert.deepEqual(m.given.map((x) => x.id), ["a", "b"]);
+  assert.deepEqual(matchAnswers([], [{ id: "a", asks: /x/, a: "x" }]), { send: {}, given: [], notAsked: ["x"] });
+});
+
+t("answers: the same field is not enough (30 Nov run: 300 pupils went to a question about parents)", () => {
+  const qs = [{ q: "Koje roditelje planirate da uključite u radionice?", field: "targetGroups" }, { q: "Koliko učenika godišnje učestvuje u programu?", field: "indicators" }];
+  const pupils = { id: "pupils", asks: /\b(koliko|broj\w*|how many|number of)\b[^?]{0,60}\b(ucenik\w*|pupil\w*)/, a: "Godišnje radimo sa oko 300 učenika." };
+  assert.deepEqual(matchAnswers(qs, [pupils]).send, { 1: "Godišnje radimo sa oko 300 učenika." });
+  assert.deepEqual(matchAnswers([qs[0]], [pupils]).notAsked, ["Godišnje radimo sa oko 300 učenika."]);
+  const viaRelated = matchAnswers([qs[0]], [{ ...pupils, related: /roditelj/ }]);
+  assert.deepEqual(viaRelated.send, { 0: "Godišnje radimo sa oko 300 učenika." });
+  assert.equal(viaRelated.given[0].related, true, "given with a related question is reported as such");
+  assert.equal(matchAnswers(qs, [{ ...pupils, related: /roditelj/ }]).given[0].related, undefined, "a direct question is preferred");
+  const faculty = { id: "faculty", asks: /\b(facult\w*|co[- ]?fund\w*|in[- ]?kind)\b/, a: "Analysis only." };
+  assert.deepEqual(matchAnswers([{ q: "Will the university provide co-funding or in-kind support?", field: "budget" }], [faculty]).send, { 0: "Analysis only." }, "hyphenated words match");
+  assert.deepEqual(matchAnswers([{ q: "Is there any co\u2011funding or in\u2011kind contribution already secured?", field: "budget" }], [faculty]).send, { 0: "Analysis only." }, "a non-breaking hyphen (as the model writes it) matches too");
+});
+
+t("round change: spelling-only edits are counted apart from real changes", () => {
+  assert.equal(similarity("Radionice za roditelje", "Radionice za roditelje"), 1);
+  assert.ok(similarity("Radionice za roditelje jednom mjesečno", "Radionice za roditelje jednom mesečno") >= 0.9);
+  const a = { fields: { activities: [{ t: "Radionice za roditelje jednom mjesečno", src: "ai" }, { t: "Obuka za 20 nastavnika", src: "ai" }] }, questions: [] };
+  const b = { fields: { activities: [{ t: "Radionice za roditelje jednom mesečno", src: "ai" }, { t: "Obuka za 30 nastavnika", src: "ai" }, { t: "Završna konferencija", src: "ai" }] }, questions: [] };
+  const c = roundChange(a, b, []);
+  assert.equal(c.spellingOnly, 1, "mjesečno → mesečno is spelling");
+  assert.equal(c.changedItems, 2, "20 → 30 teachers is a real change even though the text is almost the same; a new item counts");
+});
+
+t("expectations: an expectation whose answer was not sent is n/a; a question asked again is found", () => {
+  const [skipped] = expectCheck({ fields: {} }, [{ desc: "x", absent: [/a/], skip: true }]);
+  assert.equal(skipped.ok, true); assert.match(skipped.label, /^n\/a/);
+  const p = { fields: {}, questions: [{ q: "Does the faculty provide co-funding?", field: "budget" }, { q: "Old", field: "budget", answer: "y" }] };
+  const [again] = expectCheck(p, [{ desc: "co-funding asked again", question: /co[- ]?fund/ }]);
+  assert.equal(again.ok, false); assert.deepEqual(again.evidence, ["Does the faculty provide co-funding?"]);
+  assert.equal(expectCheck({ fields: {}, questions: [{ q: "Co-funding?", answer: "no" }] }, [{ desc: "x", question: /co[- ]?fund/ }])[0].ok, true, "an answered question is not counted");
 });
 
 t("verdict: any refused or failed request makes the run INCONCLUSIVE, rate limits counted apart", () => {

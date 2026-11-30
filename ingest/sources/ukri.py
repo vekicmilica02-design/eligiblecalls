@@ -49,6 +49,35 @@ def uk_only(summary):
     return m.group(0).strip() if m else None
 
 
+# Bilateral calls fund the UK side only and ask for a partner in another country, who applies under that country's own
+# programme ("Germany Bilateral Collaborative R&D": "You must collaborate with at least one German small or medium
+# enterprise", German partner under the ZIM programme; "UK-Netherlands co-innovation": a Netherlands based business
+# under the RVO programme). Such a partner country is not "not eligible". Only the site's European countries are listed.
+PARTNER_NAMES = {"Germany": "DE", "German": "DE", "Netherlands": "NL", "Dutch": "NL", "France": "FR", "French": "FR",
+                 "Ireland": "IE", "Irish": "IE", "Switzerland": "CH", "Swiss": "CH", "Norway": "NO", "Norwegian": "NO",
+                 "Austria": "AT", "Belgium": "BE", "Denmark": "DK", "Danish": "DK", "Finland": "FI", "Sweden": "SE",
+                 "Swedish": "SE", "Spain": "ES", "Spanish": "ES", "Italy": "IT", "Italian": "IT", "Poland": "PL",
+                 "Polish": "PL", "Portugal": "PT", "Czechia": "CZ", "Czech": "CZ", "Estonia": "EE", "Iceland": "IS"}
+_PARTNER_RE = re.compile(r"\b(" + "|".join(PARTNER_NAMES) + r")\b")
+_PARTNER_SENTENCE = re.compile(r"[^.]*\b(?:bilateral|collaborate with|partner (?:in|from|based in)|co-innovation)\b[^.]*", re.I)
+
+
+def partner_countries(title, *texts):
+    """Countries a bilateral call asks partners from: named in a title that says "bilateral", "UK-<country>" or
+    "<country> Bilateral", or in a sentence about collaborating with a partner there."""
+    found = []
+    if re.search(r"\b[Bb]ilateral\b|\bUK[- ][A-Z][a-z]+", title or ""):
+        found += _PARTNER_RE.findall(title or "")
+    for t in texts:
+        for sent in _PARTNER_SENTENCE.findall(t or ""):
+            found += _PARTNER_RE.findall(sent)
+    out = []
+    for name in found:
+        c = PARTNER_NAMES[name]
+        if c not in out: out.append(c)
+    return out
+
+
 def run(cache, fp_names):
     out, stats, seen = [], {"listed": 0, "inviteOnly": 0, "noFutureDeadline": 0, "published": 0}, set()
     for p in range(1, 40):
@@ -87,6 +116,9 @@ def run(cache, fp_names):
             if not wtxt:
                 q = uk_only(summary)
                 el = {"eligible": ["GB"], "complete": True, "ukri": True, "norway": False, "quote": q[:600]} if q else {"eligible": None, "complete": False, "quote": ""}
+            pc = [c for c in partner_countries(title, summary, wtxt) if c != "NO" or not el.get("norway")]
+            if pc and el.get("ukri"):
+                el["partners"] = pc
             ftype = f.get("funding type", "")
             out.append(C.record(
                 id="UKRI-" + url.rstrip("/").split("/")[-1][:90], title=title, callTitle=f.get("funders"),

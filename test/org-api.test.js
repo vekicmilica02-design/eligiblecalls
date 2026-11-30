@@ -184,7 +184,9 @@ await t("automatic fill: reliable values fill empty fields with their source; di
   let r = await call("POST", `/api/orgs/${org}/extractions/${run.id}/apply`, { cookie: alice, body: {} });
   assert.equal(r.status, 200, JSON.stringify(r.j));
   const res = r.j.result;
-  assert.deepEqual(res.filled.map((f) => f.id).sort(), ["targetGroups", "yearEstablished"]);
+  // activityAreas: the statute names "neformalno obrazovanje" (non-formal education), found with its sentence (src/org/support.js)
+  assert.deepEqual(res.filled.map((f) => f.id).sort(), ["activityAreas", "targetGroups", "yearEstablished"]);
+  assert.deepEqual(res.filled.find((f) => f.id === "activityAreas").value, ["education"]);
   assert.deepEqual(res.conflicts.map((c) => [c.id, c.current, c.proposed]), [["name", "Udruženje Mladi", "Udruženje građana Mladi za Novi Sad"]], "an existing different name is not overwritten");
   assert.deepEqual(res.notApplied.map((c) => [c.id, c.why]), [["employees", "quote_not_found"]]);
   let p = (await call("GET", `/api/orgs/${org}`, { cookie: alice })).j;
@@ -202,7 +204,7 @@ await t("automatic fill: reliable values fill empty fields with their source; di
   assert.deepEqual(r.j.result.notApplied, []); assert.deepEqual(r.j.result.kept, ["employees"]);
   assert.equal((await call("GET", `/api/orgs/${org}`, { cookie: alice })).j.version, p.version, "nothing to write, no new version");
   const again = (await call("GET", `/api/orgs/${org}/extractions`, { cookie: alice })).j.extractions.find((x) => x.id === run.id);
-  assert.equal(again.status, "applied"); assert.equal(again.result.filled.length, 3);
+  assert.equal(again.status, "applied"); assert.equal(again.result.filled.length, 4);
   // viewers cannot apply
   const vw = await signIn("viewer-fill@example.org");
   await call("POST", `/api/orgs/${org}/members`, { cookie: alice, body: { email: "viewer-fill@example.org", role: "viewer" } });
@@ -313,6 +315,27 @@ await t("extraction: empty values ignored, values without a quote left out, weak
   assert.equal(v.fields.objectives.note, undefined); assert.equal(v.fields.objectives.confidence, "high");
   const ok = verifyFields({ fields: { erasmus: { value: "partner", evidence: "Udruženje je bilo partner u projektu Erasmus+ KA2", confidence: "high" } } }, src, ctx);
   assert.equal(ok.fields.erasmus.confidence, "high");
+});
+
+await t("extraction lists: each area and target group must be stated; stated areas the model left out are added with their sentence", () => {
+  const ctx = contextFrom(JSON.parse(readFileSync(new URL("../site/data/taxonomy.json", import.meta.url))), 2026);
+  const src = "Član 2. Ciljevi Udruženja su unapređenje položaja mladih kroz neformalno obrazovanje.\nČlan 3. Udruženje promoviše korišćenje obnovljivih izvora energije i energetsku efikasnost u lokalnim zajednicama.";
+  const v = verifyFields({ fields: {
+    targetGroups: { value: ["youth", "adults"], evidence: "Ciljevi Udruženja su unapređenje položaja mladih kroz neformalno obrazovanje", confidence: "high" },
+    activityAreas: { value: ["education", "youth"], evidence: "Ciljevi Udruženja su unapređenje položaja mladih kroz neformalno obrazovanje", confidence: "high" },
+  } }, src, ctx);
+  assert.deepEqual(v.fields.targetGroups.value, ["youth"], "adult learners are not stated anywhere in the source");
+  assert.deepEqual(v.dropped, [{ id: "targetGroups", why: "item_not_in_source", values: ["adults"] }]);
+  assert.deepEqual(v.fields.activityAreas.value, ["education", "youth", "energy"]);
+  assert.deepEqual(v.fields.activityAreas.byKeywords, ["energy"]);
+  assert.match(v.fields.activityAreas.evidence, /obnovljivih izvora energije/);
+  // an item stated in another sentence of the source is kept, and that sentence joins its quote
+  const w = verifyFields({ fields: { targetGroups: { value: ["youth", "general-public"], evidence: "unapređenje položaja mladih", confidence: "high" } } }, src, ctx);
+  assert.deepEqual(w.fields.targetGroups.value, ["youth", "general-public"]);
+  assert.match(w.fields.targetGroups.evidence, /lokalnim zajednicama/);
+  // a source with nothing about energy gets no energy area
+  const none = verifyFields({ fields: {} }, "Udruženje radi sa mladima na neformalnom obrazovanju. Energija mladih je naša snaga.", ctx).fields.activityAreas;
+  assert.deepEqual(none.value, ["education"], "non-formal education is stated; the word energy alone does not make an energy area");
 });
 
 await t("project ideas: only shortlisted, open calls the country can enter; unknown call ids dropped; save, notes, regenerate, delete", async () => {
@@ -1348,7 +1371,9 @@ await t("statute read from a PDF: words broken at line ends, Cyrillic text, summ
   assert.equal(verifyFields({ fields: { orgType: { value: "ngo", evidence: "невладино и непрофитно удружење које не постоји", confidence: "high" } } }, src, ctx).fields.orgType.found, false, "a quote not in the text");
   const p = planFill({ name: "Mladi za Novi Sad", country: "RS" }, { kind: "document", sourceName: "statut.pdf", fields: v.fields });
   assert.deepEqual(p.conflicts, [], "the same name in the other script is not a conflict");
-  assert.deepEqual(p.filled.map((f) => f.id).sort(), ["city", "objectives", "orgType"]);
+  // Član 2 names environmental protection and non-formal education (in Cyrillic): both areas are added with that sentence
+  assert.deepEqual(v.fields.activityAreas.value, ["environment", "education"]);
+  assert.deepEqual(p.filled.map((f) => f.id).sort(), ["activityAreas", "city", "objectives", "orgType"]);
 });
 
 await t("profile texts in both page languages: Serbian copies of English fields on a Serbian page, a few per request", async () => {

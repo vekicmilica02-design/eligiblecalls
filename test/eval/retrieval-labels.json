@@ -210,8 +210,7 @@
    "lang": "en",
    "q": "We are a cultural association from Subotica. We organise literary festivals, translate contemporary literature and run cultural exchanges with artists from neighbouring countries. Which open calls fit us?",
    "relevant": {
-    "CREA-CULT-2027-LIT": 2,
-    "FSTP-16842": 1
+    "CREA-CULT-2027-LIT": 2
    },
    "judged": [
     "CERV-2026-CITIZENS-REM-HISTMIGRATION",
@@ -231,7 +230,8 @@
    "verifiedBy": null,
    "judgedLater": [
     "ERASMUS-JMO-2027-OFET-LEARNING-EU"
-   ]
+   ],
+   "labelNote": "FSTP-16842 (Cultural Horizons: Artistic Mobility) was graded 1 until 30 Nov 2026 and removed: its eligibility sentence names Ukrainian artists and cultural professionals as individuals, so an association in Subotica cannot apply (AI label corrected by AI; not verified by a person)."
   },
   {
    "id": "youth",

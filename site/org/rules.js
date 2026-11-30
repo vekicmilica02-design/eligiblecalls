@@ -263,9 +263,12 @@ function applicantCheck(p, c) {
   const apps = c.applicants || [];
   if (!apps.length) return chk("applicant", "unknown", "applicant.notStated");
   if (!t.legal && !apps.includes("individual")) return chk("applicant", "unknown", "applicant.informal", { listed: apps });
-  if (apps.some((a) => t.cats.includes(a))) return chk("applicant", "pass", "applicant.listed", { listed: apps, note: c.applicantNote || "" }, "derived");
-  if (apps.every((a) => INDIVIDUAL_ONLY.has(a))) return chk("applicant", "fail", "applicant.individualsOnly", { listed: apps }, "derived");
-  return chk("applicant", "unknown", "applicant.notListed", { listed: apps, type: p.orgType });
+  // Tags guessed from words in the call text (applicantBasis "keywords", ingest/applicants.py) are not a stated rule:
+  // they never fail an organisation and never confirm it either; the page says the applicant types are to be checked.
+  const guessed = c.applicantBasis === "keywords";
+  if (apps.some((a) => t.cats.includes(a))) return guessed ? chk("applicant", "unknown", "applicant.guessed", { listed: apps }) : chk("applicant", "pass", "applicant.listed", { listed: apps, note: c.applicantNote || "" }, "derived");
+  if (apps.every((a) => INDIVIDUAL_ONLY.has(a))) return guessed ? chk("applicant", "unknown", "applicant.guessed", { listed: apps }) : chk("applicant", "fail", "applicant.individualsOnly", { listed: apps }, "derived");
+  return chk("applicant", "unknown", guessed ? "applicant.guessed" : "applicant.notListed", { listed: apps, type: p.orgType });
 }
 
 function partnershipCheck(p, c, rule) {

@@ -68,8 +68,10 @@ await t("chat: a Serbian question ranks calls by the English terms too", () => {
   const srBefore = ask("poziv za udruženje koje radi sa mladima na zaštiti životne sredine", null);
   // The open calls change every two hours, so the overlap is checked against the same question without the glossary,
   // with a small floor, not against a fixed count (4 shared calls held on 23 Nov 2026 and not on 29 Nov).
+  // Since the concept ranking (src/concepts.js, which also knows Serbian words such as "mladima"), the question finds
+  // the English results without the glossary too; the glossary must not make it worse.
   assert.ok(sr.filter((x) => en.has(x)).length >= 2, sr.join(" "));
-  assert.ok(sr.filter((x) => en.has(x)).length > srBefore.filter((x) => en.has(x)).length);
+  assert.ok(sr.filter((x) => en.has(x)).length >= srBefore.filter((x) => en.has(x)).length);
   assert.ok(expandQuery("energija", idx).includes("energy"));
 });
 

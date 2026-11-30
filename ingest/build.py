@@ -114,6 +114,12 @@ PROGRAMMES = {
                 **{c:["P","Third country not associated to Erasmus+ (Region 14): some actions only, as set per action in Part B of the Programme Guide."] for c in ["CH","FO"]},
                 "GB":["P","Region 14 under the 2026 Programme Guide. The UK's association to Erasmus+ was announced on 15 April 2026 for projects funded from the 2027 call: check the call document."]},
    "complete":True},
+ "LIFE": {"fp":"43252405","name":"Programme for the Environment and Climate Action (LIFE)","short":"LIFE",
+   "summary":"EU programme for nature and biodiversity, circular economy and quality of life, climate action and the clean energy transition.",
+   "list":{"url":LISTS.format("life","life"),"version":"V10.0 – 01.03.2026"},
+   "countries":{**{c:["Y",""] for c in EU27}, **{c:["Y","Associated to LIFE."] for c in ["IS","MD","MK","ME","UA"]},
+                "RS":["C","Not associated to LIFE yet: the official list (V10.0, 01.03.2026) says Serbia is in ongoing negotiations to participate. Entities from non-associated third countries can take part only exceptionally, where this is necessary for the objectives of the action (CINEA, LIFE support for applicants). Check the call document."]},
+   "complete":True, "completeNote":"Entities from non-associated third countries can take part only exceptionally, where this is necessary for the objectives of the action (CINEA, LIFE support for applicants); check the call document."},
  "JUST": {"fp":"43252386","name":"Justice Programme","short":"Justice",
    "summary":"Judicial cooperation, training of justice professionals and access to justice.",
    "list":{"url":LISTS.format("just","just"),"version":"V11.0 – 15.09.2025"},
@@ -276,6 +282,7 @@ def eligibility(rec, prog):
             else:
                 res = not_in_source(rec, " Joint Undertaking calls set their own eligibility rules.")
         if prog == "CEF" and res[0] == "N": res = ("N", "Not a CEF participating country. " + P["completeNote"])
+        if prog == "LIFE" and res[0] == "N": res = ("N", "Not associated to LIFE. " + P["completeNote"])
         out[c] = res
     return out
 
@@ -310,6 +317,7 @@ def extra_eligibility(rec):
         elif spec.get("ukri"):
             if c == "GB": out[c] = ("Y", "UK organisations that meet UKRI's eligibility rules can apply." + qs)
             elif spec.get("norway") and c == "NO": out[c] = ("P", "Under the UKRI and Research Council of Norway Money Follows Cooperation agreement, a project co-lead can be based in a Norwegian institution." + qs)
+            elif c in (spec.get("partners") or []): out[c] = ("P", "Bilateral call: UKRI funds only the UK organisations, and the call asks for a partner in this country, who applies under this country's own programme named on the call page. Check the call." + qs)
             elif spec.get("complete"): out[c] = ("N", "UKRI funds UK organisations; organisations elsewhere can usually join only as project partners funding their own involvement." + qs)
             else: out[c] = ("C", "Check the call page." + qs)
         else:
@@ -343,7 +351,7 @@ def sectors_for(rec, prog):
     if rec["type"] == "x":
         s = list(rec.get("sectors") or [])
         text = " ".join([rec["title"], rec.get("description") or "", " ".join(rec.get("keywords") or [])])
-        for rx, sec in KW_SECTORS + [(r"energy|photovolta|batter", "energy"), (r"biodivers|ecosystem|forest|water", "environment"), (r"\bcit(y|ies)\b|urban", "cities"), (r"start-?up", "startups"), (r"\bSMEs?\b", "smes"), (r"research|scien", "research"), (r"innovat", "innovation"), (r"civil society|\bCSOs?\b|NGO", "civil-society"), (r"\bRoma\b|inclusion", "social-inclusion"), (r"democra|rule of law|human rights", "democracy"), (r"digital|\bdata\b", "digital"), (r"heritage|\barts?\b", "culture"), (r"transport|mobility", "transport")]:
+        for rx, sec in KW_SECTORS + [(r"energy|photovolta|batter", "energy"), (r"biodivers|ecosystem|forest|water", "environment"), (r"\bcit(y|ies)\b|urban", "cities"), (r"start-?up", "startups"), (r"\bSMEs?\b", "smes"), (r"research|scien", "research"), (r"innovat", "innovation"), (r"civil society|\bCSOs?\b|NGO", "civil-society"), (r"\bRoma\b|inclusion", "social-inclusion"), (r"democra|rule of law|human rights", "democracy"), (r"digital|\bdata\b", "digital"), (r"heritage|\barts?\b", "culture"), (r"transport|(?:urban|sustainable|smart|electric|zero.emission|multimodal|active) mobility", "transport")]:
             if re.search(rx, text, re.I) and sec not in s: s.append(sec)
         return list(dict.fromkeys(s)) or ["other"]
     for rx, secs in SECTOR_RULES:
@@ -436,6 +444,21 @@ def d10(s): return str(s)[:10] if s else None
 # so titles can wrap on small screens.
 def clean(t): return re.sub(r'^"?>\s*', "", re.sub(r"[ \t\u00a0\u2007\u202f]+"," ", html.unescape(t or "")).strip())
 
+# Portal titles that are only the topic code ("ERASMUS-JMO-2027-CHAIR") or only generic words ("Short proposal",
+# "Cooperation Partnerships" of the sport call) say nothing about the call, so search and the assistant miss it:
+# the call title, or else the type of action, goes in front.
+GENERIC_TITLE_WORDS = set("short full proposal proposals project projects standalone framework loans loan grant grants cooperation partnerships partnership small scale community practice standardisation standardization open call calls topic step stage two single".split())
+def readable_title(r, title):
+    call = clean(r.get("callTitle") or "")
+    ta = re.sub(r"^[A-Z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)+\s+[A-Z][A-Z0-9-]*\s+", "", (r.get("actionTypes") or [""])[0] or "").strip()
+    if re.fullmatch(r"[A-Z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)+", title or ""):
+        return f"{call} ({title})" if call and call != title else (ta + ": " + title if ta else title)
+    words = re.findall(r"[a-z]+", (title or "").lower())
+    if words and set(words) <= GENERIC_TITLE_WORDS:
+        if call and call.lower() != (title or "").lower(): return call + ": " + title
+        if ta and ta.lower() not in title.lower() and not ta.lower().endswith("type of action"): return ta + ": " + title
+    return title
+
 calls, audit_rows, dropped, unreviewed = [], [], [], []
 for r in RECS:
     fp = r["fp"]; prog = r.get("prog") or FP2PROG.get(fp)
@@ -460,7 +483,7 @@ for r in RECS:
         dropped.append((r["id"], problems)); continue
 
     cas = r.get("cascade")
-    title = clean(cas["org"]) if cas and cas.get("org") else clean(r["title"])
+    title = clean(cas["org"]) if cas and cas.get("org") else readable_title(r, clean(r["title"]))
     fulltext = " ".join([r.get("conditions") or "", r.get("description") or "", (cas or {}).get("howTo","")])
     b = r.get("budget") or {}
     funding = {"topicBudget": b.get("total") or None, "expectedGrants": b.get("grants") or None,

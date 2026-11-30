@@ -39,6 +39,45 @@ def who(h):
     return {"who": re.sub(r"\s+", " ", m.group(1)).strip()[:1500] if m else "", "desc": C.meta_description(h)}
 
 
+# Innovate UK opportunities often have no "Who can apply" section on ukri.org, but their summary says who can:
+# "UK registered businesses can apply for a share of up to ...". Such a sentence makes the call UK-only.
+UK_ONLY = re.compile(r"[^.]*\b(?:UK[- ]registered|UK[- ]based|registered in the UK|based in the UK|based in (?:England|Scotland|Wales|Northern Ireland)|must be based at a UK)\b[^.]*(?:\.|$)", re.I)
+
+
+def uk_only(summary):
+    m = UK_ONLY.search(summary or "")
+    return m.group(0).strip() if m else None
+
+
+# Bilateral calls fund the UK side only and ask for a partner in another country, who applies under that country's own
+# programme ("Germany Bilateral Collaborative R&D": "You must collaborate with at least one German small or medium
+# enterprise", German partner under the ZIM programme; "UK-Netherlands co-innovation": a Netherlands based business
+# under the RVO programme). Such a partner country is not "not eligible". Only the site's European countries are listed.
+PARTNER_NAMES = {"Germany": "DE", "German": "DE", "Netherlands": "NL", "Dutch": "NL", "France": "FR", "French": "FR",
+                 "Ireland": "IE", "Irish": "IE", "Switzerland": "CH", "Swiss": "CH", "Norway": "NO", "Norwegian": "NO",
+                 "Austria": "AT", "Belgium": "BE", "Denmark": "DK", "Danish": "DK", "Finland": "FI", "Sweden": "SE",
+                 "Swedish": "SE", "Spain": "ES", "Spanish": "ES", "Italy": "IT", "Italian": "IT", "Poland": "PL",
+                 "Polish": "PL", "Portugal": "PT", "Czechia": "CZ", "Czech": "CZ", "Estonia": "EE", "Iceland": "IS"}
+_PARTNER_RE = re.compile(r"\b(" + "|".join(PARTNER_NAMES) + r")\b")
+_PARTNER_SENTENCE = re.compile(r"[^.]*\b(?:bilateral|collaborate with|partner (?:in|from|based in)|co-innovation)\b[^.]*", re.I)
+
+
+def partner_countries(title, *texts):
+    """Countries a bilateral call asks partners from: named in a title that says "bilateral", "UK-<country>" or
+    "<country> Bilateral", or in a sentence about collaborating with a partner there."""
+    found = []
+    if re.search(r"\b[Bb]ilateral\b|\bUK[- ][A-Z][a-z]+", title or ""):
+        found += _PARTNER_RE.findall(title or "")
+    for t in texts:
+        for sent in _PARTNER_SENTENCE.findall(t or ""):
+            found += _PARTNER_RE.findall(sent)
+    out = []
+    for name in found:
+        c = PARTNER_NAMES[name]
+        if c not in out: out.append(c)
+    return out
+
+
 def run(cache, fp_names):
     out, stats, seen = [], {"listed": 0, "inviteOnly": 0, "noFutureDeadline": 0, "published": 0}, set()
     for p in range(1, 40):
@@ -75,7 +114,11 @@ def run(cache, fp_names):
             el = {"eligible": ["GB"], "complete": bool(wtxt and re.search(r"\bUK\b|United Kingdom|standard eligibility", wtxt)), "ukri": True,
                   "norway": bool(re.search(r"Money Follows Cooperation", wtxt)), "quote": wtxt[:600]}
             if not wtxt:
-                el = {"eligible": None, "complete": False, "quote": ""}
+                q = uk_only(summary)
+                el = {"eligible": ["GB"], "complete": True, "ukri": True, "norway": False, "quote": q[:600]} if q else {"eligible": None, "complete": False, "quote": ""}
+            pc = [c for c in partner_countries(title, summary, wtxt) if c != "NO" or not el.get("norway")]
+            if pc and el.get("ukri"):
+                el["partners"] = pc
             ftype = f.get("funding type", "")
             out.append(C.record(
                 id="UKRI-" + url.rstrip("/").split("/")[-1][:90], title=title, callTitle=f.get("funders"),

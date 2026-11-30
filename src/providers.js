@@ -37,8 +37,15 @@ export function groqModels(env) {
   return GROQ_FREE.map((m) => ({ model: m.model, budget: Math.floor(0.95 * m.tpd), tpm: m.tpm }));
 }
 
+// retryAfter: seconds until a per-minute limit lets the same request through (Groq sends it on a 429).
 export class ProviderError extends Error {
-  constructor(code, status, detail) { super(code); this.code = code; this.status = status; this.detail = detail; }
+  constructor(code, status, detail, retryAfter = null) { super(code); this.code = code; this.status = status; this.detail = detail; this.retryAfter = retryAfter; }
+}
+// "Please try again in 7.5s" or "in 1m2.5s" in a Groq 429 message, else the Retry-After header.
+export function retryAfterOf(detail, header) {
+  const m = /try again in (?:(\d+)m)?(\d+(?:\.\d+)?)s/i.exec(String(detail || ""));
+  if (m) return (+m[1] || 0) * 60 + +m[2];
+  return header && !isNaN(+header) ? +header : null;
 }
 
 // Parse a Server-Sent Events byte stream into JSON payloads.
@@ -103,26 +110,28 @@ export async function workersAI(env, messages, maxTokens) {
     }
   }
   const truncated = () => stop === "length" || !!(usage && maxTokens && usage.out >= maxTokens);
-  return { provider: "workers-ai", model, stream: gen(), usage: () => usage, truncated };
+  const cancel = () => { try { body.cancel().catch(() => {}); } catch { /* already read or closed */ } };
+  return { provider: "workers-ai", model, stream: gen(), usage: () => usage, truncated, cancel };
 }
 
 // One OpenAI-compatible chat endpoint (Groq, Cerebras). `extra` are provider options that are dropped if the API
 // rejects them with 400. A 429 names the limit hit: per day (TPD, RPD, "daily") ends the provider for the day ("quota"),
 // per minute or per hour is "busy" (the request can be repeated shortly). 413: the request alone is larger than a
 // per-minute limit.
-async function openaiCompatible({ provider, url, key, model, messages, maxTokens, extra, fetchImpl }) {
+async function openaiCompatible({ provider, url, key, model, messages, maxTokens, extra, fetchImpl, signal }) {
   const base = { model, messages, stream: true, max_tokens: maxTokens, temperature: 0.3 };
   const call = (payload) => fetchImpl(url, {
     method: "POST",
     headers: { "content-type": "application/json", authorization: "Bearer " + key },
     body: JSON.stringify(payload),
+    ...(signal ? { signal } : {}),
   });
   let r = await call({ ...base, ...extra });
   if (r.status === 400 && Object.keys(extra).length) r = await call(base); // older API without the reasoning options
   if (!r.ok) {
     const detail = (await r.text().catch(() => "")).slice(0, 300);
     const code = r.status === 429 ? (/per day|\bTPD\b|\bRPD\b|daily/i.test(detail) ? "quota" : "busy") : r.status === 413 ? "busy" : "provider_error";
-    throw new ProviderError(code, r.status, detail);
+    throw new ProviderError(code, r.status, detail, r.status === 429 ? retryAfterOf(detail, r.headers && r.headers.get("retry-after")) : null);
   }
   let usage = null, stop = null;
   async function* gen() {
@@ -133,13 +142,14 @@ async function openaiCompatible({ provider, url, key, model, messages, maxTokens
     }
   }
   const truncated = () => stop === "length" || (!stop && !!(usage && usage.out >= maxTokens));
-  return { provider, model, stream: gen(), usage: () => usage, truncated };
+  const cancel = () => { try { r.body.cancel().catch(() => {}); } catch { /* already read or closed */ } };
+  return { provider, model, stream: gen(), usage: () => usage, truncated, cancel };
 }
 
-export async function groq(env, messages, maxTokens, fetchImpl = fetch, model = "openai/gpt-oss-120b") {
+export async function groq(env, messages, maxTokens, fetchImpl = fetch, model = "openai/gpt-oss-120b", signal = undefined) {
   if (!env.GROQ_API_KEY) throw new ProviderError("not_configured");
   const extra = /gpt-oss/.test(model) ? { reasoning_effort: "low", include_reasoning: false } : {};
-  return openaiCompatible({ provider: "groq", url: "https://api.groq.com/openai/v1/chat/completions", key: env.GROQ_API_KEY, model, messages, maxTokens, extra, fetchImpl });
+  return openaiCompatible({ provider: "groq", url: "https://api.groq.com/openai/v1/chat/completions", key: env.GROQ_API_KEY, model, messages, maxTokens, extra, fetchImpl, signal });
 }
 
 // Cerebras, an optional extra provider for the workspace (src/org/ai.js), used only when CEREBRAS_API_KEY is set.

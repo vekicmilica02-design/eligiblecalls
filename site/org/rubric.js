@@ -2,7 +2,7 @@
 //   - Horizon Europe calls: General Annex D of the Work Programme (site/org/criteria.json, "framework" entries)
 //   - calls with a call document: its award criteria section and, when present, its table of maximum and minimum scores
 //   - calls whose funder page describes the assessment (UKRI): that page's text
-//   - Erasmus+ actions managed by the national agencies (KA210, KA220): the Erasmus+ Programme Guide (erasmus-2026.json)
+//   - Erasmus+ actions managed by the national agencies (KA210, KA220): the Erasmus+ Programme Guide (erasmus-2027.json)
 // Pure functions, shared by the browser (to show which criteria an evaluation will use) and the API (which decides).
 // A rubric with criteria: null is "text mode": the documentation names criteria in prose only; the model must quote
 // each criterion it uses from that text, and scores stay on an indicative 0-5 scale without thresholds.
@@ -89,7 +89,7 @@ function parseBlocks(e) {
 
 const withIds = (criteria) => criteria.map((c, i) => ({ id: "c" + (i + 1), ...c }));
 
-// call: { id, programme } (the programme only labels the rubric). crit: criteria.json. guide: erasmus-2026.json (may be null).
+// call: { id, programme } (the programme only labels the rubric). crit: criteria.json. guide: erasmus-2027.json (may be null).
 export function rubricFor(call, crit, guide) {
   const id = call && call.id;
   if (!id) return null;

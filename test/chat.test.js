@@ -70,6 +70,19 @@ await t("country detection (English and Serbian names)", () => {
   assert.equal(detectCountry(index, "u Bosni i Hercegovini"), "BA");
   assert.equal(detectCountry(index, "a startup in Bosnia and Herzegovina"), "BA");
   assert.equal(detectCountry(index, "nothing here"), null);
+  // Serbian places that are not city names, and case forms of cities (PR #48 review, 30 Nov 2026).
+  assert.equal(detectCountry(index, "We own a small hotel on Zlatibor and need money to renovate the rooms."), "RS");
+  assert.equal(detectCountry(index, "Turistička organizacija sa Kopaonika"), "RS");
+  assert.equal(detectCountry(index, "Mi smo mala firma iz Čačka"), "RS");
+  assert.equal(detectCountry(index, "Our family winery on Fruška Gora"), "RS");
+  assert.equal(detectCountry(index, "Udruženje iz Novog Pazara"), "RS");
+  // A partner country is not the asker's own; of the rest, the first one named wins.
+  assert.equal(detectCountry(index, "A theatre company from Novi Sad that wants to co-produce with theatres from Slovenia and Croatia."), "RS");
+  assert.equal(detectCountry(index, "Mi smo iz Novog Sada i tražimo partnere u Hrvatskoj."), "RS");
+  assert.equal(detectCountry(index, "I am a student from Serbia looking for a master's degree in Germany."), "RS");
+  assert.equal(detectCountry(index, "We are a Slovenian NGO working with youth in Serbia."), "SI");
+  assert.equal(detectCountry(index, "We are a Dutch SME looking for co-funded collaboration with UK companies."), "NL");
+  assert.equal(detectCountry(index, "A German software company that wants a joint project with a partner company in the UK."), "DE");
 });
 
 await t("ranking excludes calls closed by now and calls not open to the country", () => {
@@ -162,11 +175,14 @@ await t("Groq chain: a per-day 429 marks that model spent and moves on", async (
   assert.equal(rows["groq:openai/gpt-oss-120b"].tokens, 190000);
 });
 
-await t("Groq chain: per-minute 429s everywhere give 'rate_limited', not 'resting'", async () => {
+await t("Groq chain: per-minute 429s everywhere give the data answer marked 'busy' (or 'rate_limited' without it), not 'resting'", async () => {
   const e = env({ AI: undefined, GROQ_API_KEY: "test" }); const log = [];
   const all = Object.fromEntries(["openai/gpt-oss-120b", "openai/gpt-oss-20b"].map((m) => [m, [429, TPM(m)]]));
   const res = await handleChat({ request: req({ messages: [{ role: "user", content: "AI startup" }] }), env: e, now: NOW, fetchImpl: mockFetch(log, { groqByModel: all }) });
-  assert.equal(res.status, 429); assert.equal((await res.json()).error, "rate_limited");
+  assert.equal(res.status, 200); const ev = await readSSE(res);
+  assert.equal(ev[0].meta.provider, "data"); assert.equal(ev.find((x) => x.done).fallback, "busy");
+  const off = await handleChat({ request: req({ messages: [{ role: "user", content: "AI startup" }] }), env: env({ AI: undefined, GROQ_API_KEY: "test", CHAT_DATA_FALLBACK: "false" }), now: NOW, fetchImpl: mockFetch([], { groqByModel: all }) });
+  assert.equal(off.status, 429); assert.equal((await off.json()).error, "rate_limited");
   assert.equal(groqModelsCalled(log).length, 2, "the chain has the two models Groq still serves on the free plan");
   assert.equal(e.DB._db.prepare("SELECT COUNT(*) n FROM usage").get().n, 0);
 });
@@ -204,7 +220,7 @@ await t("per-visitor daily limit", async () => {
   // no provider could answer: the message is not counted against the visitor
   const e2 = env({ DAILY_VISITOR_LIMIT: "2", GROQ_API_KEY: "test" }); delete e2.AI;
   const ip = { "cf-connecting-ip": "192.0.2.7" };
-  for (let i = 0; i < 3; i++) assert.equal((await handleChat({ request: req({ messages: [{ role: "user", content: "film" }] }, ip), env: e2, now: NOW, fetchImpl: mockFetch([], { groqStatus: 500 }) })).status, 503);
+  for (let i = 0; i < 3; i++) { const r = await handleChat({ request: req({ messages: [{ role: "user", content: "film" }] }, ip), env: e2, now: NOW, fetchImpl: mockFetch([], { groqStatus: 500 }) }); assert.equal(r.status, 200); assert.equal((await readSSE(r))[0].meta.provider, "data"); }
   assert.equal((await handleChat({ request: req({ messages: [{ role: "user", content: "film" }] }, ip), env: e2, now: NOW, fetchImpl: mockFetch() })).status, 200, "failed attempts did not use the visitor's messages");
 });
 

@@ -1,5 +1,7 @@
 """Erasmus+ actions run by the national agencies (decentralised): Small-scale Partnerships (KA210) and
-Cooperation Partnerships (KA220) in school education, VET, adult education and youth.
+Cooperation Partnerships (KA220) in school education, VET, adult education and youth, and, from the 2027 guide,
+learning mobility in the field of youth (KA152 Youth Exchanges, KA153 Mobility of youth workers, KA154 Youth
+participation activities).
 
 These actions have no topic page on the Funding & Tenders Portal. Their deadlines are fixed in the
 Erasmus+ Programme Guide of each call year. Source data: site/org/erasmus-<year>.json, written by
@@ -49,12 +51,13 @@ def run(cache, fp_names):
             cond = " ".join(v for v in a["quotes"].values())
             out.append(C.record(
                 id=f"ERASMUS-NA-{g['callYear']}-{a['id']}-{day}", type="x",
-                title=f"Erasmus+ {a['name']['en']} ({a['id']}), national agencies: {'possible additional round' if optional else 'main round'} {day}",
+                title=f"Erasmus+ {a['name']['en']} ({a['id']}), national agencies: {'possible additional round' if optional else 'round'} {day}",
                 callTitle=f"Erasmus+ {g['callYear']} call for proposals: {a['name']['en']}",
                 url=a["url"], urlVerified="Erasmus+ Programme Guide page (official)", dl=[rd["deadline"]],
                 callStatus="open", opens=None,
                 description=(f"Fields: {', '.join(FIELDS[f][0] for f in fields)}. Apply to the Erasmus+ national agency of the country where the applicant is established. "
-                             f"Lump sums: {', '.join('EUR ' + format(x, ',') for x in rules['lumpSums'])}. Duration {rules['durationMonths'][0]} to {rules['durationMonths'][1]} months. "
+                             + (f"Lump sums: {', '.join('EUR ' + format(x, ',') for x in rules['lumpSums'])}. " if rules.get("lumpSums") else "Funded by unit costs set in the Programme Guide (no lump sum). ")
+                             + (f"Duration {rules['durationMonths'][0]} to {rules['durationMonths'][1]} months. " if rules.get("durationMonths") else "")
                              + ("A national agency may or may not organise this additional round; check its website. " if optional else "")
                              + f"Source: Erasmus+ Programme Guide {g['guideYear']} ({g['guideVersion']}). " + rd["quote"]),
                 conditions=cond,
@@ -63,7 +66,7 @@ def run(cache, fp_names):
                 organiser="Erasmus+ national agencies", sectors=sorted({SECTORS[f] for f in fields}),
                 applicants=["organisation", "ngo", "public", "university"] if "higher" in fields else ["organisation", "ngo", "public"],
                 partnership="consortium", erasmusAction=a["id"], guideYear=g["guideYear"],
-                budget={"total": None, "grants": None, "min": min(rules["lumpSums"]), "max": max(rules["lumpSums"])},
+                budget={"total": None, "grants": None, "min": min(rules["lumpSums"]), "max": max(rules["lumpSums"])} if rules.get("lumpSums") else None,
                 source=KEY, sourceName=NAME,
             ))
             stats["published"] += 1

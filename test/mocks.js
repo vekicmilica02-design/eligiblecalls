@@ -37,10 +37,21 @@ export function sseStream(chunks) {
   return new ReadableStream({ start(c) { for (const x of chunks) c.enqueue(enc.encode("data: " + JSON.stringify(x) + "\n\n")); c.enqueue(enc.encode("data: [DONE]\n\n")); c.close(); } });
 }
 
-// Workers AI double. mode: "ok" | "quota" | "openai" (OpenAI-format chunks)
-export function mockAI(mode = "ok", seen = []) {
+// A stream that waits `first` ms before its first chunk and `gap` ms between chunks (slow or stalled providers).
+export function slowStream(chunks, first = 0, gap = 0) {
+  const enc = new TextEncoder(); let i = 0;
+  return new ReadableStream({ async pull(c) {
+    await new Promise((r) => setTimeout(r, i === 0 ? first : gap));
+    if (i < chunks.length) c.enqueue(enc.encode("data: " + JSON.stringify(chunks[i++]) + "\n\n")); else { c.enqueue(enc.encode("data: [DONE]\n\n")); c.close(); }
+  } });
+}
+
+// Workers AI double. mode: "ok" | "quota" | "openai" (OpenAI-format chunks) | "slow" (opts.first ms before the first
+// words, opts.gap ms between pieces, opts.pieces pieces)
+export function mockAI(mode = "ok", seen = [], opts = {}) {
   return { run: async (model, input) => {
     seen.push({ model, input });
+    if (mode === "slow") return slowStream([...Array.from({ length: opts.pieces || 3 }, (_, i) => ({ response: "Slow part " + i + ". " })), { response: "", usage: { prompt_tokens: 4000, completion_tokens: 300 } }], opts.first || 0, opts.gap || 0);
     if (mode === "quota") throw new Error("4006: you have used up your daily free allocation of 10,000 neurons");
     const sys = input.messages[0].content;
     const ids = [...sys.matchAll(/^### (\S+)/gm)].map((m) => m[1]).slice(0, 2);
@@ -58,9 +69,20 @@ export function mockFetch(log = [], { groqStatus = 200, turnstileOk = true, groq
     if (String(url).includes("turnstile")) return new Response(JSON.stringify({ success: turnstileOk }));
     if (String(url).includes("groq.com")) {
       const model = JSON.parse(init.body).model;
+      const how = groqByModel[model];
+      // { busyOnce: seconds }: one per-minute 429 that names the wait, then answers. { first: ms }: slow first words.
+      if (how && how.busyOnce !== undefined) {
+        how.calls = (how.calls || 0) + 1;
+        if (how.calls === 1) return new Response(JSON.stringify({ error: { message: `Rate limit reached for model \`${model}\` on tokens per minute (TPM): Limit 8000, Used 7000, Requested 5000. Please try again in ${how.busyOnce}s.` } }), { status: 429 });
+      }
+      if (how && how.first !== undefined) {
+        if (init.signal && init.signal.aborted) throw new Error("aborted");
+        return new Response(slowStream([{ choices: [{ delta: { content: "From Groq, late." } }] }, { choices: [{ delta: {} }], x_groq: { usage: { prompt_tokens: 3000, completion_tokens: 200 } } }], how.first), { headers: { "content-type": "text/event-stream" } });
+      }
+      if (how && (how.busyOnce !== undefined)) return new Response(sseStream([{ choices: [{ delta: { content: "From Groq after the wait." } }] }, { choices: [{ delta: {} }], x_groq: { usage: { prompt_tokens: 3000, completion_tokens: 200 } } }]), { headers: { "content-type": "text/event-stream" } });
       if (groqByModel[model] === "empty") return new Response(sseStream([{ choices: [{ delta: {} }], x_groq: { usage: { prompt_tokens: 3000, completion_tokens: 0 } } }]), { headers: { "content-type": "text/event-stream" } });
       if (groqByModel[model] === "cut") return new Response(sseStream([{ choices: [{ delta: { content: "A long answer that" } }] }, { choices: [{ delta: {}, finish_reason: "length" }], x_groq: { usage: { prompt_tokens: 3000, completion_tokens: 900 } } }]), { headers: { "content-type": "text/event-stream" } });
-      if (groqByModel[model]) return new Response(JSON.stringify({ error: { message: groqByModel[model][1] } }), { status: groqByModel[model][0] });
+      if (Array.isArray(groqByModel[model])) return new Response(JSON.stringify({ error: { message: groqByModel[model][1] } }), { status: groqByModel[model][0] });
       if (groqStatus !== 200) return new Response('{"error":{"message":"rate limit"}}', { status: groqStatus });
       return new Response(sseStream([{ choices: [{ delta: { content: "From Groq." } }] }, { choices: [{ delta: {} }], x_groq: { usage: { prompt_tokens: 3000, completion_tokens: 200 } } }]), { headers: { "content-type": "text/event-stream" } });
     }

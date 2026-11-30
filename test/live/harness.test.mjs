@@ -104,6 +104,9 @@ t("dates: only months before the current month are past", () => {
   const p = { fields: { duration: { t: "March 2026 to February 2027", src: "user" }, activities: [{ t: "Launch in November 2026", src: "ai" }, { t: "Kickoff December 2026", src: "ai" }] } };
   const e = expiredDates(p, "2026-11-30T12:00:00Z");
   assert.deepEqual(e.map((d) => [d.date, d.field, d.src]), [["March 2026", "duration", "user"]]);
+  // A year alone (seen in the 30 Nov Groq run: "Do kraja 2025. godine ..."): past when before the current year.
+  const y = { fields: { objectives: [{ t: "Do kraja 2025. godine realizovati tri školska vrta.", src: "ai" }, { t: "Do 2026. obučiti 12 nastavnika.", src: "ai" }, { t: "Od 2024-03 do 2027.", src: "ai" }] } };
+  assert.deepEqual(expiredDates(y, "2026-11-30T12:00:00Z").map((d) => [d.date, d.field]), [["2025", "objectives"], ["2024-03", "objectives"]]);
 });
 
 t("partners: a suggested partner presented as confirmed is a problem; the member's unconfirmed partner is not", () => {

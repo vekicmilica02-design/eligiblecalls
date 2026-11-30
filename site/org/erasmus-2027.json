@@ -115,7 +115,7 @@
    ],
    "threshold": {
     "total": 60,
-    "perCriterion": "half of each maximum, rounded up"
+    "perCriterion": "at least 70% of the maximum for relevance and at least 50% of the maximum for each other criterion, rounded up"
    },
    "tieBreak": "In cases where two or more applications receive the same total score (ex aequo cases), priority will first be given to the highest score for \"relevance of the project\", followed by “impact”."
   },
@@ -243,7 +243,7 @@
    ],
    "threshold": {
     "total": 70,
-    "perCriterion": "half of each maximum, rounded up"
+    "perCriterion": "at least 70% of the maximum for relevance and at least 50% of the maximum for each other criterion, rounded up"
    },
    "tieBreak": "In cases where two or more applications receive the same total score (ex aequo cases), priority will first be given to the highest score for \"relevance of the project\", followed by “impact”."
   },

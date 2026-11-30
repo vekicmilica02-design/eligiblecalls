@@ -54,7 +54,9 @@ const STOP = new Set(("the and for with that this from are our we you your have 
   "i u na za sa se je su da od do po iz kao koji koja koje ili ali smo ste sam bi biti mi vi oni ona ono to taj ta te tu ovo ovaj ova kako sta šta gde kada zašto zasto koliko").split(/\s+/));
 
 export function norm(s) {
-  return String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "dj");
+  s = String(s || "").toLowerCase();
+  // Plain ASCII text (most call texts) needs no decomposition: the same result without the cost of normalize().
+  return /[^\x00-\x7f]/.test(s) ? s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "dj") : s;
 }
 export function terms(s) {
   return norm(s).split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !STOP.has(w)).map((w) => (w.length > 5 ? w.slice(0, w.length - 2) : w)); // crude stem
@@ -81,17 +83,18 @@ export function prepare(index) {
     if (!n) continue;
     const k = norm(n).replace(/[^a-z]+/g, " ").trim();
     const flex = k.split(" ").map((w) => (w.length >= 4 && /[aeiouy]$/.test(w) ? w.slice(0, -1) + "[aeioujnmsky]{0,3}" : w)).join(" ");
-    index._names.push([new RegExp(" " + flex + " "), code, k.length]);
+    const re = new RegExp(" " + flex + " "), pre = " " + k.split(" ")[0].slice(0, Math.max(3, k.split(" ")[0].length - 1));
+    index._names.push([re, code, k.length, pre]);
   }
   index._names.sort((a, b) => b[2] - a[2]);
-  index._txt = new Array(index.calls.length); index._ttl = new Array(index.calls.length); index._cdf = new Map();
+  index._txt = new Array(index.calls.length); index._ttl = new Array(index.calls.length); index._kw = new Array(index.calls.length); index._fam = new Array(index.calls.length); index._tt = new Array(index.calls.length); index._cx = new Array(index.calls.length); index._cdf = new Map();
   index._prepared = true;
   return index;
 }
 
 export function detectCountry(index, text) {
   const t = " " + norm(text).replace(/[^a-z]+/g, " ") + " ";
-  for (const [re, code] of index._names) if (re.test(t)) return code;
+  for (const [re, code, , pre] of index._names) if (t.includes(pre) && re.test(t)) return code;
   if (index._cidx.RS !== undefined && RS_CITIES.test(t)) return "RS";
   return null;
 }
@@ -114,7 +117,8 @@ export function eligibilityFor(index, c, cc) {
 //  3. Fit: the score is multiplied down for a call written for another world region, for a kind of action that does not
 //     suit the kind of applicant the question names (research actions for an NGO that asked for no research,
 //     procurement for a company, programme co-fund for anyone but a programme owner), for calls the applicant's
-//     country is only possibly eligible for, and for calls only open to individuals.
+//     country is only possibly eligible for, for calls only open to individuals, and for calls tagged only for other
+//     kinds of applicant.
 //  4. Selection: calls scoring at least REL_MIN of the best are taken in order, near duplicates of a call already
 //     taken (same programme, same kind of action, same title apart from the region) are moved down, and the number
 //     taken depends on how many calls fit: at most `limit`.
@@ -127,12 +131,17 @@ function variants(w) {
   else if (w.endsWith("y") && w.length > 3) v.push(w.slice(0, -1) + "ies"); else v.push(w + "s");
   return v;
 }
-const QSTOP = new Set(terms("fund funds funding financing finance call calls apply applying application applications applicant applicants grant grants open opportunity opportunities eligible eligibility organisation organization organisations organizations project projects want need needs looking help programme programmes program programs partner partners lead leading coordinate coordinator coordinators which whether available support supporting based years year also like would could should finansiranje finansiranja finansiramo konkurs konkursi konkurisati poziv pozivi prijava prijaviti mozemo zelimo trazimo treba"));
+const QSTOP = new Set(terms("fund funds funding financing finance call calls apply applying application applications applicant applicants grant grants open opportunity opportunities eligible eligibility organisation organization organisations organizations project projects want need needs looking help programme programmes program programs partner partners lead leading coordinate coordinator coordinators which whether available support supporting based years year also like would could should ngo ngos nvo association associations udruzenje udruzenja organise organize organising organizing organizujemo run runs running radimo bavimo finansiranje finansiranja finansiramo konkurs konkursi konkurisati poziv pozivi prijava prijaviti mozemo zelimo trazimo treba"));
 // Serbian cities, for a question that names a city but not the country (the site's visitors are mostly from Serbia).
-const RS_CITIES = / (beograd[a-z]*|belgrade|novi sad[a-z]*|novom sadu|nis|nisa|nisu|nisom|kragujev[a-z]*|subotic[a-z]*|zrenjanin[a-z]*|pancev[a-z]*|cacak[a-z]*|novi pazar[a-z]*|kraljev[a-z]*|smederev[a-z]*|leskovac[a-z]*|valjev[a-z]*|krusev[a-z]*|vranj[a-z]*|sabac|sapc[a-z]*|sombor[a-z]*|uzic[a-z]*|pozarev[a-z]*|pirot[a-z]*|zajecar[a-z]*|kikind[a-z]*|sremsk[a-z]* mitrovic[a-z]*|jagodin[a-z]*|vrsac[a-z]*|loznic[a-z]*|vojvodin[a-z]*) /;
+const RS_CITIES = / (beograd[a-z]*|belgrade|novi sad[a-z]*|novog sada|novom sadu|nis|nisa|nisu|nisom|kragujev[a-z]*|subotic[a-z]*|zrenjanin[a-z]*|pancev[a-z]*|cacak[a-z]*|novi pazar[a-z]*|kraljev[a-z]*|smederev[a-z]*|leskovac[a-z]*|valjev[a-z]*|krusev[a-z]*|vranj[a-z]*|sabac|sapc[a-z]*|sombor[a-z]*|uzic[a-z]*|pozarev[a-z]*|pirot[a-z]*|zajecar[a-z]*|kikind[a-z]*|sremsk[a-z]* mitrovic[a-z]*|jagodin[a-z]*|vrsac[a-z]*|loznic[a-z]*|vojvodin[a-z]*) /;
 const ROLE_TYPES = { ngo: "ngo", sme: "sme", startup: "startup", university: "university", public: "public", researcher: "individual", student: "individual" };
 
 const callText = (index, i) => (index._txt[i] || (index._txt[i] = spaced(norm([index.calls[i].t, (index.calls[i].k || []).join(" "), index.calls[i].ta || "", index.calls[i].x].join(" ")))));
+// The portal's keywords of a call: a concept found there is better evidence than one found only in the excerpt.
+const callKw = (index, i) => (index._kw[i] !== undefined ? index._kw[i] : (index._kw[i] = spaced(norm((index.calls[i].k || []).join(" ")))));
+// Stems of the title, type of action and keywords, and whether the topic is withdrawn: per call, kept for later requests.
+const titleTerms = (index, i) => index._tt[i] || (index._tt[i] = terms(index.calls[i].t + " " + (index.calls[i].ta || "") + " " + (index.calls[i].k || []).join(" ")));
+const cancelled = (index, i) => index._cx[i] !== undefined ? index._cx[i] : (index._cx[i] = /CANCELLED/i.test(index.calls[i].id) || /\bcancell?ed\b/i.test(index.calls[i].t));
 // Title and type of action: what the call is about, as opposed to what its text mentions.
 const callTitle = (index, i) => (index._ttl[i] || (index._ttl[i] = spaced(norm(index.calls[i].t + " " + (index.calls[i].ta || "")))));
 // A concept's weight falls with the number of calls that use any of its words (counted from the inverted index, which
@@ -221,20 +230,23 @@ export function rank(index, { query, country, sectors = [], applicants = [], now
   };
   for (const w of norm(query).split(/[^a-z0-9]+/)) if (w.length > 2) addGroup(w, 1, false);
   for (const k of q.concepts) for (const p of k.c) for (const w of p.replace(/\*/g, "").split(" ")) if (w.length > 2) addGroup(w, 0.5, true);
-  const score = new Float64Array(N), cscore = new Float64Array(N), hitTerms = new Map();
+  const score = new Float64Array(N), cscore = new Float64Array(N), hitTerms = new Map(), bestV = new Float64Array(N), touched = [];
   for (const [key, g] of groups) {
     const w0 = g.exp ? g.w : g.w * (1 + Math.log(g.n));
-    const best = new Map();
+    // The better of the group's stems per call (typed array and a list of the calls touched: cheaper than a Map).
+    touched.length = 0;
     for (const t of g.stems) {
       const post = index.inv[t];
       if (!post || !Object.prototype.hasOwnProperty.call(index.inv, t)) continue;
       const idf = Math.log(1 + N / (post.length / 2));
       for (let j = 0; j < post.length; j += 2) {
-        const tf = post[j + 1], v = idf * w0 * (tf * 2.2) / (tf + 1.2);
-        if (v > (best.get(post[j]) || 0)) best.set(post[j], v);
+        const tf = post[j + 1], v = idf * w0 * (tf * 2.2) / (tf + 1.2), i = post[j];
+        if (!bestV[i]) touched.push(i);
+        if (v > bestV[i]) bestV[i] = v;
       }
     }
-    for (const [i, v] of best) {
+    for (const i of touched) {
+      const v = bestV[i]; bestV[i] = 0;
       score[i] += v;
       if (g.exp) cscore[i] += v;
       else { const a = hitTerms.get(i) || []; if (a.length < 6) a.push([v, word.get(key)]); hitTerms.set(i, a); }
@@ -247,7 +259,7 @@ export function rank(index, { query, country, sectors = [], applicants = [], now
     if (sectors.length && c.s.some((x) => sectors.includes(x))) s += 2;
     const m = mention.includes(c.id);
     if (s <= 0 && !m) return;
-    if (/CANCELLED/i.test(c.id) || /\bcancell?ed\b/i.test(c.t)) return;   // withdrawn topics stay on the portal with this mark
+    if (cancelled(index, i)) return;   // withdrawn topics stay on the portal with this mark
     const nd = nextDeadline(c, now);
     if (!nd) return;
     const el = country ? eligibilityFor(index, c, country) : null;
@@ -267,17 +279,24 @@ export function rank(index, { query, country, sectors = [], applicants = [], now
   for (const h of cand) {
     const txt = callText(index, h.i), ttl = callTitle(index, h.i);
     let cs = 0; const got = [];
-    for (const k of q.concepts) if (k.cre.test(txt)) { cs += cw.get(k.id) * (k.cre.test(ttl) ? 1.5 : 1); got.push(k); }
+    // A concept counts more in the title (x1.5) than in the keywords (x1) or only in the excerpt (x0.6): an excerpt that
+    // mentions schools or wastewater in passing does not make the call about them.
+    for (const k of q.concepts) if (k.cre.test(txt)) { cs += cw.get(k.id) * (k.cre.test(ttl) ? 1.5 : k.cre.test(callKw(index, h.i)) ? 1 : 0.6); got.push(k); }
     let f = (h.s + 2 * cs) * (got.length > 1 ? Math.min(1.5, 1 + 0.12 * (got.length - 1)) : 1);
     const notes = [];
     if (REGION_ANY.test(ttl)) for (const r of regions()) if (r.cre.test(ttl) && !q.regions.has(r.id) && !(country && r.set.has(country))) { f *= 0.2; notes.push("written for " + r.id.replace(/-/g, " ")); break; }
     if (DOMAIN_ANY.test(ttl)) for (const d of domains()) if (d.cre.test(ttl) && !q.domains.has(d.id)) { f *= 0.5; notes.push(d.id + " field"); break; }
-    // A call whose title and keywords share no word or concept with the question is about something else and only
+    // A call whose title, type of action and keywords share no word or concept with the question is about something else and only
     // mentions the question's words in passing.
-    if (!got.some((k) => k.cre.test(ttl)) && !terms(h.c.t + " " + (h.c.ta || "")).some((t) => qstems.has(t))) f *= 0.65;
+    if (!got.some((k) => k.cre.test(ttl)) && !titleTerms(index, h.i).some((t) => qstems.has(t))) f *= 0.65;
     // Country unknown: a call open to one or two countries only (a national or UK scheme) is unlikely to be meant.
     if (!country) { let open = 0; for (const ch of h.c.e) if (ch === "Y" || ch === "P") open++; if (open <= 2) { f *= 0.5; notes.push("open to few countries"); } }
     const [af, an] = actionFit(h.c, q); f *= af; if (an) notes.push(an);
+    // A call whose applicant tags name only other kinds of applicant (vouchers for SMEs, asked by a research institute).
+    if (q.types.length && h.c.a.length && !h.c.a.includes("organisation") && af === 1) {
+      const mine = new Set(q.types.flatMap((t) => (applicantTypes().find((a) => a.id === t) || { tags: [] }).tags));
+      if (!h.c.a.some((a) => mine.has(a))) { f *= 0.5; notes.push("for " + h.c.a.join(", ") + " only"); }
+    }
     if (h.el) f *= h.el.status === "C" ? 0.8 : h.el.status === "P" ? 0.95 : 1.05;
     const tags = new Set(q.types.flatMap((t) => (applicantTypes().find((a) => a.id === t) || { tags: [] }).tags.filter((x) => x !== "organisation")));
     if (tags.size && h.c.a.some((a) => tags.has(a))) f *= 1.15;
@@ -291,17 +310,19 @@ export function rank(index, { query, country, sectors = [], applicants = [], now
   const nonMention = cand.find((h) => !h.m);
   const best = nonMention ? nonMention.f : 0;
   const fit = cand.filter((h) => h.m || h.f >= REL_MIN * best);
-  const out = [], fam = new Map(), prog = new Map();
+  // Only near duplicates are moved down. Calls are not spread across programmes: that put unrelated calls above
+  // relevant ones from the same programme (all Erasmus+ sport calls for a sports club).
+  const out = [], fam = new Map();
   const left = fit.slice();
   while (out.length < limit && left.length) {
     let bi = 0, bv = -1;
     left.forEach((h, j) => {
-      const k = h.fam || (h.fam = family(index, h.i));
-      const v = h.f * Math.pow(0.6, fam.get(k) || 0) * Math.pow(0.85, Math.max(0, (prog.get(h.c.p + (h.c.ta || "")) || 0) - 1));
+      const k = h.fam || (h.fam = index._fam[h.i] || (index._fam[h.i] = family(index, h.i)));
+      const v = h.f * Math.pow(0.6, fam.get(k) || 0);
       if (v > bv) { bv = v; bi = j; }
     });
     const h = left.splice(bi, 1)[0];
-    out.push(h); fam.set(h.fam, (fam.get(h.fam) || 0) + 1); prog.set(h.c.p + (h.c.ta || ""), (prog.get(h.c.p + (h.c.ta || "")) || 0) + 1);
+    out.push(h); fam.set(h.fam, (fam.get(h.fam) || 0) + 1);
   }
   for (const h of cand) if (out.length < Math.min(MIN_HITS, limit) && !out.includes(h) && h.f >= 0.2 * best) out.push(h);
   // A national call of the applicant's own country (often written in its language, so it scores low against an English
@@ -485,7 +506,34 @@ export function buildMessages(index, req, now, { limit = 10, full = 5, gloss = n
     const last = msgs[msgs.length - 1];
     last.content += `\n\nATTACHED DOCUMENT "${req.doc.name}"${req.doc.truncated ? " (first " + LIMITS.docChars + " characters)" : ""}:\n<<<\n${req.doc.text}\n>>>`;
   }
-  return { messages: [{ role: "system", content: sys }, ...msgs], hits: hits.map((h) => h.c.id), country };
+  return { messages: [{ role: "system", content: sys }, ...msgs], hits: hits.map((h) => h.c.id), items: hits, country };
+}
+
+// The answer when no AI model answers in time: the ranked calls straight from the data, with deadline, eligibility for
+// the applicant's country and the official page, and a plain statement that the AI explanation is missing. Nothing
+// here is written by a model, so nothing can be invented; the eligibility words are the data's own (ELIGIBILITY_WORDS).
+const SR_MONTHS = ["januara", "februara", "marta", "aprila", "maja", "juna", "jula", "avgusta", "septembra", "oktobra", "novembra", "decembra"];   // genitive, as in dates
+const SR_ELIG = { Y: "ispunjava uslove", P: "ispunjava uslove uz dodatni uslov", N: "ne ispunjava uslove", C: "nije potvrđeno u izvornim podacima (proverite dokumentaciju poziva)" };
+export function dataAnswer(index, hits, now, country, lang = "en", max = 8) {
+  const sr = lang === "sr";
+  const where = country ? (sr && country === "RS" ? "Srbiju" : countryName(index, country)) : null;
+  const srDate = (iso) => `${+iso.slice(8, 10)}. ${SR_MONTHS[+iso.slice(5, 7) - 1]} ${iso.slice(0, 4)}.`;
+  const head = sr
+    ? "**AI asistent trenutno nije dostupan** (AI servisi nisu odgovorili). Ispod su otvoreni pozivi koji najbolje odgovaraju vašem pitanju, preuzeti direktno iz podataka sajta, bez AI objašnjenja. Pre prijave proverite zvaničnu stranicu svakog poziva. Pitanje možete poslati ponovo za nekoliko minuta."
+    : "**The AI assistant is not available right now** (the AI services did not answer). Below are the open calls that match your question best, taken directly from the site's data, without an AI explanation. Check each call's official page before applying. You can send the question again in a few minutes.";
+  if (!hits.length) return head + "\n\n" + (sr ? "Nijedan otvoren poziv ne odgovara rečima iz pitanja. Probajte pretragu na sajtu." : "No open call matches the words of the question. Try the search on the site.");
+  const items = hits.slice(0, max).map((h, n) => {
+    const { c, nd, el } = h, ms = ndMs(c, nd);
+    const days = Math.max(0, Math.floor((ms - now) / DAY));
+    const dl = sr ? `Rok: ${srDate(nd)} (još ${days} ${days % 10 === 1 && days % 100 !== 11 ? "dan" : "dana"})` : `Deadline: ${readableDeadline(nd)} (${timeLeft(ms - now)})`;
+    const elig = where && el ? (sr ? `Prihvatljivost za ${where}: ${SR_ELIG[el.status] || "nije potvrđeno"}` : `Eligibility for applicants from ${where}: ${ELIGIBILITY_WORDS[el.status] || "not confirmed"}`) : null;
+    const role = !sr ? (roleLine(c, el) || "").replace(/ Official rule: .*$/, "") : null;
+    const why = !sr && h.why && h.why.concepts.length ? `Matched themes: ${h.why.concepts.join(", ")}` : null;
+    const op = /^\d{4}-\d\d-\d\d/.test(c.op || "") ? c.op.slice(0, 10) : null;
+    const fwd = c.st === "forthcoming" ? (sr ? `Prijave se otvaraju ${op ? srDate(op) : "datuma koji još nije objavljen"}` : `Opens for submission on ${op ? dayWords(op) : "a date not yet published"}`) : null;
+    return `${n + 1}. **${c.t}** (${c.id})\n   ${[fwd, dl, elig, role, why].filter(Boolean).join(" · ")}\n   [${sr ? "Zvanična stranica" : "Official page"}](${c.u})`;
+  });
+  return head + "\n\n" + items.join("\n");
 }
 
 // Token estimate shared with the browser (site/org/lang.js): Cyrillic and other non-ASCII text counts more per character.

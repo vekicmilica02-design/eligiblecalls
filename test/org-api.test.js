@@ -116,6 +116,35 @@ await t("create organisation, save profile with validation and versions", async 
   assert.equal((await call("GET", `/api/orgs/${org}/versions/1`, { cookie: alice })).j.profile.name, "Udruženje Mladi");
 });
 
+await t("two profile saves at the same moment on the same version: one is written, the other gets version_conflict", async () => {
+  // Its own address, so this sign-in does not count toward the per-address limit later tests rely on.
+  const ip = { "cf-connecting-ip": "203.0.113.51" };
+  const link = (await call("POST", "/api/auth/request", { body: { email: "race@example.org", accept: true }, headers: ip })).j.devLink;
+  const u = (await call("POST", "/api/auth/verify", { body: { token: link.split("#signin=")[1] }, headers: ip })).setCookie.split(";")[0];
+  const o = (await call("POST", "/api/orgs", { cookie: u, body: { name: "Race org" } })).j.id;
+  const db = env.DB, realPrepare = db.prepare, realBatch = db.batch;
+  // Both requests read the current profile before either writes (a gate on that read), and batches run one at a
+  // time, as D1 runs them. Only the conditional write can then stop the second save.
+  let readers = 0, open; const gate = new Promise((r) => (open = r));
+  const gated = (st) => ({ ...st, bind: (...a) => gated(st.bind(...a)), first: async () => { const r = await st.first(); if (++readers === 2) open(); await gate; return r; } });
+  db.prepare = (sql) => (/^SELECT profile, created_at, changed_by FROM profile_versions/.test(sql) ? gated(realPrepare(sql)) : realPrepare(sql));
+  let queue = Promise.resolve();
+  db.batch = (list) => (queue = queue.then(() => realBatch(list), () => realBatch(list)));
+  try {
+    const put = (city) => call("PUT", `/api/orgs/${o}/profile`, { cookie: u, body: { profile: { name: "Race org", orgType: "ngo", country: "RS", city }, baseVersion: 1 } });
+    const [a, b] = await Promise.all([put("Novi Sad"), put("Niš")]);
+    assert.equal(readers, 2, "both saves read version 1 before either wrote");
+    assert.deepEqual([a.status, b.status].sort(), [200, 409]);
+    const won = a.status === 200 ? "Novi Sad" : "Niš", lost = a.status === 200 ? b : a;
+    assert.equal(lost.j.error, "version_conflict");
+    assert.equal(lost.j.version, undefined, "refused by the conditional write, not by the version check before it");
+    db.prepare = realPrepare; db.batch = realBatch;
+    const g = await call("GET", `/api/orgs/${o}`, { cookie: u });
+    assert.equal(g.j.version, 2); assert.equal(g.j.profile.city, won);
+    assert.deepEqual((await call("GET", `/api/orgs/${o}/versions`, { cookie: u })).j.versions.map((v) => v.version), [2, 1]);
+  } finally { db.prepare = realPrepare; db.batch = realBatch; }
+});
+
 await t("another user cannot see or change the organisation", async () => {
   bob = await signIn("bob@example.org");
   assert.equal((await call("GET", `/api/orgs/${org}`, { cookie: bob })).status, 404);

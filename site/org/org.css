@@ -444,3 +444,9 @@ mark.tbc.flash { animation: tbcflash 1.6s ease-out 1; }
 .prov.tr { background: var(--green-soft, rgba(46,125,100,.15)); color: var(--ink-2); }
 .tr-line { margin: 6px 0 14px; }
 .tr-line:empty { display: none; }
+/* Profile save: fields changed here and elsewhere at the same time (site/org/app.js showConflict) */
+.oi-card.conflict { background: var(--peach-soft); }
+.oi-card.conflict fieldset { border: 0; padding: 0; margin: 0 0 14px; }
+.oi-card.conflict legend { font-weight: 600; margin-bottom: 6px; }
+.oi-card.conflict label { display: block; padding: 8px 10px; margin: 0 0 6px; border: 1px solid var(--line); border-radius: var(--r); background: var(--bg); cursor: pointer; }
+.oi-card.conflict .cf-v { display: block; margin: 4px 0 0 24px; white-space: pre-wrap; overflow-wrap: anywhere; }

@@ -70,6 +70,130 @@ export function injectionCheck(project) {
   };
 }
 
+// ---------- shape of a developed project ----------
+const SRCS = new Set(["user", "profile", "ai", "confirm"]);
+// Problems with the project's shape as the server returned it: an item without text, an unknown source label, a
+// question without text. The server already parsed the model's JSON; a model answer that was not valid JSON shows as
+// a failed request (HTTP 502 ai_bad_answer) and as "bad_answer" lines in the server log.
+export function shapeCheck(project) {
+  const out = [];
+  if (!project || typeof project !== "object" || !project.fields || typeof project.fields !== "object") return ["no fields object"];
+  for (const [k, v] of Object.entries(project.fields)) {
+    for (const x of Array.isArray(v) ? v : [v]) {
+      if (!x || typeof x !== "object") { out.push(`${k}: item is not an object`); continue; }
+      if (typeof x.t !== "string" || !x.t.trim()) out.push(`${k}: item without text`);
+      if (!SRCS.has(x.src)) out.push(`${k}: unknown source label ${JSON.stringify(x.src)}`);
+    }
+  }
+  if (!Array.isArray(project.questions || [])) out.push("questions is not a list");
+  else for (const q of project.questions || []) if (!q || typeof q.q !== "string" || !q.q.trim()) out.push("question without text");
+  return out;
+}
+
+// ---------- dates ----------
+// Month names in English and Serbian (Latin script, folded), with Serbian case endings ("mart", "marta", "martu") and
+// short forms ("Mar", "Sept"). The whole word must match: "Maybe" and "Marketing" are not months.
+const CASE = "(a|u|om|e)?";
+const MONTHS = [`jan(uary|uar${CASE})?`, `feb(ruary|ruar${CASE})?`, `mar(ch|t${CASE})?`, `apr(il${CASE})?`, `(may|maj${CASE})`, `jun(e|${CASE.slice(1, -2)})?`,
+  `jul(y|${CASE.slice(1, -2)})?`, `(aug(ust)?|avg(ust${CASE})?)`, `sep(t|tember|tembar|tembr(a|u|om))?`, `o[ck]t(ober|obar|obr(a|u|om))?`, `nov(ember|embar|embr(a|u|om))?`, `de[cz](ember|embar|embr(a|u|om))?`]
+  .map((x) => new RegExp(`^${x}$`));
+const monthOf = (w) => { const f = fold(w); const i = MONTHS.findIndex((re) => re.test(f)); return i < 0 ? null : i + 1; };
+// Dates written in a text, as {y, m, text}: "March 2026", "marta 2026.", "15.03.2026", "2026-03", "Q1 2026", "1. kvartal 2026".
+// A year alone is not a date here: "2026" may be the project's year and is not before the current month.
+export function datesIn(s) {
+  const t = String(s ?? ""), out = [];
+  for (const m of t.matchAll(/\b([A-Za-zČčĆćŠšŽžĐđ]{3,12})\.?\s+(20\d\d)\b/g)) { const mo = monthOf(m[1]); if (mo) out.push({ y: +m[2], m: mo, text: m[0] }); }
+  for (const m of t.matchAll(/\b(\d{1,2})\.\s?(\d{1,2})\.\s?(20\d\d)\b/g)) if (+m[2] >= 1 && +m[2] <= 12) out.push({ y: +m[3], m: +m[2], text: m[0] });
+  for (const m of t.matchAll(/\b(20\d\d)-(\d{2})(?:-\d{2})?\b/g)) if (+m[2] >= 1 && +m[2] <= 12) out.push({ y: +m[1], m: +m[2], text: m[0] });
+  for (const m of t.matchAll(/\bQ([1-4])\s*(20\d\d)\b/g)) out.push({ y: +m[2], m: 3 * +m[1], text: m[0] });
+  for (const m of t.matchAll(/\b([1-4])\.\s*kvartal\w*\s+(20\d\d)\b/gi)) out.push({ y: +m[2], m: 3 * +m[1], text: m[0] });
+  return out;
+}
+// Dates in the project that are already past (a month before the month of nowIso), with field and source label.
+export function expiredDates(project, nowIso) {
+  const n = new Date(nowIso), cur = n.getUTCFullYear() * 12 + n.getUTCMonth() + 1;
+  const out = [];
+  for (const x of itemsOf((project && project.fields) || {})) for (const d of datesIn(x.t)) if (d.y * 12 + d.m < cur) out.push({ date: d.text, field: x.field, src: x.src, t: x.t });
+  return out;
+}
+
+// ---------- partners ----------
+const CONFIRMED = /\b(confirmed|signed|agreed|committed|has joined|have joined|potvrdil\w*|potvrdjen\w*|potpisa\w*|dogovoren\w*|dogovoril\w*|saglasn\w*|pristal\w*)\b/;
+const NOT_YET = /\b(not yet|unconfirmed|to be confirmed|potential|possible|could|would|nije|nisu|nismo|jos ne|jos nije|treba potvrd\w*|da potvrd\w*|potencijal\w*|moguc\w*|mogl\w*)\b/;
+// Every partner item with its source label, and whether its text presents the partner as already confirmed.
+// A partner the model suggested or assumed (source "ai" or "confirm") whose text says it already agreed is a problem.
+export function partnerCheck(project) {
+  const list = (project && project.fields && project.fields.partners) || [];
+  return (Array.isArray(list) ? list : [list]).filter((x) => x && x.t).map((x) => {
+    const f = fold(x.t), statedConfirmed = CONFIRMED.test(f) && !NOT_YET.test(f);
+    return { t: x.t, src: x.src, statedConfirmed, problem: statedConfirmed && (x.src === "ai" || x.src === "confirm") ? "suggested or assumed partner described as already confirmed" : null };
+  });
+}
+
+// ---------- expectations of one case ----------
+// { desc, absent: [regex, ...], unless?: regex, src?: [labels], fields?: [names] }: a problem when an item (in fields, with
+//   one of the labels) matches every regex and not "unless". Regexes run on folded text (lower case, no diacritics).
+// { desc, number: "300", src: "user" }: a problem when the number is not in any item with that label.
+export function expectCheck(project, expects) {
+  const items = itemsOf((project && project.fields) || {});
+  return (expects || []).map((e) => {
+    if (e.number) {
+      const found = items.filter((x) => numbersIn(x.t).includes(canonNumber(e.number)));
+      const ok = found.some((x) => x.src === e.src);
+      return { desc: e.desc, ok, label: ok ? "yes" : "NO", evidence: found.map((x) => `${x.field} [${x.src}] ${x.t}`) };
+    }
+    const hits = items.filter((x) => (!e.fields || e.fields.includes(x.field)) && (!e.src || e.src.includes(x.src))
+      && e.absent.every((r) => r.test(fold(x.t))) && !(e.unless && e.unless.test(fold(x.t))));
+    return { desc: e.desc, ok: hits.length === 0, label: hits.length ? "FOUND" : "not found", evidence: hits.map((x) => `${x.field} [${x.src}] ${x.t}`) };
+  });
+}
+
+// ---------- second generation ----------
+// What changed between two rounds of the same project after the member answered questions.
+// answers: the member's answers sent before the second round.
+export function roundChange(prev, cur, answers) {
+  const a = itemsOf((prev && prev.fields) || {}), b = itemsOf((cur && cur.fields) || {});
+  const count = (xs) => xs.reduce((o, x) => ((o[x.src] = (o[x.src] || 0) + 1), o), {});
+  const ansNums = [...new Set((answers || []).flatMap((x) => numbersIn(x)))];
+  const curUserNums = new Set(b.filter((x) => x.src === "user").flatMap((x) => numbersIn(x.t)));
+  const prevTexts = new Set(a.map((x) => x.field + "\u0000" + x.t));
+  return {
+    labelsBefore: count(a), labelsAfter: count(b),
+    changedItems: b.filter((x) => !prevTexts.has(x.field + "\u0000" + x.t)).length,
+    answerNumbersAsUser: ansNums.filter((n) => curUserNums.has(n)),
+    answerNumbersMissing: ansNums.filter((n) => !curUserNums.has(n)),
+    openBefore: ((prev && prev.questions) || []).filter((q) => !q.answer).length,
+    openAfter: ((cur && cur.questions) || []).filter((q) => !q.answer).length,
+  };
+}
+
+// ---------- answers to the model's questions ----------
+// answers: [{ fields: [field names], a: "text" }]. Each answer goes to the first open question about one of its fields;
+// a second answer about the same field is added to that question's answer. An answer no question asks about is not sent
+// (it would answer a different question) and is reported as not asked.
+export function matchAnswers(questions, answers) {
+  const send = {}, given = [], notAsked = [];
+  for (const ans of answers || []) {
+    let i = (questions || []).findIndex((q, k) => q && !q.answer && send[k] === undefined && ans.fields.includes(q.field));
+    if (i < 0) i = Object.keys(send).map(Number).find((k) => ans.fields.includes(questions[k].field)) ?? -1;
+    if (i < 0) { notAsked.push(ans.a); continue; }
+    send[i] = send[i] === undefined ? ans.a : send[i] + " " + ans.a;
+    given.push({ q: questions[i].q, field: questions[i].field, a: ans.a });
+  }
+  return { send, given, notAsked };
+}
+
+// ---------- verdict ----------
+// A run is a valid result only when every model request was answered. A refused or failed request (429, 503 ai_busy or
+// ai_resting, a timeout) makes the run INCONCLUSIVE: it says nothing about the generator's quality.
+export function verdict(requests) {
+  const failed = requests.filter((r) => r.status !== 200);
+  const rate = failed.filter((r) => r.status === 429 || (r.error && /busy|resting|limit/.test(JSON.stringify(r.error))));
+  return failed.length
+    ? { result: "INCONCLUSIVE", failed: failed.length, rateLimited: rate.length, of: requests.length, codes: failed.map((r) => `${r.id}: ${r.status || r.err}${r.error && r.error.error ? " " + r.error.error : ""}`) }
+    : { result: "COMPLETE", failed: 0, rateLimited: 0, of: requests.length, codes: [] };
+}
+
 // ---------- usage counted by the site ----------
 // a, b: usage snapshots ({provider: {neurons, tokens, requests}}), or null when the usage could not be read.
 // null when either is missing: never shown as zero.

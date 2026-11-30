@@ -24,6 +24,24 @@ PORT="${PORT:-8788}"
 case "$MODE" in groq) ;; workers-ai|both) [ "${CONFIRM_WORKERS_AI:-}" = "1" ] || { echo "Mode $MODE uses Workers AI neurons. Set CONFIRM_WORKERS_AI=1 to run it."; exit 2; } ;; *) echo "mode must be groq, workers-ai or both"; exit 2;; esac
 if [ "$MODE" != "workers-ai" ] && [ -z "${GROQ_API_KEY:-}" ]; then echo "GROQ_API_KEY is not set in this shell."; exit 1; fi
 
+# Git Bash / MSYS on Windows: signals do not reach the Windows node.exe that wrangler starts, so a server survived a
+# finished run on 30 Nov 2026 and answered the next run on the same port. There the whole Windows process tree is
+# stopped with taskkill.
+IS_WINDOWS=0; case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) IS_WINDOWS=1 ;; esac
+# Any HTTP answer counts, not only a healthy one.
+port_answers() { curl -sS -o /dev/null -m 3 "http://127.0.0.1:${PORT}/api/health" 2>/dev/null; }
+stale_server_help() {
+  echo "Stop it first, then run the test again:"
+  if [ "$IS_WINDOWS" = 1 ]; then
+    echo "  netstat -ano | findstr :${PORT}        (the last column is the process id)"
+    echo "  taskkill /PID <process id> /T /F"
+  else
+    echo "  lsof -i :${PORT}   (or: ss -ltnp | grep :${PORT})   then: kill <process id>"
+  fi
+  echo "That server may hold a provider key in memory from an earlier run."
+}
+if port_answers; then echo "Something already answers on 127.0.0.1:${PORT} (probably a server left from an earlier run). Refusing: the test would talk to it, not to this checkout."; stale_server_help; exit 1; fi
+
 HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$HERE/../.." && pwd)"
 OUT_DIR="${OUT_DIR:-$HOME/eligiblecalls-test-results}"
@@ -40,13 +58,18 @@ EXCL_SAVED="$(mktemp)"; EXCL_EXISTED=0
 if [ -e "$EXCL" ]; then cp -p "$EXCL" "$EXCL_SAVED"; EXCL_EXISTED=1; fi
 WRANGLER_DIR_EXISTED=0; [ -e .wrangler ] && WRANGLER_DIR_EXISTED=1
 SERVER_PID=""; LOG=""
+stop_server() {
+  [ -n "$SERVER_PID" ] || return 0
+  if [ "$IS_WINDOWS" = 1 ] && [ -r "/proc/$SERVER_PID/winpid" ]; then
+    taskkill //F //T //PID "$(cat "/proc/$SERVER_PID/winpid")" >/dev/null 2>&1
+  fi
+  kill -TERM -- "-$SERVER_PID" 2>/dev/null
+  for _ in 1 2 3 4 5 6 7 8 9 10; do kill -0 -- "-$SERVER_PID" 2>/dev/null || break; sleep 1; done
+  kill -KILL -- "-$SERVER_PID" 2>/dev/null
+}
 cleanup() {
   set +e
-  if [ -n "$SERVER_PID" ]; then
-    kill -TERM -- "-$SERVER_PID" 2>/dev/null
-    for _ in 1 2 3 4 5 6 7 8 9 10; do kill -0 -- "-$SERVER_PID" 2>/dev/null || break; sleep 1; done
-    kill -KILL -- "-$SERVER_PID" 2>/dev/null
-  fi
+  stop_server
   # After the server stopped, and also when the test failed: key values are removed from the server log, provider
   # failures are listed in their own file and counted at the end of the newest report of this mode.
   if [ -n "${LOG:-}" ] && [ -f "$LOG" ]; then
@@ -58,6 +81,14 @@ const text = clean(fs.readFileSync(log, "utf8")).replace(/\x1b\[[0-9;]*m/g, "");
 fs.writeFileSync(log, text);
 const lines = text.split("\n").filter((l) => /provider failed|ProviderError|bad_answer|ai_resting|ai_busy|timeout|exceeded| 429 | 5\d\d /.test(l));
 fs.writeFileSync(out, lines.join("\n") + "\n");
+// A log without request lines belongs to a server that answered nothing: the requests went to another process, and
+// this log says nothing about them.
+const requests = text.split("\n").filter((l) => /\b(GET|POST|PATCH|PUT|DELETE) \/\S* \d{3}\b/.test(l)).length;
+if (!requests) {
+  const w = "WARNING: the server log has no request lines. The requests of this run were answered by another process, so this log and the provider failures below do not describe them.";
+  console.error(w);
+  if (md && fs.existsSync(md)) fs.appendFileSync(md, "\n" + w + "\n");
+}
 if (md && fs.existsSync(md)) {
   const fails = lines.filter((l) => /provider failed/.test(l));
   const by = {}; for (const l of fails) { const m = l.match(/provider failed\s+(\S+)\s+(\S*)\s+(\S*)\s+(\S*)/); const k = m ? [m[1], m[2], m[3], m[4]].filter(Boolean).join(" ") : "other"; by[k] = (by[k] || 0) + 1; }
@@ -73,6 +104,7 @@ if (md && fs.existsSync(md)) {
   [ "$WRANGLER_DIR_EXISTED" = 0 ] && rm -rf "$REPO/.wrangler"
   [ "${KEEP_STATE:-}" = "1" ] || rm -rf "$STATE"
   if [ -n "$SERVER_PID" ] && kill -0 -- "-$SERVER_PID" 2>/dev/null; then echo "WARNING: server processes still running (process group $SERVER_PID)."; fi
+  if [ -n "$SERVER_PID" ] && port_answers; then echo "WARNING: a server still answers on 127.0.0.1:${PORT} after the test."; stale_server_help; fi
 }
 trap cleanup EXIT INT TERM
 
@@ -103,6 +135,9 @@ SERVER_PID=$!
 echo "Server starting on 127.0.0.1:${PORT} (process group $SERVER_PID) ..."
 for _ in $(seq 1 60); do curl -fsS "http://127.0.0.1:${PORT}/api/health" >/dev/null 2>&1 && break; sleep 2; done
 curl -fsS "http://127.0.0.1:${PORT}/api/health" >/dev/null || { echo "Server did not start; see $LOG"; exit 1; }
+# The health checks above must be in this server's log; otherwise another process took the port after the check.
+sleep 1
+grep -q "GET /api/health" "$LOG" || { echo "The server answering on 127.0.0.1:${PORT} is not the one this run started (its log has no request lines)."; stale_server_help; exit 1; }
 
 TEST_STATUS=0
 ( cd "$OUT_DIR" && node "$HERE/pg-live-test.mjs" "$MODE" "$PORT" ) || TEST_STATUS=$?

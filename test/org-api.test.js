@@ -312,11 +312,72 @@ await t("extraction: a one-part document asks the hosted providers first; an ans
   };
   // Groq answers first with text that is not JSON (the test double): refused, and Workers AI answers.
   let r = await ask(groqEnv, { sourceName: "Statut-fast.pdf", text: doc + " (1)", fresh: true });
-  assert.ok(r.groq >= 1, "Groq asked first"); assert.equal(r.j.fields.name.found, true); assert.match(r.j.model, /llama/);
+  assert.equal(r.groq, GROQ_FREE.length, "Groq asked first, each model once"); assert.equal(r.j.fields.name.found, true); assert.match(r.j.model, /llama/);
   r = await ask(groqEnv, { sourceName: "Statut-parts.pdf", text: doc + " (2)", part: 1, parts: 2, fresh: true });
   assert.equal(r.groq, 0, "several parts: Workers AI first"); assert.equal(r.j.fields.name.found, true);
   r = await ask({ ...groqEnv, EXTRACT_FAST: "0" }, { sourceName: "Statut-off.pdf", text: doc + " (3)", fresh: true });
   assert.equal(r.groq, 0, "EXTRACT_FAST=0: Workers AI first");
+});
+
+await t("extraction providers: failures, answers that are not JSON, budget checks and the order for several parts", async () => {
+  const doc = readFileSync(new URL("./fixtures/statut-sample.txt", import.meta.url), "utf8");
+  const good = JSON.stringify({ fields: { name: { value: "Udruženje građana Mladi za Novi Sad", evidence: "Naziv Udruženja je: Udruženje građana Mladi za Novi Sad", confidence: "high" } } });
+  const G1 = GROQ_FREE[0].model, G2 = GROQ_FREE[1].model;
+  let n = 0;
+  // Every provider request in order: "workers-ai" or "groq:<model>".
+  const ask = async ({ extra = {}, groq = "mock", parts = 1, opts = {} } = {}) => {
+    const seq = [];
+    const e = { ...env, GROQ_API_KEY: "test", ...extra, AI: { run: async (m, i) => { seq.push("workers-ai"); return env.AI.run(m, i); } } };
+    const base = mockFetch([], opts);
+    const fetchImpl = async (url, init) => {
+      if (String(url).includes("groq.com")) {
+        seq.push("groq:" + JSON.parse(init.body).model);
+        if (groq === "json") return new Response(sseStream([{ choices: [{ delta: { content: good } }] }, { choices: [{ delta: {} }], x_groq: { usage: { prompt_tokens: 3000, completion_tokens: 200 } } }]), { headers: { "content-type": "text/event-stream" } });
+      }
+      return base(url, init);
+    };
+    const h = { "content-type": "application/json", "cf-connecting-ip": "203.0.113.9", "x-requested-with": "eligiblecalls", cookie: alice };
+    const body = { sourceName: "Statut-providers.pdf", text: doc + ` (p${++n})`, fresh: true, ...(parts > 1 ? { part: 1, parts } : {}) };
+    const res = await handleApi({ request: new Request(BASE + `/api/orgs/${org}/extract`, { method: "POST", headers: h, body: JSON.stringify(body) }), env: e, now: NOW, fetchImpl });
+    return { status: res.status, j: await res.json(), seq };
+  };
+  const actions = () => env.DB._db.prepare("SELECT COALESCE(SUM(count), 0) AS c FROM ai_usage").get().c;
+  // The provider budgets and AI actions this test spends are put back at its end, so later tests see the same day.
+  const sql = env.DB._db, answerBefore = aiAnswer, saved = { usage: sql.prepare("SELECT * FROM usage").all(), ai_usage: sql.prepare("SELECT * FROM ai_usage").all() };
+  try {
+  aiAnswer = good;
+  // Groq fails with a server error: each Groq model is asked once, then Workers AI answers.
+  let r = await ask({ opts: { groqStatus: 500 } });
+  assert.equal(r.status, 200); assert.deepEqual(r.seq, ["groq:" + G1, "groq:" + G2, "workers-ai"]); assert.match(r.j.model, /llama/);
+  // Groq at its per-minute limit (429): no wait and no second try on the server, the next provider answers.
+  r = await ask({ opts: { groqStatus: 429 } });
+  assert.equal(r.status, 200); assert.deepEqual(r.seq, ["groq:" + G1, "groq:" + G2, "workers-ai"]);
+  // Every provider answers with something that is not JSON: 502 ai_bad_answer after one request per provider, and the
+  // member's AI action is given back.
+  aiAnswer = "Sorry, I cannot read this document.";
+  const before = actions();
+  r = await ask();
+  assert.equal(r.status, 502); assert.equal(r.j.error, "ai_bad_answer");
+  assert.deepEqual(r.seq, ["groq:" + G1, "groq:" + G2, "workers-ai"], "one request per provider, no repeats");
+  assert.equal(actions(), before, "no AI action used when no answer could be read");
+  // Several parts: Workers AI first; its answer is not JSON, so Groq is asked next and answers.
+  r = await ask({ parts: 2, groq: "json" });
+  assert.equal(r.status, 200); assert.deepEqual(r.seq, ["workers-ai", "groq:" + G1]); assert.equal(r.j.fields.name.found, true);
+  aiAnswer = good;
+  // Budget checks come before any request: a Groq model over its share of the daily budget, or one whose per-minute
+  // limit is smaller than the request, is not asked, even for one part.
+  r = await ask({ extra: { GROQ_MODELS: `${G1}:100:8000,${G2}:200000:1000` } });
+  assert.equal(r.status, 200); assert.deepEqual(r.seq, ["workers-ai"]);
+  // Workers AI over its share of the daily neurons: only Groq is asked.
+  r = await ask({ extra: { DAILY_NEURON_BUDGET: "1" }, groq: "json" });
+  assert.equal(r.status, 200); assert.deepEqual(r.seq, ["groq:" + G1]);
+  } finally {
+    aiAnswer = answerBefore;
+    for (const [table, rows] of Object.entries(saved)) {
+      sql.exec(`DELETE FROM ${table}`);
+      for (const row of rows) { const k = Object.keys(row); sql.prepare(`INSERT INTO ${table} (${k.join(", ")}) VALUES (${k.map(() => "?").join(", ")})`).run(...Object.values(row)); }
+    }
+  }
 });
 
 await t("extraction: empty values ignored, values without a quote left out, weak quotes offered unticked", () => {

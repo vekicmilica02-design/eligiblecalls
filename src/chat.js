@@ -1,5 +1,5 @@
 // POST /api/chat handler. Shared by the Pages Function and the local test server.
-import { cleanRequest, buildMessages, estTokens, LIMITS } from "./core.js";
+import { cleanRequest, buildMessages, dataAnswer, estTokens, LIMITS } from "./core.js";
 import { parseGlossary } from "../site/org/query.js";
 import { workersAI, groq, groqModels, neurons, ProviderError } from "./providers.js";
 import { utcDay, nextReset, getUsage, addUsage, groqKey, groqTokens, visitorHit, visitorUndo, visitorHash } from "./budget.js";
@@ -22,6 +22,11 @@ async function loadGloss(env, url) {
 }
 export function _resetIndex() { INDEX = null; GLOSS = undefined; }
 
+// The calls an answer cut at the time limit did not get to: title, ID and official page of each.
+function cutList(items, lang) {
+  const head = lang === "sr" ? "\n\n**Odgovor je prekinut zbog vremenskog ograničenja. Svi pozivi koji odgovaraju pitanju:**" : "\n\n**The answer was cut at the time limit. All calls that match the question:**";
+  return head + "\n" + items.map((h) => `- ${h.c.t} (${h.c.id}): [${lang === "sr" ? "zvanična stranica" : "official page"}](${h.c.u})`).join("\n");
+}
 const num = (v, d) => (v !== undefined && v !== "" && !isNaN(+v) ? +v : d);
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 
@@ -92,16 +97,21 @@ export async function handleChat({ request, env, waitUntil = (p) => p, now = Dat
   if (count > perVisitor) return json({ error: "visitor_limit", limit: perVisitor, resetAt: new Date(nextReset(now)).toISOString() }, 429);
 
   // Time limits. Measured on 30 Nov 2026: Groq answered in about 3 s; Workers AI (llama-4-scout) took 139 and 163 s for
-  // a full answer, after Groq had hit its per-minute limit. So: a provider that has not sent its first words within
-  // CHAT_FIRST_TOKEN_S (Workers AI: CHAT_WORKERS_FIRST_TOKEN_S) is left for the next one; before falling back to the
-  // slow Workers AI, a Groq model that is only over its per-minute limit is asked again after the wait Groq names, when
-  // that is at most CHAT_BUSY_WAIT_S; Workers AI gets the short call list and at most CHAT_WORKERS_MAX_OUT tokens; and
-  // no answer streams longer than CHAT_MAX_SECONDS or stays silent for CHAT_STALL_S (it then ends, marked as cut).
+  // a full answer, after Groq had hit its per-minute limit. So an AI answer must start within CHAT_ANSWER_START_S
+  // (default 20 s) in all: each provider gets at most its own first-token limit (CHAT_FIRST_TOKEN_S for Groq,
+  // CHAT_WORKERS_FIRST_TOKEN_S for Workers AI) and never more than what is left of that budget. A Groq model that is
+  // only over its per-minute limit is asked again after the wait Groq names, when that wait fits in the budget. Workers
+  // AI gets the short call list and at most CHAT_WORKERS_MAX_OUT tokens. No answer streams longer than
+  // CHAT_MAX_SECONDS or stays silent for CHAT_STALL_S; a cut answer ends with the list of all matching calls. When no
+  // AI answer starts in time, the visitor gets the matching calls straight from the data (core.js dataAnswer) at once,
+  // with a plain note that the AI explanation is missing, instead of an error after a long wait.
   const tStart = Date.now();
-  const firstMs = { groq: num(env.CHAT_FIRST_TOKEN_S, 15) * 1000, "workers-ai": num(env.CHAT_WORKERS_FIRST_TOKEN_S, 30) * 1000 };
-  const busyWaitMs = num(env.CHAT_BUSY_WAIT_S, 20) * 1000;
-  const totalMs = num(env.CHAT_MAX_SECONDS, 90) * 1000;
-  const stallMs = num(env.CHAT_STALL_S, 20) * 1000;
+  const firstMs = { groq: num(env.CHAT_FIRST_TOKEN_S, 10) * 1000, "workers-ai": num(env.CHAT_WORKERS_FIRST_TOKEN_S, 15) * 1000 };
+  const startMs = num(env.CHAT_ANSWER_START_S, 20) * 1000;
+  const busyWaitMs = num(env.CHAT_BUSY_WAIT_S, 8) * 1000;
+  const totalMs = num(env.CHAT_MAX_SECONDS, 45) * 1000;
+  const stallMs = num(env.CHAT_STALL_S, 15) * 1000;
+  const startLeft = () => startMs - (Date.now() - tStart);
   const workersOut = Math.min(maxOut, num(env.CHAT_WORKERS_MAX_OUT, 600));
   const within = (p, ms, onLate) => new Promise((res, rej) => {
     const tm = setTimeout(() => { try { if (onLate) onLate(); } catch { /* ignore */ } rej(new ProviderError("timeout")); }, Math.max(1, ms));
@@ -110,7 +120,8 @@ export async function handleChat({ request, env, waitUntil = (p) => p, now = Dat
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   // One provider: the request and its first words within the time limit. Returns the run and the first piece of text.
   const attempt = async (o) => {
-    const t0 = Date.now(), limit = firstMs[o.provider] || firstMs.groq, ac = new AbortController();
+    const t0 = Date.now(), limit = Math.min(firstMs[o.provider] || firstMs.groq, startLeft()), ac = new AbortController();
+    if (limit <= 0) throw new ProviderError("timeout");
     if (o.provider === "workers-ai" && !o.short) { o.built = buildMessages(index, req, now, { limit: 6, full: 3, gloss }); o.maxOut = workersOut; o.short = true; }
     const start = o.provider === "workers-ai" ? workersAI(env, o.built.messages, o.maxOut) : groq(env, o.built.messages, o.maxOut, fetchImpl, o.model, ac.signal);
     const r = await within(start, limit, () => { ac.abort(); start.then((x) => x.cancel && x.cancel(), () => {}); });
@@ -136,26 +147,33 @@ export async function handleChat({ request, env, waitUntil = (p) => p, now = Dat
   const retryBusy = async () => {
     const b = busyList.filter((x) => x.after !== null && x.after * 1000 <= busyWaitMs).sort((x, y) => x.after - y.after)[0];
     busyList.length = 0;
-    if (!b || Date.now() - tStart + b.after * 1000 > totalMs / 2) return false;
+    if (!b || b.after * 1000 + 200 > startLeft() - Math.min(2000, startMs / 10)) return false;   // the wait and time to start must fit
     await sleep(b.after * 1000 + 200);
     try { got = await attempt(b.o); used = b.o; return true; } catch (e) { fail(b.o, e); return false; }
   };
   for (const o of order) {
+    if (startLeft() <= 0) break;
     if (o.provider === "workers-ai" && busyList.length && (await retryBusy())) break;
     if (o.provider === "groq" && !fit(o)) continue;
     try { got = await attempt(o); used = o; break; } catch (e) { fail(o, e); }
   }
   if (!got && busyList.length) await retryBusy();
   const run = got && got.run;
+  const enc = new TextEncoder();
+  const sse = (events) => new Response(events.map((e) => "data: " + JSON.stringify(e) + "\n\n").join(""), { headers: { "content-type": "text/event-stream; charset=utf-8", "cache-control": "no-store", "x-accel-buffering": "no" } });
   if (!run) {
-    await visitorUndo(db, day, vhash).catch(() => {});   // no answer was started: the message is not counted
-    if (busy) return json({ error: "rate_limited" }, 429);
+    await visitorUndo(db, day, vhash).catch(() => {});   // no AI answer was started: the message is not counted
     const quota = lastErr instanceof ProviderError && lastErr.code === "quota";
+    const reason = busy ? "busy" : quota ? "quota" : lastErr instanceof ProviderError && lastErr.code === "timeout" ? "timeout" : "error";
+    // The matching calls from the data, at once (CHAT_DATA_FALLBACK=false restores the plain error).
+    if (env.CHAT_DATA_FALLBACK !== "false") {
+      return sse([{ meta: { provider: "data", country: built.country, calls: built.hits } }, { d: dataAnswer(index, built.items, now, built.country, req.lang) }, { done: true, provider: "data", fallback: reason, ms: Date.now() - tStart }]);
+    }
+    if (busy) return json({ error: "rate_limited" }, 429);
     return json({ error: quota ? "resting" : "provider_error", resetAt: quota ? new Date(nextReset(now)).toISOString() : undefined }, 503);
   }
   const usageKey = run.provider === "groq" ? groqKey(run.model) : run.provider;
 
-  const enc = new TextEncoder();
   const { readable, writable } = new TransformStream();
   const w = writable.getWriter();
   const send = (obj) => w.write(enc.encode("data: " + JSON.stringify(obj) + "\n\n"));
@@ -176,6 +194,8 @@ export async function handleChat({ request, env, waitUntil = (p) => p, now = Dat
         if (buf.length >= 48 || buf.includes("\n")) { await send({ d: buf }); buf = ""; }
       }
       if (buf) await send({ d: buf });
+      // Cut at the time limit: the visitor still gets every matching call, from the data.
+      if (cut) await send({ d: cutList(used.built.items, req.lang) });
       await send({ done: true, provider: run.provider, truncated: cut || !!(run.truncated && run.truncated()), ...(cut ? { timeLimit: true } : {}) });
     } catch (e) {
       try { await send({ error: "interrupted" }); } catch {}

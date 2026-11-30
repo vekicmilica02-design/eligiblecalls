@@ -56,6 +56,8 @@
     // partnership and applicant notes
     "Any eligible legal entity, unless the call conditions say otherwise.": "Svako podobno pravno lice, osim ako uslovi poziva ne određuju drugačije.",
     "Derived from keywords in the call text.": "Izvedeno iz ključnih reči u tekstu poziva.",
+    "Derived from words in the call text, not from a stated list of applicants; check the call page.": "Izvedeno iz reči u tekstu poziva, a ne iz navedenog spiska podnosilaca; proverite stranicu poziva.",
+    "From the call's eligibility sentence; check the call page.": "Prema rečenici o podobnosti iz teksta poziva; proverite stranicu poziva.",
     "From the source's target groups; check the call page.": "Prema ciljnim grupama koje navodi izvor; proverite stranicu poziva.",
     "The call closes on the deadline or earlier, when the available funds are used up (call text).": "Poziv se zatvara na dan roka ili ranije, kada se raspoloživa sredstva potroše (tekst poziva).",
     "Prize: see rules of contest.": "Nagrada: pogledajte pravila konkursa.",

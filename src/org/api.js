@@ -9,6 +9,7 @@ import { sendEmail, mailText } from "./email.js";
 import { cleanProfile, contextFrom, changedFields, completeness, FIELD } from "../../site/org/schema.js";
 import { extractFromText, researchUrl } from "./extract.js";
 import { generateIdeas, listIdeas, updateIdea, explainFit, improveIdea, translateIdea } from "./ideas.js";
+import { listProjects, createProject, getProject, updateProject, developProject, getRevision, deleteProject } from "./projects.js";
 import { requireAccess, countIdeaRun, accessOf, isAdmin, userAccessRoute, adminRoute } from "./access.js";
 import { makeProposal, getProposal, writeSection, editDraft } from "./proposal.js";
 import { evaluateIdea } from "./evaluate.js";
@@ -281,9 +282,35 @@ export async function handleApi({ request, env, now = Date.now(), fetchImpl = fe
       return await researchUrl({ env, db, org: m, user, body, now, fetchImpl, waitUntil, url: request.url });
     }
 
+    // ----- Project Generator: the organisation's own projects (src/org/projects.js) -----
+    if (sub === "projects") {
+      const pid = parts[3];
+      if (M === "GET") {
+        await requireRole(db, orgId, user, "viewer");
+        if (!pid) return json({ projects: await listProjects(db, orgId) });
+        if (parts[4] === "revisions" && parts[5]) return await getRevision(db, orgId, pid, parts[5]);
+        if (!parts[4]) return await getProject(db, orgId, pid);
+        throw new HttpError(404, "not_found");
+      }
+      const m = await requireRole(db, orgId, user, "editor");
+      if (M === "POST" && !pid) { const cur = await currentProfile(db, m); return await createProject({ db, org: m, user, version: cur.version, body, now }); }
+      if (M === "POST" && pid && parts[4] === "develop" && !parts[5]) {
+        const cur = await currentProfile(db, m);
+        return await developProject({ env, db, org: m, user, profile: cur.profile, version: cur.version, pid, body, now, fetchImpl, waitUntil });
+      }
+      if (M === "PATCH" && pid && !parts[4]) return await updateProject({ db, org: m, user, pid, body, now });
+      if (M === "DELETE" && pid && !parts[4]) return await deleteProject(db, orgId, pid);
+      throw new HttpError(405, "method");
+    }
+
     // ----- project ideas -----
     if (sub === "ideas") {
       if (M === "GET" && !parts[3]) { await requireRole(db, orgId, user, "viewer"); return json({ ideas: await listIdeas(db, orgId) }); }
+      // An organisation's own project (call_id '') is reached only through /projects.
+      if (parts[3] && /^[0-9a-f]{24}$/.test(orgId)) {
+        const own = await db.prepare("SELECT call_id FROM project_ideas WHERE id = ? AND org_id = ?").bind(parts[3], orgId).first();
+        if (own && own.call_id === "") throw new HttpError(404, "not_found");
+      }
       if (M === "GET" && parts[4] === "proposal") { await requireRole(db, orgId, user, "viewer"); return await getProposal(db, orgId, parts[3]); }
       // The idea and its evaluations in the reader's language (a stored copy; any member may ask for it).
       if (M === "POST" && parts[3] && parts[4] === "translate") {

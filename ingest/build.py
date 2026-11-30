@@ -21,6 +21,7 @@ from zoneinfo import ZoneInfo
 BRU = ZoneInfo("Europe/Brussels")
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from applicants import classify
 import deadlines as DL
 def deadline_instant(d):
     """Plain dates are Portal grant deadlines (17:00:00 Brussels time); see ingest/deadlines.py for the other forms."""
@@ -365,28 +366,8 @@ def sectors_for(rec, prog):
     return list(dict.fromkeys(s)) or ["other"]
 
 def applicants_for(rec, fulltext):
-    cid = rec["id"]; tl = rec["title"]
-    if rec["type"] == "x" and rec.get("applicants"):
-        return list(rec["applicants"]), "From the source's target groups; check the call page."
-    if rec.get("scope") == "rs":
-        return ["organisation"], "The call text does not name the applicant types in a form read automatically; check the call page."
-    if rec["type"] in ("8", "x"):
-        a = []
-        if re.search(r"\bSMEs?\b|start-?ups?", fulltext, re.I): a += ["sme","startup"]
-        if re.search(r"\bresearchers?\b|\buniversit", fulltext, re.I): a += ["researcher"]
-        if re.search(r"\bstudents?\b", fulltext, re.I): a += ["student"]
-        if re.search(r"\bCSOs?\b|civil society|NGOs?\b|non-profit", fulltext, re.I): a += ["ngo"]
-        return list(dict.fromkeys(a)) or ["organisation"], "Derived from keywords in the call text."
-    if "PRIZE" in cid: return ["individual"], "Prize: see rules of contest."
-    if cid.startswith("ERC-"): return ["researcher"], "ERC grants: a Principal Investigator applies with a host institution."
-    if "EIC-2026-ACCELERATOR" in cid: return ["sme","startup"], "EIC Accelerator: single SMEs and start-ups."
-    if "EIC-2026-DEFENCE" in cid: return ["sme","startup"], "Limited to SMEs, start-ups and small mid-caps (call text)."
-    if rec["type"] == "2": return ["organisation","ngo"], "External action grants: see the guidelines for applicants."
-    a = ["organisation"]
-    if cid.startswith(("CERV","JUST")): a += ["ngo","public"]
-    if cid.startswith(("CEF","I3","JTM")): a += ["public"]
-    if cid.startswith("HORIZON-MSCA"): a += ["university"]
-    return a, "Any eligible legal entity, unless the call conditions say otherwise."
+    """Applicant tags, note and basis (ingest/applicants.py)."""
+    return classify(rec, fulltext)
 
 def partnership_for(rec):
     types = " ".join(rec.get("actionTypes") or [])
@@ -518,7 +499,7 @@ for r in RECS:
     for c,(st,note) in el.items():
         if note not in reasons: reasons.append(note)
         emap[c] = [st, reasons.index(note)]
-    apps, app_note = applicants_for(r, fulltext)
+    apps, app_note, app_basis = applicants_for(r, fulltext)
     part, part_note = partnership_for(r)
     notes = []
     if cid_note := CALL_NOTES.get(r["id"]): notes.append(cid_note)
@@ -547,7 +528,7 @@ for r in RECS:
         "description": clean(r.get("description") or (cas or {}).get("howTo","")), "descriptionTruncated": (r["descLen"] > len(r.get("description") or "")) if "descLen" in r else len(r.get("description") or "") >= 1590,
         "cascade": ({"project": cas.get("project"), "projectName": clean(cas.get("projectName")), "topic": clean(r["title"]), "info": clean(cas.get("furtherInfo")), "howTo": clean(cas.get("howTo"))} if cas else None),
         "place": r.get("geoNames") if t == "2" else None,
-        "sectors": sectors_for(r, prog), "applicants": apps, "applicantNote": app_note,
+        "sectors": sectors_for(r, prog), "applicants": apps, "applicantNote": app_note, "applicantBasis": app_basis,
         "partnership": part, "partnershipNote": part_note, "type": type_for(r),
         **({"erasmusAction": r["erasmusAction"], "guideYear": r.get("guideYear")} if r.get("erasmusAction") else {}),
         "eligibility": emap, "reasons": reasons, "notes": notes,
@@ -710,7 +691,7 @@ def action_name(c):
     return "" if name.lower().endswith("type of action") else name[:70]
 
 idx = [{"id": c["id"], "t": c["title"], "p": c["programme"], "dl": [d for d in c["deadlines"] if deadline_instant(d) > NOW],
-        "ty": c["type"], "st": c["status"], "op": c["opens"], "s": c["sectors"], "a": c["applicants"], "pt": c["partnership"],
+        "ty": c["type"], "st": c["status"], "op": c["opens"], "s": c["sectors"], "a": c["applicants"], **({"ab": c["applicantBasis"][0]} if c.get("applicantBasis") in ("keywords", "stated") else {}), "pt": c["partnership"],
         "f": c["funding"]["maxPerGrant"] or c["funding"]["approxPerGrant"], "fb": c["funding"]["topicBudget"], "cur": c["funding"]["currency"],
         "e": "".join(c["eligibility"][cc][0] for cc in COUNTRIES), "r": [c["eligibility"][cc][1] for cc in COUNTRIES], "rs": c["reasons"],
         "k": index_keywords(c), "x": excerpt(c["description"], 700), "n": c["notes"], "u": c["url"], **({"sc": c["scope"]} if c["scope"] != "eu" else {}),

@@ -1,0 +1,7 @@
+# The Content-Security-Policy in site/_headers allows the pages' inline scripts by the SHA-256 hash of their exact text,
+# and Cloudflare Pages serves the site from git with LF line endings. A checkout that turns files into CRLF (Windows with
+# core.autocrlf=true) changes those hashes, breaks tests that read the source (test/csp.test.js and others) and breaks
+# the shell scripts in Git Bash, although the deployed site is unaffected. Text files therefore keep LF in every checkout.
+* text=auto eol=lf
+# Third-party file committed with CRLF: kept byte for byte as its upstream wrote it.
+site/vendor/lottie-web-LICENSE.md -text

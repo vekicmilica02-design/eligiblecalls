@@ -1,0 +1,19 @@
+{
+ "set": "blind2",
+ "written": "2026-11-30, before any PR #48 change and before any ranking was run on these questions",
+ "purpose": "Independent blind set for PR #48. Questions written from the problem areas named by the owner (edtech, energy and utilities, circular economy, women's organisations, research institutes, cultural organisations) and from eligibility cases (places in Serbia that are not city names, bilateral UK calls), not from the inspected dev, tune or test questions.",
+ "scenarios": [
+  {"id": "b2-edtech-en", "lang": "en", "q": "We are a Belgrade company building an online platform that teaches programming to secondary-school students. We want funding to add AI tutoring and to expand to other European countries."},
+  {"id": "b2-water-utility-sr", "lang": "sr", "q": "Javno preduzeće za vodovod i kanalizaciju iz Šapca želi da smanji gubitke vode u mreži i da uvede pametna brojila. Postoje li otvoreni pozivi za nas?"},
+  {"id": "b2-heating-en", "lang": "en", "q": "Our municipal district heating company in Kragujevac wants to replace coal boilers with heat pumps and solar thermal. Which EU funding could we apply for?"},
+  {"id": "b2-textile-circular-sr", "lang": "sr", "q": "Mi smo mala firma iz Čačka koja reciklira tekstil i pravi nove proizvode od starih materijala. Tražimo sredstva za proširenje proizvodnje i saradnju sa partnerima iz EU."},
+  {"id": "b2-women-en", "lang": "en", "q": "We are a women's rights association from Niš working against domestic violence and on the economic empowerment of rural women. Are there open calls we can apply for?"},
+  {"id": "b2-institute-sr", "lang": "sr", "q": "Naučni institut iz Beograda radi na veštačkoj inteligenciji i analizi medicinskih slika. Želimo da budemo partner u evropskim istraživačkim projektima."},
+  {"id": "b2-theatre-en", "lang": "en", "q": "We are a small independent theatre company from Novi Sad that tours contemporary plays. We want to co-produce a play with theatres from Slovenia and Croatia."},
+  {"id": "b2-kopaonik-sr", "lang": "sr", "q": "Turistička organizacija sa Kopaonika želi da razvije održivi planinski turizam i nove biciklističke staze. Koji konkursi su otvoreni za nas?"},
+  {"id": "b2-fruskagora-en", "lang": "en", "q": "Our family winery on Fruška Gora wants to install solar panels, reduce water use and train young people from nearby villages. What funding is open to us?"},
+  {"id": "b2-dutch-quantum-en", "lang": "en", "q": "We are a Dutch SME developing quantum sensors and we are looking for co-funded collaboration with UK companies."},
+  {"id": "b2-german-software-en", "lang": "en", "q": "We are a German software company for industrial automation and want to run a joint R&D project with a partner company in the UK."},
+  {"id": "b2-patients-sr", "lang": "sr", "q": "Udruženje pacijenata sa retkim bolestima iz Novog Sada želi da organizuje podršku porodicama i kampanje informisanja javnosti."}
+ ]
+}

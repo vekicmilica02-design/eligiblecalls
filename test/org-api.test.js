@@ -381,7 +381,10 @@ await t("project ideas: only shortlisted, open calls the country can enter; unkn
   r = await call("POST", `/api/orgs/${o}/ideas`, { cookie: ida, body: { candidates: cands } });
   const after = r.j.ideas;
   assert.deepEqual(after.map((x) => [x.idea.title, x.status]), [["First", "saved"], ["Fresh", "suggested"]]);
-  assert.deepEqual(r.j.missing.find((x) => x.callId === c1.id), { callId: c1.id, title: c1.t, why: "no_fit" }, "a call the model wrote nothing for is reported");
+  // The model answered the request for c1 with an idea for another call: an unusable answer. It is refused, the next
+  // model is asked (src/org/ideas.js readable), and when every model fails the call is reported as such, not as "no fit".
+  assert.deepEqual(r.j.missing.find((x) => x.callId === c1.id), { callId: c1.id, title: c1.t, why: "ai_bad_answer" }, "a call the model wrote nothing usable for is reported");
+  assert.equal(r.j.complete, false); assert.equal(r.j.requested, 2);
   assert.equal(after[0].notes, "Talk to the school");
   // no valid call: nothing is sent to the model
   const before = aiSeen.length;

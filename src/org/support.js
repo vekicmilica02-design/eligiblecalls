@@ -6,7 +6,7 @@
 
 // Target groups (site/org/schema.js TARGET_GROUPS)
 const GROUPS = {
-  children: ["child*", "kids", "deca", "decu", "deci", "decom", "decij*", "dete", "deteta", "ucenik*", "ucenic*", "pupil*", "predskolsk*", "osnovac*"],
+  children: ["child*", "kids", "deca", "dece", "decu", "deci", "decom", "decij*", "decj*", "decak*", "dete", "detet*", "ucenik*", "ucenic*", "pupil*", "predskolsk*", "osnovac*"],
   youth: ["youth", "young people", "young person*", "adolescen*", "mladi", "mladih", "mladima", "mlade", "mladez*", "omladin*", "tinejdzer*", "teenager*"],
   students: ["student*"],
   adults: ["adult*", "odrasl*", "lifelong learning", "celozivotn* ucenj*", "obrazovanj* odraslih"],

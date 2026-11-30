@@ -8,6 +8,7 @@ import { FIELDS, FIELD, ORG_TYPES, TARGET_GROUPS, SCOPES, EXPERIENCE, cleanValue
 import { complete, parseJsonObject } from "./ai.js";
 import { HttpError, json, randomId, taxonomy } from "./http.js";
 import { toLatin } from "../../site/org/templates.js";
+import { itemSupported, sentences, findSentence, STRONG_AREAS } from "./support.js";
 
 export const CHUNK_CHARS = 14000;   // one model request; fits every provider of the chain
 export const MAX_PARTS = 6;         // per document (about 84,000 characters)
@@ -51,7 +52,8 @@ export function extractionMessages(tax, sourceLabel, text) {
     "3. \"confidence\": high = stated explicitly; medium = stated but needs a small interpretation (for example choosing a category); low = unclear.",
     "4. Do not output names of individual people, personal identification numbers, home addresses, personal phone numbers or personal e-mail addresses.",
     "5. orgType, activityAreas, targetGroups, geoScope, euFunding and erasmus use only the listed ids. euFunding/erasmus: coordinator or partner only if the source says the organisation had that role in an EU-funded / Erasmus+ project.",
-    "6. Answer with one JSON object and nothing else: {\"fields\": {\"<field id>\": {\"value\": ..., \"evidence\": \"...\", \"confidence\": \"high|medium|low\"}}, \"missing\": [\"<field ids the source does not state>\"]}",
+    "6. activityAreas: list every area the source states, including energy (renewable energy sources, energy efficiency, energy communities), environment and climate when it states them. targetGroups: only groups the source names; never add a group because it is usual for such organisations (for example adult learners when the source speaks only of young people). The evidence of a list must state each item.",
+    "7. Answer with one JSON object and nothing else: {\"fields\": {\"<field id>\": {\"value\": ..., \"evidence\": \"...\", \"confidence\": \"high|medium|low\"}}, \"missing\": [\"<field ids the source does not state>\"]}",
     "",
     "Fields:",
     fieldGuide(tax),
@@ -105,6 +107,7 @@ const isEmpty = (v) => v === undefined || v === null || (typeof v === "string" &
 // values, or no quote at all).
 export function verifyFields(answer, sourceText, ctx, sources = null) {
   const out = {}, dropped = [];
+  let sents = null;
   const hays = [matchKey(joinBreaks(sourceText))];
   const pages = sources ? sources.map((x) => ({ url: x.url, k: matchKey(joinBreaks(x.text)) })) : null;   // read once, not per field
   const raw = answer && typeof answer.fields === "object" && answer.fields ? answer.fields : {};
@@ -131,15 +134,45 @@ export function verifyFields(answer, sourceText, ctx, sources = null) {
         : valueInEvidence(String(c.value), evidence);
       if (!ok) { found = false; note = "value_not_in_evidence"; }
     }
+    // Lists of areas and target groups: each item must be stated by the quote, or by another sentence of the source
+    // (added to the quote, so every item keeps its source text). Items nothing in the source states are removed.
+    let ev2 = evidence, value2 = c.value;
+    if (found && LIST_CHECK.has(id) && Array.isArray(c.value)) {
+      sents = sents || sentences(joinBreaks(sourceText));
+      const keep = [], extra = [], removed = [];
+      for (const x of c.value) {
+        if (itemSupported(x, ek)) { keep.push(x); continue; }
+        const st = findSentence(x, sents, matchKey);
+        if (st) { keep.push(x); if (!extra.includes(st)) extra.push(st); } else removed.push(x);
+      }
+      if (removed.length) dropped.push({ id, why: "item_not_in_source", values: removed });
+      if (!keep.length) continue;
+      value2 = keep;
+      if (extra.length) ev2 = [evidence, ...extra.slice(0, 3)].join(" ... ").slice(0, 1200);
+    }
     let confidence = ["high", "medium", "low"].includes(item.confidence) ? item.confidence : "low";
     if (found && weakEvidence(f, c.value, evidence)) { note = "weak_evidence"; confidence = "low"; }
     if (!found) confidence = "low";
-    const entry = { value: c.value, evidence, confidence, found, ...(note ? { note } : {}) };
+    const entry = { value: value2, evidence: ev2, confidence, found, ...(note ? { note } : {}) };
     if (pages && found) { const s = pages.find((x) => quoteIn([x.k], evidence)); if (s) entry.sourceUrl = s.url; }
     out[id] = entry;
   }
+  // Areas the model left out that a sentence of the source names in so many words ("obnovljivi izvori energije"):
+  // added with that sentence as their quote, and listed in byKeywords so the review shows how they were found.
+  sents = sents || sentences(joinBreaks(sourceText));
+  const valid = (ctx && ctx.sectors) || null;
+  for (const a of STRONG_AREAS) {
+    if (valid && !valid.has(a)) continue;
+    const cur = out.activityAreas;
+    if (cur && cur.value.includes(a)) continue;
+    const st = findSentence(a, sents, matchKey, true);
+    if (!st) continue;
+    if (cur && cur.found) { cur.value = [...cur.value, a]; cur.evidence = (cur.evidence + " ... " + st).slice(0, 1600); cur.byKeywords = [...(cur.byKeywords || []), a]; }
+    else if (!cur) out.activityAreas = { value: [a], evidence: st.slice(0, 400), confidence: "medium", found: true, byKeywords: [a] };
+  }
   return { fields: out, dropped };
 }
+const LIST_CHECK = new Set(["activityAreas", "targetGroups"]);
 
 const RANK = { high: 3, medium: 2, low: 1 };
 function merge(a, b) {

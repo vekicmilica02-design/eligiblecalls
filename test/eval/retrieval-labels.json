@@ -1,0 +1,177 @@
+{
+ "about": "Retrieval judgements for the assistant's call ranking (test/eval/retrieval-eval.mjs). Judged by one assessor (Claude, 30 Nov 2026) from each call's title, type of action, excerpt and the official country data, for the calls open on 30 Nov 2026 that the old ranking (main at c39d0f6) or the new one put in their top 10 (pooled judging). 2 = the call's objective matches the organisation's main stated activity and the organisation can apply or be a core partner; 1 = related theme, or a minor partner role in a research consortium; unlisted = not relevant (other topic, other world region, wrong kind of applicant, not open to Serbia, cancelled). Calls outside the pool are not judged, so recall is relative to the pool. Calls close and new ones open every day: rerun against the index of the day and judge new calls before comparing numbers.",
+ "index": "site/data/index.json generated 2026-11-30T08:17:29Z",
+ "now": "2026-11-30T09:30:00Z",
+ "country": "RS",
+ "scenarios": [
+  {
+   "id": "env-ngo",
+   "q": "We are an environmental NGO from Novi Sad, Serbia. We protect wetlands and biodiversity along the Danube, run environmental education for schools and organise citizen monitoring of river pollution. Which open calls can we apply for, and can we be the lead organisation?",
+   "relevant": {
+    "HORIZON-NATURE-2027-02-05": 1,
+    "HORIZON-MISS-2027-07-CLIMA-CIT-NEB-01": 1,
+    "HORIZON-CL6-2027-01-BIODIV-03": 1,
+    "HORIZON-CL6-2027-01-BIODIV-02": 1,
+    "HORIZON-CL6-2027-01-BIODIV-04": 1,
+    "HORIZON-NATURE-2027-02-03": 2
+   }
+  },
+  {
+   "id": "energy-assoc",
+   "q": "We are a Serbian association promoting renewable energy: we help citizens set up solar energy communities, fight energy poverty and advise municipalities on energy efficiency. What funding can we get?",
+   "relevant": {
+    "HORIZON-MISS-2027-04-CIT-01": 1
+   }
+  },
+  {
+   "id": "university",
+   "q": "We are a faculty of the University of Belgrade. We want funding for doctoral training and joint PhD programmes with European universities, and research collaboration. Which calls fit and can we coordinate?",
+   "relevant": {
+    "ERASMUS-EDU-2026-EUED": 2,
+    "ERASMUS-EDU-2027-EUR-UNIV": 1,
+    "HORIZON-MSCA-2027-DN-01-01": 2,
+    "HORIZON-MSCA-2027-COFUND-01-01": 2,
+    "HORIZON-BRIDGING-2027-03-07": 1,
+    "HORIZON-CL4-2027-01-MAT-PROD-42": 1,
+    "ERASMUS-EDU-2027-CBHE-REGION-1": 1
+   }
+  },
+  {
+   "id": "sme",
+   "q": "We are a small manufacturing company in Kragujevac, Serbia (40 employees). We want to digitalise production, introduce AI-based quality control and develop a new product with partners. Which calls can an SME from Serbia apply for?",
+   "relevant": {
+    "HORIZON-CL4-2027-01-MAT-PROD-03": 1,
+    "HORIZON-CL4-2027-01-MAT-PROD-02": 2,
+    "EIT-sme-market-expansion-open-call-2027": 1,
+    "RS-IFOND-ai-vauceri": 2,
+    "HORIZON-CL4-2027-02-DIGITAL-EMERGING-52-two-stage": 1
+   }
+  },
+  {
+   "id": "startup",
+   "q": "We are a two-year-old startup from Belgrade building a medical diagnostics app. We need funding to scale, run a pilot with hospitals and attract investors. What can we apply for?",
+   "relevant": {
+    "HORIZON-HLTH-2027-02-IND-02-two-stage": 2,
+    "EIT-innovation-validation-call-2027": 1,
+    "EIT-rocket-2027-take-your-startup-new-european-market": 1,
+    "HORIZON-WIDERA-2027-01-WIDENING-01": 2,
+    "HORIZON-CL4-2027-01-MAT-PROD-47": 1,
+    "HORIZON-HLTH-2027-03-TOOL-04": 1,
+    "EU4H-2027-SANTE-01-PJ-09": 1
+   }
+  },
+  {
+   "id": "culture",
+   "q": "We are a cultural association from Subotica. We organise literary festivals, translate contemporary literature and run cultural exchanges with artists from neighbouring countries. Which open calls fit us?",
+   "relevant": {
+    "CREA-CULT-2027-LIT": 2,
+    "FSTP-16842": 1
+   }
+  },
+  {
+   "id": "youth",
+   "q": "We are a youth organisation in Niš, Serbia. We want to organise youth exchanges, volunteering projects and non-formal education for young people with fewer opportunities. Which calls can we apply for?",
+   "relevant": {
+    "ERASMUS-YOUTH-2027-CB-WB": 2,
+    "ERASMUS-YOUTH-2027-YOUTH-TOG": 2,
+    "ERASMUS-EDU-2027-VIRT-EXCH-WB": 1,
+    "ESC-SOLID-2027-VTHPA": 2,
+    "ESC-HUMAID-2027-VOLUN": 1
+   }
+  },
+  {
+   "id": "municipality",
+   "q": "We are a municipality in Serbia. We want to renovate public buildings for energy efficiency, improve sustainable urban mobility and adapt the town to climate change. Which calls can a Serbian municipality apply for?",
+   "relevant": {
+    "HORIZON-MISS-2027-07-CLIMA-CIT-CCRI-02": 1,
+    "HORIZON-MISS-2027-07-CLIMA-CIT-NEB-01": 2,
+    "HORIZON-MISS-2027-04-CIT-03": 2,
+    "HORIZON-MISS-2027-04-CIT-01": 1,
+    "HORIZON-MISS-2027-04-CIT-CCRI-04": 1,
+    "HORIZON-CL5-2027-06-D6-08": 2,
+    "HORIZON-BRIDGING-2027-01-10": 1,
+    "HORIZON-NEB-2026-01-REGEN-01": 2,
+    "HORIZON-MISS-2027-04-CIT-05": 2,
+    "HORIZON-MISS-2027-04-CIT-02": 1,
+    "HORIZON-HLTH-2027-01-ENVHLTH-MISSCLIMA-03": 1
+   }
+  },
+  {
+   "id": "agri",
+   "q": "We are an agricultural cooperative of fruit growers in Serbia. We want to introduce sustainable farming practices, reduce pesticide use, adopt precision agriculture and cooperate with researchers. Which calls fit?",
+   "relevant": {
+    "HORIZON-CL6-2027-02-FARM2FORK-05": 2,
+    "HORIZON-CL6-2027-01-BIODIV-08": 1,
+    "HORIZON-CL6-2027-02-CLIMATE-03": 1,
+    "HORIZON-MISS-2027-05-SOIL-02-two-stage": 1,
+    "HORIZON-CL6-2027-01-ZEROPOLLUTION-03": 1,
+    "HORIZON-CL6-2027-03-GOVERNANCE-06": 1,
+    "HORIZON-CL6-2027-02-FARM2FORK-01": 1,
+    "HORIZON-CL6-2027-03-GOVERNANCE-05": 1,
+    "HORIZON-MISS-2027-05-SOIL-05-two-stage": 1
+   }
+  },
+  {
+   "id": "social",
+   "q": "We are a social enterprise in Serbia that employs people with disabilities and long-term unemployed women in a textile workshop. We want to expand, train our workers and develop social innovation. Which funding is open to us?",
+   "relevant": {
+    "HORIZON-CL2-2027-01-TRANSFO-07": 1,
+    "HORIZON-CL4-2027-01-MAT-PROD-08": 1,
+    "ERASMUS-EDU-2027-PEX-COVE-TOP1": 1,
+    "HORIZON-BRIDGING-2027-05-01": 1
+   }
+  },
+  {
+   "id": "dn-phd",
+   "q": "Our faculty wants to train PhD students together with industry partners in other countries. Is there an open call for that?",
+   "relevant": {
+    "HORIZON-MSCA-2027-DN-01-01": 2,
+    "HORIZON-MSCA-2027-COFUND-01-01": 2,
+    "ERASMUS-EDU-2026-EUED": 1,
+    "ERASMUS-EDU-2027-EUR-UNIV": 1
+   }
+  },
+  {
+   "id": "dn-esr",
+   "q": "We are a research institute in Serbia looking for funding to recruit and train early-stage researchers in an international network.",
+   "relevant": {
+    "HORIZON-MSCA-2027-DN-01-01": 2,
+    "HORIZON-MSCA-2027-COFUND-01-01": 2,
+    "HORIZON-MSCA-2027-SE-01-01": 1,
+    "HORIZON-WIDERA-2027-05-ERA-02": 1,
+    "HORIZON-BRIDGING-2027-03-07": 1
+   }
+  },
+  {
+   "id": "dn-career",
+   "q": "Which programmes support research career development and mobility of researchers for a Serbian university?",
+   "relevant": {
+    "HORIZON-MSCA-2027-PF-01-01": 2,
+    "HORIZON-MSCA-2027-COFUND-02-01": 2,
+    "HORIZON-MSCA-2027-SE-01-01": 2,
+    "HORIZON-WIDERA-2027-05-ERA-02": 2,
+    "HORIZON-BRIDGING-2027-03-07": 1,
+    "FSTP-16281": 1
+   }
+  },
+  {
+   "id": "dn-sr",
+   "q": "Fakultet iz Novog Sada traži finansiranje za doktorske studije i obuku doktoranada u saradnji sa evropskim univerzitetima.",
+   "relevant": {
+    "HORIZON-MSCA-2027-DN-01-01": 2,
+    "HORIZON-MSCA-2027-COFUND-01-01": 2,
+    "ERASMUS-EDU-2026-EUED": 1
+   }
+  },
+  {
+   "id": "hydrogen",
+   "q": "Serbian research institute working on green hydrogen production and storage. Which calls?",
+   "relevant": null
+  },
+  {
+   "id": "circular",
+   "q": "We are a Serbian NGO working on circular economy, waste reduction and recycling with local communities.",
+   "relevant": null
+  }
+ ]
+}

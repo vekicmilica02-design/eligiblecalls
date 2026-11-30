@@ -333,6 +333,11 @@ await t("extraction lists: each area and target group must be stated; stated are
   const w = verifyFields({ fields: { targetGroups: { value: ["youth", "general-public"], evidence: "unapređenje položaja mladih", confidence: "high" } } }, src, ctx);
   assert.deepEqual(w.fields.targetGroups.value, ["youth", "general-public"]);
   assert.match(w.fields.targetGroups.evidence, /lokalnim zajednicama/);
+  // Serbian case forms of children ("obrazovanje dece i mladih", genitive) count; an unstated group is still removed
+  const zd = "Član 3. Ciljevi udruženja su: zaštita životne sredine, ekološko obrazovanje dece i mladih i podsticanje volonterizma u lokalnoj zajednici.";
+  const c = verifyFields({ fields: { targetGroups: { value: ["children", "youth", "adults", "general-public"], evidence: "ekološko obrazovanje dece i mladih i podsticanje volonterizma u lokalnoj zajednici", confidence: "high" } } }, zd, ctx);
+  assert.deepEqual(c.fields.targetGroups.value, ["children", "youth", "general-public"]);
+  assert.deepEqual(c.dropped, [{ id: "targetGroups", why: "item_not_in_source", values: ["adults"] }]);
   // a source with nothing about energy gets no energy area
   const none = verifyFields({ fields: {} }, "Udruženje radi sa mladima na neformalnom obrazovanju. Energija mladih je naša snaga.", ctx).fields.activityAreas;
   assert.deepEqual(none.value, ["education"], "non-formal education is stated; the word energy alone does not make an energy area");

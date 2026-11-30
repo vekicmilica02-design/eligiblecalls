@@ -1,11 +1,21 @@
 {
- "about": "Retrieval judgements for the assistant's call ranking (test/eval/retrieval-eval.mjs). Judged by one assessor (Claude, 30 Nov 2026) from each call's title, type of action, excerpt and the official country data, for the calls open on 30 Nov 2026 that the old ranking (main at c39d0f6) or the new one put in their top 10 (pooled judging). 2 = the call's objective matches the organisation's main stated activity and the organisation can apply or be a core partner; 1 = related theme, or a minor partner role in a research consortium; unlisted = not relevant (other topic, other world region, wrong kind of applicant, not open to Serbia, cancelled). Calls outside the pool are not judged, so recall is relative to the pool. Calls close and new ones open every day: rerun against the index of the day and judge new calls before comparing numbers.",
+ "about": "Retrieval judgements for the assistant's call ranking (test/eval/retrieval-eval.mjs). All labels in this file are AI-generated (Claude); none has been checked by a person yet. A person who checks a scenario writes their grades under \"verified\" with their name in \"verifiedBy\"; the evaluation reports AI-labelled and verified results separately. Grades: 2 = the call's objective matches the organisation's main stated activity and it can apply or be a core partner; 1 = related theme, or a minor partner role; unlisted = not relevant (other topic, other world region, wrong kind of applicant, not open to Serbia, cancelled). Pooled judging: each scenario lists in \"judged\" every call that was looked at; a call ranked later that is not in \"judged\" is reported as unjudged, not as irrelevant.",
  "index": "site/data/index.json generated 2026-11-30T08:17:29Z",
+ "indexCommit": "c39d0f63",
  "now": "2026-11-30T09:30:00Z",
  "country": "RS",
+ "sets": {
+  "dev": "The 14 scenarios used while building PR #48 (labelled 30 Nov 2026 from the pool of main c39d0f6 and PR a068f99). The ranking was tuned while looking at these, so their numbers are optimistic.",
+  "tune": "13 of the 26 scenarios written and labelled on 30 Nov 2026 before the pre-merge changes (pool of main c39d0f6 and PR a068f99 plus a keyword search over all open calls for each question). Inspected while fixing the ranking in the pre-merge phase.",
+  "test": "The other 13 scenarios written and labelled at the same time. Not inspected while changing the ranking; measured once per version for the report."
+ },
+ "labelSource": "ai",
+ "verifiedCount": 0,
  "scenarios": [
   {
    "id": "env-ngo",
+   "set": "dev",
+   "lang": "en",
    "q": "We are an environmental NGO from Novi Sad, Serbia. We protect wetlands and biodiversity along the Danube, run environmental education for schools and organise citizen monitoring of river pollution. Which open calls can we apply for, and can we be the lead organisation?",
    "relevant": {
     "HORIZON-NATURE-2027-02-05": 1,
@@ -14,17 +24,69 @@
     "HORIZON-CL6-2027-01-BIODIV-02": 1,
     "HORIZON-CL6-2027-01-BIODIV-04": 1,
     "HORIZON-NATURE-2027-02-03": 2
-   }
+   },
+   "judged": [
+    "EIT-seasonal-schools-and-continuous-professional-development-courses",
+    "ERASMUS-EDU-2027-PEX-TEACH-ACA",
+    "ERASMUS-JMO-2027-OFET-LEARNING-EU",
+    "FSTP-16481",
+    "HORIZON-CL6-2027-01-BIODIV-02",
+    "HORIZON-CL6-2027-01-BIODIV-03",
+    "HORIZON-CL6-2027-01-BIODIV-04",
+    "HORIZON-CL6-2027-01-BIODIV-05",
+    "HORIZON-CL6-2027-01-BIODIV-07",
+    "HORIZON-CL6-2027-01-CIRCBIO-07",
+    "HORIZON-CL6-2027-01-ZEROPOLLUTION-04",
+    "HORIZON-MISS-2027-03-OCEAN-05",
+    "HORIZON-MISS-2027-07-CLIMA-CIT-CCRI-02",
+    "HORIZON-MISS-2027-07-CLIMA-CIT-NEB-01",
+    "HORIZON-NATURE-2027-01-01",
+    "HORIZON-NATURE-2027-02-03",
+    "HORIZON-NATURE-2027-02-05"
+   ],
+   "labelledBy": "ai",
+   "verified": null,
+   "verifiedBy": null
   },
   {
    "id": "energy-assoc",
+   "set": "dev",
+   "lang": "en",
    "q": "We are a Serbian association promoting renewable energy: we help citizens set up solar energy communities, fight energy poverty and advise municipalities on energy efficiency. What funding can we get?",
    "relevant": {
     "HORIZON-MISS-2027-04-CIT-01": 1
-   }
+   },
+   "judged": [
+    "HORIZON-BRIDGING-2027-01-12",
+    "HORIZON-CL2-2027-01-TRANSFO-01",
+    "HORIZON-CL4-2027-02-MAT-PROD-32-two-stage",
+    "HORIZON-CL5-2026-11-D3-04",
+    "HORIZON-CL5-2026-11-D3-05",
+    "HORIZON-CL5-2026-11-D3-23",
+    "HORIZON-CL5-2027-02-D3-07",
+    "HORIZON-CL5-2027-02-D3-08",
+    "HORIZON-CL5-2027-02-D3-09",
+    "HORIZON-CL5-2027-02-D3-10",
+    "HORIZON-CL5-2027-02-D3-15",
+    "HORIZON-CL5-2027-02-D3-33",
+    "HORIZON-CL5-2027-03-D5-14",
+    "HORIZON-CL5-2027-07-D3-11",
+    "HORIZON-MISS-2027-04-CIT-01",
+    "HORIZON-MISS-2027-04-CIT-05",
+    "HORIZON-MISS-2027-07-CLIMA-CIT-CCRI-02"
+   ],
+   "labelledBy": "ai",
+   "verified": null,
+   "verifiedBy": null,
+   "judgedLater": [
+    "HORIZON-CL5-2027-02-D3-15",
+    "HORIZON-CL5-2027-07-D3-11"
+   ]
   },
   {
    "id": "university",
+   "set": "dev",
+   "lang": "en",
    "q": "We are a faculty of the University of Belgrade. We want funding for doctoral training and joint PhD programmes with European universities, and research collaboration. Which calls fit and can we coordinate?",
    "relevant": {
     "ERASMUS-EDU-2026-EUED": 2,
@@ -34,10 +96,32 @@
     "HORIZON-BRIDGING-2027-03-07": 1,
     "HORIZON-CL4-2027-01-MAT-PROD-42": 1,
     "ERASMUS-EDU-2027-CBHE-REGION-1": 1
-   }
+   },
+   "judged": [
+    "CREA-CROSS-2027-JOURPART-COLLABORATIONS",
+    "EIT-seasonal-schools-and-continuous-professional-development-courses",
+    "ERASMUS-EDU-2026-EUED",
+    "ERASMUS-EDU-2027-CBHE-CROSS-REGIONAL",
+    "ERASMUS-EDU-2027-CBHE-REGION-1",
+    "ERASMUS-EDU-2027-EUR-UNIV",
+    "ERASMUS-JMO-2027-NETWORKS-SCHOOLS",
+    "ERASMUS-JMO-2027-OFET-TT",
+    "FSTP-17001",
+    "HORIZON-BRIDGING-2027-03-07",
+    "HORIZON-CL4-2027-01-MAT-PROD-42",
+    "HORIZON-CL4-2027-01-MAT-PROD-50",
+    "HORIZON-MSCA-2027-COFUND-01-01",
+    "HORIZON-MSCA-2027-DN-01-01",
+    "UKRI-professional-doctorate-clinical-research-training-fellowship"
+   ],
+   "labelledBy": "ai",
+   "verified": null,
+   "verifiedBy": null
   },
   {
    "id": "sme",
+   "set": "dev",
+   "lang": "en",
    "q": "We are a small manufacturing company in Kragujevac, Serbia (40 employees). We want to digitalise production, introduce AI-based quality control and develop a new product with partners. Which calls can an SME from Serbia apply for?",
    "relevant": {
     "HORIZON-CL4-2027-01-MAT-PROD-03": 1,
@@ -45,10 +129,41 @@
     "EIT-sme-market-expansion-open-call-2027": 1,
     "RS-IFOND-ai-vauceri": 2,
     "HORIZON-CL4-2027-02-DIGITAL-EMERGING-52-two-stage": 1
-   }
+   },
+   "judged": [
+    "CREA-CROSS-2027-INNOVLAB",
+    "EIT-seasonal-schools-and-continuous-professional-development-courses",
+    "EIT-sme-market-expansion-open-call-2027",
+    "HORIZON-BRIDGING-2027-01-12",
+    "HORIZON-BRIDGING-2027-02-05",
+    "HORIZON-CL2-2027-01-HERITAGE-02",
+    "HORIZON-CL3-2027-01-SSRI-01",
+    "HORIZON-CL4-2027-01-MAT-PROD-02",
+    "HORIZON-CL4-2027-01-MAT-PROD-03",
+    "HORIZON-CL4-2027-01-MAT-PROD-42",
+    "HORIZON-CL4-2027-02-DIGITAL-EMERGING-52-two-stage",
+    "HORIZON-CL5-2027-02-D2-06",
+    "HORIZON-CL5-2027-02-D3-15",
+    "HORIZON-CL6-2027-01-ZEROPOLLUTION-02",
+    "HORIZON-CL6-2027-02-FARM2FORK-05",
+    "HORIZON-CL6-2027-02-FARM2FORK-06",
+    "HORIZON-CL6-2027-03-GOVERNANCE-04",
+    "RS-IFOND-ai-vauceri",
+    "UKRI-bridgeai-deployment-catalyst-ai-for-assurance-and-compliance"
+   ],
+   "labelledBy": "ai",
+   "verified": null,
+   "verifiedBy": null,
+   "judgedLater": [
+    "HORIZON-BRIDGING-2027-01-12",
+    "HORIZON-BRIDGING-2027-02-05",
+    "HORIZON-CL6-2027-03-GOVERNANCE-04"
+   ]
   },
   {
    "id": "startup",
+   "set": "dev",
+   "lang": "en",
    "q": "We are a two-year-old startup from Belgrade building a medical diagnostics app. We need funding to scale, run a pilot with hospitals and attract investors. What can we apply for?",
    "relevant": {
     "HORIZON-HLTH-2027-02-IND-02-two-stage": 2,
@@ -58,18 +173,70 @@
     "HORIZON-CL4-2027-01-MAT-PROD-47": 1,
     "HORIZON-HLTH-2027-03-TOOL-04": 1,
     "EU4H-2027-SANTE-01-PJ-09": 1
-   }
+   },
+   "judged": [
+    "EIT-innovation-validation-call-2027",
+    "EIT-rocket-2027-take-your-startup-new-european-market",
+    "EU4H-2027-SANTE-01-PJ-09",
+    "EU4H-2027-SANTE-01-PJ-10",
+    "HORIZON-BRIDGING-2027-01-12",
+    "HORIZON-CL2-2027-01-HERITAGE-02",
+    "HORIZON-CL4-2027-01-MAT-PROD-47",
+    "HORIZON-CL4-2027-04-DIGITAL-EMERGING-06",
+    "HORIZON-CL4-2027-SPACE-03-21",
+    "HORIZON-EIC-2027-PATHFINDEROPEN-two-stage",
+    "HORIZON-EIE-2027-02-CONNECT-01",
+    "HORIZON-HLTH-2027-02-IND-02-two-stage",
+    "HORIZON-HLTH-2027-03-TOOL-04",
+    "HORIZON-HLTH-2027-03-TOOL-08",
+    "HORIZON-MISS-2027-02-CANCER-02",
+    "HORIZON-MISS-2027-02-CANCER-03",
+    "HORIZON-WIDERA-2027-01-WIDENING-01",
+    "UKRI-experimental-medicine-invited-stage-two-application",
+    "UKRI-mrc-proof-of-concept-stage-one",
+    "UKRI-mrc-proof-of-concept-stage-two"
+   ],
+   "labelledBy": "ai",
+   "verified": null,
+   "verifiedBy": null,
+   "judgedLater": [
+    "HORIZON-CL4-2027-04-DIGITAL-EMERGING-06",
+    "HORIZON-HLTH-2027-03-TOOL-08"
+   ]
   },
   {
    "id": "culture",
+   "set": "dev",
+   "lang": "en",
    "q": "We are a cultural association from Subotica. We organise literary festivals, translate contemporary literature and run cultural exchanges with artists from neighbouring countries. Which open calls fit us?",
    "relevant": {
     "CREA-CULT-2027-LIT": 2,
     "FSTP-16842": 1
-   }
+   },
+   "judged": [
+    "CERV-2026-CITIZENS-REM-HISTMIGRATION",
+    "CREA-CROSS-2027-INNOVLAB",
+    "CREA-CROSS-2027-MEDIALITERACY",
+    "CREA-CULT-2027-LIT",
+    "EIT-seasonal-schools-and-continuous-professional-development-courses",
+    "ERASMUS-EDU-2027-VIRT-EXCH-SMC",
+    "ERASMUS-JMO-2027-OFET-LEARNING-EU",
+    "FSTP-16842",
+    "HORIZON-CL2-2027-01-HERITAGE-04",
+    "HORIZON-CL2-2027-01-HERITAGE-06",
+    "HORIZON-CL2-2027-02-HERITAGE-09-two-stage"
+   ],
+   "labelledBy": "ai",
+   "verified": null,
+   "verifiedBy": null,
+   "judgedLater": [
+    "ERASMUS-JMO-2027-OFET-LEARNING-EU"
+   ]
   },
   {
    "id": "youth",
+   "set": "dev",
+   "lang": "en",
    "q": "We are a youth organisation in Niš, Serbia. We want to organise youth exchanges, volunteering projects and non-formal education for young people with fewer opportunities. Which calls can we apply for?",
    "relevant": {
     "ERASMUS-YOUTH-2027-CB-WB": 2,
@@ -77,10 +244,34 @@
     "ERASMUS-EDU-2027-VIRT-EXCH-WB": 1,
     "ESC-SOLID-2027-VTHPA": 2,
     "ESC-HUMAID-2027-VOLUN": 1
-   }
+   },
+   "judged": [
+    "ERASMUS-EDU-2027-VIRT-EXCH-NE",
+    "ERASMUS-EDU-2027-VIRT-EXCH-SMC",
+    "ERASMUS-EDU-2027-VIRT-EXCH-SSA",
+    "ERASMUS-EDU-2027-VIRT-EXCH-WB",
+    "ERASMUS-SPORT-2027-SSCP",
+    "ERASMUS-YOUTH-2027-CB-NE",
+    "ERASMUS-YOUTH-2027-CB-SMC",
+    "ERASMUS-YOUTH-2027-CB-SSA",
+    "ERASMUS-YOUTH-2027-CB-WB",
+    "ERASMUS-YOUTH-2027-YOUTH-TOG",
+    "ESC-HUMAID-2027-VOLUN",
+    "ESC-SOLID-2027-VTHPA",
+    "EU4H-2027-SANTE-01-PJ-02",
+    "HORIZON-HLTH-2027-01-DISEASE-10"
+   ],
+   "labelledBy": "ai",
+   "verified": null,
+   "verifiedBy": null,
+   "judgedLater": [
+    "ERASMUS-SPORT-2027-SSCP"
+   ]
   },
   {
    "id": "municipality",
+   "set": "dev",
+   "lang": "en",
    "q": "We are a municipality in Serbia. We want to renovate public buildings for energy efficiency, improve sustainable urban mobility and adapt the town to climate change. Which calls can a Serbian municipality apply for?",
    "relevant": {
     "HORIZON-MISS-2027-07-CLIMA-CIT-CCRI-02": 1,
@@ -93,11 +284,38 @@
     "HORIZON-NEB-2026-01-REGEN-01": 2,
     "HORIZON-MISS-2027-04-CIT-05": 2,
     "HORIZON-MISS-2027-04-CIT-02": 1,
-    "HORIZON-HLTH-2027-01-ENVHLTH-MISSCLIMA-03": 1
-   }
+    "HORIZON-HLTH-2027-01-ENVHLTH-MISSCLIMA-03": 1,
+    "HORIZON-CL5-2027-05-D4-07": 1
+   },
+   "judged": [
+    "HORIZON-BRIDGING-2027-01-10",
+    "HORIZON-BRIDGING-2027-01-12",
+    "HORIZON-CL2-2027-01-TRANSFO-01",
+    "HORIZON-CL5-2027-05-D4-07",
+    "HORIZON-CL5-2027-06-D6-08",
+    "HORIZON-CL6-2027-01-CIRCBIO-02-two-stage",
+    "HORIZON-HLTH-2027-01-ENVHLTH-MISSCLIMA-03",
+    "HORIZON-MISS-2027-04-CIT-01",
+    "HORIZON-MISS-2027-04-CIT-02",
+    "HORIZON-MISS-2027-04-CIT-03",
+    "HORIZON-MISS-2027-04-CIT-05",
+    "HORIZON-MISS-2027-04-CIT-CCRI-04",
+    "HORIZON-MISS-2027-07-CLIMA-CIT-CCRI-02",
+    "HORIZON-MISS-2027-07-CLIMA-CIT-NEB-01",
+    "HORIZON-NEB-2026-01-REGEN-01"
+   ],
+   "labelledBy": "ai",
+   "verified": null,
+   "verifiedBy": null,
+   "judgedLater": [
+    "HORIZON-CL5-2027-05-D4-07",
+    "HORIZON-CL6-2027-01-CIRCBIO-02-two-stage"
+   ]
   },
   {
    "id": "agri",
+   "set": "dev",
+   "lang": "en",
    "q": "We are an agricultural cooperative of fruit growers in Serbia. We want to introduce sustainable farming practices, reduce pesticide use, adopt precision agriculture and cooperate with researchers. Which calls fit?",
    "relevant": {
     "HORIZON-CL6-2027-02-FARM2FORK-05": 2,
@@ -109,30 +327,107 @@
     "HORIZON-CL6-2027-02-FARM2FORK-01": 1,
     "HORIZON-CL6-2027-03-GOVERNANCE-05": 1,
     "HORIZON-MISS-2027-05-SOIL-05-two-stage": 1
-   }
+   },
+   "judged": [
+    "HORIZON-BRIDGING-2027-02-05",
+    "HORIZON-BRIDGING-2027-06-02",
+    "HORIZON-CL6-2027-01-BIODIV-08",
+    "HORIZON-CL6-2027-01-CIRCBIO-07",
+    "HORIZON-CL6-2027-01-ZEROPOLLUTION-03",
+    "HORIZON-CL6-2027-02-CLIMATE-03",
+    "HORIZON-CL6-2027-02-FARM2FORK-01",
+    "HORIZON-CL6-2027-02-FARM2FORK-02",
+    "HORIZON-CL6-2027-02-FARM2FORK-02-two-stage",
+    "HORIZON-CL6-2027-02-FARM2FORK-05",
+    "HORIZON-CL6-2027-03-GOVERNANCE-05",
+    "HORIZON-CL6-2027-03-GOVERNANCE-06",
+    "HORIZON-MISS-2027-05-SOIL-02-two-stage",
+    "HORIZON-MISS-2027-05-SOIL-05-two-stage",
+    "HORIZON-NATURE-2027-02-03",
+    "UKRI-full-adopt-grant-round-10"
+   ],
+   "labelledBy": "ai",
+   "verified": null,
+   "verifiedBy": null
   },
   {
    "id": "social",
+   "set": "dev",
+   "lang": "en",
    "q": "We are a social enterprise in Serbia that employs people with disabilities and long-term unemployed women in a textile workshop. We want to expand, train our workers and develop social innovation. Which funding is open to us?",
    "relevant": {
     "HORIZON-CL2-2027-01-TRANSFO-07": 1,
     "HORIZON-CL4-2027-01-MAT-PROD-08": 1,
     "ERASMUS-EDU-2027-PEX-COVE-TOP1": 1,
     "HORIZON-BRIDGING-2027-05-01": 1
-   }
+   },
+   "judged": [
+    "CERV-2026-CITIZENS-REM-HOLOCAUSTJEW",
+    "EIT-2027-european-prize-women-innovators-apply-now",
+    "EIT-open-call-implementing-participants-empowering-women-agrifood-ewa",
+    "ERASMUS-EDU-2027-PEX-COVE-TOP1",
+    "ERASMUS-SPORT-2027-CB",
+    "ERASMUS-YOUTH-2027-CB-WB",
+    "EU4H-2027-SANTE-01-PJ-01",
+    "HORIZON-BRIDGING-2027-05-01",
+    "HORIZON-CL2-2027-01-DEMOCRACY-02",
+    "HORIZON-CL2-2027-01-HERITAGE-01",
+    "HORIZON-CL2-2027-01-TRANSFO-01",
+    "HORIZON-CL2-2027-01-TRANSFO-07",
+    "HORIZON-CL4-2027-01-MAT-PROD-08",
+    "HORIZON-EIC-2026-PRIZE-WIP",
+    "HORIZON-EIC-2026-PRIZE-WIP-RisingInnovators"
+   ],
+   "labelledBy": "ai",
+   "verified": null,
+   "verifiedBy": null,
+   "judgedLater": [
+    "ERASMUS-SPORT-2027-CB"
+   ]
   },
   {
    "id": "dn-phd",
+   "set": "dev",
+   "lang": "en",
    "q": "Our faculty wants to train PhD students together with industry partners in other countries. Is there an open call for that?",
    "relevant": {
     "HORIZON-MSCA-2027-DN-01-01": 2,
     "HORIZON-MSCA-2027-COFUND-01-01": 2,
     "ERASMUS-EDU-2026-EUED": 1,
     "ERASMUS-EDU-2027-EUR-UNIV": 1
-   }
+   },
+   "judged": [
+    "EIT-eit-regional-innovation-booster-poland-open-call-202627",
+    "EIT-factoryx-2026-2027-open-call",
+    "EIT-sme-market-expansion-open-call-2027",
+    "ERASMUS-EDU-2026-EUED",
+    "ERASMUS-EDU-2027-EMJM-DESIGN",
+    "ERASMUS-EDU-2027-EUR-UNIV",
+    "ERASMUS-JMO-2027-HEI-TCH-RSCH-CoE",
+    "ERASMUS-YOUTH-2027-YOUTH-TOG",
+    "FSTP-13326",
+    "FSTP-15522",
+    "FSTP-16321",
+    "FSTP-16542",
+    "HORIZON-CL2-2027-01-DEMOCRACY-03",
+    "HORIZON-CL4-2027-01-MAT-PROD-42",
+    "HORIZON-MSCA-2027-CITIZENS-01-01",
+    "HORIZON-MSCA-2027-COFUND-01-01",
+    "HORIZON-MSCA-2027-DN-01-01",
+    "HORIZON-WIDERA-2027-05-ERA-01",
+    "UKRI-professional-doctorate-clinical-research-training-fellowship"
+   ],
+   "labelledBy": "ai",
+   "verified": null,
+   "verifiedBy": null,
+   "judgedLater": [
+    "ERASMUS-EDU-2027-EMJM-DESIGN"
+   ]
   },
   {
    "id": "dn-esr",
+   "set": "dev",
+   "lang": "en",
    "q": "We are a research institute in Serbia looking for funding to recruit and train early-stage researchers in an international network.",
    "relevant": {
     "HORIZON-MSCA-2027-DN-01-01": 2,
@@ -140,10 +435,37 @@
     "HORIZON-MSCA-2027-SE-01-01": 1,
     "HORIZON-WIDERA-2027-05-ERA-02": 1,
     "HORIZON-BRIDGING-2027-03-07": 1
-   }
+   },
+   "judged": [
+    "ERASMUS-JMO-2027-NETWORKS-HEI-EU-DIG-ECO",
+    "ERASMUS-JMO-2027-NETWORKS-HEI-EU-EDU-CUL",
+    "ERASMUS-JMO-2027-NETWORKS-HEI-NON-EU-CANADA",
+    "ERASMUS-JMO-2027-NETWORKS-HEI-NON-EU-UA-MLD",
+    "EU4H-2027-SANTE-01-PJ-10",
+    "HORIZON-BRIDGING-2027-03-07",
+    "HORIZON-BRIDGING-2027-05-01",
+    "HORIZON-CL2-2027-01-DEMOCRACY-01",
+    "HORIZON-CL2-2027-01-DEMOCRACY-05",
+    "HORIZON-CL4-2027-01-MAT-PROD-50",
+    "HORIZON-CL4-2027-04-DIGITAL-EMERGING-06",
+    "HORIZON-CL5-2027-07-D3-11",
+    "HORIZON-EIC-2027-PATHFINDEROPEN-two-stage",
+    "HORIZON-MSCA-2027-COFUND-01-01",
+    "HORIZON-MSCA-2027-DN-01-01",
+    "HORIZON-MSCA-2027-SE-01-01",
+    "HORIZON-WIDERA-2027-05-ERA-02"
+   ],
+   "labelledBy": "ai",
+   "verified": null,
+   "verifiedBy": null,
+   "judgedLater": [
+    "HORIZON-CL2-2027-01-DEMOCRACY-01"
+   ]
   },
   {
    "id": "dn-career",
+   "set": "dev",
+   "lang": "en",
    "q": "Which programmes support research career development and mobility of researchers for a Serbian university?",
    "relevant": {
     "HORIZON-MSCA-2027-PF-01-01": 2,
@@ -152,26 +474,1020 @@
     "HORIZON-WIDERA-2027-05-ERA-02": 2,
     "HORIZON-BRIDGING-2027-03-07": 1,
     "FSTP-16281": 1
-   }
+   },
+   "judged": [
+    "ERASMUS-EDU-2027-CB-VET-WB",
+    "ERASMUS-EDU-2027-CBHE-CROSS-REGIONAL",
+    "EU4H-2027-SANTE-01-PJ-05",
+    "FSTP-16281",
+    "FSTP-17001",
+    "HORIZON-BRIDGING-2027-03-06",
+    "HORIZON-BRIDGING-2027-03-07",
+    "HORIZON-CL2-2027-01-TRANSFO-04",
+    "HORIZON-CL2-2027-02-TRANSFO-09-two-stage",
+    "HORIZON-CL4-2027-01-MAT-PROD-42",
+    "HORIZON-CL5-2027-03-D5-04",
+    "HORIZON-CL5-2027-06-D6-08",
+    "HORIZON-HLTH-2027-01-STAYHLTH-01",
+    "HORIZON-MISS-2027-02-CANCER-04",
+    "HORIZON-MISS-2027-02-CANCER-06",
+    "HORIZON-MISS-2027-04-CIT-03",
+    "HORIZON-MSCA-2027-COFUND-02-01",
+    "HORIZON-MSCA-2027-PF-01-01",
+    "HORIZON-MSCA-2027-SE-01-01",
+    "HORIZON-WIDERA-2027-03-WIDENING-01",
+    "HORIZON-WIDERA-2027-05-ERA-02"
+   ],
+   "labelledBy": "ai",
+   "verified": null,
+   "verifiedBy": null,
+   "judgedLater": [
+    "ERASMUS-EDU-2027-CB-VET-WB",
+    "HORIZON-CL5-2027-06-D6-08"
+   ]
   },
   {
    "id": "dn-sr",
+   "set": "dev",
+   "lang": "sr",
    "q": "Fakultet iz Novog Sada traži finansiranje za doktorske studije i obuku doktoranada u saradnji sa evropskim univerzitetima.",
    "relevant": {
     "HORIZON-MSCA-2027-DN-01-01": 2,
     "HORIZON-MSCA-2027-COFUND-01-01": 2,
     "ERASMUS-EDU-2026-EUED": 1
-   }
+   },
+   "judged": [
+    "ERASMUS-EDU-2026-EUED",
+    "ERASMUS-EDU-2027-CB-VET-WB",
+    "ERASMUS-EDU-2027-PCOOP-ENGO",
+    "ERASMUS-EDU-2027-PEX-COVE-TOP1",
+    "ERASMUS-JMO-2027-HEI-TCH-RSCH-CHAIR",
+    "ERASMUS-JMO-2027-HEI-TCH-RSCH-CoE",
+    "ERASMUS-JMO-2027-HEI-TCH-RSCH-MODULE",
+    "ERASMUS-JMO-2027-NETWORKS-HEI-EU-DIG-ECO",
+    "ERASMUS-JMO-2027-NETWORKS-HEI-EU-EDU-CUL",
+    "ERASMUS-JMO-2027-NETWORKS-HEI-NON-EU-CANADA",
+    "ERASMUS-JMO-2027-NETWORKS-HEI-NON-EU-UA-MLD",
+    "ERASMUS-JMO-2027-NETWORKS-SCHOOLS",
+    "ERASMUS-JMO-2027-OFET-LEARNING-EU",
+    "ERASMUS-JMO-2027-OFET-TT",
+    "HORIZON-BRIDGING-2027-05-01",
+    "HORIZON-CL2-2027-01-TRANSFO-06",
+    "HORIZON-CL4-2027-01-MAT-PROD-42",
+    "HORIZON-MSCA-2027-COFUND-01-01",
+    "HORIZON-MSCA-2027-COFUND-02-01",
+    "HORIZON-MSCA-2027-DN-01-01"
+   ],
+   "labelledBy": "ai",
+   "verified": null,
+   "verifiedBy": null,
+   "judgedLater": [
+    "ERASMUS-EDU-2027-PEX-COVE-TOP1",
+    "ERASMUS-EDU-2027-PCOOP-ENGO",
+    "ERASMUS-EDU-2027-CB-VET-WB"
+   ]
+  },
+  {
+   "id": "h-foundation-sr",
+   "set": "tune",
+   "lang": "sr",
+   "form": "foundation",
+   "q": "Fondacija smo iz Beograda. Dodeljujemo stipendije i vodimo programe podrške za decu bez roditeljskog staranja. Da li postoji otvoren poziv za nas?",
+   "relevant": {},
+   "judged": [
+    "EIT-seasonal-schools-and-continuous-professional-development-courses",
+    "EU4H-2027-SANTE-01-PJ-04",
+    "EUBA-EFSA-2027-ENREL-01",
+    "FSTP-11265",
+    "FSTP-13985",
+    "FSTP-16281",
+    "FSTP-16321",
+    "FSTP-16601",
+    "HORIZON-BRIDGING-2027-03-07",
+    "HORIZON-CL5-2027-03-D5-03",
+    "HORIZON-CL5-2027-06-D6-08",
+    "HORIZON-MISS-2027-04-CIT-03",
+    "HORIZON-MSCA-2027-PF-01-01",
+    "HORIZON-MSCA-2027-SE-01-01",
+    "HORIZON-WIDERA-2027-03-WIDENING-01",
+    "HORIZON-WIDERA-2027-05-ERA-02",
+    "INTERREG-3251",
+    "RS-IFOND-ai-vauceri",
+    "UKRI-esrc-postdoctoral-fellowships"
+   ],
+   "labelledBy": "ai",
+   "verified": null,
+   "verifiedBy": null,
+   "judgedLater": [
+    "HORIZON-CL5-2027-03-D5-03",
+    "HORIZON-CL5-2027-06-D6-08"
+   ]
+  },
+  {
+   "id": "h-roma-sr",
+   "set": "test",
+   "lang": "sr",
+   "form": "association",
+   "q": "Udruženje Roma iz Leskovca. Radimo na zapošljavanju i obrazovanju romske omladine i borbi protiv diskriminacije. Na šta možemo da konkurišemo?",
+   "relevant": {
+    "CERV-2026-CITIZENS-REM-GENCRIME-1": 1,
+    "ERASMUS-YOUTH-2027-CB-WB": 1,
+    "ERASMUS-YOUTH-2027-PCOOP-ENGO": 1,
+    "ERASMUS-YOUTH-2027-YOUTH-TOG": 1
+   },
+   "judged": [
+    "CERV-2026-CITIZENS-REM-GENCRIME-1",
+    "CERV-2026-CITIZENS-REM-GENCRIME-2",
+    "CERV-2026-CITIZENS-REM-HOLOCAUSTJEW",
+    "ERASMUS-EDU-2027-PEX-COVE-TOP1",
+    "ERASMUS-JMO-2027-NETWORKS-SCHOOLS",
+    "ERASMUS-SPORT-2027-SSCP",
+    "ERASMUS-YOUTH-2027-CB-NE",
+    "ERASMUS-YOUTH-2027-CB-SMC",
+    "ERASMUS-YOUTH-2027-CB-SSA",
+    "ERASMUS-YOUTH-2027-CB-WB",
+    "ERASMUS-YOUTH-2027-PCOOP-ENGO",
+    "ERASMUS-YOUTH-2027-YOUTH-TOG",
+    "HORIZON-CL2-2027-01-TRANSFO-06"
+   ],
+   "labelledBy": "ai",
+   "verified": null,
+   "verifiedBy": null,
+   "judgedLater": [
+    "CERV-2026-CITIZENS-REM-HOLOCAUSTJEW",
+    "ERASMUS-EDU-2027-PEX-COVE-TOP1"
+   ]
+  },
+  {
+   "id": "h-school-sr",
+   "set": "tune",
+   "lang": "sr",
+   "form": "public school",
+   "q": "Srednja stručna škola iz Čačka želi da pošalje učenike na stručnu praksu u inostranstvo i da sarađuje sa stručnim školama u EU.",
+   "relevant": {
+    "ERASMUS-JMO-2027-NETWORKS-SCHOOLS": 1,
+    "ERASMUS-JMO-2027-OFET-LEARNING-EU": 1,
+    "ERASMUS-EDU-2027-PEX-COVE-TOP1": 1,
+    "ERASMUS-EDU-2027-CB-VET-WB": 1
+   },
+   "judged": [
+    "EIT-seasonal-schools-and-continuous-professional-development-courses",
+    "ERASMUS-EDU-2027-CB-VET-WB",
+    "ERASMUS-EDU-2027-PEX-COVE-TOP1",
+    "ERASMUS-EDU-2027-PEX-TEACH-ACA",
+    "ERASMUS-JMO-2027-NETWORKS-SCHOOLS",
+    "ERASMUS-JMO-2027-OFET-LEARNING-EU",
+    "ERASMUS-JMO-2027-OFET-TT",
+    "ERASMUS-SPORT-2027-SSCP",
+    "EU4H-2027-SANTE-OG",
+    "FSTP-11265",
+    "HORIZON-CL2-2027-01-DEMOCRACY-03",
+    "HORIZON-MSCA-2027-CITIZENS-01-01",
+    "IMCAP-2027-INFOME",
+    "UKRI-wearables-and-observables-understanding-home-learning-environment"
+   ],
+   "labelledBy": "ai",
+   "verified": null,
+   "verifiedBy": null
+  },
+  {
+   "id": "h-museum-sr",
+   "set": "test",
+   "lang": "sr",
+   "form": "public institution",
+   "q": "Gradski muzej u Zrenjaninu. Želimo da digitalizujemo zbirku i napravimo zajedničku izložbu o kulturnom nasleđu sa partnerima iz regiona.",
+   "relevant": {
+    "CREA-CROSS-2027-INNOVLAB": 1,
+    "FSTP-17181": 1,
+    "HORIZON-CL2-2027-01-HERITAGE-01": 1,
+    "HORIZON-CL2-2027-01-HERITAGE-04": 1,
+    "HORIZON-CL2-2027-01-HERITAGE-06": 1,
+    "HORIZON-CL2-2027-01-HERITAGE-07": 1,
+    "HORIZON-CL2-2027-02-HERITAGE-09-two-stage": 1,
+    "HORIZON-CL2-2027-01-HERITAGE-08": 1
+   },
+   "judged": [
+    "CREA-CROSS-2027-INNOVLAB",
+    "EIT-sme-market-expansion-open-call-2027",
+    "FSTP-15803",
+    "FSTP-17181",
+    "HORIZON-CL2-2027-01-HERITAGE-01",
+    "HORIZON-CL2-2027-01-HERITAGE-02",
+    "HORIZON-CL2-2027-01-HERITAGE-04",
+    "HORIZON-CL2-2027-01-HERITAGE-06",
+    "HORIZON-CL2-2027-01-HERITAGE-07",
+    "HORIZON-CL2-2027-01-HERITAGE-08",
+    "HORIZON-CL2-2027-02-HERITAGE-09-two-stage",
+    "HORIZON-CL6-2027-01-CIRCBIO-01-two-stage",
+    "HORIZON-CL6-2027-01-CIRCBIO-02-two-stage",
+    "HORIZON-MISS-2027-01-CLIMA-02",
+    "HORIZON-MISS-2027-04-CIT-CCRI-04",
+    "HORIZON-MISS-2027-07-CLIMA-CIT-CCRI-02",
+    "HORIZON-NEB-2027-01-BUSINESS-01"
+   ],
+   "labelledBy": "ai",
+   "verified": null,
+   "verifiedBy": null
+  },
+  {
+   "id": "h-it-doo-sr",
+   "set": "tune",
+   "lang": "sr",
+   "form": "LLC (DOO)",
+   "q": "DOO iz Novog Sada sa 15 zaposlenih. Razvijamo softver za pametne zgrade koji smanjuje potrošnju energije. Tražimo bespovratna sredstva za razvoj proizvoda.",
+   "relevant": {
+    "HORIZON-BRIDGING-2027-01-12": 1,
+    "HORIZON-CL5-2027-02-D3-24": 1,
+    "HORIZON-CL5-2027-05-D4-06": 1,
+    "HORIZON-CL5-2027-05-D4-07": 1,
+    "HORIZON-NEB-2026-01-REGEN-01": 1,
+    "HORIZON-EIC-2027-ACCELERATOR-01": 2,
+    "RS-IFOND-ai-vauceri": 1,
+    "EIT-seedbed-venture-catalyst-call-startups-0": 1,
+    "HORIZON-CL5-2026-11-D3-23": 1
+   },
+   "judged": [
+    "EIT-seedbed-venture-catalyst-call-startups-0",
+    "ESA-space-for-smart-tourism",
+    "HORIZON-BRIDGING-2027-01-10",
+    "HORIZON-BRIDGING-2027-01-12",
+    "HORIZON-BRIDGING-2027-01-13",
+    "HORIZON-CL2-2027-01-HERITAGE-02",
+    "HORIZON-CL4-2027-04-DATA-09",
+    "HORIZON-CL5-2026-11-D3-23",
+    "HORIZON-CL5-2027-02-D3-10",
+    "HORIZON-CL5-2027-02-D3-24",
+    "HORIZON-CL5-2027-03-D5-14",
+    "HORIZON-CL5-2027-05-D4-05",
+    "HORIZON-CL5-2027-05-D4-06",
+    "HORIZON-CL5-2027-05-D4-07",
+    "HORIZON-CL6-2027-02-FARM2FORK-02-two-stage",
+    "HORIZON-EIC-2027-ACCELERATOR-01",
+    "HORIZON-HLTH-2027-03-TOOL-08",
+    "HORIZON-JU-EUROHPC-2026-QML-07-01",
+    "HORIZON-NEB-2026-01-REGEN-01",
+    "RS-IFOND-ai-vauceri"
+   ],
+   "labelledBy": "ai",
+   "verified": null,
+   "verifiedBy": null,
+   "judgedLater": [
+    "HORIZON-CL5-2026-11-D3-23",
+    "HORIZON-CL5-2027-05-D4-05"
+   ]
+  },
+  {
+   "id": "h-utility-sr",
+   "set": "test",
+   "lang": "sr",
+   "form": "public utility company",
+   "q": "Javno komunalno preduzeće za vodovod i kanalizaciju u jednoj opštini u Srbiji. Treba nam finansiranje za smanjenje gubitaka vode i prečišćavanje otpadnih voda.",
+   "relevant": {
+    "HORIZON-CL6-2027-02-CLIMATE-01-two-stage": 2,
+    "HORIZON-MISS-2027-07-CLIMA-CIT-CCRI-02": 2
+   },
+   "judged": [
+    "FSTP-16281",
+    "HORIZON-CL2-2027-01-HERITAGE-01",
+    "HORIZON-CL4-2027-01-MAT-PROD-02",
+    "HORIZON-CL6-2027-01-CIRCBIO-01",
+    "HORIZON-CL6-2027-01-CIRCBIO-01-two-stage",
+    "HORIZON-CL6-2027-01-CIRCBIO-02-two-stage",
+    "HORIZON-CL6-2027-01-CIRCBIO-07",
+    "HORIZON-CL6-2027-02-CLIMATE-01-two-stage",
+    "HORIZON-CL6-2027-02-FARM2FORK-01",
+    "HORIZON-CL6-2027-02-FARM2FORK-02-two-stage",
+    "HORIZON-MISS-2027-04-CIT-CCRI-04",
+    "HORIZON-MISS-2027-07-CLIMA-CIT-CCRI-02",
+    "HORIZON-MISS-2027-07-CLIMA-CIT-NEB-01",
+    "HORIZON-NEB-2026-01-REGEN-02",
+    "RS-IFOND-ai-vauceri",
+    "UKRI-healthy-soils-and-water-for-a-sustainable-environment"
+   ],
+   "labelledBy": "ai",
+   "verified": null,
+   "verifiedBy": null
+  },
+  {
+   "id": "h-media-sr",
+   "set": "tune",
+   "lang": "sr",
+   "form": "media outlet",
+   "q": "Lokalni nezavisni portal i radio iz Kraljeva, bavimo se istraživačkim novinarstvom. Koji pozivi postoje za medije?",
+   "relevant": {
+    "CREA-CROSS-2027-JOURPART-COLLABORATIONS": 2,
+    "CREA-CROSS-2027-JOURPART-PLURALISM": 2,
+    "CREA-CROSS-2027-MEDIALITERACY": 1,
+    "CREA-CROSS-2027-MFP": 1,
+    "HORIZON-BRIDGING-2027-01-09": 1,
+    "HORIZON-CL2-2027-01-DEMOCRACY-06": 1
+   },
+   "judged": [
+    "CREA-CROSS-2027-JOURPART-COLLABORATIONS",
+    "CREA-CROSS-2027-JOURPART-PLURALISM",
+    "CREA-CROSS-2027-MEDIALITERACY",
+    "CREA-CROSS-2027-MFP",
+    "CREA-MEDIA-2027-DEVVGIM",
+    "CREA-MEDIA-2027-TVONLINE-1",
+    "CREA-MEDIA-2027-TVONLINE-2",
+    "CREA-MEDIA-2027-TVONLINE-3",
+    "EIT-seasonal-schools-and-continuous-professional-development-courses",
+    "FSTP-16321",
+    "HORIZON-BRIDGING-2027-01-09",
+    "HORIZON-CL2-2027-01-DEMOCRACY-06",
+    "HORIZON-CL4-2027-04-HUMAN-01"
+   ],
+   "labelledBy": "ai",
+   "verified": null,
+   "verifiedBy": null,
+   "judgedLater": [
+    "CREA-MEDIA-2027-TVONLINE-3"
+   ]
+  },
+  {
+   "id": "h-women-sr",
+   "set": "test",
+   "lang": "sr",
+   "form": "association",
+   "q": "Udruženje žena sa sela iz Vojvodine. Pravimo tradicionalne prehrambene proizvode i želimo da osnujemo zadrugu i počnemo onlajn prodaju.",
+   "relevant": {
+    "EIT-open-call-implementing-participants-empowering-women-agrifood-ewa": 1,
+    "HORIZON-CL6-2027-02-COMMUNITIES-01": 1
+   },
+   "judged": [
+    "CERV-2026-CITIZENS-REM-HOLOCAUSTJEW",
+    "EIT-2027-european-prize-women-innovators-apply-now",
+    "EIT-open-call-implementing-participants-empowering-women-agrifood-ewa",
+    "ERASMUS-SPORT-2027-SCP",
+    "FSTP-14402",
+    "FSTP-15982",
+    "HORIZON-CL2-2027-01-DEMOCRACY-02",
+    "HORIZON-CL2-2027-01-HERITAGE-05",
+    "HORIZON-CL5-2027-06-D6-08",
+    "HORIZON-CL6-2027-02-COMMUNITIES-01",
+    "HORIZON-CL6-2027-03-GOVERNANCE-06",
+    "HORIZON-EIC-2026-PRIZE-WIP",
+    "HORIZON-EIC-2026-PRIZE-WIP-RisingInnovators",
+    "HORIZON-EIT-2026-PRIZE-WIP-LEADERSHIP"
+   ],
+   "labelledBy": "ai",
+   "verified": null,
+   "verifiedBy": null,
+   "judgedLater": [
+    "HORIZON-CL6-2027-03-GOVERNANCE-06"
+   ]
+  },
+  {
+   "id": "h-sport-sr",
+   "set": "tune",
+   "lang": "sr",
+   "form": "sports club",
+   "q": "Sportski klub iz Šapca, radimo sa decom. Želimo projekat socijalne inkluzije kroz sport zajedno sa klubovima iz EU.",
+   "relevant": {
+    "ERASMUS-SPORT-2027-CB": 1,
+    "ERASMUS-SPORT-2027-LSSNCESE": 1,
+    "ERASMUS-SPORT-2027-SCP": 2,
+    "ERASMUS-SPORT-2027-SNCESE": 1,
+    "ERASMUS-SPORT-2027-SSCP": 2
+   },
+   "judged": [
+    "CERV-2026-CITIZENS-REM-GENCRIME-1",
+    "ERASMUS-EDU-2027-PEX-COVE-TOP1",
+    "ERASMUS-SPORT-2027-CB",
+    "ERASMUS-SPORT-2027-LSSNCESE",
+    "ERASMUS-SPORT-2027-SCP",
+    "ERASMUS-SPORT-2027-SNCESE",
+    "ERASMUS-SPORT-2027-SSCP",
+    "ERASMUS-YOUTH-2027-YOUTH-TOG",
+    "HORIZON-CL2-2027-01-DEMOCRACY-02",
+    "HORIZON-CL2-2027-01-TRANSFO-01",
+    "HORIZON-CL2-2027-01-TRANSFO-02",
+    "HORIZON-CL2-2027-01-TRANSFO-07",
+    "PPPA-SPORT-2026-EMERGENCY-YOUTH"
+   ],
+   "labelledBy": "ai",
+   "verified": null,
+   "verifiedBy": null,
+   "judgedLater": [
+    "ERASMUS-YOUTH-2027-YOUTH-TOG"
+   ]
+  },
+  {
+   "id": "h-film-sr",
+   "set": "test",
+   "lang": "sr",
+   "form": "sole trader (preduzetnik)",
+   "q": "Nezavisna filmska produkcija iz Beograda, registrovani smo kao preduzetnik. Razvijamo dugometražni dokumentarni film i tražimo podršku za razvoj i koprodukciju.",
+   "relevant": {
+    "CREA-MEDIA-2027-CODEV": 2,
+    "CREA-MEDIA-2027-DEVSLATE": 1,
+    "CREA-MEDIA-2027-TVONLINE-2": 1
+   },
+   "judged": [
+    "CREA-CROSS-2027-INNOVLAB",
+    "CREA-MEDIA-2027-AUDFILMEDU",
+    "CREA-MEDIA-2027-CODEV",
+    "CREA-MEDIA-2027-DEVSLATE",
+    "CREA-MEDIA-2027-DEVVGIM",
+    "CREA-MEDIA-2027-FILMDIST",
+    "CREA-MEDIA-2027-FILMOVE",
+    "CREA-MEDIA-2027-FILMSALES",
+    "CREA-MEDIA-2027-INNOVBUSMOD",
+    "CREA-MEDIA-2027-TVONLINE-1",
+    "CREA-MEDIA-2027-TVONLINE-2",
+    "CREA-MEDIA-2027-TVONLINE-3",
+    "HORIZON-BRIDGING-2027-01-09"
+   ],
+   "labelledBy": "ai",
+   "verified": null,
+   "verifiedBy": null,
+   "judgedLater": [
+    "CREA-CROSS-2027-INNOVLAB",
+    "CREA-MEDIA-2027-DEVVGIM"
+   ]
+  },
+  {
+   "id": "h-institute-sr",
+   "set": "tune",
+   "lang": "sr",
+   "form": "research institute",
+   "q": "Naučni institut iz Beograda. Istražujemo veštačku inteligenciju i obradu prirodnog jezika, posebno za srpski jezik.",
+   "relevant": {
+    "HORIZON-CL2-2027-01-DEMOCRACY-04": 1,
+    "HORIZON-CL3-2027-02-CS-ECCC-01": 1,
+    "HORIZON-HLTH-2027-03-TOOL-08": 1,
+    "HORIZON-RAISE-2027-01-01": 1,
+    "HORIZON-BRIDGING-2027-01-09": 1,
+    "HORIZON-CL4-2027-04-DIGITAL-EMERGING-06": 1
+   },
+   "judged": [
+    "DIGITAL-ECCC-2027-DEPLOY-CYBER-11-CYBERAI",
+    "EMFAF-2027-PIA-ScientificAdviceFisheries",
+    "HORIZON-BRIDGING-2027-01-09",
+    "HORIZON-BRIDGING-2027-01-10",
+    "HORIZON-BRIDGING-2027-01-12",
+    "HORIZON-CL2-2027-01-DEMOCRACY-04",
+    "HORIZON-CL2-2027-01-HERITAGE-06",
+    "HORIZON-CL2-2027-01-TRANSFO-05",
+    "HORIZON-CL3-2027-02-CS-ECCC-01",
+    "HORIZON-CL4-2027-04-DATA-09",
+    "HORIZON-CL4-2027-04-DIGITAL-EMERGING-06",
+    "HORIZON-CL6-2027-01-BIODIV-02",
+    "HORIZON-CL6-2027-02-FARM2FORK-01",
+    "HORIZON-CL6-2027-03-GOVERNANCE-04",
+    "HORIZON-HLTH-2027-02-DISEASE-14-two-stage",
+    "HORIZON-HLTH-2027-03-TOOL-04",
+    "HORIZON-HLTH-2027-03-TOOL-08",
+    "HORIZON-RAISE-2027-01-01",
+    "HORIZON-RAISE-2027-01-04",
+    "RS-IFOND-ai-vauceri"
+   ],
+   "labelledBy": "ai",
+   "verified": null,
+   "verifiedBy": null,
+   "judgedLater": [
+    "HORIZON-HLTH-2027-02-DISEASE-14-two-stage",
+    "HORIZON-HLTH-2027-03-TOOL-04",
+    "HORIZON-RAISE-2027-01-04",
+    "HORIZON-CL2-2027-01-HERITAGE-06"
+   ]
+  },
+  {
+   "id": "h-patients-en",
+   "set": "test",
+   "lang": "en",
+   "form": "association",
+   "q": "Patient association in Serbia supporting people with rare diseases. We want to run awareness campaigns and work with hospitals in other countries.",
+   "relevant": {
+    "EU4H-2027-SANTE-OG": 2,
+    "HORIZON-HLTH-2027-02-DISEASE-01-two-stage": 1
+   },
+   "judged": [
+    "CERV-2026-CITIZENS-REM-HOLOCAUSTJEW",
+    "ERASMUS-EDU-2027-VIRT-EXCH-SMC",
+    "ERASMUS-JMO-2027-OFET-LEARNING-EU",
+    "ERASMUS-YOUTH-2027-CB-SMC",
+    "ERASMUS-YOUTH-2027-CB-WB",
+    "EU4H-2027-SANTE-01-PJ-01",
+    "EU4H-2027-SANTE-01-PJ-02",
+    "EU4H-2027-SANTE-01-PJ-05",
+    "EU4H-2027-SANTE-OG",
+    "HORIZON-BRIDGING-2027-03-06",
+    "HORIZON-CL2-2027-02-TRANSFO-09-two-stage",
+    "HORIZON-CL6-2027-01-BIODIV-07",
+    "HORIZON-HLTH-2027-01-DISEASE-10",
+    "HORIZON-HLTH-2027-01-STAYHLTH-01",
+    "HORIZON-HLTH-2027-02-DISEASE-01-two-stage",
+    "HORIZON-HLTH-2027-02-IND-02-two-stage",
+    "HORIZON-HLTH-2027-02-TOOL-01-two-stage",
+    "HORIZON-MISS-2027-02-CANCER-02",
+    "HORIZON-MISS-2027-02-CANCER-03"
+   ],
+   "labelledBy": "ai",
+   "verified": null,
+   "verifiedBy": null,
+   "judgedLater": [
+    "HORIZON-CL2-2027-02-TRANSFO-09-two-stage",
+    "HORIZON-HLTH-2027-01-STAYHLTH-01"
+   ]
+  },
+  {
+   "id": "h-hospital-en",
+   "set": "tune",
+   "lang": "en",
+   "form": "public hospital",
+   "q": "Public hospital in Niš, Serbia. We would like to join an EU project on electronic health records and telemedicine.",
+   "relevant": {
+    "EU4H-2027-SANTE-01-PJ-06": 1,
+    "EU4H-2027-SANTE-01-PJ-09": 1,
+    "EU4H-2027-SANTE-01-PJ-07": 1,
+    "EU4H-2027-SANTE-01-PJ-08": 1
+   },
+   "judged": [
+    "EU4H-2027-SANTE-01-PJ-06",
+    "EU4H-2027-SANTE-01-PJ-07",
+    "EU4H-2027-SANTE-01-PJ-08",
+    "EU4H-2027-SANTE-01-PJ-09",
+    "EU4H-2027-SANTE-OG",
+    "HORIZON-BRIDGING-2027-03-04",
+    "HORIZON-BRIDGING-2027-04-08",
+    "HORIZON-CL2-2027-01-HERITAGE-04",
+    "HORIZON-CL2-2027-01-TRANSFO-08",
+    "HORIZON-CL2-2027-02-TRANSFO-09-two-stage",
+    "HORIZON-CL6-2027-01-BIODIV-07",
+    "HORIZON-CL6-2027-02-FARM2FORK-03",
+    "HORIZON-HLTH-2027-01-ENVHLTH-MISSCLIMA-03",
+    "HORIZON-HLTH-2027-01-STAYHLTH-01",
+    "HORIZON-HLTH-2027-02-IND-02-two-stage",
+    "HORIZON-HLTH-2027-03-TOOL-08",
+    "HORIZON-MISS-2027-02-CANCER-02",
+    "HORIZON-MISS-2027-02-CANCER-04",
+    "HORIZON-MISS-2027-02-CANCER-05",
+    "HORIZON-MISS-2027-02-CANCER-06",
+    "UKRI-healthy-soils-and-water-for-a-sustainable-environment"
+   ],
+   "labelledBy": "ai",
+   "verified": null,
+   "verifiedBy": null,
+   "judgedLater": [
+    "HORIZON-CL2-2027-01-TRANSFO-08",
+    "HORIZON-MISS-2027-02-CANCER-06"
+   ]
+  },
+  {
+   "id": "h-battery-en",
+   "set": "test",
+   "lang": "en",
+   "form": "startup",
+   "q": "Belgrade-based deep-tech startup developing sodium-ion batteries for grid storage. Looking for non-dilutive funding.",
+   "relevant": {
+    "HORIZON-CL5-2027-02-D2-05": 1,
+    "HORIZON-CL5-2027-02-D2-06": 2,
+    "HORIZON-CL5-2027-04-Two-Stage-D2-07": 2,
+    "HORIZON-CL5-2027-05-D2-08": 2,
+    "HORIZON-CL5-2027-07-D3-27": 1,
+    "HORIZON-EIC-2027-PATHFINDEROPEN-two-stage": 1,
+    "HORIZON-MISS-2027-04-CIT-01": 1,
+    "HORIZON-WIDERA-2027-01-WIDENING-01": 2,
+    "HORIZON-EIC-2027-ACCELERATOR-01": 2,
+    "EIT-rocket-2027-take-your-startup-new-european-market": 1,
+    "EIT-seedbed-venture-catalyst-call-startups-0": 1,
+    "EIT-proof-concept-technology-validation-call": 1
+   },
+   "judged": [
+    "EIT-proof-concept-technology-validation-call",
+    "EIT-rocket-2027-take-your-startup-new-european-market",
+    "EIT-seedbed-venture-catalyst-call-startups-0",
+    "HORIZON-BRIDGING-2027-01-12",
+    "HORIZON-CL4-2027-01-MAT-PROD-50",
+    "HORIZON-CL4-2027-SPACE-07-83",
+    "HORIZON-CL4-2027-SPACE-07-84",
+    "HORIZON-CL5-2027-02-D2-05",
+    "HORIZON-CL5-2027-02-D2-06",
+    "HORIZON-CL5-2027-03-D5-18",
+    "HORIZON-CL5-2027-04-Two-Stage-D2-07",
+    "HORIZON-CL5-2027-05-D2-08",
+    "HORIZON-CL5-2027-05-D3-31",
+    "HORIZON-CL5-2027-07-D3-11",
+    "HORIZON-CL5-2027-07-D3-25",
+    "HORIZON-CL5-2027-07-D3-27",
+    "HORIZON-EIC-2027-ACCELERATOR-01",
+    "HORIZON-EIC-2027-PATHFINDEROPEN-two-stage",
+    "HORIZON-EIE-2027-02-CONNECT-01",
+    "HORIZON-MISS-2027-04-CIT-01",
+    "HORIZON-WIDERA-2027-01-WIDENING-01"
+   ],
+   "labelledBy": "ai",
+   "verified": null,
+   "verifiedBy": null,
+   "judgedLater": [
+    "HORIZON-CL5-2027-07-D3-25"
+   ]
+  },
+  {
+   "id": "h-bees-en",
+   "set": "tune",
+   "lang": "en",
+   "form": "cooperative",
+   "q": "Beekeepers' cooperative from southern Serbia. We want to improve honey quality, cope with the effects of climate change on bees and export to the EU.",
+   "relevant": {
+    "HORIZON-CL6-2027-02-FARM2FORK-04": 1,
+    "HORIZON-CL6-2027-03-GOVERNANCE-01": 1
+   },
+   "judged": [
+    "ERASMUS-EDU-2027-CBHE-CROSS-REGIONAL",
+    "ERASMUS-EDU-2027-CBHE-REGION-1",
+    "ERASMUS-YOUTH-2027-PCOOP-ENGO",
+    "ESC-HUMAID-2027-QUAL-LABEL",
+    "HORIZON-BRIDGING-2027-04-08",
+    "HORIZON-CL6-2027-01-CIRCBIO-01-two-stage",
+    "HORIZON-CL6-2027-01-CIRCBIO-02-two-stage",
+    "HORIZON-CL6-2027-02-CLIMATE-04",
+    "HORIZON-CL6-2027-02-FARM2FORK-04",
+    "HORIZON-CL6-2027-03-GOVERNANCE-01",
+    "HORIZON-MISS-2027-01-CLIMA-01",
+    "HORIZON-MISS-2027-01-CLIMA-02",
+    "HORIZON-MISS-2027-04-CIT-01",
+    "HORIZON-MISS-2027-04-CIT-03",
+    "HORIZON-MISS-2027-05-SOIL-06-two-stage",
+    "HORIZON-MISS-2027-07-CLIMA-CIT-CCRI-02"
+   ],
+   "labelledBy": "ai",
+   "verified": null,
+   "verifiedBy": null,
+   "judgedLater": [
+    "ERASMUS-EDU-2027-CBHE-REGION-1",
+    "HORIZON-CL6-2027-01-CIRCBIO-02-two-stage",
+    "HORIZON-MISS-2027-01-CLIMA-01"
+   ]
+  },
+  {
+   "id": "h-chamber-en",
+   "set": "test",
+   "lang": "en",
+   "form": "chamber of commerce",
+   "q": "Regional chamber of commerce in Serbia supporting SMEs with internationalisation and digital skills. Are there calls where we could be a partner?",
+   "relevant": {
+    "ERASMUS-EDU-2027-PEX-COVE-TOP1": 1,
+    "HORIZON-BRIDGING-2027-05-01": 2
+   },
+   "judged": [
+    "EIT-seasonal-schools-and-continuous-professional-development-courses",
+    "EIT-sme-market-expansion-open-call-2027",
+    "ERASMUS-EDU-2027-PEX-COVE-TOP1",
+    "ESA-arctic-region-security-and-critical-protection",
+    "EU4H-2027-SANTE-01-PJ-04",
+    "HORIZON-BRIDGING-2027-01-12",
+    "HORIZON-BRIDGING-2027-05-01",
+    "HORIZON-CL4-2027-01-MAT-PROD-42",
+    "HORIZON-CL4-2027-02-DIGITAL-EMERGING-52-two-stage",
+    "HORIZON-CL4-2027-04-DIGITAL-EMERGING-06",
+    "HORIZON-CL4-2027-04-HUMAN-07",
+    "HORIZON-CL6-2027-03-GOVERNANCE-04",
+    "HORIZON-NEB-2027-01-REGEN-04",
+    "RS-IFOND-ai-vauceri"
+   ],
+   "labelledBy": "ai",
+   "verified": null,
+   "verifiedBy": null,
+   "judgedLater": [
+    "HORIZON-BRIDGING-2027-01-12",
+    "HORIZON-NEB-2027-01-REGEN-04"
+   ]
+  },
+  {
+   "id": "h-library-en",
+   "set": "tune",
+   "lang": "en",
+   "form": "public library",
+   "q": "Public library in Subotica. We run reading programmes for children and digital literacy courses for older people.",
+   "relevant": {
+    "CREA-CROSS-2027-MEDIALITERACY": 1,
+    "CREA-CULT-2027-LIT": 1
+   },
+   "judged": [
+    "CREA-CROSS-2027-MEDIALITERACY",
+    "CREA-CULT-2027-LIT",
+    "EIT-seasonal-schools-and-continuous-professional-development-courses",
+    "EU4H-2027-SANTE-01-PJ-02",
+    "EU4H-2027-SANTE-01-PJ-10",
+    "HORIZON-BRIDGING-2027-01-09",
+    "HORIZON-CL2-2027-01-TRANSFO-06",
+    "HORIZON-CL3-2027-01-DRS-02",
+    "HORIZON-CL4-2027-SPACE-03-12",
+    "HORIZON-HLTH-2027-01-DISEASE-10",
+    "HORIZON-WIDERA-2027-05-ERA-04"
+   ],
+   "labelledBy": "ai",
+   "verified": null,
+   "verifiedBy": null
+  },
+  {
+   "id": "h-tourism-en",
+   "set": "test",
+   "lang": "en",
+   "form": "municipal tourism organisation",
+   "q": "Tourism organisation of a Serbian municipality on the Danube. We want to develop cycling tourism and cross-border cultural routes.",
+   "relevant": {
+    "HORIZON-CL2-2027-01-HERITAGE-06": 1,
+    "HORIZON-MISS-2027-03-OCEAN-04": 1
+   },
+   "judged": [
+    "CREA-CROSS-2027-MEDIALITERACY",
+    "FSTP-16481",
+    "HORIZON-BRIDGING-2027-01-10",
+    "HORIZON-CL2-2027-01-HERITAGE-03",
+    "HORIZON-CL2-2027-01-HERITAGE-04",
+    "HORIZON-CL2-2027-01-HERITAGE-06",
+    "HORIZON-CL2-2027-02-HERITAGE-09-two-stage",
+    "HORIZON-CL3-2027-01-DRS-04",
+    "HORIZON-CL5-2027-05-D3-31",
+    "HORIZON-CL5-2027-06-D6-08",
+    "HORIZON-CL6-2027-01-CIRCBIO-01-two-stage",
+    "HORIZON-MISS-2027-01-CLIMA-01",
+    "HORIZON-MISS-2027-03-OCEAN-04",
+    "HORIZON-MISS-2027-04-CIT-05",
+    "HORIZON-MISS-2027-04-CIT-CCRI-04",
+    "HORIZON-MISS-2027-07-CLIMA-CIT-CCRI-02",
+    "HORIZON-MISS-2027-07-CLIMA-CIT-NEB-01"
+   ],
+   "labelledBy": "ai",
+   "verified": null,
+   "verifiedBy": null,
+   "judgedLater": [
+    "HORIZON-CL5-2027-06-D6-08",
+    "HORIZON-CL6-2027-01-CIRCBIO-01-two-stage",
+    "HORIZON-MISS-2027-04-CIT-CCRI-04"
+   ]
+  },
+  {
+   "id": "h-factcheck-en",
+   "set": "tune",
+   "lang": "en",
+   "form": "NGO",
+   "q": "Fact-checking NGO from Serbia countering online disinformation. We want to build verification tools and train journalists.",
+   "relevant": {
+    "CREA-CROSS-2027-JOURPART-COLLABORATIONS": 1,
+    "CREA-CROSS-2027-JOURPART-PLURALISM": 1,
+    "CREA-CROSS-2027-MEDIALITERACY": 2,
+    "CREA-CROSS-2027-MFP": 1,
+    "FSTP-15569": 1,
+    "HORIZON-BRIDGING-2027-01-09": 1,
+    "HORIZON-CL2-2027-01-DEMOCRACY-01": 1,
+    "HORIZON-CL2-2027-01-DEMOCRACY-06": 1
+   },
+   "judged": [
+    "CREA-CROSS-2027-JOURPART-COLLABORATIONS",
+    "CREA-CROSS-2027-JOURPART-PLURALISM",
+    "CREA-CROSS-2027-MEDIALITERACY",
+    "CREA-CROSS-2027-MFP",
+    "CREA-MEDIA-2027-DEVVGIM",
+    "CREA-MEDIA-2027-FILMDIST",
+    "CREA-MEDIA-2027-TVONLINE-1",
+    "CREA-MEDIA-2027-TVONLINE-2",
+    "CREA-MEDIA-2027-TVONLINE-3",
+    "FSTP-15569",
+    "HORIZON-BRIDGING-2027-01-09",
+    "HORIZON-CL2-2027-01-DEMOCRACY-01",
+    "HORIZON-CL2-2027-01-DEMOCRACY-06",
+    "HORIZON-CL3-2027-01-FCT-01"
+   ],
+   "labelledBy": "ai",
+   "verified": null,
+   "verifiedBy": null,
+   "judgedLater": [
+    "CREA-MEDIA-2027-DEVVGIM",
+    "CREA-MEDIA-2027-FILMDIST"
+   ]
+  },
+  {
+   "id": "h-edtech-en",
+   "set": "test",
+   "lang": "en",
+   "form": "LLC",
+   "q": "Edtech company in Serbia with a platform that teaches programming to primary school children. We want to scale to the EU market.",
+   "relevant": {
+    "EIT-rocket-2027-take-your-startup-new-european-market": 2,
+    "HORIZON-CL2-2027-01-TRANSFO-05": 1,
+    "HORIZON-EIC-2027-ACCELERATOR-01": 1
+   },
+   "judged": [
+    "EIT-rocket-2027-take-your-startup-new-european-market",
+    "EIT-sme-market-expansion-open-call-2027",
+    "ERASMUS-EDU-2027-PEX-TEACH-ACA",
+    "ERASMUS-JMO-2027-OFET-LEARNING-EU",
+    "ERASMUS-JMO-2027-OFET-TT",
+    "ERASMUS-SPORT-2027-SSCP",
+    "EU4H-2027-SANTE-01-PJ-06",
+    "HORIZON-BRIDGING-2027-01-10",
+    "HORIZON-BRIDGING-2027-01-12",
+    "HORIZON-CL2-2027-01-HERITAGE-02",
+    "HORIZON-CL2-2027-01-TRANSFO-05",
+    "HORIZON-CL4-2027-02-DIGITAL-EMERGING-52-two-stage",
+    "HORIZON-EIC-2027-ACCELERATOR-01",
+    "HORIZON-EIE-2027-02-CONNECT-01",
+    "HORIZON-JU-EUROHPC-2026-QML-07-01",
+    "RS-IFOND-ai-vauceri"
+   ],
+   "labelledBy": "ai",
+   "verified": null,
+   "verifiedBy": null,
+   "judgedLater": [
+    "ERASMUS-JMO-2027-OFET-LEARNING-EU"
+   ]
+  },
+  {
+   "id": "h-agrifac-en",
+   "set": "tune",
+   "lang": "en",
+   "form": "university faculty",
+   "q": "Faculty of agriculture in Novi Sad: research on drought-resistant crops and soil health. We are looking for consortia to join.",
+   "relevant": {
+    "HORIZON-CL6-2027-02-FARM2FORK-01-two-stage": 1,
+    "HORIZON-CL6-2027-02-FARM2FORK-05": 1,
+    "HORIZON-MISS-2027-05-SOIL-01-two-stage": 2,
+    "HORIZON-MISS-2027-05-SOIL-02-two-stage": 1,
+    "HORIZON-MISS-2027-05-SOIL-03-two-stage": 1,
+    "HORIZON-MISS-2027-05-SOIL-05-two-stage": 2,
+    "HORIZON-MISS-2027-05-SOIL-06-two-stage": 1,
+    "HORIZON-CL6-2027-02-FARM2FORK-01": 2,
+    "HORIZON-CL6-2027-01-BIODIV-09": 1,
+    "HORIZON-CL6-2027-02-CLIMATE-02": 1,
+    "HORIZON-CL6-2027-03-GOVERNANCE-01": 1
+   },
+   "judged": [
+    "HORIZON-BRIDGING-2027-02-05",
+    "HORIZON-CL6-2027-01-BIODIV-08",
+    "HORIZON-CL6-2027-01-BIODIV-09",
+    "HORIZON-CL6-2027-02-CLIMATE-02",
+    "HORIZON-CL6-2027-02-FARM2FORK-01",
+    "HORIZON-CL6-2027-02-FARM2FORK-01-two-stage",
+    "HORIZON-CL6-2027-02-FARM2FORK-05",
+    "HORIZON-CL6-2027-03-GOVERNANCE-01",
+    "HORIZON-CL6-2027-03-GOVERNANCE-04",
+    "HORIZON-MISS-2027-02-CANCER-04",
+    "HORIZON-MISS-2027-05-SOIL-01-two-stage",
+    "HORIZON-MISS-2027-05-SOIL-02-two-stage",
+    "HORIZON-MISS-2027-05-SOIL-03-two-stage",
+    "HORIZON-MISS-2027-05-SOIL-04-two-stage",
+    "HORIZON-MISS-2027-05-SOIL-05-two-stage",
+    "HORIZON-MISS-2027-05-SOIL-06-two-stage",
+    "UKRI-healthy-soils-and-water-for-a-sustainable-environment"
+   ],
+   "labelledBy": "ai",
+   "verified": null,
+   "verifiedBy": null
+  },
+  {
+   "id": "h-volunteers-en",
+   "set": "test",
+   "lang": "en",
+   "form": "informal group",
+   "q": "We are an informal group of young volunteers from Kragujevac and want to run a local solidarity project in our community.",
+   "relevant": {},
+   "judged": [
+    "ERASMUS-EDU-2027-PEX-COVE-TOP2",
+    "ERASMUS-YOUTH-2027-CB-WB",
+    "ESC-HUMAID-2027-VOLUN",
+    "ESC-SOLID-2027-VTHPA",
+    "HORIZON-CL3-2027-01-DRS-02",
+    "HORIZON-CL3-2027-01-FCT-02",
+    "HORIZON-CL6-2027-01-CIRCBIO-04",
+    "HORIZON-CL6-2027-02-COMMUNITIES-01",
+    "HORIZON-CL6-2027-02-COMMUNITIES-02",
+    "HORIZON-NEB-2026-01-BUSINESS-03",
+    "HORIZON-NEB-2027-01-BUSINESS-02",
+    "HORIZON-WIDERA-2027-05-ERA-03",
+    "UKRI-ukri-rd-missions-accelerator-programme-local-opportunity-lab-for-neet-young-people"
+   ],
+   "labelledBy": "ai",
+   "verified": null,
+   "verifiedBy": null
   },
   {
    "id": "hydrogen",
+   "set": "tune",
+   "lang": "en",
+   "form": "research institute",
    "q": "Serbian research institute working on green hydrogen production and storage. Which calls?",
-   "relevant": null
+   "relevant": {
+    "HORIZON-MISS-2027-04-CIT-02": 2,
+    "HORIZON-CL5-2027-07-D3-27": 1
+   },
+   "judged": [
+    "EIT-seasonal-schools-and-continuous-professional-development-courses",
+    "HORIZON-BRIDGING-2027-01-12",
+    "HORIZON-CL5-2027-02-D2-06",
+    "HORIZON-CL5-2027-04-Two-Stage-D2-07",
+    "HORIZON-CL5-2027-05-D2-08",
+    "HORIZON-CL5-2027-05-D4-09",
+    "HORIZON-CL5-2027-07-D3-27",
+    "HORIZON-CL6-2027-01-BIODIV-08",
+    "HORIZON-CL6-2027-02-FARM2FORK-01",
+    "HORIZON-MISS-2027-04-CIT-01",
+    "HORIZON-MISS-2027-04-CIT-02",
+    "HORIZON-NATURE-2027-02-03",
+    "UKRI-testing-and-validating-underground-hydrogen-storage-components",
+    "UKRI-underground-hydrogen-storage-demonstrator-devex-support"
+   ],
+   "labelledBy": "ai",
+   "verified": null,
+   "verifiedBy": null,
+   "judgedLater": [
+    "HORIZON-CL5-2027-05-D4-09",
+    "HORIZON-MISS-2027-04-CIT-01"
+   ]
   },
   {
    "id": "circular",
+   "set": "test",
+   "lang": "en",
+   "form": "NGO",
    "q": "We are a Serbian NGO working on circular economy, waste reduction and recycling with local communities.",
-   "relevant": null
+   "relevant": {
+    "HORIZON-CL2-2027-01-HERITAGE-03": 1,
+    "HORIZON-CL6-2027-01-CIRCBIO-01-two-stage": 2,
+    "HORIZON-CL6-2027-01-CIRCBIO-02-two-stage": 1,
+    "HORIZON-CL6-2027-01-CIRCBIO-04": 2,
+    "HORIZON-CL6-2027-01-CIRCBIO-05": 1
+   },
+   "judged": [
+    "ERASMUS-YOUTH-2027-PCOOP-ENGO",
+    "ERASMUS-YOUTH-2027-YOUTH-TOG",
+    "HORIZON-CL2-2027-01-HERITAGE-03",
+    "HORIZON-CL6-2027-01-CIRCBIO-01",
+    "HORIZON-CL6-2027-01-CIRCBIO-01-two-stage",
+    "HORIZON-CL6-2027-01-CIRCBIO-02",
+    "HORIZON-CL6-2027-01-CIRCBIO-02-two-stage",
+    "HORIZON-CL6-2027-01-CIRCBIO-03",
+    "HORIZON-CL6-2027-01-CIRCBIO-04",
+    "HORIZON-CL6-2027-01-CIRCBIO-05",
+    "HORIZON-CL6-2027-01-CIRCBIO-07",
+    "HORIZON-CL6-2027-03-GOVERNANCE-03",
+    "HORIZON-MISS-2027-03-OCEAN-02",
+    "HORIZON-MISS-2027-04-CIT-CCRI-04",
+    "HORIZON-NEB-2026-01-REGEN-02"
+   ],
+   "labelledBy": "ai",
+   "verified": null,
+   "verifiedBy": null,
+   "judgedLater": [
+    "HORIZON-CL6-2027-01-CIRCBIO-07",
+    "HORIZON-MISS-2027-03-OCEAN-02"
+   ]
+  },
+  {
+   "id": "h-neg-hotel-en",
+   "set": "tune",
+   "lang": "en",
+   "form": "company",
+   "q": "We own a small hotel on Zlatibor and need money to renovate the rooms.",
+   "relevant": {},
+   "judged": [
+    "ERASMUS-SPORT-2027-SSCP",
+    "FSTP-13326",
+    "HORIZON-CL4-2027-04-DATA-09",
+    "HORIZON-CL5-2027-05-D4-06",
+    "HORIZON-CL5-2027-05-D4-07",
+    "HORIZON-CL5-2027-07-D3-25",
+    "HORIZON-CL6-2027-02-FARM2FORK-06",
+    "HORIZON-HLTH-2027-01-DISEASE-05",
+    "INTERREG-3252",
+    "INTERREG-3265",
+    "UKRI-astronomy-solar-and-planetary-small-awards-2027"
+   ],
+   "labelledBy": "ai",
+   "verified": null,
+   "verifiedBy": null,
+   "negative": true
+  },
+  {
+   "id": "h-neg-student-en",
+   "set": "test",
+   "lang": "en",
+   "form": "individual",
+   "q": "I am a student from Serbia looking for a scholarship for my master's degree in Germany.",
+   "relevant": {
+    "FSTP-13985": 1,
+    "FSTP-13301": 1
+   },
+   "judged": [
+    "ERASMUS-EDU-2026-EUED",
+    "ERASMUS-EDU-2027-EMJM-DESIGN",
+    "ERASMUS-EDU-2027-PEX-EMJM-MOB",
+    "FSTP-11265",
+    "FSTP-12905",
+    "FSTP-13301",
+    "FSTP-13326",
+    "FSTP-13726",
+    "FSTP-13985",
+    "HORIZON-CL2-2027-01-DEMOCRACY-03",
+    "INTERREG-3253"
+   ],
+   "labelledBy": "ai",
+   "verified": null,
+   "verifiedBy": null,
+   "negative": true
   }
  ]
 }

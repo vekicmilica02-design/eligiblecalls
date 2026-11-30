@@ -26,7 +26,8 @@ export function numbersIn(s) {
 }
 
 // ---------- a developed project ----------
-const fold = (s) => String(s ?? "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "dj");
+// Hyphen-like characters (the model writes "co\u2011funding" with a non-breaking hyphen) become "-".
+const fold = (s) => String(s ?? "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "dj").replace(/[\u2010-\u2015\u2212]/g, "-");
 // Every item of the project's fields, with its field and source label.
 export function itemsOf(fields) {
   const out = [];
@@ -143,9 +144,16 @@ export function partnerCheck(project) {
 // { desc, absent: [regex, ...], unless?: regex, src?: [labels], fields?: [names] }: a problem when an item (in fields, with
 //   one of the labels) matches every regex and not "unless". Regexes run on folded text (lower case, no diacritics).
 // { desc, number: "300", src: "user" }: a problem when the number is not in any item with that label.
+// e.skip: the answer the expectation needs was not sent, so it cannot be judged ("n/a"; not a failure).
+// e.question: a regex an open question of this round must not match (a question asked again after it was answered).
 export function expectCheck(project, expects) {
   const items = itemsOf((project && project.fields) || {});
   return (expects || []).map((e) => {
+    if (e.skip) return { desc: e.desc, ok: true, label: "n/a, answer not sent", evidence: [] };
+    if (e.question) {
+      const open = ((project && project.questions) || []).filter((q) => q && !q.answer && e.question.test(fold(q.q)));
+      return { desc: e.desc, ok: open.length === 0, label: open.length ? "ASKED AGAIN" : "not asked again", evidence: open.map((q) => q.q) };
+    }
     if (e.number) {
       const found = items.filter((x) => numbersIn(x.t).includes(canonNumber(e.number)));
       const ok = found.some((x) => x.src === e.src);
@@ -166,9 +174,13 @@ export function roundChange(prev, cur, answers) {
   const ansNums = [...new Set((answers || []).flatMap((x) => numbersIn(x)))];
   const curUserNums = new Set(b.filter((x) => x.src === "user").flatMap((x) => numbersIn(x.t)));
   const prevTexts = new Set(a.map((x) => x.field + "\u0000" + x.t));
+  const changed = b.filter((x) => !prevTexts.has(x.field + "\u0000" + x.t));
+  // A change of spelling only ("mjesec" → "mesec", "10%" → "10 %") is not a revision: the nearest earlier item of the
+  // same field is at least 90% the same text and has the same numbers.
+  const spelling = changed.filter((x) => a.some((y) => y.field === x.field && similarity(y.t, x.t) >= 0.9 && numbersIn(y.t).join() === numbersIn(x.t).join()));
   return {
     labelsBefore: count(a), labelsAfter: count(b),
-    changedItems: b.filter((x) => !prevTexts.has(x.field + "\u0000" + x.t)).length,
+    changedItems: changed.length - spelling.length, spellingOnly: spelling.length,
     answerNumbersAsUser: ansNums.filter((n) => curUserNums.has(n)),
     answerNumbersMissing: ansNums.filter((n) => !curUserNums.has(n)),
     openBefore: ((prev && prev.questions) || []).filter((q) => !q.answer).length,
@@ -176,18 +188,40 @@ export function roundChange(prev, cur, answers) {
   };
 }
 
+// Share of the same characters (1 - edit distance / longer length), on folded text.
+export function similarity(x, y) {
+  const a = fold(x), b = fold(y);
+  if (a === b) return 1;
+  if (!a.length || !b.length) return 0;
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return 1 - prev[b.length] / Math.max(a.length, b.length);
+}
+
 // ---------- answers to the model's questions ----------
-// answers: [{ fields: [field names], a: "text" }]. Each answer goes to the first open question about one of its fields;
-// a second answer about the same field is added to that question's answer. An answer no question asks about is not sent
-// (it would answer a different question) and is reported as not asked.
+// answers: [{ id, asks: RegExp, a: "text" }]. An answer goes only to an open question whose text asks about it (asks is
+// tested on the folded question text), the first such question not yet answered; a second answer to the same question
+// is added to it. The question's field is not enough: in the 30 Nov run "300 pupils" went to a question about parents
+// because both were about target groups. An answer with "related" (a regex) that no question asks for goes to an open
+// question on a related subject instead, the way a member adds a fact to the nearest question, and is reported as
+// related: true, so the report never presents it as the answer to that question. Any other answer no question asks for
+// is not sent and is reported as not asked.
 export function matchAnswers(questions, answers) {
   const send = {}, given = [], notAsked = [];
+  const pick = (test) => {
+    const i = (questions || []).findIndex((q, k) => q && !q.answer && send[k] === undefined && test(fold(q.q)));
+    return i >= 0 ? i : Object.keys(send).map(Number).find((k) => test(fold(questions[k].q))) ?? -1;
+  };
   for (const ans of answers || []) {
-    let i = (questions || []).findIndex((q, k) => q && !q.answer && send[k] === undefined && ans.fields.includes(q.field));
-    if (i < 0) i = Object.keys(send).map(Number).find((k) => ans.fields.includes(questions[k].field)) ?? -1;
+    let i = pick((t) => ans.asks.test(t)), related = false;
+    if (i < 0 && ans.related) { i = pick((t) => ans.related.test(t)); related = i >= 0; }
     if (i < 0) { notAsked.push(ans.a); continue; }
     send[i] = send[i] === undefined ? ans.a : send[i] + " " + ans.a;
-    given.push({ q: questions[i].q, field: questions[i].field, a: ans.a });
+    given.push({ id: ans.id, q: questions[i].q, field: questions[i].field, a: ans.a, ...(related ? { related: true } : {}) });
   }
   return { send, given, notAsked };
 }

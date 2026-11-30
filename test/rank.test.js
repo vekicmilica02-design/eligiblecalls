@@ -169,4 +169,18 @@ await t("concept matches stored by ingest/precompute.mjs give the same ranking; 
   assert.deepEqual(rank(stale, q).map((h) => h.c.id + h.f.toFixed(6)), plain, "stored matches of another concept version are not used");
 });
 
+await t("cybersecurity and health questions in English and Serbian name their concepts", () => {
+  const has = (q, id) => analyze(q).concepts.some((k) => k.id === id);
+  assert.ok(has("We want to join a European research consortium on cybersecurity and trustworthy AI.", "cybersecurity"));
+  assert.ok(has("Radimo na sajber bezbednosti za mala preduzeća.", "cybersecurity"));
+  assert.ok(has("Startap smo koji razvija aplikaciju za praćenje dijabetesa.", "health-innovation"));
+  assert.ok(!has("We organise football tournaments for young people.", "cybersecurity"));
+  // A cybersecurity call outranks AI calls that share only general words with the question.
+  const ix = mk([
+    call({ id: "CS", t: "Artificial Intelligence for Cybersecurity applications", k: ["Cybersecurity Domains"], x: "AI-driven solutions for real-time cyber threat detection." }),
+    ...Array.from({ length: 8 }, (_, i) => call({ t: `Large-scale piloting of AI services ${i}`, x: "Large companies and research organisations pilot trustworthy AI services in Europe." })),
+  ]);
+  assert.equal(ids(rank(ix, { query: "We are a large IT services company and want to join a European research consortium on cybersecurity and trustworthy AI.", country: "RS", now: NOW }))[0], "CS");
+});
+
 console.log(`\n${pass} tests passed`);

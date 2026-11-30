@@ -162,6 +162,9 @@ CALL_RULES = {
 }
 # EIT Food EWA implementing participants 2027-2028: Call Guidelines v1.0 of 05.11.2026, section 5.2 and Annex 2
 # (https://assets.eitfood.eu/files/Call-Guidelines_Request-for-Implementing-Participants-of-Building-Entrepreneurial-Capacities-for-Women-in-the-Agrifood-Sector_2027-2028.pdf).
+# Hungary stays Y here and in EU4H: the paragraphs on Hungarian public interest trusts (EWA Annex 2 section 3; EU4H call
+# documents, "EU conditionality measures") rest on Council Implementing Decision (EU) 2022/2506, which Council
+# Implementing Decision (EU) 2026/2324 of 13 October 2026 lifted and repealed (checked 30.11.2026).
 _EWA_RIS = ["BG","HR","CZ","EE","GR","ES","IT","CY","LV","LT","HU","MT","PL","PT","RO","SI","SK","AL","BA","ME","MK","RS","TR","UA"]
 _EWA_Q = ("Any legal entity based in one of the EIT RIS countries listed in the call guidelines (Bulgaria, Croatia, Czechia, Estonia, Greece, "
           "Spain, Italy, Cyprus, Latvia, Lithuania, Hungary, Malta, Poland, Portugal, Romania, Slovenia, Slovakia, Albania, Bosnia and "

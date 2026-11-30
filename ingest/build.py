@@ -22,6 +22,7 @@ BRU = ZoneInfo("Europe/Brussels")
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from applicants import classify
+from official_text import official_description
 import deadlines as DL
 def deadline_instant(d):
     """Plain dates are Portal grant deadlines (17:00:00 Brussels time); see ingest/deadlines.py for the other forms."""
@@ -499,6 +500,8 @@ for r in RECS:
     for c,(st,note) in el.items():
         if note not in reasons: reasons.append(note)
         emap[c] = [st, reasons.index(note)]
+    # A call with no description of its own gets the official programme page's text (ingest/official_text.py), marked.
+    desc, desc_src = official_description(r["id"], clean(r.get("description") or (cas or {}).get("howTo","")))
     apps, app_note, app_basis = applicants_for(r, fulltext)
     part, part_note = partnership_for(r)
     notes = []
@@ -509,6 +512,7 @@ for r in RECS:
     if r["id"].startswith("EDF-EDIP"): notes.append("EDIP / Ukraine Support Instrument call: the call document sets its own eligibility rules, including for Ukrainian entities.")
     if t == "2": notes.append("Place of action: " + ", ".join(r.get("geoNames") or ["not stated"]) + ". Who can apply is defined in the guidelines for applicants.")
     if t == "8": notes.append("This is a call run by an EU-funded project (financial support to third parties), not by the Commission. The organiser sets the rules.")
+    if desc_src: notes.append(f"Description taken from the official programme page ({desc_src}): the source entry has none.")
     if t == "x": notes.append(f"Run by {r.get('organiser') or (r.get('progName') or 'the organiser')}. The organiser sets the rules; Eligible Calls reads this call from {r.get('sourceName')}.")
     notes += r.get("extraNotes") or []
 
@@ -525,7 +529,7 @@ for r in RECS:
         "keywords": [k for k in (r.get("keywords") or []) if not re.match(r"^[A-Z0-9-]+$", k)][:12],
         "tags": (r.get("tags") or [])[:12],
         "conditions": clean(r.get("conditions")), "conditionsTruncated": (r["condLen"] > len(r.get("conditions") or "")) if "condLen" in r else len(r.get("conditions") or "") >= 2490,
-        "description": clean(r.get("description") or (cas or {}).get("howTo","")), "descriptionTruncated": (r["descLen"] > len(r.get("description") or "")) if "descLen" in r else len(r.get("description") or "") >= 1590,
+        "description": desc, **({"descriptionSource": desc_src} if desc_src else {}), "descriptionTruncated": (r["descLen"] > len(r.get("description") or "")) if "descLen" in r else len(r.get("description") or "") >= 1590,
         "cascade": ({"project": cas.get("project"), "projectName": clean(cas.get("projectName")), "topic": clean(r["title"]), "info": clean(cas.get("furtherInfo")), "howTo": clean(cas.get("howTo"))} if cas else None),
         "place": r.get("geoNames") if t == "2" else None,
         "sectors": sectors_for(r, prog), "applicants": apps, "applicantNote": app_note, "applicantBasis": app_basis,

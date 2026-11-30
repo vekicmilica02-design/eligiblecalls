@@ -70,6 +70,19 @@ await t("country detection (English and Serbian names)", () => {
   assert.equal(detectCountry(index, "u Bosni i Hercegovini"), "BA");
   assert.equal(detectCountry(index, "a startup in Bosnia and Herzegovina"), "BA");
   assert.equal(detectCountry(index, "nothing here"), null);
+  // Serbian places that are not city names, and case forms of cities (PR #48 review, 30 Nov 2026).
+  assert.equal(detectCountry(index, "We own a small hotel on Zlatibor and need money to renovate the rooms."), "RS");
+  assert.equal(detectCountry(index, "Turistička organizacija sa Kopaonika"), "RS");
+  assert.equal(detectCountry(index, "Mi smo mala firma iz Čačka"), "RS");
+  assert.equal(detectCountry(index, "Our family winery on Fruška Gora"), "RS");
+  assert.equal(detectCountry(index, "Udruženje iz Novog Pazara"), "RS");
+  // A partner country is not the asker's own; of the rest, the first one named wins.
+  assert.equal(detectCountry(index, "A theatre company from Novi Sad that wants to co-produce with theatres from Slovenia and Croatia."), "RS");
+  assert.equal(detectCountry(index, "Mi smo iz Novog Sada i tražimo partnere u Hrvatskoj."), "RS");
+  assert.equal(detectCountry(index, "I am a student from Serbia looking for a master's degree in Germany."), "RS");
+  assert.equal(detectCountry(index, "We are a Slovenian NGO working with youth in Serbia."), "SI");
+  assert.equal(detectCountry(index, "We are a Dutch SME looking for co-funded collaboration with UK companies."), "NL");
+  assert.equal(detectCountry(index, "A German software company that wants a joint project with a partner company in the UK."), "DE");
 });
 
 await t("ranking excludes calls closed by now and calls not open to the country", () => {

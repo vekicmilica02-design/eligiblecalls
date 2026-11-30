@@ -1406,11 +1406,23 @@ afterRender.profile = (arg) => {
   // there are kept and this form's changes are added on top. A field changed both there and here is never decided
   // silently: nothing is saved, both values are shown, and the member chooses which one to keep.
   let drawn = ST.org;
-  form.addEventListener("input", (ev) => { form.dataset.dirty = "1"; msg.textContent = T("unsaved"); const box = ev.target.closest(".need"); if (box) box.classList.remove("need"); });
+  form.addEventListener("input", (ev) => {
+    if (ev.target.closest("#oiConflict")) return;   // a choice in the conflict box is not an edit of the profile
+    form.dataset.dirty = "1"; msg.textContent = T("unsaved");
+    const box = ev.target.closest(".need"); if (box) box.classList.remove("need");
+    // Editing a field again cancels an earlier "keep the saved value" for it: the new value is the member's.
+    const fld = ev.target.closest('[id^="f_"]'); if (fld) delete choice[fld.id.slice(2)];
+  });
   const norm = (v) => (Array.isArray(v) ? (v.length ? [...v].sort() : null) : v === "" || v === undefined ? null : v);
   const same = (a, b) => JSON.stringify(norm(a)) === JSON.stringify(norm(b));
   let choice = {};   // field id -> "mine" | "theirs", from the conflict box
+  // field id -> the value saved elsewhere that the member saw in the conflict box. A field is a conflict again only
+  // when the saved value changed once more after the member chose.
+  let seen = {};
+  let busy = false;
   const save = async () => {
+    if (busy) return;   // a second click while a save runs would write a second version
+    busy = true;
     const btn = form.querySelector('[type="submit"]'); if (btn) btn.disabled = true;
     // A field counts as changed only when it differs from what the form showed (a long field may show its translation;
     // a list counts as the same in any order).
@@ -1439,13 +1451,13 @@ afterRender.profile = (arg) => {
           if (e.message !== "version_conflict" || attempt >= 2) throw e;
           const newer = await api("GET", "/orgs/" + orgId);
           const there = FIELDS.filter((f) => !same(newer.profile[f.id], drawn.profile[f.id])).map((f) => f.id);
-          const clash = Object.keys(mine).filter((k) => there.includes(k) && !same(mine[k], newer.profile[k]) && choice[k] !== "mine");
+          const clash = Object.keys(mine).filter((k) => there.includes(k) && !same(mine[k], newer.profile[k]) && !(k in seen && same(seen[k], newer.profile[k])));
           if (clash.length) { showConflict(clash, mine, newer); msg.textContent = T("conflictWait"); return; }
           kept = there.filter((k) => !(k in mine));
           base = newer;   // the newer version, with this form's changes on top
         }
       }
-      choice = {}; delete form.dataset.dirty;
+      choice = {}; seen = {}; delete form.dataset.dirty;
       drawn = await loadOrg(orgId, true); ST.me = undefined; await loadMe();
       const box = document.getElementById("oiConflict"); if (box) box.remove();
       const text = T("saved", r.version) + (kept.length ? " " + T("savedKept", listOf(kept, fieldName)) : "");
@@ -1458,7 +1470,7 @@ afterRender.profile = (arg) => {
         msg.textContent = T("invalid");
       } else if (e.message === "version_conflict") msg.textContent = T("conflictBusy");
       else msg.textContent = errText(e);
-    } finally { if (btn) btn.disabled = false; }
+    } finally { busy = false; if (btn) btn.disabled = false; }
   };
   // Both values of each field changed here and elsewhere; the member picks one per field, then saves again.
   const showConflict = (clash, mine, newer) => {
@@ -1467,17 +1479,19 @@ afterRender.profile = (arg) => {
     const show = (f, v) => esc(valueText(FIELD[f], v) || T("emptyValue"));
     box.innerHTML = `<h2>${esc(T("conflictTitle"))}</h2><p class="fine">${esc(T("conflictLede"))}</p>
       ${clash.map((k) => `<fieldset data-cf="${k}"><legend>${esc(fieldName(k))}</legend>
-        <label><input type="radio" name="cf_${k}" value="theirs"${choice[k] === "theirs" ? " checked" : ""}> ${esc(T("keepTheirs"))}<span class="cf-v"><span class="fine">${esc(T("conflictTheirs", newer.version, newer.updatedAt ? fmtTime(newer.updatedAt) : ""))}</span><br>${show(k, newer.profile[k])}</span></label>
-        <label><input type="radio" name="cf_${k}" value="mine"${choice[k] === "mine" ? " checked" : ""}> ${esc(T("keepMine"))}<span class="cf-v"><span class="fine">${esc(T("conflictMine"))}</span><br>${show(k, mine[k])}</span></label></fieldset>`).join("")}
+        <label><input type="radio" name="cf_${k}" value="theirs"> ${esc(T("keepTheirs"))}<span class="cf-v"><span class="fine">${esc(T("conflictTheirs", newer.version, newer.updatedAt ? fmtTime(newer.updatedAt) : ""))}</span><br>${show(k, newer.profile[k])}</span></label>
+        <label><input type="radio" name="cf_${k}" value="mine"> ${esc(T("keepMine"))}<span class="cf-v"><span class="fine">${esc(T("conflictMine"))}</span><br>${show(k, mine[k])}</span></label></fieldset>`).join("")}
       <p><button type="button" class="btn" id="oiConflictSave" disabled>${esc(T("conflictSave"))}</button></p>`;
     const go = box.querySelector("#oiConflictSave");
     const ready = () => { go.disabled = !clash.every((k) => box.querySelector(`input[name="cf_${k}"]:checked`)); };
     box.querySelectorAll("input[type=radio]").forEach((x) => x.addEventListener("change", ready)); ready();
     go.addEventListener("click", () => {
-      for (const k of clash) choice[k] = box.querySelector(`input[name="cf_${k}"]:checked`).value;
+      if (busy) return;
+      go.disabled = true;
+      for (const k of clash) { choice[k] = box.querySelector(`input[name="cf_${k}"]:checked`).value; seen[k] = newer.profile[k]; }
       // A field kept as saved meanwhile is no longer a change of this form; the form shows that value.
       for (const k of clash) if (choice[k] === "theirs") setField(FIELD[k], newer.profile[k]);
-      save();
+      save().finally(() => { if (box.isConnected) ready(); });
     });
     box.scrollIntoView({ block: "center" });
   };

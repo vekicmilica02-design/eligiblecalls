@@ -486,6 +486,9 @@ body.chat-open .chat-fab { display: none; }
 .msg p { margin: 0 0 8px; } .msg p:last-child { margin-bottom: 0; }
 .msg h4 { font-size: 14.5px; margin: 14px 0 6px; } .msg h4:first-child { margin-top: 0; }
 .msg ul, .msg ol { margin: 0 0 8px; padding-left: 20px; } .msg li { margin-bottom: 4px; }
+.msg hr { border: 0; border-top: 1px solid var(--line); margin: 10px 0; } .msg .md-note { color: var(--muted); font-size: 12.5px; } .msg a { overflow-wrap: anywhere; }
+.msg .md-card { border: 1px solid var(--line); border-radius: var(--r-lg, 10px); padding: 10px 12px; margin: 0 0 8px; background: var(--surface); } .msg .md-card-t { font-weight: 600; margin-bottom: 6px; } .msg .md-n { display: inline-block; min-width: 20px; color: var(--muted); font-weight: 600; } .msg .md-card dl { margin: 0; display: grid; gap: 4px; } .msg .md-card dl > div { display: grid; grid-template-columns: 112px 1fr; gap: 8px; font-size: 13px; } .msg .md-card dt { color: var(--muted); } .msg .md-card dd { margin: 0; min-width: 0; } @media (max-width: 420px) { .msg .md-card dl > div { grid-template-columns: 1fr; gap: 0; } }
+.msg .md-table { overflow-x: auto; margin: 0 0 8px; } .msg table { border-collapse: collapse; font-size: 12.5px; min-width: 100%; } .msg th, .msg td { border: 1px solid var(--line); padding: 4px 6px; text-align: left; vertical-align: top; } .msg th { font-weight: 600; }
 .msg a.cid { font-family: var(--f-mono); font-size: 12.5px; }
 .cards-more { display: flex; justify-content: center; padding: 18px 0 8px; }
 .thinking { color: var(--muted); display: flex; align-items: center; gap: 10px; }

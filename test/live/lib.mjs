@@ -110,10 +110,19 @@ export function datesIn(s) {
   return out;
 }
 // Dates in the project that are already past (a month before the month of nowIso), with field and source label.
+// A year written alone ("do kraja 2025. godine", "by 2025") is past when it is before the current year; a year alone
+// equal to the current year is not reported, since it may still be ahead.
 export function expiredDates(project, nowIso) {
   const n = new Date(nowIso), cur = n.getUTCFullYear() * 12 + n.getUTCMonth() + 1;
   const out = [];
-  for (const x of itemsOf((project && project.fields) || {})) for (const d of datesIn(x.t)) if (d.y * 12 + d.m < cur) out.push({ date: d.text, field: x.field, src: x.src, t: x.t });
+  for (const x of itemsOf((project && project.fields) || {})) {
+    const ds = datesIn(x.t);
+    for (const d of ds) if (d.y * 12 + d.m < cur) out.push({ date: d.text, field: x.field, src: x.src, t: x.t });
+    for (const m of String(x.t).matchAll(/\b(20\d\d)\b/g)) {
+      if (+m[1] >= n.getUTCFullYear() || ds.some((d) => d.text.includes(m[1]))) continue;
+      out.push({ date: m[1], field: x.field, src: x.src, t: x.t });
+    }
+  }
   return out;
 }
 

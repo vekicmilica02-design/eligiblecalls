@@ -262,7 +262,8 @@ const rowOut = (r) => ({
 });
 
 export async function listIdeas(db, orgId) {
-  const rows = (await db.prepare("SELECT * FROM project_ideas WHERE org_id = ? ORDER BY status = 'saved' DESC, created_at DESC, rank ASC LIMIT 80").bind(orgId).all()).results || [];
+  // Call-based ideas only: the organisation's own projects (call_id '', src/org/projects.js) are listed separately.
+  const rows = (await db.prepare("SELECT * FROM project_ideas WHERE org_id = ? AND call_id <> '' ORDER BY status = 'saved' DESC, created_at DESC, rank ASC LIMIT 80").bind(orgId).all()).results || [];
   return rows.map(rowOut);
 }
 

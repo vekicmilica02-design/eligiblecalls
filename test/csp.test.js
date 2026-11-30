@@ -43,6 +43,9 @@ t("every inline script is allowed by its hash", () => {
   for (const f of pages) {
     for (const body of inlineScripts(readFileSync(path.join(SITE, f), "utf8"))) {
       const h = sha(body);
+      // CRLF line endings come from the checkout, not from an edit: the deployed page (LF, from git) still matches, so
+      // the hash must not be changed. .gitattributes keeps the pages LF; a copy checked out before it needs a fresh checkout.
+      assert.ok(!body.includes("\r"), `${f}: the inline script has CRLF line endings (a Windows checkout with core.autocrlf), so its hash differs from the deployed page. Do not change the hash in site/_headers: check the page out again with LF (see .gitattributes).`);
       assert.ok(scriptSrc.includes(h), `${f}: an inline script is not in script-src. Put ${h} in the Content-Security-Policy in site/_headers (and remove the old hash).`);
     }
   }

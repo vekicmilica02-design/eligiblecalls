@@ -106,4 +106,27 @@ await t("prompt: the first calls with excerpt, the rest short; why and role line
   assert.equal(detectCountry(ix, "a company in Lyon"), null);
 });
 
+await t("calls of one programme are not pushed down below unrelated calls (no spreading across programmes)", () => {
+  const ix = mk([
+    ...["Small-scale partnerships", "Cooperation partnerships", "Not-for-profit European sport events"].map((t, i) => call({ id: "SPORT" + i, p: "ERASMUS", t, ta: "Lump Sum Grants", k: ["Grassroots sport", "Dual careers of athletes"], s: ["sport"], x: "Sport organisations and clubs." })),
+    ...Array.from({ length: 4 }, (_, i) => call({ id: "SOC" + i, t: `Social inclusion and inequalities ${i}`, ta: "Research and Innovation Actions", x: "Social inclusion of vulnerable groups." })),
+  ]);
+  const top = ids(rank(ix, { query: "Sports club working with children. A social inclusion project through sport with clubs from the EU.", country: "RS", now: NOW })).slice(0, 4);
+  assert.ok(["SPORT0", "SPORT1", "SPORT2"].every((x) => top.includes(x)), top.join(" "));
+});
+
+await t("calls tagged only for other kinds of applicant move down (SME vouchers for a research institute)", () => {
+  const ix = mk([call({ id: "VOUCH", t: "AI vouchers", a: ["sme"], x: "Artificial intelligence vouchers." }), call({ id: "RIA", t: "Artificial intelligence research", ta: "Research and Innovation Actions" })]);
+  const hits = rank(ix, { query: "We are a research institute working on artificial intelligence.", country: "RS", now: NOW });
+  assert.equal(ids(hits)[0], "RIA");
+  assert.ok(hits.find((h) => h.c.id === "VOUCH").why.notes.some((x) => /for sme only/.test(x)));
+});
+
+await t("Serbian 'prirodnog jezika' (natural language) is language technology, not nature", () => {
+  const q = analyze("Naučni institut. Istražujemo veštačku inteligenciju i obradu prirodnog jezika.");
+  assert.ok(q.concepts.some((k) => k.id === "language-tech"));
+  assert.ok(!q.concepts.some((k) => k.id === "environment"));
+  assert.ok(analyze("Udruženje za zaštitu prirode i životne sredine.").concepts.some((k) => k.id === "environment"));
+});
+
 console.log(`\n${pass} tests passed`);

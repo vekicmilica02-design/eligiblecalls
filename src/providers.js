@@ -69,6 +69,12 @@ function deltaText(j) {
   if (ch && ch.delta && typeof ch.delta.content === "string") return ch.delta.content;
   return "";
 }
+// "length": the answer reached max_tokens and was cut. Groq and the OpenAI format put it on the last choice; Workers AI
+// streams carry no reason, so there the output token count is compared with max_tokens.
+function stopOf(j) {
+  const ch = j.choices && j.choices[0];
+  return (ch && ch.finish_reason) || j.finish_reason || null;
+}
 function usageOf(j) {
   const u = j.usage || (j.x_groq && j.x_groq.usage);
   if (u && (u.prompt_tokens || u.completion_tokens)) return { in: u.prompt_tokens || 0, out: u.completion_tokens || 0 };
@@ -86,16 +92,18 @@ export async function workersAI(env, messages, maxTokens) {
     // 4006: daily free allocation used up
     throw new ProviderError(/4006|allocation|neuron/i.test(msg) ? "quota" : "provider_error", 0, msg.slice(0, 300));
   }
-  let usage = null;
+  let usage = null, stop = null;
   const body = res instanceof ReadableStream ? res : res && res.body;
   if (!body) throw new ProviderError("provider_error", 0, "no stream");
   async function* gen() {
     for await (const j of sseJson(body)) {
       const u = usageOf(j); if (u) usage = u;
+      const f = stopOf(j); if (f) stop = f;
       const t = deltaText(j); if (t) yield t;
     }
   }
-  return { provider: "workers-ai", model, stream: gen(), usage: () => usage };
+  const truncated = () => stop === "length" || !!(usage && maxTokens && usage.out >= maxTokens);
+  return { provider: "workers-ai", model, stream: gen(), usage: () => usage, truncated };
 }
 
 // One OpenAI-compatible chat endpoint (Groq, Cerebras). `extra` are provider options that are dropped if the API
@@ -116,14 +124,16 @@ async function openaiCompatible({ provider, url, key, model, messages, maxTokens
     const code = r.status === 429 ? (/per day|\bTPD\b|\bRPD\b|daily/i.test(detail) ? "quota" : "busy") : r.status === 413 ? "busy" : "provider_error";
     throw new ProviderError(code, r.status, detail);
   }
-  let usage = null;
+  let usage = null, stop = null;
   async function* gen() {
     for await (const j of sseJson(r.body)) {
       const u = usageOf(j); if (u) usage = u;
+      const f = stopOf(j); if (f) stop = f;
       const t = deltaText(j); if (t) yield t;
     }
   }
-  return { provider, model, stream: gen(), usage: () => usage };
+  const truncated = () => stop === "length" || (!stop && !!(usage && usage.out >= maxTokens));
+  return { provider, model, stream: gen(), usage: () => usage, truncated };
 }
 
 export async function groq(env, messages, maxTokens, fetchImpl = fetch, model = "openai/gpt-oss-120b") {

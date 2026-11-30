@@ -282,4 +282,23 @@ await t("ranking keeps a place for a national call of the applicant's country th
   assert.ok(!ids("HR").includes(nat.id), "not offered to another country");
 });
 
+await t("an answer stopped at max_tokens is reported as cut; a finished one is not", async () => {
+  const e = env({ AI: undefined, GROQ_API_KEY: "test" });
+  const cut = await readSSE(await handleChat({ request: req({ messages: [{ role: "user", content: "AI startup" }] }), env: e, now: NOW, fetchImpl: mockFetch([], { groqByModel: { "openai/gpt-oss-120b": "cut" } }) }));
+  assert.equal(cut.find((x) => x.done).truncated, true);
+  const ok = await readSSE(await handleChat({ request: req({ messages: [{ role: "user", content: "AI startup" }] }), env: env({ AI: undefined, GROQ_API_KEY: "test" }), now: NOW, fetchImpl: mockFetch() }));
+  assert.equal(ok.find((x) => x.done).truncated, false);
+  const wa = await readSSE(await handleChat({ request: req({ messages: [{ role: "user", content: "AI startup" }] }), env: env({ AI: mockAI("ok") }), now: NOW, fetchImpl: mockFetch() }));
+  assert.equal(wa.find((x) => x.done).truncated, false);
+});
+
+await t("prompt: no tables, plans only on request, COFUND and amount rules", () => {
+  const ix = JSON.parse(readFileSync(path.join(ROOT, "site/data/index.json"), "utf8"));
+  const sys = buildMessages(ix, cleanRequest({ messages: [{ role: "user", content: "AI startup" }] }), NOW).messages[0].content;
+  assert.match(sys, /bullet lists, not tables/);
+  assert.match(sys, /dated plan only when the user asks for a plan; every date must be after the current time/);
+  assert.match(sys, /co-fund actions \(COFUND\)/);
+  assert.match(sys, /never estimate a typical amount or a typical consortium/);
+});
+
 console.log(`\n${pass} tests passed`);

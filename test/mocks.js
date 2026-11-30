@@ -50,8 +50,8 @@ export function mockAI(mode = "ok", seen = []) {
   } };
 }
 
-// groqByModel: { "<model>": [status, "error message"] } to fail chosen models of the Groq chain, or "empty" for an
-// answer without any text.
+// groqByModel: { "<model>": [status, "error message"] } to fail chosen models of the Groq chain, "empty" for an
+// answer without any text, or "cut" for an answer stopped at max_tokens.
 export function mockFetch(log = [], { groqStatus = 200, turnstileOk = true, groqByModel = {} } = {}) {
   return async (url, init) => {
     log.push({ url, init });
@@ -59,6 +59,7 @@ export function mockFetch(log = [], { groqStatus = 200, turnstileOk = true, groq
     if (String(url).includes("groq.com")) {
       const model = JSON.parse(init.body).model;
       if (groqByModel[model] === "empty") return new Response(sseStream([{ choices: [{ delta: {} }], x_groq: { usage: { prompt_tokens: 3000, completion_tokens: 0 } } }]), { headers: { "content-type": "text/event-stream" } });
+      if (groqByModel[model] === "cut") return new Response(sseStream([{ choices: [{ delta: { content: "A long answer that" } }] }, { choices: [{ delta: {}, finish_reason: "length" }], x_groq: { usage: { prompt_tokens: 3000, completion_tokens: 900 } } }]), { headers: { "content-type": "text/event-stream" } });
       if (groqByModel[model]) return new Response(JSON.stringify({ error: { message: groqByModel[model][1] } }), { status: groqByModel[model][0] });
       if (groqStatus !== 200) return new Response('{"error":{"message":"rate limit"}}', { status: groqStatus });
       return new Response(sseStream([{ choices: [{ delta: { content: "From Groq." } }] }, { choices: [{ delta: {} }], x_groq: { usage: { prompt_tokens: 3000, completion_tokens: 200 } } }]), { headers: { "content-type": "text/event-stream" } });

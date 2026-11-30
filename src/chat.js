@@ -130,7 +130,7 @@ export async function handleChat({ request, env, waitUntil = (p) => p, now = Dat
         if (buf.length >= 48 || buf.includes("\n")) { await send({ d: buf }); buf = ""; }
       }
       if (buf) await send({ d: buf });
-      await send({ done: true, provider: run.provider });
+      await send({ done: true, provider: run.provider, truncated: !!(run.truncated && run.truncated()) });
     } catch (e) {
       try { await send({ error: "interrupted" }); } catch {}
     } finally {

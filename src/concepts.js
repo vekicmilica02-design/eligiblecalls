@@ -15,11 +15,12 @@ export const CONCEPTS = [
   { id: "higher-education", label: "higher education cooperation", q: ["universit*", "univerzitet*", "faculty", "faculties", "fakultet*", "higher education", "visoko obrazovanje", "joint programme*", "joint degree*", "zajednick* program*", "curricul*", "study programme*", "studijsk* program*"], c: ["higher education", "universit*", "joint programme*", "joint degree*", "european degree", "curricul*", "students", "academic*"] },
   { id: "school-education", label: "school education", q: ["school*", "skol*", "pupil*", "ucenik*", "teacher*", "nastavnik*"], c: ["school*", "pupil*", "teacher*"] },
   { id: "vet", label: "vocational education and skills", q: ["vocational", "vet", "strucn* obrazovanj*", "skills", "vestin*", "upskill*", "reskill*", "train our worker*", "train* workers", "obuk*", "dual education", "dualn*"], c: ["vocational", "vet", "skills", "upskilling", "reskilling", "training", "apprenticeship*", "work based learning"] },
+  { id: "adult-learning", label: "adult learning and literacy", q: ["adult education", "adult learn*", "adult learner*", "lifelong learning", "celozivotn* ucenj*", "obrazovanj* odraslih", "older people", "older adults", "senior*", "elderly", "starij* osob*", "starij* gradjan*", "digital literacy", "digitaln* pismenost*", "media literacy", "medijsk* pismenost*", "literacy", "pismenost*", "library", "libraries", "bibliotek*"], c: ["adult learn*", "adult education", "lifelong learning", "literacy", "older people", "older adults", "senior*", "elderly", "media literacy", "digital skills", "libraries", "library"] },
   { id: "youth", label: "youth work", q: ["youth", "young people", "omladin*", "mlad*", "youth exchange*", "razmen* mladih", "youth worker*", "non formal education", "neformaln*"], c: ["youth", "young people", "youth work*", "youth exchange*", "non formal", "fewer opportunities"] },
   { id: "volunteering", label: "volunteering and solidarity", q: ["volunteer*", "volonter*", "solidarity", "solidarn*"], c: ["volunteer*", "solidarity", "european solidarity corps"] },
 
   // Environment and climate
-  { id: "environment", label: "environmental protection", q: ["environment*", "zivotn* sredin*", "ekolog*", "ecolog*", "green", "zelen*", "sustainab*", "odrziv*", "nature", "prirod*"], c: ["environment*", "ecolog*", "green", "sustainab*", "nature"] },
+  { id: "environment", label: "environmental protection", q: ["environment*", "zivotn* sredin*", "ekolog*", "ecolog*", "green", "zelen*", "sustainab*", "odrziv*", "nature", "priroda", "prirode", "prirodi", "prirodu", "prirodom", "zastit* prirod*", "ocuvanj* prirod*", "prirodn* resurs*", "prirodn* stanist*", "prirodn* bogatstv*", "prirodn* sredin*"], c: ["environment*", "ecolog*", "green", "sustainab*", "nature"] },
   { id: "biodiversity", label: "nature and biodiversity", q: ["biodivers*", "nature protection", "nature conservation", "protected area*", "zastit* prirod*", "zasticen* podruc*", "wetland*", "mocvar*", "habitat*", "species", "vrst*", "ecosystem*", "ekosistem*", "restoration", "obnov* ekosist*", "wildlife", "natura 2000"], c: ["biodiversity", "nature", "ecosystem*", "habitat*", "species", "wetland*", "restoration", "natura 2000", "protected area*", "pollinator*"] },
   { id: "water", label: "rivers and water", q: ["river*", "reka", "reke", "rekama", "recn*", "dunav*", "danube", "water*", "voda", "vode", "vodu", "vodom", "vodama", "vodn*", "vodosnabd*", "freshwater", "lake*", "jezer*", "flood*", "poplav*"], c: ["river*", "water*", "freshwater", "danube", "basin*", "lake*", "flood*", "aquatic", "wastewater"] },
   { id: "pollution", label: "pollution and environmental monitoring", q: ["pollution", "zagadj*", "air quality", "kvalitet vazduha", "monitoring", "pracenj*", "pesticid*", "contaminat*", "toxic*", "pfas"], c: ["pollution", "pollutant*", "air quality", "monitoring", "pesticide*", "contaminant*", "zero pollution", "emission*"] },
@@ -47,6 +48,7 @@ export const CONCEPTS = [
   { id: "startup", label: "startups and scale-up", q: ["startup*", "start up*", "startap*", "scale up*", "scaleup*", "skaliranj*", "investor*", "investitor*", "venture", "equity", "accelerat*", "akcelerat*", "seed"], c: ["startup*", "start up*", "scale up*", "scaleup*", "investor*", "venture", "equity", "accelerat*", "commerciali*", "market uptake", "go to market"] },
   { id: "entrepreneurship", label: "entrepreneurship and business support", q: ["entrepreneur*", "preduzetni*", "business support", "podrsk* poslovanj*", "business development", "self employ*", "samozaposl*", "business plan*"], c: ["entrepreneur*", "business support", "business development", "self employ*", "business"] },
   { id: "ai-digital", label: "AI and digital technology", q: ["artificial intelligence", "vestack* inteligencij*", "ai", "machine learning", "masinsk* ucenj*", "data", "podac*", "software", "softver*", "digital*", "digitaln*", "app", "aplikacij*", "platform*", "platform*"], c: ["artificial intelligence", "ai", "machine learning", "data", "software", "digital*", "platform*", "algorithm*"] },
+  { id: "language-tech", label: "language technology", q: ["natural language", "nlp", "language technolog*", "jezick* tehnolog*", "obrad* prirodn* jezik*", "prirodn* jezik*", "language model*", "jezick* model*", "llm*", "speech recognition", "prepoznavanj* govor*", "machine translation", "masinsk* prevod*", "multilingual*", "visejezic*"], c: ["language technolog*", "natural language", "language model*", "large language", "llm*", "multilingual*", "speech", "machine translation", "language data", "languages"] },
   { id: "health-innovation", label: "health and medical technology", q: ["medical", "medicin*", "health*", "zdravlj*", "hospital*", "bolnic*", "diagnos*", "dijagnost*", "patient*", "pacijent*", "clinical", "klinick*"], c: ["health*", "medical", "diagnos*", "patient*", "clinical", "hospital*"] },
   { id: "research", label: "research and innovation", q: ["research*", "istrazivan*", "istrazivac*", "r d", "r and d", "scientific", "naucn*", "science", "nauk*", "laborator*", "researchers", "innovat*", "inovac*", "inovativ*", "develop* a new product", "new product", "nov* proizvod*", "prototype*", "prototip*", "pilot*", "demonstrat*"], c: ["research*", "innovation*", "scientific", "pilot*", "demonstrat*", "prototype*"] },
 
@@ -73,14 +75,24 @@ export const CONCEPTS = [
 ];
 
 // Folded word patterns to a regular expression. "solar*" -> word starting with solar, "energy communit*" -> phrase.
-function pattern(list) {
-  const alt = list.map((p) => p.trim().split(/\s+/).map((w) => (w.endsWith("*") ? w.slice(0, -1).replace(/[^a-z0-9]/g, "") + "[a-z0-9]*" : w.replace(/[^a-z0-9]/g, ""))).join(" "));
-  return new RegExp(" (?:" + alt.join("|") + ")(?= )");
+// CPU: a question-side pattern (quick = true) first checks that the question contains the start of one of the
+// alternatives (" " plus the letters before the first * or space), a plain substring search. A question that contains
+// none cannot match, so most of these patterns are never run, and never compiled (compiling them all on a cold Worker
+// cost about 4 ms). Call-side patterns run on long texts, where the regular expression alone is faster.
+function pattern(list, quick = false) {
+  const words = list.map((p) => p.trim().split(/\s+/));
+  const alt = words.map((ws) => ws.map((w) => (w.endsWith("*") ? w.slice(0, -1).replace(/[^a-z0-9]/g, "") + "[a-z0-9]*" : w.replace(/[^a-z0-9]/g, ""))).join(" "));
+  const re = new RegExp(" (?:" + alt.join("|") + ")(?= )");
+  const pre = [...new Set(words.map((ws) => " " + ws[0].replace(/\*$/, "").replace(/[^a-z0-9]/g, "")))];
+  if (!quick) return re;
+  const test = RegExp.prototype.test;
+  re.test = function (s) { for (const p of pre) if (s.includes(p)) return test.call(this, s); return false; };
+  return re;
 }
 let compiled = null;
 export function concepts() {
   // cre (call side) is compiled on first use: most questions show a handful of concepts.
-  if (!compiled) compiled = CONCEPTS.map((k) => { let cre = null; return { ...k, qre: pattern(k.q), get cre() { return cre || (cre = pattern(k.c)); } }; });
+  if (!compiled) compiled = CONCEPTS.map((k) => { let cre = null; return { ...k, qre: pattern(k.q, true), get cre() { return cre || (cre = pattern(k.c)); } }; });
   return compiled;
 }
 
@@ -125,15 +137,15 @@ export const APPLICANT_TYPES = [
 
 let regs = null, apps = null;
 export function regions() {
-  if (!regs) regs = REGIONS.map((r) => ({ ...r, cre: pattern(r.c), cg: new RegExp(pattern(r.c).source, "g"), qre: pattern(REGION_Q[r.id] || r.c), set: new Set(r.countries.split(" ")) }));
+  if (!regs) regs = REGIONS.map((r) => ({ ...r, cre: pattern(r.c), cg: new RegExp(pattern(r.c).source, "g"), qre: pattern(REGION_Q[r.id] || r.c, true), set: new Set(r.countries.split(" ")) }));
   return regs;
 }
 export function applicantTypes() {
-  if (!apps) apps = APPLICANT_TYPES.map((a) => ({ ...a, re: pattern(a.q) }));
+  if (!apps) apps = APPLICANT_TYPES.map((a) => ({ ...a, re: pattern(a.q, true) }));
   return apps;
 }
 // A question that asks for research: then research actions are no worse a fit than other kinds of action.
-export const RESEARCH_INTENT = pattern(["research*", "researcher*", "istrazivan*", "istrazivac*", "istrazivack*", "r d", "r and d", "scientific*", "scientist*", "naucn*", "naucnic*", "science", "nauk*", "phd*", "doctoral*", "doktor*", "laborator*", "academic*", "akademsk*"]);
+export const RESEARCH_INTENT = pattern(["research*", "researcher*", "istrazivan*", "istrazivac*", "istrazivack*", "r d", "r and d", "scientific*", "scientist*", "naucn*", "naucnic*", "science", "nauk*", "phd*", "doctoral*", "doktor*", "laborator*", "academic*", "akademsk*"], true);
 
 // Fields that a call's title can tie it to. A call whose title is about ships, aircraft, space, defence or nuclear
 // technology is no fit for a question that does not mention that field, however many other words it shares.
@@ -149,7 +161,7 @@ export const DOMAINS = [
 ];
 let doms = null;
 export function domains() {
-  if (!doms) doms = DOMAINS.map((d) => ({ ...d, cre: pattern(d.c), qre: pattern(d.q) }));
+  if (!doms) doms = DOMAINS.map((d) => ({ ...d, cre: pattern(d.c), qre: pattern(d.q, true) }));
   return doms;
 }
 // Any region or field word at all: a quick first test before the per-region and per-field patterns.

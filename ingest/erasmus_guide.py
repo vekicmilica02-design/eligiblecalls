@@ -6,7 +6,8 @@ the official pages, so a new guide only needs a new run and a check of the diff.
 and deadlines are encoded by hand below, each with the sentence of the guide it comes from.
 
     GUIDE_YEAR=2027 python ingest/erasmus_guide.py   # writes site/org/erasmus-2027.json
-    (site/org/erasmus-2026.json was written from the 2026 guide; the Organization Intelligence workspace still reads it.)
+    (site/org/erasmus-2026.json was written from the 2026 guide and is kept for reference; the Organization Intelligence
+    workspace reads the 2027 file.)
 
 The script refuses to write if the guide's version line or any criterion cannot be parsed.
 """
@@ -142,8 +143,10 @@ def criteria(t):
     # mobility), or since 2027 for partnerships "at least 70% of the maximum points for the criterion “relevance” ...
     # and at least 50% of the maximum points for the rest".
     named = NAMED_MIN.search(sec)
+    per = "half of each maximum, rounded up"
     if named:
         p1, crit_name, p2 = int(named.group(1)), named.group(2).lower(), int(named.group(3))
+        per = f"at least {p1}% of the maximum for {crit_name} and at least {p2}% of the maximum for each other criterion, rounded up"
         hit = [c for c in out if c["name"].lower().startswith(crit_name)]
         if len(hit) != 1:
             raise SystemExit(f"criterion '{crit_name}' of the threshold sentence not found")
@@ -155,7 +158,7 @@ def criteria(t):
     else:
         raise SystemExit("per-criterion threshold sentence not found")
     tie = re.search(r"In cases where two or more applications (?:have )?receive[d]? the same total score[^\n]*", sec)
-    return out, total, tie.group(0) if tie else None, sec
+    return out, total, tie.group(0) if tie else None, sec, per
 
 
 def main():
@@ -171,7 +174,7 @@ def main():
     for a in ACTIONS:
         url = BASE + a["slug"]
         t = text_of(url)
-        crit, total, tie, sec = criteria(t)
+        crit, total, tie, sec, per = criteria(t)
         for q in a["quotes"].values():
             if re.sub(r"\s+", " ", q) not in re.sub(r"\s+", " ", t):
                 raise SystemExit(f"{a['id']}: quoted sentence no longer on the page: {q[:80]}")
@@ -182,7 +185,7 @@ def main():
         actions.append({k: v for k, v in a.items() if k not in ("slug", "rounds")} | {
             "url": url, "rounds": rounds,
             "criteria": [{"id": f"c{i + 1}", **c} for i, c in enumerate(crit)],
-            "threshold": {"total": total, "perCriterion": "half of each maximum, rounded up"},
+            "threshold": {"total": total, "perCriterion": per},
             "tieBreak": tie,
         })
     out = {"programme": "Erasmus+", "guideYear": YEAR, "callYear": int(call.group(1)),

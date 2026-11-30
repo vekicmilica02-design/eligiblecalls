@@ -34,7 +34,7 @@ const S = {
     missingTitle: "Missing information", missingNone: "Every field that counts for matching is filled in.", strengthsTitle: "Strengths seen in the profile",
     upcoming: "Upcoming deadlines of compatible calls", none: "None yet.", lastUpdate: (d, v) => `Profile version ${v}, saved ${d}.`, recentRuns: "Recent extractions",
     fillProfile: "Fill in the profile", openMatching: "See all matches",
-    save: "Save profile", saved: (v) => `Saved as version ${v}.`, unsaved: "Unsaved changes", conflict: "Someone else saved the profile in the meantime. Reload to see their version; your changes are kept in this form.", reload: "Reload", savedMerged: "Values saved meanwhile (from a document, a website or another member) were kept; your changes were added on top.", conflictBusy: "The profile is being changed right now (a document or website is still being read). Wait a moment and save again; your changes are kept in this form.",
+    save: "Save profile", saved: (v) => `Saved as version ${v}.`, unsaved: "Unsaved changes", conflict: "Someone else saved the profile in the meantime. Reload to see their version; your changes are kept in this form.", reload: "Reload", savedMerged: "Values saved meanwhile (from a document, a website or another member) were kept; your changes were added on top.", conflictBusy: "The profile is being changed right now (a document or website is still being read). Wait a moment and save again; your changes are kept in this form.", conflictTitle: "Changed by someone else while you were editing", conflictLede: "After you opened this page, another member, a document or a website saved these fields, and you changed them too. Nothing has been saved yet. Choose which value to keep for each field.", conflictTheirs: (v, t) => `Saved meanwhile (version ${v}, ${t})`, conflictMine: "Your value in this form", keepTheirs: "Keep the saved value", keepMine: "Use my value", conflictSave: "Save with these choices", conflictWait: "Not saved: choose a value for each field in the box below.", savedKept: (l) => `Kept from the newer version: ${l}.`, emptyValue: "(empty)",
     invalid: "Some fields are not valid; they are marked below.", viewerNote: "You can view this organisation. Only editors and owners can change it.",
     sections: { identity: "Identity", about: "Mission and activities", experience: "Experience", capacity: "Capacity and resources", partners: "Partnerships" },
     prov: { manual: "entered by hand", document: "from document", web: "from website", assistant: "written by the assistant" }, unverified: "auto-filled: please check", verifiedBy: "approved",
@@ -290,7 +290,7 @@ const S = {
     missingTitle: "Podaci koji nedostaju", missingNone: "Sva polja važna za proveru su popunjena.", strengthsTitle: "Prednosti uočene u profilu",
     upcoming: "Predstojeći rokovi kompatibilnih poziva", none: "Još nema.", lastUpdate: (d, v) => `Verzija profila ${v}, sačuvana ${d}.`, recentRuns: "Poslednja izdvajanja",
     fillProfile: "Popunite profil", openMatching: "Svi rezultati",
-    save: "Sačuvaj profil", saved: (v) => `Sačuvano kao verzija ${v}.`, unsaved: "Nesačuvane izmene", conflict: "Neko drugi je u međuvremenu sačuvao profil. Učitajte ponovo da biste videli njegovu verziju; vaše izmene ostaju u formularu.", reload: "Učitaj ponovo", savedMerged: "Podaci sačuvani u međuvremenu (iz dokumenta, sa veb-sajta ili od drugog člana) su zadržani, a vaše izmene su dodate.", conflictBusy: "Profil se upravo menja (dokument ili veb-sajt se još čita). Sačekajte trenutak i sačuvajte ponovo; vaše izmene ostaju u formularu.",
+    save: "Sačuvaj profil", saved: (v) => `Sačuvano kao verzija ${v}.`, unsaved: "Nesačuvane izmene", conflict: "Neko drugi je u međuvremenu sačuvao profil. Učitajte ponovo da biste videli njegovu verziju; vaše izmene ostaju u formularu.", reload: "Učitaj ponovo", savedMerged: "Podaci sačuvani u međuvremenu (iz dokumenta, sa veb-sajta ili od drugog člana) su zadržani, a vaše izmene su dodate.", conflictBusy: "Profil se upravo menja (dokument ili veb-sajt se još čita). Sačekajte trenutak i sačuvajte ponovo; vaše izmene ostaju u formularu.", conflictTitle: "Neko drugi je izmenio ova polja dok ste uređivali", conflictLede: "Pošto ste otvorili ovu stranicu, drugi član, dokument ili veb-sajt je sačuvao ova polja, a izmenili ste ih i vi. Ništa još nije sačuvano. Za svako polje izaberite koju vrednost zadržavate.", conflictTheirs: (v, t) => `Sačuvano u međuvremenu (verzija ${v}, ${t})`, conflictMine: "Vaša vrednost u formularu", keepTheirs: "Zadrži sačuvanu vrednost", keepMine: "Koristi moju vrednost", conflictSave: "Sačuvaj sa ovim izborom", conflictWait: "Nije sačuvano: u okviru ispod izaberite vrednost za svako polje.", savedKept: (l) => `Zadržano iz novije verzije: ${l}.`, emptyValue: "(prazno)",
     invalid: "Neka polja nisu ispravna; označena su ispod.", viewerNote: "Možete da pregledate ovu organizaciju. Menjati je mogu samo urednici i vlasnici.",
     sections: { identity: "Osnovni podaci", about: "Misija i aktivnosti", experience: "Iskustvo", capacity: "Kapaciteti i resursi", partners: "Partnerstva" },
     prov: { manual: "uneto ručno", document: "iz dokumenta", web: "sa sajta", assistant: "napisao asistent" }, unverified: "automatski popunjeno: proverite", verifiedBy: "odobreno",
@@ -1142,6 +1142,13 @@ function readField(f) {
   if (f.kind === "bool") return el.value === "" ? null : el.value === "true";
   return el.value.trim() || null;
 }
+// Puts a value into a field of the profile form (the reverse of readField).
+function setField(f, v) {
+  const el = document.getElementById("f_" + f.id);
+  if (!el) return;
+  if (f.kind === "multi" || f.kind === "countries") { const on = new Set(v || []); el.querySelectorAll("input[type=checkbox]").forEach((x) => { x.checked = on.has(x.value); }); return; }
+  el.value = v === null || v === undefined ? "" : String(v);
+}
 // A long free-text field in the page language: the copy in that language when the original is written in the other one
 // (src/org/translate.js); otherwise the original. A copy whose original changed since is not shown.
 function shownOf(org, f) {
@@ -1394,18 +1401,22 @@ afterRender.profile = (arg) => {
   if (!canEdit()) return;
   ensureEnglish(document.getElementById("oiTrMsg"));
   const msg = document.getElementById("oiSaveMsg");
-  // The form saves against the profile it was drawn from. Only the fields changed in the form are written: when the
-  // profile changed meanwhile (a document or website read in the background, or another member), the save is made
-  // again on top of the newer version, so neither side's values are lost. A field changed both here and there takes
-  // the value from this form, since saving it is the member's own decision.
+  // The form saves against the profile it was drawn from, and writes only the fields changed in the form. When the
+  // profile changed meanwhile (a document or website read in the background, or another member), fields changed only
+  // there are kept and this form's changes are added on top. A field changed both there and here is never decided
+  // silently: nothing is saved, both values are shown, and the member chooses which one to keep.
   let drawn = ST.org;
   form.addEventListener("input", (ev) => { form.dataset.dirty = "1"; msg.textContent = T("unsaved"); const box = ev.target.closest(".need"); if (box) box.classList.remove("need"); });
-  form.addEventListener("submit", async (ev) => {
-    ev.preventDefault();
+  const norm = (v) => (Array.isArray(v) ? (v.length ? [...v].sort() : null) : v === "" || v === undefined ? null : v);
+  const same = (a, b) => JSON.stringify(norm(a)) === JSON.stringify(norm(b));
+  let choice = {};   // field id -> "mine" | "theirs", from the conflict box
+  const save = async () => {
     const btn = form.querySelector('[type="submit"]'); if (btn) btn.disabled = true;
-    // A field counts as changed only when it differs from what the form showed (a long field may show its translation).
+    // A field counts as changed only when it differs from what the form showed (a long field may show its translation;
+    // a list counts as the same in any order).
     const mine = {};
-    for (const f of FIELDS) { const v = readField(f); if (JSON.stringify(v ?? null) !== JSON.stringify(shownOf(drawn, f.id) ?? null)) mine[f.id] = v; }
+    for (const f of FIELDS) { const v = readField(f); if (!same(v, shownOf(drawn, f.id))) mine[f.id] = v; }
+    for (const [k, c] of Object.entries(choice)) if (c === "theirs") delete mine[k];
     const build = (base) => {
       const next = {}, meta = { ...(base._meta || {}) };
       for (const f of FIELDS) {
@@ -1419,18 +1430,27 @@ afterRender.profile = (arg) => {
     };
     form.querySelectorAll(".err").forEach((e) => (e.hidden = true));
     const orgId = drawn.id;
-    let merged = false;
+    let kept = [];
     try {
       let base = drawn, r;
       for (let attempt = 0; ; attempt++) {
         try { r = await api("PUT", `/orgs/${orgId}/profile`, { profile: build(base.profile), baseVersion: base.version }); break; }
         catch (e) {
           if (e.message !== "version_conflict" || attempt >= 2) throw e;
-          base = await loadOrg(orgId, true); merged = true;   // the newer version, with this form's changes on top
+          const newer = await api("GET", "/orgs/" + orgId);
+          const there = FIELDS.filter((f) => !same(newer.profile[f.id], drawn.profile[f.id])).map((f) => f.id);
+          const clash = Object.keys(mine).filter((k) => there.includes(k) && !same(mine[k], newer.profile[k]) && choice[k] !== "mine");
+          if (clash.length) { showConflict(clash, mine, newer); msg.textContent = T("conflictWait"); return; }
+          kept = there.filter((k) => !(k in mine));
+          base = newer;   // the newer version, with this form's changes on top
         }
       }
+      choice = {}; delete form.dataset.dirty;
       drawn = await loadOrg(orgId, true); ST.me = undefined; await loadMe();
-      msg.textContent = T("saved", r.version) + (merged ? " " + T("savedMerged") : "");
+      const box = document.getElementById("oiConflict"); if (box) box.remove();
+      const text = T("saved", r.version) + (kept.length ? " " + T("savedKept", listOf(kept, fieldName)) : "");
+      if (kept.length) { await refresh(); const m2 = document.getElementById("oiSaveMsg"); if (m2) m2.textContent = text; return; }   // the form shows the kept values
+      msg.textContent = text;
       redrawTr(); ensureEnglish(document.getElementById("oiTrMsg"));
     } catch (e) {
       if (e.message === "invalid" && e.data && e.data.fields) {
@@ -1439,7 +1459,29 @@ afterRender.profile = (arg) => {
       } else if (e.message === "version_conflict") msg.textContent = T("conflictBusy");
       else msg.textContent = errText(e);
     } finally { if (btn) btn.disabled = false; }
-  });
+  };
+  // Both values of each field changed here and elsewhere; the member picks one per field, then saves again.
+  const showConflict = (clash, mine, newer) => {
+    let box = document.getElementById("oiConflict");
+    if (!box) { box = document.createElement("div"); box.id = "oiConflict"; box.className = "oi-card conflict"; box.setAttribute("role", "alert"); form.querySelector(".savebar").before(box); }
+    const show = (f, v) => esc(valueText(FIELD[f], v) || T("emptyValue"));
+    box.innerHTML = `<h2>${esc(T("conflictTitle"))}</h2><p class="fine">${esc(T("conflictLede"))}</p>
+      ${clash.map((k) => `<fieldset data-cf="${k}"><legend>${esc(fieldName(k))}</legend>
+        <label><input type="radio" name="cf_${k}" value="theirs"${choice[k] === "theirs" ? " checked" : ""}> ${esc(T("keepTheirs"))}<span class="cf-v"><span class="fine">${esc(T("conflictTheirs", newer.version, newer.updatedAt ? fmtTime(newer.updatedAt) : ""))}</span><br>${show(k, newer.profile[k])}</span></label>
+        <label><input type="radio" name="cf_${k}" value="mine"${choice[k] === "mine" ? " checked" : ""}> ${esc(T("keepMine"))}<span class="cf-v"><span class="fine">${esc(T("conflictMine"))}</span><br>${show(k, mine[k])}</span></label></fieldset>`).join("")}
+      <p><button type="button" class="btn" id="oiConflictSave" disabled>${esc(T("conflictSave"))}</button></p>`;
+    const go = box.querySelector("#oiConflictSave");
+    const ready = () => { go.disabled = !clash.every((k) => box.querySelector(`input[name="cf_${k}"]:checked`)); };
+    box.querySelectorAll("input[type=radio]").forEach((x) => x.addEventListener("change", ready)); ready();
+    go.addEventListener("click", () => {
+      for (const k of clash) choice[k] = box.querySelector(`input[name="cf_${k}"]:checked`).value;
+      // A field kept as saved meanwhile is no longer a change of this form; the form shows that value.
+      for (const k of clash) if (choice[k] === "theirs") setField(FIELD[k], newer.profile[k]);
+      save();
+    });
+    box.scrollIntoView({ block: "center" });
+  };
+  form.addEventListener("submit", (ev) => { ev.preventDefault(); save(); });
 };
 
 /* ---------- documents and web research ---------- */

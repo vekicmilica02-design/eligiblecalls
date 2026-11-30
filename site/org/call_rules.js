@@ -122,3 +122,5 @@ export const CALL_RULES = [
   },
 ];
 export { GUIDE_KA210, GUIDE_KA220 };
+// The same official sentences, for the public assistant's call data (src/core.js).
+export const ROLE_QUOTES = { MEDIA_KIND, MEDIA_QUOTE, Q_PCP, Q_COFUND, GA_HORIZON };

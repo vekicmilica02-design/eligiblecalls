@@ -92,11 +92,21 @@ export function prepare(index) {
   return index;
 }
 
+// The asker's own country: every country name, demonym and Serbian place in the question is found with its position;
+// one named as a partner ("with theatres from Slovenia", "sa partnerima iz Hrvatske") is not the asker's own, and of the
+// rest the first one named wins ("a student from Serbia ... a master's degree in Germany" is RS).
+const DEMONYMS = [[/ dutch /, "NL"], [/ british /, "GB"], [/ uk /, "GB"]];
+const PARTNER_BEFORE = /\b(with|sa|partner[a-z]*|together|zajedno|other|drugih|ostalih)\b[^.]{0,40}$/;
 export function detectCountry(index, text) {
-  const t = " " + norm(text).replace(/[^a-z]+/g, " ") + " ";
-  for (const [re, code, , pre] of index._names) if (t.includes(pre) && re.test(t)) return code;
-  if (index._cidx.RS !== undefined && RS_CITIES.test(t)) return "RS";
-  return null;
+  const raw = " " + norm(text).replace(/[^a-z.]+/g, " ") + " ";   // full stops kept: a partner phrase ends at a sentence
+  const t = raw.replace(/\./g, " ");
+  const found = [];
+  for (const [re, code, , pre] of index._names) if (t.includes(pre)) { const m = re.exec(t); if (m) found.push([m.index, code]); }
+  for (const [re, code] of DEMONYMS) if (index._cidx[code] !== undefined) { const m = re.exec(t); if (m) found.push([m.index, code]); }
+  if (index._cidx.RS !== undefined) { const m = RS_CITIES.exec(t); if (m) found.push([m.index, "RS"]); }
+  if (!found.length) return null;
+  const own = found.filter(([i]) => !PARTNER_BEFORE.test(raw.slice(0, i + 1)));
+  return (own.length ? own : found).sort((a, b) => a[0] - b[0])[0][1];
 }
 
 const dlInstant = (c, i) => (c.dm ? c.dm[i] : deadlineMs(c.dl[i]));
@@ -133,7 +143,9 @@ function variants(w) {
 }
 const QSTOP = new Set(terms("fund funds funding financing finance call calls apply applying application applications applicant applicants grant grants open opportunity opportunities eligible eligibility organisation organization organisations organizations project projects want need needs looking help programme programmes program programs partner partners lead leading coordinate coordinator coordinators which whether available support supporting based years year also like would could should ngo ngos nvo association associations udruzenje udruzenja organise organize organising organizing organizujemo run runs running radimo bavimo finansiranje finansiranja finansiramo konkurs konkursi konkurisati poziv pozivi prijava prijaviti mozemo zelimo trazimo treba"));
 // Serbian cities, for a question that names a city but not the country (the site's visitors are mostly from Serbia).
-const RS_CITIES = / (beograd[a-z]*|belgrade|novi sad[a-z]*|novog sada|novom sadu|nis|nisa|nisu|nisom|kragujev[a-z]*|subotic[a-z]*|zrenjanin[a-z]*|pancev[a-z]*|cacak[a-z]*|novi pazar[a-z]*|kraljev[a-z]*|smederev[a-z]*|leskovac[a-z]*|valjev[a-z]*|krusev[a-z]*|vranj[a-z]*|sabac|sapc[a-z]*|sombor[a-z]*|uzic[a-z]*|pozarev[a-z]*|pirot[a-z]*|zajecar[a-z]*|kikind[a-z]*|sremsk[a-z]* mitrovic[a-z]*|jagodin[a-z]*|vrsac[a-z]*|loznic[a-z]*|vojvodin[a-z]*) /;
+// Serbian cities, mountains and regions (with their case forms: Čačak, iz Čačka; Novi Pazar, u Novom Pazaru), for a
+// question that names a place but not the country (the site's visitors are mostly from Serbia).
+const RS_CITIES = / (beograd[a-z]*|belgrade|novi sad[a-z]*|novog sada|novom sadu|nis|nisa|nisu|nisom|kragujev[a-z]*|subotic[a-z]*|zrenjanin[a-z]*|pancev[a-z]*|cac(?:ak|k)[a-z]*|nov[a-z]* pazar[a-z]*|kraljev[a-z]*|smederev[a-z]*|leskov(?:ac|c)[a-z]*|valjev[a-z]*|krusev[a-z]*|vranj[a-z]*|sabac|sapc[a-z]*|sombor[a-z]*|uzic[a-z]*|pozarev[a-z]*|pirot[a-z]*|zajecar[a-z]*|kikind[a-z]*|sremsk[a-z]* mitrovic[a-z]*|jagodin[a-z]*|vrsac[a-z]*|loznic[a-z]*|vojvodin[a-z]*|zlatibor[a-z]*|kopaonik[a-z]*|frusk[a-z]* gor[a-z]*|sumadij[a-z]*|vrnjack[a-z]* banj[a-z]*|sokobanj[a-z]*|obrenov(?:ac|c)[a-z]*|aleksin(?:ac|c)[a-z]*|arandjelov(?:ac|c)[a-z]*|gornj[a-z]* milanov(?:ac|c)[a-z]*|paracin[a-z]*|cuprij[a-z]*|prokuplj[a-z]*|negotin[a-z]*|ivanjic[a-z]*|prijepolj[a-z]*|sjenic[a-z]*|becej[a-z]*|indj?ij[a-z]*) /;
 const ROLE_TYPES = { ngo: "ngo", sme: "sme", startup: "startup", university: "university", public: "public", researcher: "individual", student: "individual" };
 
 const callText = (index, i) => (index._txt[i] || (index._txt[i] = spaced(norm([index.calls[i].t, (index.calls[i].k || []).join(" "), index.calls[i].ta || "", index.calls[i].x].join(" ")))));

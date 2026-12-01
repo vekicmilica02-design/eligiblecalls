@@ -44,7 +44,7 @@ export function cleanReport(b) {
       url: /^https:\/\//.test(c.url || "") ? clip(c.url, 600) : "", deadline: clip(c.deadline, 40), funding: clip(c.funding, 200),
     },
     assessment: {
-      score: Math.max(0, Math.min(100, score)), band: clip(a.band, 20), status: a.status, capApplied: !!a.capApplied,
+      score: Math.max(0, Math.min(100, score)), band: clip(a.band, 20), status: a.status, capApplied: !!a.capApplied, ...(a.geoCap ? { geoCap: true, geoRegion: clip(a.geoRegion, 30) } : {}),
       checks: arr(a.checks, 80).map(item).filter(Boolean), strengths: arr(a.strengths, 40).map(item).filter(Boolean),
       gaps: arr(a.gaps, 40).map(item).filter(Boolean), next: arr(a.next, 30).map(item).filter(Boolean),
       missing: arr(a.missing, 80).map((x) => clip(x, 60)).filter(Boolean), dims, weights,

@@ -1,11 +1,11 @@
-# Import audit — 2026-12-01T22:17:33.000Z
+# Import audit — 2026-12-01T23:17:15.000Z
 
-- Search results (types grant/cfp/cascade, status Open): 1220 rows, 1135 unique
-- Kept after topic check (topic page exists, status Open or Forthcoming, a deadline after 2026-12-01 23:17 Brussels, deadlines counted at 17:00 Brussels): 431, of which forthcoming: 263
+- Search results (types grant/cfp/cascade, status Open): 1217 rows, 1135 unique
+- Kept after topic check (topic page exists, status Open or Forthcoming, a deadline after 2026-12-02 00:17 Brussels, deadlines counted at 17:00 Brussels): 432, of which forthcoming: 263
 - Not published by design: EU external action calls 22 (the call page needs EU Login and could not be verified)
 
 ## Other sources
-- EU Funding & Tenders Portal: calls by EU-funded projects (organiser page checked): OK · listed 177, noFutureDeadline 69, noOrganiserLink 7, linkNotVerified 49, published 52
+- EU Funding & Tenders Portal: calls by EU-funded projects (organiser page checked): OK · listed 173, noFutureDeadline 69, noOrganiserLink 6, linkNotVerified 47, published 51
 - interreg.eu calls for projects (Interact / keep.eu), linked to each programme's call page: OK · listed 25, noFutureDeadline 0, linkNotVerified 1, published 24
 - EEA and Norway Grants open calls (eeagrants.org, Financial Mechanism Office): OK · listed 0, noFutureDeadline 0, linkNotVerified 0, published 0
 - ERA-LEARN call calendar (European partnerships' joint calls): OK · listed 31, horizonTopic 9, noFutureDeadline 12, linkNotVerified 0, published 10, countriesFromCallPage 3
@@ -23,7 +23,7 @@
 - Duplicates across sources removed: 10 (EIT-seedbed-venture-catalyst-call-startups; FSTP-16961; FSTP-16962; FSTP-15661; FSTP-17237; FSTP-17238; FSTP-16641; FSTP-17101; FSTP-17044; FSTP-17002)
 - Published: 595
 - Calls with an unreviewed participation restriction (non-EU set to 'check'): 0
-- Changes since the previous import: 0 new, 0 changed, 0 closed
+- Changes since the previous import: 1 new, 0 changed, 1 closed
 
 ## Calls by programme
 - HORIZON: 325
@@ -48,9 +48,9 @@
 - SMP: 1
 
 ## Eligibility answers (calls × countries)
-- C: 4843
-- N: 4531
-- Y: 16064
+- C: 4799
+- N: 4532
+- Y: 16107
 - P: 742
 
 ## Calls with call-specific country rules

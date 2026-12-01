@@ -818,7 +818,9 @@ await t("official eligibility check: quotes verified against the official text, 
   const vid = env.DB._db.prepare("SELECT id FROM users WHERE email = 'vera@example.org'").get().id;
   env.DB._db.prepare("INSERT INTO org_members (org_id, user_id, role, created_at) VALUES (?, ?, 'viewer', ?)").run(o, vid, NOW);
   const cid = "CREA-MEDIA-2027-DEVSLATE";
-  const doc = JSON.parse(readFileSync(new URL(`../site/org/elig/${cid}.json`, import.meta.url), "utf8"));
+  // A fixed copy of the call's files (test/fixtures/site, served by mockAssets): the live call closed on 1 Dec 2026
+  // and the data refresh removed it, which made this test fail on main.
+  const doc = JSON.parse(readFileSync(new URL(`./fixtures/site/org/elig/${cid}.json`, import.meta.url), "utf8"));
   const sents = doc.text.match(/[^.\n]{30,300}\./g).map((x) => x.trim());
   aiAnswer = JSON.stringify({ summary: "Checked.", conditions: [
     { condition: "Eligible country", quote: sents[0], appliesTo: "applicant", result: "pass", field: "country", reason: "RS" },
@@ -833,6 +835,14 @@ await t("official eligibility check: quotes verified against the official text, 
   assert.deepEqual(ch.conditions.map((c) => [c.result, c.appliesTo]), [["pass", "applicant"], ["unknown", "consortium"], ["unknown", "applicant"]], "invented quote dropped, consortium fail and unsupported pass become unknown");
   assert.equal(ch.profileVersion, 2); assert.equal(ch.source.url, doc.url); assert.ok(ch.source.verified);
   assert.match(aiSeen.at(-1).messages[0].content, /<official>[\s\S]*<\/official>/);
+  // the prompt carries the country's status from the official list; a "not an EU Member State" fail on an eligible
+  // country is stored as met, with the model's own result kept and its summary dropped (rules.js reconcileAiCountry)
+  assert.match(aiSeen.at(-1).messages[0].content, /Country of the organisation: Serbia \(RS\)\. Official list of participating countries of CREA: eligible/);
+  assert.match(aiSeen.at(-1).messages[0].content, /Do not fail a condition only because Serbia is not an EU Member State/);
+  aiAnswer = JSON.stringify({ summary: "Not eligible: Serbia is not an EU Member State.", conditions: [{ condition: "Eligible country", quote: sents[0], appliesTo: "applicant", result: "fail", field: "country", reason: "Serbia is not an EU Member State." }] });
+  r = await call("POST", `/api/orgs/${o}/official-checks`, { cookie: u, body: { callId: cid, lang: "en", force: true } });
+  assert.equal(r.status, 200, JSON.stringify(r.j));
+  assert.deepEqual([r.j.check.conditions[0].result, r.j.check.conditions[0].aiResult, r.j.check.conditions[0].basis, r.j.check.summary], ["pass", "fail", "list", ""]);
   const listed = (await call("GET", `/api/orgs/${o}/official-checks`, { cookie: v })).j.checks;
   assert.deepEqual(listed.map((x) => [x.callId, x.profileVersion]), [[cid, 2]], "viewers can read it");
   // a call without official text cannot be checked; a call that does not exist is not found

@@ -25,10 +25,15 @@ export function mockD1() {
   return { prepare: (sql) => wrap(sql, []), batch, _db: db };
 }
 
+// Files under test/fixtures/site are served in place of site/: test data that the data refresh does not change or
+// remove (a call that closes is deleted from site/org/call and site/org/elig by the refresh).
 export function mockAssets() {
   return { fetch: async (u) => {
     const p = new URL(u).pathname;
-    try { return new Response(readFileSync(path.join(ROOT, "site", p))); } catch { return new Response("nf", { status: 404 }); }
+    for (const dir of [path.join(ROOT, "test", "fixtures", "site"), path.join(ROOT, "site")]) {
+      try { return new Response(readFileSync(path.join(dir, p))); } catch { /* next */ }
+    }
+    return new Response("nf", { status: 404 });
   } };
 }
 

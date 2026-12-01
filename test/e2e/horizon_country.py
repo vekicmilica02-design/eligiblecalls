@@ -118,7 +118,7 @@ with sync_playwright() as p:
     api("PATCH", "/me", {"lang": "sr"}); pg.evaluate("() => localStorage.setItem('konkursi.lang', JSON.stringify('sr'))")
     pg.goto(f"{BASE}/?lang=sr#org/{oid}/match/HORIZON-SYN-STANDARD"); pg.wait_for_selector(".off-list", timeout=20000); pg.wait_for_timeout(800)
     off = pg.inner_text(".oi-card.off")
-    step("Serbian: the corrected condition in Serbian", "Srbija nije država članica EU, ali se nalazi na zvaničnoj listi zemalja učesnica ovog programa: uslov o državi je ispunjen. Ostali uslovi poziva proveravaju se posebno." in off and "Tumačenje AI modela, zamenjeno listom" in off, off[:500].replace("\n", " "))
+    step("Serbian: the corrected condition in Serbian", "Srbija nije država članica EU, ali se nalazi na zvaničnoj listi zemalja učesnica ovog programa (Pridružena programu Horizont Evropa): uslov o državi je ispunjen. Ostali uslovi poziva proveravaju se posebno." in off and "Tumačenje AI modela, zamenjeno listom" in off and "Associated to Horizon Europe" not in off, off[:500].replace("\n", " "))
     pg.screenshot(path=f"{OUT}/hc-04-report-sr.png", full_page=True)
 
     pg.goto(f"{BASE}/?lang=sr#org/{oid}/match/HORIZON-SYN-COORD"); pg.wait_for_selector(".off-list", timeout=20000); pg.wait_for_timeout(800)

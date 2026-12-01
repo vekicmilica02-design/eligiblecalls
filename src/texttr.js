@@ -48,10 +48,11 @@ export function textMessages(texts, lang, long) {
 export function parseNumbered(text, texts) {
   const out = new Array(texts.length).fill(null);
   for (const line of String(text || "").replace(/\r/g, "").split("\n")) {
-    const m = line.match(/^\s*(\d{1,3})[.)]\s*(.+?)\s*$/);
-    if (!m) continue;
+    // (.+) and trimEnd instead of (.+?)\s*$, which is quadratic on a long run of spaces inside a line.
+    const m = line.match(/^\s*(\d{1,3})[.)]\s*(.+)$/);
+    if (!m || !m[2].trim()) continue;
     const i = +m[1] - 1;
-    if (i >= 0 && i < texts.length && out[i] === null) out[i] = m[2];
+    if (i >= 0 && i < texts.length && out[i] === null) out[i] = m[2].trimEnd();
   }
   if (out.some((x, i) => !x || x.length > 3 * texts[i].length + 120)) return null;
   return out;

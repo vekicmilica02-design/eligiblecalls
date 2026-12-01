@@ -23,6 +23,7 @@ SYN = {
   "HORIZON-SYN-STANDARD": dict(THEME, rs=["Y", 1], conditions="Eligible countries: described in Annex B of the Work Programme General Annexes."),
   "HORIZON-SYN-STANDARD-2": dict(THEME, rs=["Y", 1], conditions="Eligible countries: described in Annex B of the Work Programme General Annexes."),
   "HORIZON-SYN-RESTRICTED": dict(THEME, rs=["N", 2], conditions=RESTRICT),
+  "HORIZON-SYN-COORD": dict(THEME, rs=["Y", 1], conditions="The coordinator must be a legal entity established in an EU Member State."),
 }
 REASONS = ["", "Associated to Horizon Europe.", "Participation is limited to Member States, Iceland, Norway and named associated countries; Serbia is not among them."]
 def build_list():
@@ -49,6 +50,8 @@ def checks(version):
     return {"checks": [
         row("HORIZON-SYN-STANDARD", "fail", GA_B, "Serbia is not an EU Member State.", "The organisation is not eligible because Serbia is not an EU Member State."),
         row("HORIZON-SYN-STANDARD-2", "unknown", GA_B, "The organisation is established in RS, which is not a Member State.", ""),
+        dict(row("HORIZON-SYN-COORD", "fail", "The coordinator must be a legal entity established in an EU Member State.", "Serbia is not an EU Member State.", ""),
+             conditions=[{"id": "c1", "condition": "Coordinator established in a Member State", "quote": "The coordinator must be a legal entity established in an EU Member State.", "appliesTo": "coordinator", "result": "fail", "field": "country", "reason": "Serbia is not an EU Member State."}]),
         row("HORIZON-SYN-RESTRICTED", "fail", RESTRICT, "Serbia is not among the listed countries.", "Serbia is not eligible for this restricted topic."),
     ]}
 
@@ -86,7 +89,8 @@ with sync_playwright() as p:
     cards = pg.evaluate("""() => [...document.querySelectorAll('article.match-card')].map((a) => ({ id: (a.querySelector('h3 a').getAttribute('href') || '').split('/').pop(),
         status: ((a.querySelector('.mc-meta .st') || {}).className || '').replace('st ', ''), score: parseInt(a.querySelector('.scn').textContent, 10), off: a.querySelector('.sc').classList.contains('sc-off'), text: a.innerText }))""")
     by = {c["id"]: c for c in cards}
-    step("three synthetic Horizon topics listed", sorted(by) == sorted(SYN), str(sorted(by)))
+    step("four synthetic Horizon topics listed", sorted(by) == sorted(SYN), str(sorted(by)))
+    step("coordinator-only rule: the call is not rejected", by["HORIZON-SYN-COORD"]["status"] != "ineligible", by["HORIZON-SYN-COORD"]["status"])
     step("standard topics: not ineligible despite the stored AI 'not an EU Member State' fail", by["HORIZON-SYN-STANDARD"]["status"] != "ineligible" and by["HORIZON-SYN-STANDARD-2"]["status"] != "ineligible", str({k: by[k]["status"] for k in by}))
     step("standard topics: high thematic score kept, not greyed", all(by[k]["score"] >= 70 and not by[k]["off"] for k in ["HORIZON-SYN-STANDARD", "HORIZON-SYN-STANDARD-2"]), str({k: by[k]["score"] for k in by}))
     step("restricted topic (Serbia not among the named countries): ineligible, greyed", by["HORIZON-SYN-RESTRICTED"]["status"] == "ineligible" and by["HORIZON-SYN-RESTRICTED"]["off"], by["HORIZON-SYN-RESTRICTED"]["status"])
@@ -94,12 +98,12 @@ with sync_playwright() as p:
 
     pg.goto(f"{BASE}/#org/{oid}/matching/high"); pg.wait_for_timeout(1500)
     ids = pg.evaluate("() => [...document.querySelectorAll('article.match-card h3 a')].map((a) => a.getAttribute('href').split('/').pop())")
-    step("70%+ filter: both standard topics, not the restricted one", sorted(ids) == ["HORIZON-SYN-STANDARD", "HORIZON-SYN-STANDARD-2"], str(ids))
+    step("70%+ filter: the standard topics and the coordinator-only one, not the restricted one", sorted(ids) == ["HORIZON-SYN-COORD", "HORIZON-SYN-STANDARD", "HORIZON-SYN-STANDARD-2"], str(ids))
 
     pg.goto(f"{BASE}/#org/{oid}/match/HORIZON-SYN-STANDARD"); pg.wait_for_selector(".off-list", timeout=20000); pg.wait_for_timeout(800)
     body = pg.inner_text("main") if pg.locator("main").count() else pg.inner_text("body")
     off = pg.inner_text(".oi-card.off")
-    step("report: AI country condition shown as met, from the official list", pg.locator(".off-list .res.pass").count() == 1 and "Serbia is eligible according to the official list of participating countries (Associated to Horizon Europe)" in off, off[:400].replace("\n", " "))
+    step("report: AI country condition met, with Serbia not an EU Member State but in the list, other conditions separate", pg.locator(".off-list .res.pass").count() == 1 and "Serbia is not an EU Member State, but the official list of participating countries of this programme includes it (Associated to Horizon Europe): the country condition is met. The other conditions of the call are checked separately." in off, off[:500].replace("\n", " "))
     step("report: the AI's own reading is shown as replaced", "The AI's reading, replaced by the list: Serbia is not an EU Member State." in off, "")
     step("report: the AI summary built on that reading is not shown", "not eligible because Serbia is not an EU Member State" not in off and "rested on its reading of the country condition" in off, "")
     role = pg.evaluate("() => { const h = [...document.querySelectorAll('main *')].find((x) => x.children.length === 0 && /^Possible role/.test(x.textContent.trim())); return h ? h.parentElement.innerText : ''; }")
@@ -114,8 +118,20 @@ with sync_playwright() as p:
     api("PATCH", "/me", {"lang": "sr"}); pg.evaluate("() => localStorage.setItem('konkursi.lang', JSON.stringify('sr'))")
     pg.goto(f"{BASE}/?lang=sr#org/{oid}/match/HORIZON-SYN-STANDARD"); pg.wait_for_selector(".off-list", timeout=20000); pg.wait_for_timeout(800)
     off = pg.inner_text(".oi-card.off")
-    step("Serbian: the corrected condition in Serbian", "Prema zvaničnoj listi zemalja učesnica programa, država Srbija je podobna" in off and "Tumačenje AI modela, zamenjeno listom" in off, off[:400].replace("\n", " "))
+    step("Serbian: the corrected condition in Serbian", "Srbija nije država članica EU, ali se nalazi na zvaničnoj listi zemalja učesnica ovog programa: uslov o državi je ispunjen. Ostali uslovi poziva proveravaju se posebno." in off and "Tumačenje AI modela, zamenjeno listom" in off, off[:500].replace("\n", " "))
     pg.screenshot(path=f"{OUT}/hc-04-report-sr.png", full_page=True)
+
+    pg.goto(f"{BASE}/?lang=sr#org/{oid}/match/HORIZON-SYN-COORD"); pg.wait_for_selector(".off-list", timeout=20000); pg.wait_for_timeout(800)
+    off = pg.inner_text(".oi-card.off")
+    step("Serbian, coordinator-only rule: noted as coordinator only", "Ovaj uslov važi samo za koordinatora" in off, off[:300].replace("\n", " "))
+    api("PATCH", "/me", {"lang": "en"}); pg.evaluate("() => localStorage.setItem('konkursi.lang', JSON.stringify('en'))")
+    pg.goto(f"{BASE}/?lang=en#org/{oid}/match/HORIZON-SYN-COORD"); pg.wait_for_selector(".off-list", timeout=20000); pg.wait_for_timeout(800)
+    body = pg.inner_text("main") if pg.locator("main").count() else pg.inner_text("body")
+    role = pg.evaluate("() => { const h = [...document.querySelectorAll('main *')].find((x) => x.children.length === 0 && /^Possible role/.test(x.textContent.trim())); return h ? h.parentElement.innerText : ''; }").replace(":", "").replace("\n", " ")
+    step("coordinator-only rule: coordinator not possible, partner possible", "Coordinator not possible" in role and "Partner possible" in role, role)
+    step("no untranslated check codes on the report", "off.ai" not in body and "aiFix" not in body and "role.aiCoordinator" not in body, "")
+    step("coordinator-only rule: explained on the report", "This condition applies to the coordinator only: your organisation can still take part as a partner." in pg.inner_text(".oi-card.off"), "")
+    pg.screenshot(path=f"{OUT}/hc-05-report-coordinator.png", full_page=True)
 
     step("no official check was started (stored checks exist for every call)", not posts, str(posts))
     step("no page errors", not errors, "; ".join(errors)[:300])

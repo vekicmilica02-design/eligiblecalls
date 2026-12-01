@@ -284,20 +284,30 @@ export function applicantBasis(c) {
   if (!n || /^Derived from keywords/i.test(n)) return "keywords";
   return "source";
 }
-// Organisation types that certainly do not belong to an applicant category. A type that might belong to it
-// (a VET provider or a cultural organisation can be a company; a public body can be a university) is not listed:
-// it gets "to verify", never "not eligible".
+// Organisation types that certainly do not belong to an applicant category. A type that might belong to it is not
+// listed: it gets "to verify", never "not eligible".
+// SMEs and start-ups: Commission Recommendation 2003/361/EC counts any entity "engaged in an economic activity,
+// irrespective of their legal form" with fewer than 250 staff, so an association, foundation, research organisation or
+// private school or university can qualify. Certainly outside: public bodies (public control), a large company, an
+// unregistered group (not a legal entity), and any organisation with 250 or more staff (SME_STAFF).
+const NOT_BUSINESS = new Set(["public-authority", "public-body", "company", "informal-group"]);
 const NOT_IN = {
-  sme: new Set(["ngo", "foundation", "public-authority", "public-body", "university", "research", "school", "company", "informal-group"]),
-  startup: new Set(["ngo", "foundation", "public-authority", "public-body", "university", "research", "school", "company", "informal-group"]),
+  sme: NOT_BUSINESS,
+  startup: NOT_BUSINESS,
   university: new Set(["sme", "startup", "company", "ngo", "foundation", "social-enterprise", "public-authority", "school", "informal-group"]),
   ngo: new Set(["sme", "startup", "company"]),   // universities, schools and public bodies are often non-profit
   public: new Set(["sme", "startup", "company", "ngo", "foundation", "social-enterprise", "informal-group"]),
 };
-// A sentence of the call text that restricts who may apply: a restricting phrase followed (within 120 characters) by
-// exactly one kind of applicant, no other kind of applicant and no negation in the sentence.
-const RESTRICT = /\b(?:only|exclusively|solely|limited to|restricted to|reserved for|dedicated to|addressed to|(?:is|are) open to|open only to|must be submitted by|(?:applicants?|beneficiaries|participants|eligible (?:applicants|entities|organi[sz]ations))\s+(?:must|shall|need to)\s+be|eligible (?:applicants|entities) are)\b/i;
+const SME_STAFF = 250;
+const certainlyOutside = (p, cat) => (NOT_IN[cat] && NOT_IN[cat].has(p.orgType))
+  || ((cat === "sme" || cat === "startup") && Number(p.employees) >= SME_STAFF);
+
+// A sentence of the call text that restricts who may apply: an eligibility phrase followed (within 120 characters) by
+// exactly one kind of applicant, no other kind of applicant, no negation and no selection step in the sentence.
+// Wording that describes the target audience ("addressed to", "dedicated to", "supports SMEs") is not a restriction.
+const RESTRICT = /\b(?:only|exclusively|solely|limited to|restricted to|reserved for|(?:is|are) open (?:only )?to|open only to|must be submitted by|(?:applicants?|beneficiaries|participants|eligible (?:applicants|entities|organi[sz]ations))\s+(?:must|shall|need to)\s+be|eligible (?:applicants|entities) are)\b/i;
 const NEGATE = /\b(?:not|except|excluding|excluded|cannot|neither|nor|also)\b|can't/i;
+const PROCESS = /\b(?:invited?|invitations?|shortlist\w*|selected|will be considered|evaluat\w*|ranked|scored)\b/i;
 const LEAD_RX = /\b(?:lead applicants?|lead partners?|main applicants?|coordinators?|coordinating (?:organi[sz]ation|entity))\b/i;
 const CAT_RX = [
   ["sme", /\b(?:SMEs?|small and medium[- ]sized enterprises?|small (?:and|or) medium enterprises?|micro,? small (?:and|or) medium[- ]sized enterprises?|micro-enterprises?)\b/i],
@@ -308,13 +318,13 @@ const CAT_RX = [
 ];
 const OTHER_RX = /\b(?:any (?:legal )?entit(?:y|ies)|all (?:types of )?(?:legal )?entities|legal entities|any (?:type of )?organi[sz]ation|organi[sz]ations of (?:any|all)|anyone|any company|companies|large (?:companies|enterprises)|mid-?caps?|businesses|individuals|natural persons?|researchers?|students?|founders?|incubators?|accelerators?|clusters?|schools?|associations?|foundations?|cooperatives?|individual (?:applicants|persons|researchers))\b/i;
 const SENT_MAX = 350;
+const sentences = (text) => String(text || "").split(/(?<=[.!?;:])\s+|\n+|\s+[-•·]\s+/).map((x) => x.replace(/\s+/g, " ").trim()).filter(Boolean);
 export function restrictionInText(text) {
   const found = [];
-  for (const raw of String(text || "").split(/(?<=[.!?;])\s+|\n+|\s+[-•]\s+/)) {
-    const s = raw.replace(/\s+/g, " ").trim();
+  for (const s of sentences(text)) {
     if (s.length < 15 || s.length > SENT_MAX) continue;
     const m = RESTRICT.exec(s);
-    if (!m || NEGATE.test(s) || OTHER_RX.test(s)) continue;
+    if (!m || NEGATE.test(s) || PROCESS.test(s) || OTHER_RX.test(s)) continue;
     const cats = CAT_RX.filter(([, rx]) => rx.test(s));
     if (!cats.length) continue;
     const after = s.slice(m.index + m[0].length);
@@ -331,15 +341,51 @@ export function restrictionInText(text) {
   if (!use.length || new Set(use.map((x) => x.kind)).size > 1) return null;
   return { cats: [...new Set(use.flatMap((x) => x.cats))], lead: !full.length, quote: use[0].quote };
 }
+// For a restriction from the source's own list: the sentence of the call text that states it, when there is one
+// (an eligibility heading followed by the kind of applicant, in English or Serbian), to show as the reason.
+const ELIG_ANCHOR = /(?:who can apply|eligible (?:applicants|candidates|entities)|eligibility (?:requirements|criteria)|podobni (?:su )?podnosioci|pravo (?:na )?učešća|pravo da podnesu prijavu)/i;
+const SME_SR = /\b(?:mikro,? mal[aeio]+ (?:i|ili) srednj[aeio]+ preduzeć\w*|MSP|malih i srednjih preduzeća)\b/i;
+function sourceQuote(c, cats) {
+  const text = [c.conditions, c.description].filter(Boolean).join("\n").replace(/\s+/g, " ");
+  const rxs = CAT_RX.filter(([id]) => cats.includes(id)).map(([, rx]) => rx).concat(cats.includes("sme") ? [SME_SR] : []);
+  const a = ELIG_ANCHOR.exec(text);
+  if (!a) return "";
+  const win = text.slice(a.index, a.index + 260);
+  const hit = rxs.map((rx) => win.search(rx)).filter((k) => k >= 0).sort((x, y) => x - y)[0];
+  if (hit === undefined) return "";
+  const end = win.slice(hit).search(/[;.]/);
+  return win.slice(0, end < 0 ? win.length : hit + end).trim();
+}
 // The applicant restriction the call data supports, or null. Generic lists ("organisation") never restrict, and a list
 // derived from keywords restricts only when a sentence of the call text says so.
 export function applicantRestriction(c) {
   const apps = c.applicants || [], basis = applicantBasis(c);
   if (basis === "generic") return null;
-  if (basis === "source" && apps.length && apps.every((a) => NOT_IN[a])) return { cats: apps, lead: false, quote: c.applicantNote || "", basis };
+  if (basis === "source" && apps.length && apps.every((a) => NOT_IN[a])) return { cats: apps, lead: false, quote: sourceQuote(c, apps) || c.applicantNote || "", basis };
   if (basis !== "keywords" || !apps.length || apps.includes("organisation")) return null;
   const r = restrictionInText([c.conditions, c.description].filter(Boolean).join("\n"));
   return r ? { ...r, basis: "text" } : null;
+}
+
+// Individuals only. A list of researchers, students or individuals says only that the text mentions them. The call is
+// closed to organisations when the text says so explicitly ("apply only as a natural person and not as a legal entity",
+// "applications submitted by a legal entity ... ineligible"), or when it says that applicants are natural persons,
+// individuals or nationals and nothing in the text or the note makes an organisation the applicant, host, beneficiary
+// or consortium member. Otherwise it stays "to verify".
+const IND_STRONG = /\b(?:(?:must )?apply (?:only )?as an? natural person|applications? submitted by an? legal entit(?:y|ies)\b[^.]{0,80}\bineligible|legal (?:entities|persons) (?:are|is) not eligible|natural persons only|only natural persons|individual applicants only|open only to individuals|only individuals (?:can|may) apply)\b/i;
+const IND_WEAK = /\b(?:natural persons?|individuals only|open (?:only )?to individuals|applications? (?:are|is) (?:only )?(?:accepted|open) (?:from|to) individuals|applicants? must be (?:individuals|natural persons|nationals of|citizens of)|applicants? are eligible\b[^.]{0,60}\bif they\b[^.]{0,40}\benrolled|who:\s*[^.]{0,60}\bnationals)\b/i;
+const ORG_RX = /\b(?:organi[sz]ations? (?:with|on the) (?:standard|non-standard)|open to organi[sz]ations|organi[sz]ations? (?:can|may) apply|(?:research|host|eligible|lead|home|member|approved|partner|applicant) (?:organi[sz]ations?|institutions?|universit(?:y|ies))|host institutions?|legal entit(?:y|ies)|legal persons?|consorti(?:a|um) (?:must|of|composed|comprising)|registered organi[sz]ations|charities|coordinators?|lead applicants?|companies|enterprises|SMEs?|start-?ups?)\b/i;
+export function individualRestriction(c) {
+  const apps = c.applicants || [];
+  if (!apps.length || !apps.every((a) => INDIVIDUAL_ONLY.has(a))) return null;
+  const text = [c.conditions, c.description].filter(Boolean).join("\n"), flat = text.replace(/\s+/g, " ");
+  // The quote: the sentence around the match (the sentence splitter cuts "Who: ..." lines at the colon).
+  const around = (i) => { const st = Math.max(flat.lastIndexOf(". ", i) + 1, i - 200); const en = flat.indexOf(". ", i); return flat.slice(st, en < 0 ? Math.min(flat.length, i + 250) : Math.min(en + 1, i + 250)).trim(); };
+  const strong = [...flat.matchAll(new RegExp(IND_STRONG.source, "gi"))].map((m) => around(m.index)).sort((a, b) => (/legal entit/i.test(b) - /legal entit/i.test(a)))[0];
+  if (strong) return { quote: strong, strength: "explicit" };
+  if (ORG_RX.test(text) || ORG_RX.test(c.applicantNote || "")) return null;
+  for (const m of flat.matchAll(new RegExp(IND_WEAK.source, "gi"))) { const q = around(m.index); if (!NEGATE.test(q)) return { quote: q, strength: "persons" }; }
+  return null;
 }
 
 function applicantCheck(p, c) {
@@ -350,18 +396,19 @@ function applicantCheck(p, c) {
   const basis = applicantBasis(c);
   const rx = applicantRestriction(c);
   if (rx) {
+    const src = rx.basis === "text" ? "call-text" : "derived";
     const prm = { listed: apps, allowed: rx.cats, quote: rx.quote, basis: rx.basis, url: c.url || "" };
-    if (rx.cats.some((a) => t.cats.includes(a))) return chk("applicant", "pass", "applicant.restrictedPass", prm, rx.basis === "text" ? "call-text" : "derived");
+    if (rx.cats.some((a) => t.cats.includes(a)) && !rx.cats.every((a) => certainlyOutside(p, a))) return chk("applicant", "pass", "applicant.restrictedPass", prm, src);
     if (rx.lead) return chk("applicant", "unknown", "applicant.leadOnly", prm, "call-text");
-    if (rx.cats.every((a) => NOT_IN[a] && NOT_IN[a].has(p.orgType))) return chk("applicant", "fail", "applicant.restricted", prm, rx.basis === "text" ? "call-text" : "derived");
-    return chk("applicant", "unknown", "applicant.restrictedCheck", prm, rx.basis === "text" ? "call-text" : "derived");
+    if (rx.cats.every((a) => certainlyOutside(p, a))) return chk("applicant", "fail", "applicant.restricted", prm, src);
+    const business = rx.cats.every((a) => a === "sme" || a === "startup");
+    return chk("applicant", "unknown", business ? "applicant.smeCheck" : "applicant.restrictedCheck", prm, src);
   }
   if (!t.legal && !apps.includes("individual")) return chk("applicant", "unknown", "applicant.informal", { listed: apps });
   if (apps.some((a) => t.cats.includes(a))) return chk("applicant", "pass", "applicant.listed", { listed: apps, note: c.applicantNote || "" }, "derived");
-  // Individuals only: certain for a prize or a list from the source; a researcher list may be an individual grant held
-  // at a host organisation (ERC), and a list derived from keywords only says that the text mentions researchers.
   if (apps.every((a) => INDIVIDUAL_ONLY.has(a))) {
-    return basis === "source" && !apps.includes("researcher") ? chk("applicant", "fail", "applicant.individualsOnly", { listed: apps }, "derived")
+    const ind = t.legal ? individualRestriction(c) : null;
+    return ind ? chk("applicant", "fail", "applicant.individualsOnly", { listed: apps, quote: ind.quote, basis: "text", url: c.url || "" }, "call-text")
       : chk("applicant", "unknown", "applicant.individualsMentioned", { listed: apps, basis }, "derived");
   }
   return chk("applicant", "unknown", "applicant.notListed", { listed: apps, type: p.orgType, basis });

@@ -164,7 +164,7 @@ export function makeProjects(D) {
     return `<article class="oi-card pg-call${isTarget ? " pg-target" : ""}">
       <h3><a href="#org/${ST.org.id}/match/${encodeURIComponent(c.key)}">${trs(c.title)}</a></h3>
       <div class="oi-row"><span>${esc((EC.P[c.programme] || {}).short || c.programme)}</span>${dl ? `<span>${esc(EC.fmtDate(dl))} · <span data-dl="${esc(dl)}">${esc(EC.leftText(dl))}</span></span>` : ""}${c.url ? `<a class="fine" href="${esc(c.url)}" target="_blank" rel="noopener">${esc(P("official"))} ↗</a>` : ""}</div>
-      <div class="pg-scores"><div><span class="fine">${esc(P("thematic"))}</span><div class="oi-row">${scoreNum(th)}</div>${scoreMeter(th)}${y.words.length ? `<span class="fine">${esc(P("why"))}: ${esc(y.words.slice(0, 6).join(", "))}</span>` : ""}</div>
+      <div class="pg-scores"><div><span class="fine">${esc(P("thematic"))}</span><div class="oi-row">${scoreNum(th, r.status)}</div>${scoreMeter(th, r.status)}${y.words.length ? `<span class="fine">${esc(P("why"))}: ${esc(y.words.slice(0, 6).join(", "))}</span>` : ""}</div>
         <div><span class="fine">${esc(P("eligibility"))}</span><div class="oi-row">${statusBadge(r.status)}</div>${roleLine(r.role)}</div></div>
       ${open.length ? `<details class="pg-checks"><summary>${esc(P("restrictions"))} (${open.length})</summary><ul>${open.slice(0, 8).map((k) => `<li>${esc(codeText(k))}</li>`).join("")}</ul></details>` : ""}
       ${canEdit() ? `<div class="oi-row"><button type="button" class="btn ${isTarget ? "ghost" : "quiet"}" data-target="${isTarget ? "" : esc(c.id)}">${esc(P(isTarget ? "unsetTarget" : "setTarget"))}</button><a class="fine" href="#org/${ST.org.id}/match/${encodeURIComponent(c.key)}">${esc(P("report"))} →</a></div>` : ""}

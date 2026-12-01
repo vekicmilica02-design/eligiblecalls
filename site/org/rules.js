@@ -440,6 +440,74 @@ export function countryInList(cond, cc) {
   return (!!cond.eu && EU27.has(cc)) || (cond.named || []).includes(cc);
 }
 const PUBLIC = new Set(["public-authority", "public-body", "university", "school", "research"]);
+
+// ---------- the AI check's country condition against the official list of participating countries ----------
+// The call's country code (c.eligibility[cc]) comes from the Commission's list of participating countries of the
+// programme (ingest/build.py PROGRAMMES; for Horizon Europe "EU Grants: List of participating countries (HE)" V4.2,
+// 07.10.2026) and from the topic restrictions in ingest/build.py CALL_RULES. The AI check reads only the call's own text,
+// which for Horizon Europe says "Member States or Associated Countries" without naming them, and the model does not
+// reliably know which countries are associated: it wrote "RS, which is not a Member State" for a Serbian company and
+// failed a Serbian NGO on a Creative Europe call open to "countries associated to the Creative Europe Programme"
+// (production, 16 Nov and 1 Dec 2026). Where the list says the organisation's country is eligible ("Y"), the AI's
+// result for the organisation's own country is replaced: "pass" when the quoted sentence admits associated, EEA,
+// third or participating countries in general; "unknown" (to verify) when it limits participation to named countries
+// or to EU Member States only, so a topic restriction the list may not show is neither confirmed nor turned into a
+// rejection by the AI alone. Codes "P", "C", "N" and calls without data leave the AI's result as it is. Consortium
+// conditions concern the partners' countries: their result is kept, only the AI's remark on the organisation's own
+// country is replaced by the list.
+const COUNTRY_NAMES = {
+  AT: "Austria", BE: "Belgium", BG: "Bulgaria", HR: "Croatia", CY: "Cyprus", CZ: "Czechia|Czech Republic", DK: "Denmark", EE: "Estonia",
+  FI: "Finland", FR: "France", DE: "Germany", GR: "Greece", HU: "Hungary", IE: "Ireland", IT: "Italy", LV: "Latvia", LT: "Lithuania",
+  LU: "Luxembourg", MT: "Malta", NL: "Netherlands", PL: "Poland", PT: "Portugal", RO: "Romania", SK: "Slovakia", SI: "Slovenia", ES: "Spain",
+  SE: "Sweden", IS: "Iceland", LI: "Liechtenstein", NO: "Norway", CH: "Switzerland", GB: "United Kingdom|UK", AL: "Albania",
+  BA: "Bosnia and Herzegovina", XK: "Kosovo", ME: "Montenegro", MK: "North Macedonia", RS: "Serbia", TR: "T[üu]rkiye|Turkey", UA: "Ukraine",
+  MD: "Moldova", GE: "Georgia", AM: "Armenia", FO: "Faroe Islands|Faroes", IL: "Israel", TN: "Tunisia", EG: "Egypt", CA: "Canada",
+  JP: "Japan", KR: "Republic of Korea|South Korea|Korea", NZ: "New[ -]Zealand", AU: "Australia", MA: "Morocco", US: "United States",
+};
+const COUNTRY_RX = Object.fromEntries(Object.entries(COUNTRY_NAMES).map(([cc, n]) => [cc, new RegExp("\\b(?:" + n + ")\\b", "i")]));
+const COUNTRY_RESTRICT = /\b(?:limited|restricted)\s+to\b|\bfollowing\s+(?:additional\s+)?(?:associated\s+|third\s+)?countries\b|\bexclud(?:ed|ing|es)\b|\bexcept\b|\bwith the exception of\b/i;
+const COUNTRY_OPEN = /associat|third[- ]countr|non-EU|\bEEA\b|participating countr|eligible countr|programme countr/i;
+export const countriesNamed = (text) => Object.keys(COUNTRY_RX).filter((cc) => COUNTRY_RX[cc].test(String(text || "")));
+// true when the quoted sentence limits participation to named countries or to EU Member States only and does not
+// name this country: the general rule of the programme list cannot decide it.
+export function countryRestrictive(quote, cc) {
+  const q = String(quote || "");
+  const named = countriesNamed(q);
+  if (named.includes(cc)) return false;
+  if (COUNTRY_RESTRICT.test(q)) return true;
+  if (/Member States?/i.test(q) && !COUNTRY_OPEN.test(q)) return true;
+  return named.some((x) => !EU27.has(x)) && !/associat/i.test(q);
+}
+// The call's entry for a country in the official list, as {code, reason}; null when the data has none.
+export function listEntry(c, cc) {
+  const e = c && cc ? (c.eligibility || {})[cc] : null;
+  return e ? { code: e[0], reason: (c.reasons && c.reasons[e[1]]) || "" } : null;
+}
+// conds: the AI's conditions ({result, field, appliesTo, quote, ...}); list: the listEntry of the organisation's country.
+// Returns the conditions with the organisation's country condition settled as described above, and how many changed.
+// A changed condition keeps the AI's own result as aiResult, with basis "list" (confirmed by the list), "restrict"
+// (the text may restrict this topic: to verify) or "consortium" (result kept, remark replaced) and the list's reason.
+// corrected counts the conditions whose result changed. Used by the matching (officialChecks below), the
+// report page and the server before it stores a check (src/org/official.js), so all three agree.
+export function reconcileAiCountry(conds, list, cc) {
+  const all = Array.isArray(conds) ? conds : [];
+  if (!list || list.code !== "Y" || !cc) return { conditions: all, corrected: 0 };
+  let corrected = 0;
+  const conditions = all.map((a) => {
+    if (!a || a.field !== "country") return a;
+    // A consortium condition stays as it is ("unknown" until the partners are known; src/org/official.js never stores a
+    // consortium "fail"), but the AI's remark on the organisation's own country ("RS, which is not a Member State",
+    // "may or may not be an Associated Country") is replaced by what the list says.
+    if (a.appliesTo === "consortium") return a.basis ? a : { ...a, aiResult: a.result, basis: "consortium", listReason: list.reason || "" };
+    const restricted = countryRestrictive(a.quote, cc);
+    const result = restricted ? "unknown" : "pass";
+    if (result === a.result) return a;
+    corrected++;
+    return { ...a, result, aiResult: a.aiResult || a.result, basis: restricted ? "restrict" : "list", listReason: list.reason || "" };
+  });
+  return { conditions, corrected };
+}
+
 function officialChecks(p, c, elig, frameworks, ai) {
   const out = [];
   if (!elig || elig.status !== "verified") {
@@ -471,9 +539,10 @@ function officialChecks(p, c, elig, frameworks, ai) {
     if (!out.length && inList !== false) out.push(chk("official", "pass", "off.read", { ...src, n: (elig.conditions || []).length }, "official"));
     if (inList !== null) out.unshift(chk("off.country", inList ? "pass" : "fail", inList ? "off.country.pass" : "off.country.fail", { ...q(by.countries), cc: p.country }, "official"));
   }
-  for (const a of ai || []) {
+  for (const a of reconcileAiCountry(ai, listEntry(c, p.country), p.country).conditions) {
     if (!a || !["pass", "fail", "unknown"].includes(a.result)) continue;
-    out.push(chk("ai." + (a.id || out.length), a.result, "off.ai", { condition: a.condition, quote: a.quote, reason: a.reason, field: a.field || "", title: a.title || (elig && elig.title) || "", url: a.url || (elig && elig.docUrl) || "" }, "official-ai"));
+    out.push(chk("ai." + (a.id || out.length), a.result, a.basis ? "off.ai.country." + a.basis : "off.ai", { condition: a.condition, quote: a.quote, reason: a.reason, field: a.field || "", title: a.title || (elig && elig.title) || "", url: a.url || (elig && elig.docUrl) || "",
+      ...(a.basis ? { cc: p.country, listReason: a.listReason, aiResult: a.aiResult } : {}) }, "official-ai"));
   }
   return out;
 }

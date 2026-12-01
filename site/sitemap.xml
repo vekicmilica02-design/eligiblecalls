@@ -15,7 +15,6 @@
   <url><loc>https://eligiblecalls.pages.dev/call/CREA-CULT-2027-LIT/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/CREA-MEDIA-2027-AUDFILMEDU/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/CREA-MEDIA-2027-CODEV/</loc></url>
-  <url><loc>https://eligiblecalls.pages.dev/call/CREA-MEDIA-2027-DEVSLATE/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/CREA-MEDIA-2027-DEVVGIM/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/CREA-MEDIA-2027-FILMDIST/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/CREA-MEDIA-2027-FILMOVE/</loc></url>
@@ -33,8 +32,6 @@
   <url><loc>https://eligiblecalls.pages.dev/call/DIGITAL-ECCC-2027-DEPLOY-CYBER-11-REGCABH/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/DIGITAL-ECCC-2027-DEPLOY-CYBER-12-CBCH/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/DIGITAL-ECCC-2027-DEPLOY-CYBER-12-NATCH/</loc></url>
-  <url><loc>https://eligiblecalls.pages.dev/call/DIGITAL-JU-CHIPS-2026-AI-GFP/</loc></url>
-  <url><loc>https://eligiblecalls.pages.dev/call/DIGITAL-JU-CHIPS-2026-AI1-SG/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/DIGITAL-JU-CHIPS-2026-SG-JAPAN/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/ED-2026-CZECHIA-FPA/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/EDF-EDIP-P-2026-2027-FNLC-SA-SEAP/</loc></url>
@@ -45,7 +42,6 @@
   <url><loc>https://eligiblecalls.pages.dev/call/EDF-EDIP-P-2027-LS-IRA-KEC/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/EDF-EDIP-P-2027-LS-IRA-PE/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/EDF-EDIP-USI-2027-LS-IRA-CUXS/</loc></url>
-  <url><loc>https://eligiblecalls.pages.dev/call/EIT-2027-european-prize-women-innovators-apply-now/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/EIT-catalyse-neb-2027-open-call/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/EIT-eit-higher-education-initiative-call-proposals-2026/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/EIT-eit-regional-innovation-booster-poland-open-call-202627/</loc></url>
@@ -57,9 +53,15 @@
   <url><loc>https://eligiblecalls.pages.dev/call/EIT-rocket-2027-take-your-startup-new-european-market/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/EIT-seasonal-schools-and-continuous-professional-development-courses/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/EIT-seedbed-venture-catalyst-call-startups-0/</loc></url>
-  <url><loc>https://eligiblecalls.pages.dev/call/EIT-sme-market-expansion-open-call-2027/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/EMFAF-2027-PIA-ScientificAdviceFisheries/</loc></url>
+  <url><loc>https://eligiblecalls.pages.dev/call/ERALEARN-era-for-health-nano-and-advanced-technologies-for-developing-diagnostic-tools-to-improve-the-detecti/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/ERALEARN-forests-and-forestry-for-a-sustainable-future-forestpathways/</loc></url>
+  <url><loc>https://eligiblecalls.pages.dev/call/ERALEARN-one-health-anti-microbial-resistance-understand-model-and-stop-amr-transmission/</loc></url>
+  <url><loc>https://eligiblecalls.pages.dev/call/ERALEARN-pandemic-preparedness-joint-transnational-call-2027-pre-announcement/</loc></url>
+  <url><loc>https://eligiblecalls.pages.dev/call/ERALEARN-personalised-medicine-cell-and-gene-therapy-for-personalised-medicine-cgt4pm2027/</loc></url>
+  <url><loc>https://eligiblecalls.pages.dev/call/ERALEARN-rare-diseases-erdera-joint-transnational-call-2027-catalysing-collaborative-research-for-recently-id/</loc></url>
+  <url><loc>https://eligiblecalls.pages.dev/call/ERALEARN-resilient-cultural-heritage-rch-2027-joint-transnational-call/</loc></url>
+  <url><loc>https://eligiblecalls.pages.dev/call/ERALEARN-safe-sustainable-food-system-gets-getting-everyone-together-for-sustainable-food-systems-empowered-c/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/ERASMUS-EDU-2026-EUED/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/ERASMUS-EDU-2027-CB-VET-CA/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/ERASMUS-EDU-2027-CB-VET-LA/</loc></url>
@@ -160,6 +162,7 @@
   <url><loc>https://eligiblecalls.pages.dev/call/FSTP-16301/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/FSTP-16321/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/FSTP-16481/</loc></url>
+  <url><loc>https://eligiblecalls.pages.dev/call/FSTP-16501/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/FSTP-16542/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/FSTP-16601/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/FSTP-16761/</loc></url>
@@ -167,11 +170,8 @@
   <url><loc>https://eligiblecalls.pages.dev/call/FSTP-16842/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/FSTP-16861/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/FSTP-16981/</loc></url>
-  <url><loc>https://eligiblecalls.pages.dev/call/FSTP-17002/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/FSTP-17041/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/FSTP-17043/</loc></url>
-  <url><loc>https://eligiblecalls.pages.dev/call/FSTP-17044/</loc></url>
-  <url><loc>https://eligiblecalls.pages.dev/call/FSTP-17101/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/FSTP-17181/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/FSTP-17239/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/FSTP-17241/</loc></url>
@@ -273,11 +273,6 @@
   <url><loc>https://eligiblecalls.pages.dev/call/HORIZON-CL4-2027-SPACE-03-71/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/HORIZON-CL4-2027-SPACE-07-83/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/HORIZON-CL4-2027-SPACE-07-84/</loc></url>
-  <url><loc>https://eligiblecalls.pages.dev/call/HORIZON-CL5-2026-11-D3-04/</loc></url>
-  <url><loc>https://eligiblecalls.pages.dev/call/HORIZON-CL5-2026-11-D3-05/</loc></url>
-  <url><loc>https://eligiblecalls.pages.dev/call/HORIZON-CL5-2026-11-D3-06/</loc></url>
-  <url><loc>https://eligiblecalls.pages.dev/call/HORIZON-CL5-2026-11-D3-14/</loc></url>
-  <url><loc>https://eligiblecalls.pages.dev/call/HORIZON-CL5-2026-11-D3-23/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/HORIZON-CL5-2027-01-D1-07/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/HORIZON-CL5-2027-01-D1-08/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/HORIZON-CL5-2027-01-D1-09/</loc></url>
@@ -377,8 +372,6 @@
   <url><loc>https://eligiblecalls.pages.dev/call/HORIZON-CL6-2027-03-GOVERNANCE-05/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/HORIZON-CL6-2027-03-GOVERNANCE-06/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/HORIZON-CL6-2027-03-GOVERNANCE-07/</loc></url>
-  <url><loc>https://eligiblecalls.pages.dev/call/HORIZON-EIC-2026-PRIZE-WIP/</loc></url>
-  <url><loc>https://eligiblecalls.pages.dev/call/HORIZON-EIC-2026-PRIZE-WIP-RisingInnovators/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/HORIZON-EIC-2027-ACCELERATOR-01/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/HORIZON-EIC-2027-DEFENCE-01/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/HORIZON-EIC-2027-PATHFINDEROPEN-two-stage/</loc></url>
@@ -387,7 +380,6 @@
   <url><loc>https://eligiblecalls.pages.dev/call/HORIZON-EIE-2027-01-CONNECT-02/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/HORIZON-EIE-2027-01-CONNECT-03/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/HORIZON-EIE-2027-02-CONNECT-01/</loc></url>
-  <url><loc>https://eligiblecalls.pages.dev/call/HORIZON-EIT-2026-PRIZE-WIP-LEADERSHIP/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/HORIZON-EURATOM-2027-01-01/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/HORIZON-EURATOM-2027-02-01/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/HORIZON-HLTH-2026-03-DISEASE-13/</loc></url>
@@ -465,15 +457,6 @@
   <url><loc>https://eligiblecalls.pages.dev/call/HORIZON-NATURE-2027-02-05/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/HORIZON-NATURE-2027-03-01/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/HORIZON-NATURE-2027-04-01/</loc></url>
-  <url><loc>https://eligiblecalls.pages.dev/call/HORIZON-NEB-2026-01-BUSINESS-01/</loc></url>
-  <url><loc>https://eligiblecalls.pages.dev/call/HORIZON-NEB-2026-01-BUSINESS-02/</loc></url>
-  <url><loc>https://eligiblecalls.pages.dev/call/HORIZON-NEB-2026-01-BUSINESS-03/</loc></url>
-  <url><loc>https://eligiblecalls.pages.dev/call/HORIZON-NEB-2026-01-PARTICIPATION-01/</loc></url>
-  <url><loc>https://eligiblecalls.pages.dev/call/HORIZON-NEB-2026-01-PARTICIPATION-02/</loc></url>
-  <url><loc>https://eligiblecalls.pages.dev/call/HORIZON-NEB-2026-01-PARTICIPATION-03/</loc></url>
-  <url><loc>https://eligiblecalls.pages.dev/call/HORIZON-NEB-2026-01-REGEN-01/</loc></url>
-  <url><loc>https://eligiblecalls.pages.dev/call/HORIZON-NEB-2026-01-REGEN-02/</loc></url>
-  <url><loc>https://eligiblecalls.pages.dev/call/HORIZON-NEB-2026-01-REGEN-03/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/HORIZON-NEB-2027-01-BUSINESS-01/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/HORIZON-NEB-2027-01-BUSINESS-02/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/HORIZON-NEB-2027-01-BUSINESS-03/</loc></url>
@@ -543,7 +526,6 @@
   <url><loc>https://eligiblecalls.pages.dev/call/UKRI-arctic-frontier-shifts-in-science/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/UKRI-astronomy-observation-and-theory-small-awards-2027/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/UKRI-astronomy-solar-and-planetary-small-awards-2027/</loc></url>
-  <url><loc>https://eligiblecalls.pages.dev/call/UKRI-attendance-and-engagement-at-uk-sporting-cultural-and-heritage-sites/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/UKRI-battery-innovation-concept-development-round-three/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/UKRI-battery-innovation-feasibility-studies-round-three/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/UKRI-biodiversa-2026-to-2027-novel-ecosystems-biodivfuture/</loc></url>
@@ -580,7 +562,6 @@
   <url><loc>https://eligiblecalls.pages.dev/call/UKRI-international-placement-scheme-2027/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/UKRI-investor-partnerships-national-materials-innovation-programme-one/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/UKRI-knowledge-transfer-partnership-2026-to-2027-round-4/</loc></url>
-  <url><loc>https://eligiblecalls.pages.dev/call/UKRI-long-term-cultural-and-sporting-events-legacy/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/UKRI-manufacturing-scale-up-network-plus/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/UKRI-manufacturing-scale-up-research-and-innovation-automotive-and-aerospace/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/UKRI-mid-range-equipment-for-biosciences-research-alert-2026/</loc></url>
@@ -601,7 +582,6 @@
   <url><loc>https://eligiblecalls.pages.dev/call/UKRI-uk-netherlands-co-innovation-for-quantum-technology-2026/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/UKRI-uk-obesity-research-institute/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/UKRI-uk-singapore-crd-2026/</loc></url>
-  <url><loc>https://eligiblecalls.pages.dev/call/UKRI-ukri-enabling-ai-adoption-across-science-and-engineering/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/UKRI-ukri-integration-of-ai-hpc-with-quantum/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/UKRI-ukri-rd-missions-accelerator-programme-improving-justice-pathways-for-victim-survivors-of-/</loc></url>
   <url><loc>https://eligiblecalls.pages.dev/call/UKRI-ukri-rd-missions-accelerator-programme-local-opportunity-lab-for-neet-young-people/</loc></url>

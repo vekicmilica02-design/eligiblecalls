@@ -1,16 +1,16 @@
-# Import audit — 2026-12-01T14:17:37.000Z
+# Import audit — 2026-12-01T16:17:30.000Z
 
-- Search results (types grant/cfp/cascade, status Open): 1240 rows, 1155 unique
-- Kept after topic check (topic page exists, status Open or Forthcoming, a deadline after 2026-12-01 15:17 Brussels, deadlines counted at 17:00 Brussels): 451, of which forthcoming: 266
+- Search results (types grant/cfp/cascade, status Open): 1220 rows, 1135 unique
+- Kept after topic check (topic page exists, status Open or Forthcoming, a deadline after 2026-12-01 17:17 Brussels, deadlines counted at 17:00 Brussels): 431, of which forthcoming: 263
 - Not published by design: EU external action calls 22 (the call page needs EU Login and could not be verified)
 
 ## Other sources
 - EU Funding & Tenders Portal: calls by EU-funded projects (organiser page checked): OK · listed 177, noFutureDeadline 69, noOrganiserLink 7, linkNotVerified 53, published 48
 - interreg.eu calls for projects (Interact / keep.eu), linked to each programme's call page: OK · listed 25, noFutureDeadline 0, linkNotVerified 1, published 24
 - EEA and Norway Grants open calls (eeagrants.org, Financial Mechanism Office): OK · listed 0, noFutureDeadline 0, linkNotVerified 0, published 0
-- ERA-LEARN call calendar (European partnerships' joint calls): OK · listed 19, horizonTopic 6, noFutureDeadline 12, linkNotVerified 0, published 1
-- UKRI Funding Finder (ukri.org): OK · listed 136, inviteOnly 3, noFutureDeadline 57, published 76
-- EIT opportunities (eit.europa.eu, European Institute of Innovation and Technology): OK · listed 19, noFutureDeadline 0, linkNotVerified 0, published 14
+- ERA-LEARN call calendar (European partnerships' joint calls): OK · listed 26, horizonTopic 6, noFutureDeadline 12, linkNotVerified 0, published 8, countriesFromCallPage 3
+- UKRI Funding Finder (ukri.org): OK · listed 133, inviteOnly 3, noFutureDeadline 57, published 73
+- EIT opportunities (eit.europa.eu, European Institute of Innovation and Technology): OK · listed 19, noFutureDeadline 2, linkNotVerified 0, published 12
 - ESA Business Applications funding (business.esa.int): OK · listed 8, noClosingDate 4, noFutureDeadline 0, published 4
 - Erasmus+ Programme Guide (actions managed by the national agencies): OK · guideYear 2026, rounds 4, noFutureDeadline 4, pageUnavailable 0, published 0
 - Innovation Fund of the Republic of Serbia (Fond za inovacionu delatnost): OK · listed 13, notFundingCall 0, read 13, pageUnavailable 0, closed 10, noDeadline 2, pastDeadline 0, published 1
@@ -20,21 +20,22 @@
 - Science Fund of the Republic of Serbia (Fond za nauku): OK · listed 6, notFundingCall 0, read 6, pageUnavailable 0, closed 0, noDeadline 0, pastDeadline 6, published 0
 
 - Dropped at build: 0
-- Duplicates across sources removed: 8 (EIT-seedbed-venture-catalyst-call-startups; FSTP-16961; FSTP-16962; FSTP-15661; FSTP-17237; FSTP-17238; FSTP-16641; FSTP-16501)
-- Published: 611
+- Duplicates across sources removed: 10 (EIT-seedbed-venture-catalyst-call-startups; FSTP-16961; FSTP-16962; FSTP-15661; FSTP-17237; FSTP-17238; FSTP-16641; FSTP-17101; FSTP-17044; FSTP-17002)
+- Published: 591
 - Calls with an unreviewed participation restriction (non-EU set to 'check'): 0
-- Changes since the previous import: 1 new, 1 changed, 0 closed
+- Changes since the previous import: 8 new, 3 changed, 28 closed
 
 ## Calls by programme
-- HORIZON: 344
-- UKRI: 76
+- HORIZON: 325
+- UKRI: 73
 - ERASMUS: 50
-- DIGITAL: 24
 - INTERREG: 24
+- DIGITAL: 22
 - OTHER: 22
-- CREA: 19
-- EIT: 13
+- CREA: 18
+- EIT: 11
 - EDF: 9
+- PARTNERSHIPS: 8
 - CERV: 7
 - EUBA: 4
 - EURATOM: 4
@@ -42,16 +43,15 @@
 - JUST: 3
 - ISF: 2
 - JTM: 2
-- PARTNERSHIPS: 1
 - PPPA: 1
 - RS-IFOND: 1
 - SMP: 1
 
 ## Eligibility answers (calls × countries)
-- Y: 16888
-- N: 4591
-- P: 712
-- C: 4693
+- C: 4667
+- N: 4531
+- Y: 16064
+- P: 742
 
 ## Calls with call-specific country rules
 - HORIZON-EIC-2026-DEFENCE-01

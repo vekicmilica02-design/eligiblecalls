@@ -798,14 +798,23 @@ export function plainChars(t) {
 }
 const normTitle = (s) => String(s || "").toLowerCase().replace(/\(optional[^)]*\)/g, "").replace(/[^a-zÀ-ɏ]+/g, " ").trim();
 export const cleanTitle = (s) => String(s || "").replace(/\s*\((?:optional|OPTIONAL)[^)]*\)/g, "").trim();
+// The end of a heading without trailing spaces, tabs and closing "#" marks, in linear time.
+function trimHeadingEnd(s) {
+  let e = s.length;
+  while (e > 0) { const ch = s.charCodeAt(e - 1); if (ch === 32 || ch === 9 || ch === 35 || ch === 160 || ch === 12288) e--; else break; }
+  return s.slice(0, e);
+}
 export function tidyText(text, { title, part } = {}) {
   let t = plainChars(String(text || "").replace(/\r/g, ""));
   // pipe tables run into one line: one row per line
   t = t.replace(/^(\|.*\|)\s*$/gm, (line) => line.replace(/\|\s+\|(?=\s*[-:\w(])/g, "|\n|"));
   const out = [];
   for (let line of t.split("\n")) {
-    const h = line.match(/^\s*#{1,6}\s+(.*?)\s*#*\s*$/);
-    if (h) { out.push("### " + h[1].replace(/\*\*|__/g, "").replace(/^\*(.*)\*$/, "$1").trim()); continue; }
+    // A heading: its trailing spaces and closing "#" are cut by hand. The pattern used before, /(.*?)\s*#*\s*$/,
+    // backtracked cubically on a long run of spaces or tabs: a model answer with one such heading line used more than
+    // the Workers CPU limit, and the same part failed on every retry (30 Nov 2026).
+    const h = line.match(/^\s*#{1,6}[ \t]+(.*)$/);
+    if (h) { out.push("### " + trimHeadingEnd(h[1]).replace(/\*\*|__/g, "").replace(/^\*(.*)\*$/, "$1").trim()); continue; }
     line = line.replace(/^(\s*)[*•]\s+/, "$1- ");
     // "intro: * first item * second item" in one line: one list item per line
     if (!/^\s*\|/.test(line) && (line.match(/\s\*\s+(?=\S)/g) || []).length >= 2) {

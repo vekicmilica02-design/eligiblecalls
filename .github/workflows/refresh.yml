@@ -52,6 +52,12 @@ jobs:
           done
           exit 1
 
+      - name: Erasmus+ Programme Guide (award criteria and national-agency rounds), read again only when its version changes
+        run: |
+          sudo apt-get install -y -qq poppler-utils > /dev/null || true
+          python ingest/erasmus_guide.py --if-changed
+        continue-on-error: true   # a failure keeps the previous guide file; the call data still publishes
+
       - name: Fetch calls from the other sources (Interreg, EEA and Norway Grants, ERA-LEARN, UKRI, EU project calls)
         run: python ingest/fetch_extra.py
         continue-on-error: true   # a failing source keeps its last good data; the Portal import still publishes

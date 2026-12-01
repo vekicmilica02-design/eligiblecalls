@@ -28,6 +28,9 @@ export const band = (score) => BANDS.find(([min]) => score >= min)[1];
 // the eligibility status comes from the mandatory checks and is never derived from this tier.
 export const SCORE_TIERS = BANDS;
 export const scoreTier = (score) => SCORE_TIERS.find(([min]) => (Number(score) || 0) >= min)[1];
+// "Highly compatible (70%+)": the score is high and no mandatory condition fails. Every counter, filter and list uses
+// this test, so a call that is not eligible is never presented as a strong match, whatever its thematic score.
+export const isHigh = (r) => !!r && r.status !== "ineligible" && (Number(r.score) || 0) >= HIGH;
 export const STATUS_ORDER = { eligible: 0, potential: 1, insufficient: 2, ineligible: 3 };
 
 const TYPE = Object.fromEntries(ORG_TYPES.map((t) => [t.id, t]));
@@ -270,15 +273,98 @@ function geoCheck(p, c) {
 // (the theme alone made the Africa call "high" for a Serbian company with no partners or work there; 30 Nov 2026).
 export const GEO_CAP = 60;
 
+// ---------- applicant types ----------
+// Where the call's applicant list comes from (the note written by ingest/build.py applicants_for):
+// "keywords": types mentioned somewhere in the call text, which is a mention and not a restriction;
+// "generic": any eligible legal entity; "source": the source's own list of target groups or a rule for the programme.
+// A list with no note is treated as "keywords": an unsupported list never makes a call ineligible.
+export function applicantBasis(c) {
+  const apps = c.applicants || [], n = String(c.applicantNote || "");
+  if (apps.includes("organisation") || /^Any eligible legal entity/i.test(n)) return "generic";
+  if (!n || /^Derived from keywords/i.test(n)) return "keywords";
+  return "source";
+}
+// Organisation types that certainly do not belong to an applicant category. A type that might belong to it
+// (a VET provider or a cultural organisation can be a company; a public body can be a university) is not listed:
+// it gets "to verify", never "not eligible".
+const NOT_IN = {
+  sme: new Set(["ngo", "foundation", "public-authority", "public-body", "university", "research", "school", "company", "informal-group"]),
+  startup: new Set(["ngo", "foundation", "public-authority", "public-body", "university", "research", "school", "company", "informal-group"]),
+  university: new Set(["sme", "startup", "company", "ngo", "foundation", "social-enterprise", "public-authority", "school", "informal-group"]),
+  ngo: new Set(["sme", "startup", "company"]),   // universities, schools and public bodies are often non-profit
+  public: new Set(["sme", "startup", "company", "ngo", "foundation", "social-enterprise", "informal-group"]),
+};
+// A sentence of the call text that restricts who may apply: a restricting phrase followed (within 120 characters) by
+// exactly one kind of applicant, no other kind of applicant and no negation in the sentence.
+const RESTRICT = /\b(?:only|exclusively|solely|limited to|restricted to|reserved for|dedicated to|addressed to|(?:is|are) open to|open only to|must be submitted by|(?:applicants?|beneficiaries|participants|eligible (?:applicants|entities|organi[sz]ations))\s+(?:must|shall|need to)\s+be|eligible (?:applicants|entities) are)\b/i;
+const NEGATE = /\b(?:not|except|excluding|excluded|cannot|neither|nor|also)\b|can't/i;
+const LEAD_RX = /\b(?:lead applicants?|lead partners?|main applicants?|coordinators?|coordinating (?:organi[sz]ation|entity))\b/i;
+const CAT_RX = [
+  ["sme", /\b(?:SMEs?|small and medium[- ]sized enterprises?|small (?:and|or) medium enterprises?|micro,? small (?:and|or) medium[- ]sized enterprises?|micro-enterprises?)\b/i],
+  ["startup", /\b(?:start-?ups?|scale-?ups?)\b/i],
+  ["university", /\b(?:universit(?:y|ies)|higher education institutions?|HEIs?|research (?:organi[sz]ations?|institutions?|institutes?|performing organi[sz]ations?)|RTOs?)\b/i],
+  ["ngo", /\b(?:NGOs?|non-governmental organi[sz]ations?|civil society organi[sz]ations?|CSOs?|non-profit organi[sz]ations?|not-for-profit organi[sz]ations?)\b/i],
+  ["public", /\b(?:public (?:authorit(?:y|ies)|bod(?:y|ies)|administrations?|entities)|municipalit(?:y|ies)|local (?:and regional )?authorit(?:y|ies))\b/i],
+];
+const OTHER_RX = /\b(?:any (?:legal )?entit(?:y|ies)|all (?:types of )?(?:legal )?entities|legal entities|any (?:type of )?organi[sz]ation|organi[sz]ations of (?:any|all)|anyone|any company|companies|large (?:companies|enterprises)|mid-?caps?|businesses|individuals|natural persons?|researchers?|students?|founders?|incubators?|accelerators?|clusters?|schools?|associations?|foundations?|cooperatives?|individual (?:applicants|persons|researchers))\b/i;
+const SENT_MAX = 350;
+export function restrictionInText(text) {
+  const found = [];
+  for (const raw of String(text || "").split(/(?<=[.!?;])\s+|\n+|\s+[-•]\s+/)) {
+    const s = raw.replace(/\s+/g, " ").trim();
+    if (s.length < 15 || s.length > SENT_MAX) continue;
+    const m = RESTRICT.exec(s);
+    if (!m || NEGATE.test(s) || OTHER_RX.test(s)) continue;
+    const cats = CAT_RX.filter(([, rx]) => rx.test(s));
+    if (!cats.length) continue;
+    const after = s.slice(m.index + m[0].length);
+    const first = Math.min(...cats.map(([, rx]) => { const k = after.search(rx); return k < 0 ? Infinity : k; }));
+    if (!(first <= 120)) continue;   // the kind of applicant must follow the restricting phrase
+    const ids = cats.map(([id]) => id);
+    // "SMEs or start-ups" is one kind of applicant (businesses); anything else mixed is not a single restriction.
+    const kind = ids.every((x) => x === "sme" || x === "startup") ? "business" : ids.length === 1 ? ids[0] : null;
+    if (!kind) continue;
+    found.push({ cats: ids, kind, lead: LEAD_RX.test(s), quote: s });
+  }
+  // Sentences that disagree (SMEs here, universities there) leave the question open.
+  const full = found.filter((x) => !x.lead), use = full.length ? full : found;
+  if (!use.length || new Set(use.map((x) => x.kind)).size > 1) return null;
+  return { cats: [...new Set(use.flatMap((x) => x.cats))], lead: !full.length, quote: use[0].quote };
+}
+// The applicant restriction the call data supports, or null. Generic lists ("organisation") never restrict, and a list
+// derived from keywords restricts only when a sentence of the call text says so.
+export function applicantRestriction(c) {
+  const apps = c.applicants || [], basis = applicantBasis(c);
+  if (basis === "generic") return null;
+  if (basis === "source" && apps.length && apps.every((a) => NOT_IN[a])) return { cats: apps, lead: false, quote: c.applicantNote || "", basis };
+  if (basis !== "keywords" || !apps.length || apps.includes("organisation")) return null;
+  const r = restrictionInText([c.conditions, c.description].filter(Boolean).join("\n"));
+  return r ? { ...r, basis: "text" } : null;
+}
+
 function applicantCheck(p, c) {
   if (!p.orgType) return chk("applicant", "missing", "applicant.missing");
   const t = TYPE[p.orgType];
   const apps = c.applicants || [];
   if (!apps.length) return chk("applicant", "unknown", "applicant.notStated");
+  const basis = applicantBasis(c);
+  const rx = applicantRestriction(c);
+  if (rx) {
+    const prm = { listed: apps, allowed: rx.cats, quote: rx.quote, basis: rx.basis, url: c.url || "" };
+    if (rx.cats.some((a) => t.cats.includes(a))) return chk("applicant", "pass", "applicant.restrictedPass", prm, rx.basis === "text" ? "call-text" : "derived");
+    if (rx.lead) return chk("applicant", "unknown", "applicant.leadOnly", prm, "call-text");
+    if (rx.cats.every((a) => NOT_IN[a] && NOT_IN[a].has(p.orgType))) return chk("applicant", "fail", "applicant.restricted", prm, rx.basis === "text" ? "call-text" : "derived");
+    return chk("applicant", "unknown", "applicant.restrictedCheck", prm, rx.basis === "text" ? "call-text" : "derived");
+  }
   if (!t.legal && !apps.includes("individual")) return chk("applicant", "unknown", "applicant.informal", { listed: apps });
   if (apps.some((a) => t.cats.includes(a))) return chk("applicant", "pass", "applicant.listed", { listed: apps, note: c.applicantNote || "" }, "derived");
-  if (apps.every((a) => INDIVIDUAL_ONLY.has(a))) return chk("applicant", "fail", "applicant.individualsOnly", { listed: apps }, "derived");
-  return chk("applicant", "unknown", "applicant.notListed", { listed: apps, type: p.orgType });
+  // Individuals only: certain for a prize or a list from the source; a researcher list may be an individual grant held
+  // at a host organisation (ERC), and a list derived from keywords only says that the text mentions researchers.
+  if (apps.every((a) => INDIVIDUAL_ONLY.has(a))) {
+    return basis === "source" && !apps.includes("researcher") ? chk("applicant", "fail", "applicant.individualsOnly", { listed: apps }, "derived")
+      : chk("applicant", "unknown", "applicant.individualsMentioned", { listed: apps, basis }, "derived");
+  }
+  return chk("applicant", "unknown", "applicant.notListed", { listed: apps, type: p.orgType, basis });
 }
 
 function partnershipCheck(p, c, rule) {

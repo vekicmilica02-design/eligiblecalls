@@ -551,7 +551,7 @@ const groupName = (id) => nm(TARGET_GROUPS.find((g) => g.id === id)) || id;
 const ccName = (cc) => nm((EC.TAX.countries || []).find((c) => c.id === cc)) || cc;
 const fieldName = (id) => nm(FIELD[id]) || id;
 const listOf = (a, f = (x) => x) => (a || []).map(f).join(", ");
-const appSrc = (p) => (p.basis === "text" && p.quote ? `${T("appQuote")}: “${p.quote}”` : p.basis === "source" ? T("appSourceList") : "");
+const appSrc = (p) => (p.quote && /^(text|source)$/.test(p.basis) && !/^From the source's/.test(p.quote) ? `${T("appQuote")}: “${p.quote}”` : p.basis === "source" ? T("appSourceList") : "");
 const OFFST = { robots: "the site's robots.txt does not allow automated reading", unavailable: "the document did not open", not_pdf: "the link is not a document", no_section: "no eligibility section was found", no_document: "the Portal names no call document" };
 const OFFST_SR = { robots: "robots.txt sajta ne dozvoljava automatsko čitanje", unavailable: "dokument nije mogao da se otvori", not_pdf: "veza ne vodi do dokumenta", no_section: "deo o podobnosti nije pronađen", no_document: "portal ne navodi dokument poziva" };
 // Serbian number agreement: 1 / 2-4 / 5 and more (and 11-14 take the last form).
@@ -569,11 +569,12 @@ const CODES = {
     "country.Y": (p) => `${ccName(p.cc)} is eligible.`, "country.P": (p) => `${ccName(p.cc)} is eligible with a condition. ${p.reason}`, "country.C": (p) => `Eligibility for ${ccName(p.cc)} is not in the source data. ${p.reason}`,
     "country.N": (p) => `${ccName(p.cc)} is not eligible. ${p.reason}`, "country.notListed": (p) => `No eligibility data for ${ccName(p.cc)}.`, "country.missing": () => "Country of establishment is missing from the profile.",
     "applicant.listed": (p) => `Your organisation type is among the applicant types for this call (${listOf(p.listed, appName)}). ${p.note || ""}`, "applicant.notStated": () => "The call data does not state applicant types.",
-    "applicant.informal": () => "An informal group is not a legal entity: check whether the call accepts such applicants.", "applicant.individualsOnly": (p) => `This call is for individuals (${listOf(p.listed, appName)}), not organisations.`,
+    "applicant.informal": () => "An informal group is not a legal entity: check whether the call accepts such applicants.", "applicant.individualsOnly": (p) => `This call is for individuals (${listOf(p.listed, appName)}), not organisations. ${appSrc(p)}`,
     "applicant.notListed": (p) => `Your organisation type is not among the listed applicant types (${listOf(p.listed, appName)}). Check the call conditions.`, "applicant.missing": () => "Organisation type is missing from the profile.",
     "applicant.restricted": (p) => `The call is limited to ${listOf(p.allowed, appName)}, and your organisation type is not one of them. ${appSrc(p)}`,
     "applicant.restrictedPass": (p) => `The call is limited to ${listOf(p.allowed, appName)}, and your organisation type is one of them. ${appSrc(p)}`,
     "applicant.restrictedCheck": (p) => `The call is limited to ${listOf(p.allowed, appName)}. Check whether your organisation qualifies. ${appSrc(p)}`,
+    "applicant.smeCheck": (p) => `The call is limited to ${listOf(p.allowed, appName)}. Under Commission Recommendation 2003/361/EC an organisation of any legal form that carries out an economic activity can be an SME if it has fewer than 250 staff and public bodies do not control 25% or more of it: check whether yours qualifies. ${appSrc(p)}`,
     "applicant.leadOnly": (p) => `The lead applicant must be one of: ${listOf(p.allowed, appName)}. You could still take part as a partner. ${appSrc(p)}`,
     "applicant.individualsMentioned": (p) => `The call text mentions ${listOf(p.listed, appName)}, which does not say whether organisations can apply or host the grant. Check the call conditions.`,
     "partnership.individual": () => "Individual applications only.", "partnership.alone": () => "A single applicant can apply.", "partnership.unspecified": () => "The call data states no consortium requirement. Check the call conditions.",
@@ -632,11 +633,12 @@ const CODES = {
     "country.Y": (p) => `Država ${ccName(p.cc)} je podobna.`, "country.P": (p) => `Država ${ccName(p.cc)} je podobna uz uslov. ${p.reason}`, "country.C": (p) => `Podobnost za državu ${ccName(p.cc)} nije navedena u izvornim podacima. ${p.reason}`,
     "country.N": (p) => `Država ${ccName(p.cc)} nije podobna. ${p.reason}`, "country.notListed": (p) => `Nema podataka o podobnosti za državu ${ccName(p.cc)}.`, "country.missing": () => "U profilu nedostaje država sedišta.",
     "applicant.listed": (p) => `Vrsta vaše organizacije je među podnosiocima za ovaj poziv (${listOf(p.listed, appName)}). ${p.note || ""}`, "applicant.notStated": () => "Podaci o pozivu ne navode vrste podnosilaca.",
-    "applicant.informal": () => "Neformalna grupa nije pravno lice: proverite da li poziv prihvata takve podnosioce.", "applicant.individualsOnly": (p) => `Poziv je namenjen pojedincima (${listOf(p.listed, appName)}), ne organizacijama.`,
+    "applicant.informal": () => "Neformalna grupa nije pravno lice: proverite da li poziv prihvata takve podnosioce.", "applicant.individualsOnly": (p) => `Poziv je namenjen pojedincima (${listOf(p.listed, appName)}), ne organizacijama. ${appSrc(p)}`,
     "applicant.notListed": (p) => `Vrsta vaše organizacije nije među navedenim podnosiocima (${listOf(p.listed, appName)}). Proverite uslove poziva.`, "applicant.missing": () => "U profilu nedostaje vrsta organizacije.",
     "applicant.restricted": (p) => `Poziv je ograničen na: ${listOf(p.allowed, appName)}, a vrsta vaše organizacije nije među njima. ${appSrc(p)}`,
     "applicant.restrictedPass": (p) => `Poziv je ograničen na: ${listOf(p.allowed, appName)}, i vrsta vaše organizacije je među njima. ${appSrc(p)}`,
     "applicant.restrictedCheck": (p) => `Poziv je ograničen na: ${listOf(p.allowed, appName)}. Proverite da li vaša organizacija ispunjava taj uslov. ${appSrc(p)}`,
+    "applicant.smeCheck": (p) => `Poziv je ograničen na: ${listOf(p.allowed, appName)}. Prema Preporuci Komisije 2003/361/EZ organizacija bilo kog pravnog oblika koja obavlja privrednu delatnost može biti MSP ako ima manje od 250 zaposlenih i javni organi ne kontrolišu 25% ili više nje: proverite da li vaša organizacija ispunjava taj uslov. ${appSrc(p)}`,
     "applicant.leadOnly": (p) => `Nosilac projekta mora biti: ${listOf(p.allowed, appName)}. I dalje možete učestvovati kao partner. ${appSrc(p)}`,
     "applicant.individualsMentioned": (p) => `Tekst poziva pominje: ${listOf(p.listed, appName)}, što ne govori da li organizacije mogu da konkurišu ili da budu domaćini granta. Proverite uslove poziva.`,
     "partnership.individual": () => "Samo pojedinačne prijave.", "partnership.alone": () => "Može da konkuriše jedan podnosilac.", "partnership.unspecified": () => "Podaci o pozivu ne navode uslov konzorcijuma. Proverite uslove poziva.",

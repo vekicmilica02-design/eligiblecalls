@@ -8,6 +8,11 @@
 // else becomes "unknown". A consortium condition is never a failure of the organisation itself: partners can still be
 // found, so it stays "unknown" until the profile shows enough partners. The stored result counts in the
 // eligibility status (src: site/org/rules.js, officialChecks) for the profile version it was made with.
+//
+// Country: the model is told the status of the organisation's country in the programme's official list of
+// participating countries (the same data the matching uses), and the server settles the organisation's own country
+// condition against that list before storing (rules.js reconcileAiCountry): a model that reads "Member States or
+// Associated Countries" and answers "Serbia is not a Member State" no longer turns an eligible call into a rejection.
 
 import { complete, parseJsonObject } from "./ai.js";
 import { SR_STYLE } from "../core.js";
@@ -16,6 +21,8 @@ import { matchKey } from "./extract.js";
 import { profileBlock } from "./ideas.js";
 import { callData } from "./callfile.js";
 import { FIELD } from "../../site/org/schema.js";
+import { reconcileAiCountry } from "../../site/org/rules.js";
+import { eligibilityFor, ELIGIBILITY_WORDS } from "../core.js";
 
 export const MAX_CONDITIONS = 10;
 const RESULTS = ["pass", "fail", "unknown"];
@@ -29,7 +36,18 @@ export async function loadOfficialText(env, url, callId) {
   try { return await r.json(); } catch { return null; }
 }
 
-export function officialMessages({ call, doc, profile, lang }) {
+// What the official list of participating countries says about the organisation's country, for the prompt.
+// country: {cc, name, status: "Y" | "P" | "N" | "C", reason} or null.
+const EU27 = new Set(["AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE", "IT", "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE"]);
+export function countryLines(country, programme) {
+  if (!country || !country.cc) return [];
+  const name = country.name || country.cc, prog = programme || "this programme";
+  const head = `Country of the organisation: ${name} (${country.cc}). Official list of participating countries of ${prog}: ${ELIGIBILITY_WORDS[country.status] || "not stated"}${country.reason ? ". " + country.reason : ""}`;
+  if (country.status !== "Y" || EU27.has(country.cc)) return [head];
+  return [head, `${name} is not an EU Member State, but the official list of participating countries makes it eligible in ${prog} (${country.reason || "associated or participating country"}). Do not fail a condition only because ${name} is not an EU Member State. Where the text admits Member States and associated (or participating, EEA, third) countries, the country condition is met. Use "fail" for the country only when the quoted sentence limits this call to named countries, or to EU Member States only, and ${name} is not among them.`];
+}
+
+export function officialMessages({ call, doc, profile, lang, country = null }) {
   const language = lang === "sr" ? "Serbian (Latin script)" : "English";
   const system = [
     `You check whether one organisation meets the mandatory eligibility conditions of the funding call "${clip(call.title, 200)}" (${call.programme || "EU funding"}), using only the official text below (${doc.title || "official call documentation"}).`,
@@ -41,6 +59,7 @@ export function officialMessages({ call, doc, profile, lang }) {
     '4. "result": "pass" when the profile shows the condition is met; "fail" only when the profile clearly shows it is not met; "unknown" when the profile does not contain the information or the condition depends on the future project (for example partners still to be found). Never guess "pass".',
     '5. "field": the id of the profile field your result rests on (one of: ' + Object.keys(FIELD).join(", ") + '), or "" if none. "reason": one sentence naming what the profile says.',
     `6. Write "condition", "reason" and "summary" in ${language}; keep "quote" in the language of the official text. Each text at most 300 characters.${language.startsWith("Serbian") ? " " + SR_STYLE : ""}`,
+    ...(countryLines(country, call.programme).length ? ["6b. " + countryLines(country, call.programme).join(" ")] : []),
     '7. Answer with one JSON object and nothing else: {"conditions": [{"condition": "...", "quote": "...", "appliesTo": "applicant", "result": "pass", "field": "country", "reason": "..."}], "summary": "..."}',
     "",
     "OFFICIAL TEXT",
@@ -72,7 +91,10 @@ export function salvageConditions(text) {
 }
 
 // Keeps only conditions quoted from the official text; results resting on no filled profile field become unknown.
-export function verifyConditions(answer, doc, profile) {
+// list: the official list's entry for the organisation's country ({code, reason}, rules.js listEntry); with it the
+// organisation's own country condition is settled against the list, and a summary written on the AI's own reading of
+// that condition is dropped.
+export function verifyConditions(answer, doc, profile, list = null) {
   const text = matchKey([doc.heading, ...(doc.topic || []), doc.text].filter(Boolean).join("\n"));
   const items = answer && Array.isArray(answer.conditions) ? answer.conditions : [];
   const out = [];
@@ -90,7 +112,9 @@ export function verifyConditions(answer, doc, profile) {
     out.push({ id: "c" + (out.length + 1), condition: clip(a.condition, 300), quote: clip(a.quote, 500), appliesTo: scope, result, field, reason: clip(a.reason, 300) });
     if (out.length >= MAX_CONDITIONS) break;
   }
-  return out.length ? { conditions: out, summary: clip(answer.summary, 600) } : null;
+  if (!out.length) return null;
+  const fix = reconcileAiCountry(out, list, profile && profile.country);
+  return { conditions: fix.conditions, summary: fix.corrected ? "" : clip(answer.summary, 600) };
 }
 
 const rowOut = (r) => ({ callId: r.call_id, profileVersion: r.profile_version, source: { title: r.source_title || "", url: r.source_url || "", verified: r.source_verified || "" },
@@ -106,7 +130,7 @@ export async function officialRoute({ env, db, user, M, parts, body, now, org, r
   if (M === "POST" && !parts[3]) {
     await requireRole(db, org, user, "editor");
     const callId = String(body.callId || "").slice(0, 200);
-    const { c } = await callData(env, url, callId);
+    const { c, index } = await callData(env, url, callId);
     if (!c) throw new HttpError(404, "not_found");
     const doc = await loadOfficialText(env, url, callId);
     if (!doc || !doc.text) throw new HttpError(409, "no_official_text");
@@ -118,9 +142,11 @@ export async function officialRoute({ env, db, user, M, parts, body, now, org, r
       const same = rowOut(prev);
       if (same.lang === lang) return json({ check: same, cached: true });
     }
-    const r = await complete({ env, userId: user.id, messages: officialMessages({ call, doc, profile: profileBlock(profile), lang }), agent: "official", maxOut: 2200, now, fetchImpl, waitUntil });
+    const el = profile.country && index ? eligibilityFor(index, c, profile.country) : null;
+    const country = profile.country ? { cc: profile.country, name: (index && index.countryNames && (index.countryNames[profile.country] || [])[0]) || profile.country, status: el ? el.status : "", reason: el ? el.reason : "" } : null;
+    const r = await complete({ env, userId: user.id, messages: officialMessages({ call, doc, profile: profileBlock(profile), lang, country }), agent: "official", maxOut: 2200, now, fetchImpl, waitUntil });
     const answer = parseJsonObject(r.text) || salvageConditions(r.text);
-    const v = verifyConditions(answer, doc, profile);
+    const v = verifyConditions(answer, doc, profile, el ? { code: el.status, reason: el.reason } : null);
     if (!v) { console.warn("official check: unusable AI answer", answer ? "no condition quoted from the official text" : "not valid JSON", String(r.text || "").length, "chars"); throw new HttpError(502, "ai_bad_answer"); }
     const stored = { conditions: v.conditions, summary: v.summary, lang };
     await db.prepare("INSERT INTO official_checks (org_id, call_id, profile_version, source_url, source_title, source_verified, result, model, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) " +

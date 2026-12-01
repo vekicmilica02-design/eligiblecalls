@@ -1,7 +1,7 @@
 // Organization Intelligence: the organisation dashboard of Eligible Calls.
 // Uses the page's loaded data through window.EC (index.html) and the API under /api/.
 import { FIELDS, FIELD, ORG_TYPES, TARGET_GROUPS, SCOPES, EXPERIENCE, completeness } from "./schema.js";
-import { assessAll, assess, buildDF, band, scoreTier, STATUS_ORDER, DEFAULT_WEIGHTS, HIGH, mandatorySummary, setGlossary, glossaryVersion } from "./rules.js";
+import { assessAll, assess, buildDF, band, scoreTier, STATUS_ORDER, DEFAULT_WEIGHTS, HIGH, isHigh, mandatorySummary, setGlossary, glossaryVersion } from "./rules.js";
 import { TEXT_FIELDS, textHash, estTokens, nonStandardSerbian, serbianLexFix } from "./lang.js";
 import { rubricFor, erasmusAction } from "./rubric.js";
 import { ASSIST_FIELDS, assistFields, pickPassages } from "./assist.js";
@@ -32,7 +32,7 @@ const S = {
     createTitle: "Create your organisation", createLede: "Start with the name. You can fill in the profile by hand, from documents, or from your website.", orgName: "Organisation name", create: "Create",
     nav: { overview: "Overview", profile: "Organisation profile", documents: "Documents and sources", matching: "Eligibility matching", ideas: "Project Generator", evaluation: "Evaluation guidelines", reports: "Saved reports", settings: "Settings" },
     soon: "next phase", newOrg: "+ New organisation", signOut: "Sign out",
-    complete: "Profile completeness", analysed: "Open calls analysed", high: "Highly compatible (70%+)", eligibleN: "Eligible on available information",
+    appQuote: "Call text", appSourceList: "Source: the funder's own list of applicant types.", complete: "Profile completeness", analysed: "Open calls analysed", high: "Highly compatible (70%+)", eligibleN: "Eligible on available information",
     missingTitle: "Missing information", missingNone: "Every field that counts for matching is filled in.", strengthsTitle: "Strengths seen in the profile",
     upcoming: "Upcoming deadlines of compatible calls", none: "None yet.", lastUpdate: (d, v) => `Profile version ${v}, saved ${d}.`, recentRuns: "Recent extractions",
     fillProfile: "Fill in the profile", openMatching: "See all matches",
@@ -63,6 +63,7 @@ const S = {
     showing: (n, m) => `${n} of ${m} calls`, more: "Show more", strengths: "Strengths", problems: "Possible problems", missing: "Missing information", next: "Next step", report: "Detailed assessment", official: "Official page",
     deadline: "Deadline", funding: "Funding", notStated: "No requirement stated", missingCall: "The profile has the information this assessment uses for this call.", perGrant: "per grant", topicBudget: "total budget of the topic", programme: "Programme", noCountry: "Add your country and organisation type to the profile: without them no call can be checked.",
     statusL: { eligible: "Eligible based on available information", potential: "Potentially eligible: verification required", ineligible: "Ineligible: mandatory requirement not met", insufficient: "Insufficient information" },
+    bandOff: "Not eligible: thematic similarity only", offNote: "This call is not eligible for your organisation: a mandatory condition is not met. The percentage only shows how close its topic is to your work and does not change eligibility.",
     bandL: { high: "High compatibility", medium: "Medium compatibility", excellent: "Excellent compatibility", strong: "Strong compatibility", moderate: "Moderate compatibility", low: "Low compatibility", verylow: "Very low compatibility" },
     repA: "Overall assessment", mandT: "Mandatory eligibility: can you apply?", stratT: "Strategic compatibility: how well does it fit?", stratWhat: "Weighted fit of the call with your mission and areas of activity, experience, target groups, capacity and partnerships. Country and organisation type are not part of it: they decide the status.", offT: "Official eligibility documentation", offLede: "The mandatory conditions above that are marked as an official call document come from this source. Eligible Calls reads the eligibility section of the call document (or the funder page) and keeps the quoted sentence of every condition.", offPub: "Publisher", offDoc: "Document", offPublished: "Published", offVerified: "Last verified", offNone: "No official eligibility document is read for this call.", aiT: "AI check against the official text", aiLede: "The AI lists every mandatory condition in the official text, quotes it, and checks your profile against it. Only conditions whose quote is found in the official text are kept; a result that does not rest on a filled profile field is shown as to verify. The results count in the eligibility status. The check runs on its own the first time an editor opens the report of this call; after the profile changes, run it again with the button.", aiRun: "Check my profile against the official text", aiRerun: "Check again", aiStale: (v) => `Made with profile version ${v}; your profile has changed since. Run the check again to update the status.`, aiNoText: "There is no official text for an AI check of this call.", aiApplies: { applicant: "applicant", coordinator: "coordinator", consortium: "consortium", all: "all participants" }, aiMade: (t) => `Checked ${t}`, aiCounts: "These results count in the status above.", repB: "Requirements checked", repB2: "Compatibility by dimension", repC: "Organisational strengths", repD: "Eligibility gaps", repE: "Missing information", repF: "Recommendations", roleT: "Possible role", roleC: "Coordinator", roleP: "Partner", roleV: { yes: "possible", no: "not possible", check: "to verify", na: "not applicable" },
     requirement: "Requirement", result: "Result", basis: "Basis", weight: "Weight", part: "Score",
@@ -291,7 +292,7 @@ const S = {
     createTitle: "Napravite organizaciju", createLede: "Počnite od naziva. Profil možete popuniti ručno, iz dokumenata ili sa veb-sajta.", orgName: "Naziv organizacije", create: "Napravi",
     nav: { overview: "Pregled", profile: "Profil organizacije", documents: "Dokumenti i izvori", matching: "Provera podobnosti", ideas: "Generator projekata", evaluation: "Kriterijumi ocenjivanja", reports: "Sačuvani izveštaji", settings: "Podešavanja" },
     soon: "sledeća faza", newOrg: "+ Nova organizacija", signOut: "Odjava",
-    complete: "Popunjenost profila", analysed: "Analiziranih otvorenih poziva", high: "Visoka kompatibilnost (70%+)", eligibleN: "Podobni prema dostupnim podacima",
+    appQuote: "Tekst poziva", appSourceList: "Izvor: spisak vrsta podnosilaca koji objavljuje davalac sredstava.", complete: "Popunjenost profila", analysed: "Analiziranih otvorenih poziva", high: "Visoka kompatibilnost (70%+)", eligibleN: "Podobni prema dostupnim podacima",
     missingTitle: "Podaci koji nedostaju", missingNone: "Sva polja važna za proveru su popunjena.", strengthsTitle: "Prednosti uočene u profilu",
     upcoming: "Predstojeći rokovi kompatibilnih poziva", none: "Još nema.", lastUpdate: (d, v) => `Verzija profila ${v}, sačuvana ${d}.`, recentRuns: "Poslednja izdvajanja",
     fillProfile: "Popunite profil", openMatching: "Svi rezultati",
@@ -322,6 +323,7 @@ const S = {
     showing: (n, m) => `${n} od ${m} poziva`, more: "Prikaži još", strengths: "Prednosti", problems: "Mogući problemi", missing: "Nedostajući podaci", next: "Sledeći korak", report: "Detaljna procena", official: "Zvanična stranica",
     deadline: "Rok", funding: "Iznos", notStated: "Uslov nije naveden", missingCall: "Profil sadrži podatke koje ova procena koristi za ovaj poziv.", perGrant: "po grantu", topicBudget: "ukupan budžet teme", programme: "Program", noCountry: "Dodajte državu i vrstu organizacije u profil: bez njih nijedan poziv ne može da se proveri.",
     statusL: { eligible: "Podobna prema dostupnim podacima", potential: "Moguće podobna: potrebna provera", ineligible: "Nije podobna: obavezan uslov nije ispunjen", insufficient: "Nedovoljno podataka" },
+    bandOff: "Nije podobna: samo tematska sličnost", offNote: "Ovaj poziv nije podoban za vašu organizaciju: obavezan uslov nije ispunjen. Procenat pokazuje samo koliko je tema poziva bliska vašem radu i ne menja podobnost.",
     bandL: { high: "Visoka kompatibilnost", medium: "Srednja kompatibilnost", excellent: "Odlična kompatibilnost", strong: "Velika kompatibilnost", moderate: "Umerena kompatibilnost", low: "Niska kompatibilnost", verylow: "Veoma niska kompatibilnost" },
     repA: "Ukupna procena", mandT: "Obavezna podobnost: da li možete da konkurišete?", stratT: "Strateška usklađenost: koliko poziv odgovara?", stratWhat: "Ponderisana usklađenost poziva sa vašom misijom i oblastima rada, iskustvom, ciljnim grupama, kapacitetom i partnerstvima. Država i vrsta organizacije nisu deo nje: one određuju status.", offT: "Zvanična dokumentacija o podobnosti", offLede: "Obavezni uslovi iznad koji su označeni kao zvanični dokument poziva potiču iz ovog izvora. Eligible Calls čita deo o podobnosti iz dokumenta poziva (ili sa stranice finansijera) i čuva citiranu rečenicu za svaki uslov.", offPub: "Izdavač", offDoc: "Dokument", offPublished: "Objavljeno", offVerified: "Poslednja provera", offNone: "Za ovaj poziv se ne čita zvanični dokument o podobnosti.", aiT: "AI provera prema zvaničnom tekstu", aiLede: "AI navodi svaki obavezan uslov iz zvaničnog teksta, citira ga i proverava vaš profil. Zadržavaju se samo uslovi čiji je citat pronađen u zvaničnom tekstu; rezultat koji se ne oslanja na popunjeno polje profila prikazuje se kao za proveru. Rezultati se računaju u status podobnosti. Provera se pokreće sama kada urednik prvi put otvori izveštaj o ovom pozivu; posle izmene profila pokrećete je dugmetom „Proveri ponovo“.", aiRun: "Proveri profil prema zvaničnom tekstu", aiRerun: "Proveri ponovo", aiStale: (v) => `Urađeno na osnovu verzije profila ${v}; profil se od tada promenio. Ponovite proveru da biste ažurirali status.`, aiNoText: "Za ovaj poziv nema zvaničnog teksta za AI proveru.", aiApplies: { applicant: "podnosilac", coordinator: "koordinator", consortium: "konzorcijum", all: "svi učesnici" }, aiMade: (t) => `Provereno ${t}`, aiCounts: "Ovi rezultati se računaju u status iznad.", repB: "Provereni uslovi", repB2: "Kompatibilnost po dimenzijama", repC: "Prednosti organizacije", repD: "Nedostaci u podobnosti", repE: "Podaci koji nedostaju", repF: "Preporuke", roleT: "Moguća uloga", roleC: "Koordinator", roleP: "Partner", roleV: { yes: "moguće", no: "nije moguće", check: "za proveru", na: "ne primenjuje se" },
     requirement: "Uslov", result: "Rezultat", basis: "Osnov", weight: "Ponder", part: "Ocena",
@@ -549,6 +551,7 @@ const groupName = (id) => nm(TARGET_GROUPS.find((g) => g.id === id)) || id;
 const ccName = (cc) => nm((EC.TAX.countries || []).find((c) => c.id === cc)) || cc;
 const fieldName = (id) => nm(FIELD[id]) || id;
 const listOf = (a, f = (x) => x) => (a || []).map(f).join(", ");
+const appSrc = (p) => (p.basis === "text" && p.quote ? `${T("appQuote")}: “${p.quote}”` : p.basis === "source" ? T("appSourceList") : "");
 const OFFST = { robots: "the site's robots.txt does not allow automated reading", unavailable: "the document did not open", not_pdf: "the link is not a document", no_section: "no eligibility section was found", no_document: "the Portal names no call document" };
 const OFFST_SR = { robots: "robots.txt sajta ne dozvoljava automatsko čitanje", unavailable: "dokument nije mogao da se otvori", not_pdf: "veza ne vodi do dokumenta", no_section: "deo o podobnosti nije pronađen", no_document: "portal ne navodi dokument poziva" };
 // Serbian number agreement: 1 / 2-4 / 5 and more (and 11-14 take the last form).
@@ -568,6 +571,11 @@ const CODES = {
     "applicant.listed": (p) => `Your organisation type is among the applicant types for this call (${listOf(p.listed, appName)}). ${p.note || ""}`, "applicant.notStated": () => "The call data does not state applicant types.",
     "applicant.informal": () => "An informal group is not a legal entity: check whether the call accepts such applicants.", "applicant.individualsOnly": (p) => `This call is for individuals (${listOf(p.listed, appName)}), not organisations.`,
     "applicant.notListed": (p) => `Your organisation type is not among the listed applicant types (${listOf(p.listed, appName)}). Check the call conditions.`, "applicant.missing": () => "Organisation type is missing from the profile.",
+    "applicant.restricted": (p) => `The call is limited to ${listOf(p.allowed, appName)}, and your organisation type is not one of them. ${appSrc(p)}`,
+    "applicant.restrictedPass": (p) => `The call is limited to ${listOf(p.allowed, appName)}, and your organisation type is one of them. ${appSrc(p)}`,
+    "applicant.restrictedCheck": (p) => `The call is limited to ${listOf(p.allowed, appName)}. Check whether your organisation qualifies. ${appSrc(p)}`,
+    "applicant.leadOnly": (p) => `The lead applicant must be one of: ${listOf(p.allowed, appName)}. You could still take part as a partner. ${appSrc(p)}`,
+    "applicant.individualsMentioned": (p) => `The call text mentions ${listOf(p.listed, appName)}, which does not say whether organisations can apply or host the grant. Check the call conditions.`,
     "partnership.individual": () => "Individual applications only.", "partnership.alone": () => "A single applicant can apply.", "partnership.unspecified": () => "The call data states no consortium requirement. Check the call conditions.",
     "partnership.consortiumMet": (p) => `Consortium required: your profile lists partners in ${p.have} other countries (needed: ${p.need}).`,
     "geo.inside": (p) => `The call's work takes place in ${regionName(p.region, "en")}; your profile shows a link with it (country, partners or work there).`,
@@ -626,6 +634,11 @@ const CODES = {
     "applicant.listed": (p) => `Vrsta vaše organizacije je među podnosiocima za ovaj poziv (${listOf(p.listed, appName)}). ${p.note || ""}`, "applicant.notStated": () => "Podaci o pozivu ne navode vrste podnosilaca.",
     "applicant.informal": () => "Neformalna grupa nije pravno lice: proverite da li poziv prihvata takve podnosioce.", "applicant.individualsOnly": (p) => `Poziv je namenjen pojedincima (${listOf(p.listed, appName)}), ne organizacijama.`,
     "applicant.notListed": (p) => `Vrsta vaše organizacije nije među navedenim podnosiocima (${listOf(p.listed, appName)}). Proverite uslove poziva.`, "applicant.missing": () => "U profilu nedostaje vrsta organizacije.",
+    "applicant.restricted": (p) => `Poziv je ograničen na: ${listOf(p.allowed, appName)}, a vrsta vaše organizacije nije među njima. ${appSrc(p)}`,
+    "applicant.restrictedPass": (p) => `Poziv je ograničen na: ${listOf(p.allowed, appName)}, i vrsta vaše organizacije je među njima. ${appSrc(p)}`,
+    "applicant.restrictedCheck": (p) => `Poziv je ograničen na: ${listOf(p.allowed, appName)}. Proverite da li vaša organizacija ispunjava taj uslov. ${appSrc(p)}`,
+    "applicant.leadOnly": (p) => `Nosilac projekta mora biti: ${listOf(p.allowed, appName)}. I dalje možete učestvovati kao partner. ${appSrc(p)}`,
+    "applicant.individualsMentioned": (p) => `Tekst poziva pominje: ${listOf(p.listed, appName)}, što ne govori da li organizacije mogu da konkurišu ili da budu domaćini granta. Proverite uslove poziva.`,
     "partnership.individual": () => "Samo pojedinačne prijave.", "partnership.alone": () => "Može da konkuriše jedan podnosilac.", "partnership.unspecified": () => "Podaci o pozivu ne navode uslov konzorcijuma. Proverite uslove poziva.",
     "partnership.consortiumMet": (p) => `Potreban konzorcijum: profil navodi partnere u ${srOther(p.have)} (potrebno: ${p.need}).`,
     "geo.inside": (p) => `Aktivnosti poziva odvijaju se u regionu: ${regionName(p.region, "sr")}; profil pokazuje vezu sa njim (država, partneri ili rad tamo).`,
@@ -1074,9 +1087,12 @@ function renderCreate() {
 const statusBadge = (s) => `<span class="st ${s}">${esc(T("statusL." + s))}</span>`;
 const meter = (pct, cls = "") => `<div class="meter ${cls}"><i style="width:${Math.max(0, Math.min(100, pct))}%"></i></div>`;
 // Compatibility scores everywhere use the same three colours (scoreTier); status badges use the mandatory checks.
-const tierCls = (score) => "t-" + scoreTier(score);
-const scoreMeter = (score) => meter(score, tierCls(score));
-const scoreNum = (score) => `<b class="scn ${tierCls(score)}">${score}%</b>`;
+// A call that is not eligible keeps its score for reference, in neutral grey: thematic similarity never overrides
+// a failed mandatory condition, so it gets no green, yellow or red.
+const tierCls = (score, status) => (status === "ineligible" ? "t-off" : "t-" + scoreTier(score));
+const scoreMeter = (score, status) => meter(score, tierCls(score, status));
+const scoreNum = (score, status) => `<b class="scn ${tierCls(score, status)}">${score}%</b>`;
+const bandText = (bnd, status) => T(status === "ineligible" ? "bandOff" : "bandL." + bnd);
 // Overview: the organisation's position at a glance. The statistics are shortcuts: each one opens the
 // eligibility matching list with the filter it counts, the profile's missing fields or the saved ideas.
 async function secOverview(arg) {
@@ -1085,7 +1101,7 @@ async function secOverview(arg) {
   const res = results();
   let savedReports = 0; try { savedReports = (await api("GET", `/orgs/${id}/reports`)).reports.length; } catch { /* shown as 0 */ }
   const ok = res.filter((r) => r.status === "eligible" || r.status === "potential");
-  const high = res.filter((r) => r.score >= HIGH);
+  const high = res.filter(isHigh);
   const soon = ok.filter((r) => r.score >= 60).map((r) => ({ r, dl: EC.nextDl(r.call) })).filter((x) => x.dl).sort((a, b) => a.dl.localeCompare(b.dl)).slice(0, 6);
   const strengths = [];
   if (p.activityAreas && p.activityAreas.length) strengths.push(`${T("dims.objectives")}: ${listOf(p.activityAreas, sectorName)}`);
@@ -1103,7 +1119,7 @@ async function secOverview(arg) {
       ${stat(`#org/${id}/ideas/saved`, T("savedIdeasN"), savedIdeas, "", T("goIdeas"))}
       ${stat(`#org/${id}/reports`, T("savedReportsN"), savedReports, "", T("goReports"))}
     </div>
-    <div class="oi-card"><h2>${esc(T("upcoming"))}</h2>${soon.length ? `<div class="tw"><table class="oi-t upc"><tbody>${soon.map(({ r, dl }) => `<tr><td class="num">${esc(EC.fmtDate(dl))}</td><td><a href="#org/${id}/match/${encodeURIComponent(r.call.key)}">${trs(r.call.title)}</a><div class="fine">${esc((EC.P[r.call.programme] || {}).short || r.call.programmeName || "")}</div></td><td class="num">${scoreNum(r.score)}</td><td>${statusBadge(r.status)}</td></tr>`).join("")}</tbody></table></div>` : `<p class="fine">${esc(T("none"))}</p>`}</div>
+    <div class="oi-card"><h2>${esc(T("upcoming"))}</h2>${soon.length ? `<div class="tw"><table class="oi-t upc"><tbody>${soon.map(({ r, dl }) => `<tr><td class="num">${esc(EC.fmtDate(dl))}</td><td><a href="#org/${id}/match/${encodeURIComponent(r.call.key)}">${trs(r.call.title)}</a><div class="fine">${esc((EC.P[r.call.programme] || {}).short || r.call.programmeName || "")}</div></td><td class="num">${scoreNum(r.score, r.status)}</td><td>${statusBadge(r.status)}</td></tr>`).join("")}</tbody></table></div>` : `<p class="fine">${esc(T("none"))}</p>`}</div>
     <div class="oi-cols mt">
       <div class="oi-card"><h2>${esc(T("missingTitle"))}</h2>${c.missing.length ? `<p>${esc(listOf(c.missing.slice(0, 12), fieldName))}</p><p><a href="#org/${id}/profile/missing">${esc(T("fillProfile"))} →</a></p>` : `<p class="fine">${esc(T("missingNone"))}</p>`}
         <h2 class="mt">${esc(T("strengthsTitle"))}</h2>${strengths.length ? `<ul>${strengths.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : `<p class="fine">${esc(T("none"))}</p>`}</div>
@@ -1771,7 +1787,7 @@ function matchCard(r) {
   const probs = r.checks.filter((x) => x.result !== "pass").slice(0, 3), n = mandatorySummary(r.checks);
   const href = `#org/${id}/match/${encodeURIComponent(c.key)}`;
   return `<article class="oi-card match-card">
-    <div class="sc"><span class="sc-k">${esc(T("compatK"))}</span>${scoreNum(r.score)}${scoreMeter(r.score)}<span class="fine">${esc(T("bandL." + r.band))}</span></div>
+    <div class="sc${r.status === "ineligible" ? " sc-off" : ""}"><span class="sc-k">${esc(T("compatK"))}</span>${scoreNum(r.score, r.status)}${scoreMeter(r.score, r.status)}<span class="fine">${esc(bandText(r.band, r.status))}</span></div>
     <div class="mc-main">
       <div class="mc-meta">${statusBadge(r.status)}<span class="mc-req">${esc(T("mreq", n.pass, n.verify, n.fail))}</span>${roleLine(r.role)}</div>
       <h3><a href="${href}">${trs(c.title)}</a></h3>
@@ -1785,7 +1801,7 @@ function matchCard(r) {
 }
 function filtered() {
   const F = ST.filters, now = Date.now();
-  let list = results().filter((r) => (!F.status || r.status === F.status) && (!F.prog || r.call.programme === F.prog) && (!F.high || r.score >= HIGH));
+  let list = results().filter((r) => (!F.status || r.status === F.status) && (!F.prog || r.call.programme === F.prog) && (!F.high || isHigh(r)));
   if (F.dl) list = list.filter((r) => { const d = EC.nextDl(r.call); return d && Date.parse(d.slice(0, 10)) - now <= +F.dl * 864e5; });
   if (F.sort === "deadline") list = [...list].sort((a, b) => (EC.nextDl(a.call) || "9").localeCompare(EC.nextDl(b.call) || "9"));
   return list;
@@ -1844,7 +1860,7 @@ function reportSections(a, id) {
   const n = mandatorySummary(a.checks);
   return `<section class="oi-card"><h2>${esc(T("repA"))}</h2>
       <div class="rep-dims"><div class="rep-dim"><h3>${esc(T("mandT"))}</h3><div class="oi-row">${statusBadge(a.status)}</div><p class="fine">${esc(T("mreq", n.pass, n.verify, n.fail))}</p><p>${esc(T("explain." + a.status))}</p>${roleBlock(a.role)}</div>
-        <div class="rep-dim"><h3>${esc(T("stratT"))}</h3><div class="oi-row"><span class="score">${scoreNum(a.score)} ${esc(T("bandL." + a.band))}</span></div>${scoreMeter(a.score)}<p class="fine">${esc(T("stratWhat"))}</p>${a.capApplied ? `<p class="fine">${esc(T("capNote"))}</p>` : ""}${a.geoCap ? `<p class="fine">${esc(T("geoCapNote", regionName(a.geoRegion, L())))}</p>` : ""}</div></div>
+        <div class="rep-dim"><h3>${esc(T("stratT"))}</h3><div class="oi-row"><span class="score">${scoreNum(a.score, a.status)} ${esc(bandText(a.band, a.status))}</span></div>${scoreMeter(a.score, a.status)}<p class="fine">${esc(T("stratWhat"))}</p>${a.status === "ineligible" ? `<p class="note warn">${esc(T("offNote"))}</p>` : ""}${a.capApplied ? `<p class="fine">${esc(T("capNote"))}</p>` : ""}${a.geoCap ? `<p class="fine">${esc(T("geoCapNote", regionName(a.geoRegion, L())))}</p>` : ""}</div></div>
       <p class="note">${esc(T("notice"))}</p></section>
     <section class="oi-card"><h2>${esc(T("repB"))}</h2><div class="tw"><table class="oi-t"><thead><tr><th>${esc(T("requirement"))}</th><th>${esc(T("result"))}</th><th>${esc(T("basis"))}</th></tr></thead><tbody>
       ${a.checks.map((x) => `<tr><td>${esc(codeText(x))}${x.params.quote ? `<p class="quote">${esc(x.params.quote)}</p>` : ""}${/^https:\/\//i.test(x.params.url || "") ? `<a class="fine" href="${esc(x.params.url)}" target="_blank" rel="noopener">${esc(x.params.title || "Programme Guide")} ↗</a>` : ""}</td><td><span class="res ${x.result}">${esc(x.code === "partnership.unspecified" ? T("notStated") : T("resL." + x.result))}</span></td><td class="fine">${esc(srcLabel(x.source))}</td></tr>`).join("")}
@@ -2185,7 +2201,7 @@ function ideaCard(x, res) {
       ${call ? `<a href="#org/${org.id}/match/${encodeURIComponent(call.key)}">${trs(call.title)}</a>` : `<span>${trs(x.callTitle || x.callId)}</span>`}
       <div class="oi-row">${call ? `<span>${esc((EC.P[call.programme] || {}).short || call.programmeName || call.programme)}</span>` : ""}${dl ? `<span>${esc(T("deadline"))}: <b>${esc(EC.fmtDate(dl))}</b> · <span data-dl="${esc(dl)}">${esc(EC.leftText(dl))}</span></span>` : `<span class="note warn">${esc(T("ideaClosed"))}</span>`}${call && call.url ? `<a class="fine" href="${esc(call.url)}" target="_blank" rel="noopener">${esc(T("official"))} ↗</a>` : ""}</div></div>
     <div class="idea-scores">
-      <div><span class="fine">${esc(T("compatRule"))}</span><div class="oi-row">${scoreNum(score)}${statusBadge(status)}</div>${scoreMeter(score)}</div>
+      <div><span class="fine">${esc(T("compatRule"))}</span><div class="oi-row">${scoreNum(score, status)}${statusBadge(status)}</div>${scoreMeter(score, status)}</div>
       <div><span class="fine">${esc(T("conceptFitL"))}</span><div class="oi-row">${fit == null ? "<b>–</b>" : scoreNum(fit)}</div>${fit == null ? "" : scoreMeter(fit)}</div>
     </div>
     <p class="fine">${esc(T("conceptFitBasis"))}</p>
@@ -2209,7 +2225,7 @@ function compareHTML(ideas, res) {
   if (pick.length < 2) return `<p class="fine">${esc(T("compareHint"))}</p>`;
   const cell = (x, k) => { const live = res.find((r) => r.callId === x.callId);
     if (k === "call") { const c = live && live.call; const dl = c && EC.nextDl(c); return `${esc(c ? c.title : x.callTitle)}${dl ? `<div class="fine">${esc(EC.fmtDate(dl))}</div>` : ""}`; }
-    if (k === "compat") return scoreNum(live ? live.score : x.match.score);
+    if (k === "compat") return live ? scoreNum(live.score, live.status) : scoreNum(x.match.score, x.match.status);
     if (k === "fit") return x.match.conceptFit == null ? "–" : scoreNum(x.match.conceptFit);
     if (k === "notes") return esc(x.notes || "–");
     const v = (ideaIn(x, L()) || x.idea)[k]; return Array.isArray(v) ? `<ul>${v.map((y) => `<li>${esc(y)}</li>`).join("")}</ul>` : esc(v || "–"); };
@@ -2962,7 +2978,7 @@ function reportDoc(rep) {
       { text: [ST.org.name ? `${T("pdf.applicant")}: ${ST.org.name}\n` : "", c.programmeName ? `${c.programmeName}\n` : "", c.deadline ? `${T("deadline")}: ${EC.fmtDate(c.deadline)}\n` : "", c.funding ? `${T("funding")}: ${c.funding}\n` : "",
         T("repSavedAt", fmtTime(rep.createdAt)) + (rep.createdBy ? " · " + rep.createdBy : "") + "\n", T("repProfileV", rep.profileVersion) + (d.dataGenerated ? " · " + T("repDataDate", EC.fmtDate(d.dataGenerated)) : "") + "\n", c.url || ""], style: "meta" },
       ...(rep.note ? [{ text: `${T("repNote")}: ${rep.note}`, margin: [0, 0, 0, 8] }] : []),
-      { text: T("repA"), style: "h2" }, { text: `${a.score}% · ${T("bandL." + a.band)} · ${T("statusL." + a.status)}`, bold: true, margin: [0, 0, 0, 4] },
+      { text: T("repA"), style: "h2" }, { text: `${a.score}% · ${bandText(a.band, a.status)} · ${T("statusL." + a.status)}`, bold: true, margin: [0, 0, 0, 4] },
       { text: T("explain." + a.status), margin: [0, 0, 0, 4] }, { text: T("notice"), style: "note" },
       { text: T("repB"), style: "h2" },
       { table: { headerRows: 1, widths: ["*", "18%", "16%"], body: [[T("requirement"), T("result"), T("basis")].map((h) => ({ text: h, bold: true, fontSize: 9 })),
@@ -2991,7 +3007,7 @@ function downloadReportsCsv(list) {
   const blob = new Blob(["﻿" + [head, ...rows].map((r) => r.map(q).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" });
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `saved-reports-${new Date().toISOString().slice(0, 10)}.csv`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
-const nowCell = (r) => { const now = liveOf(r.callKey); if (!now) return `<span class="fine">${esc(T("repCallGone"))}</span>`; const d = now.score - r.score; return `${scoreNum(now.score)}${d ? ` <span class="fine delta ${d > 0 ? "up" : "down"}">${d > 0 ? "+" : ""}${d}</span>` : ""}${now.status !== r.status ? `<div>${statusBadge(now.status)}</div>` : ""}`; };
+const nowCell = (r) => { const now = liveOf(r.callKey); if (!now) return `<span class="fine">${esc(T("repCallGone"))}</span>`; const d = now.score - r.score; return `${scoreNum(now.score, now.status)}${d ? ` <span class="fine delta ${d > 0 ? "up" : "down"}">${d > 0 ? "+" : ""}${d}</span>` : ""}${now.status !== r.status ? `<div>${statusBadge(now.status)}</div>` : ""}`; };
 async function secReports(arg) {
   const id = ST.org.id;
   await loadOrg(id, true);   // the comparison with today's assessment needs the latest profile
@@ -3003,7 +3019,7 @@ async function secReports(arg) {
       <div class="tscroll"><table class="oi-t rep-t"><thead><tr><th>${esc(T("repColSaved"))}</th><th>${esc(T("repColCall"))}</th><th class="num">${esc(T("repColScore"))}</th><th>${esc(T("repColStatus"))}</th><th class="num">${esc(T("repColNow"))}</th><th></th></tr></thead><tbody>
       ${list.map((r) => `<tr data-q="${esc((r.callTitle + " " + r.programme + " " + r.note).toLowerCase())}"><td>${esc(fmtTime(r.createdAt))}<div class="fine">${esc(T("repProfileV", r.profileVersion))}</div></td>
         <td><a href="#org/${id}/reports/${esc(r.id)}">${trs(r.callTitle)}</a><div class="fine">${esc(r.programme)}${r.deadline ? " · " + esc(EC.fmtDate(r.deadline)) : ""}</div>${r.note ? `<div class="fine rep-note">“${esc(r.note)}”</div>` : ""}</td>
-        <td class="num">${scoreNum(r.score)}</td><td>${statusBadge(r.status)}</td><td class="num">${nowCell(r)}</td>
+        <td class="num">${scoreNum(r.score, r.status)}</td><td>${statusBadge(r.status)}</td><td class="num">${nowCell(r)}</td>
         <td><div class="oi-row"><a class="btn ghost" href="#org/${id}/reports/${esc(r.id)}">${esc(T("open"))}</a><button type="button" class="btn ghost" data-rpdf="${esc(r.id)}">PDF</button></div></td></tr>`).join("")}
       </tbody></table></div><div role="status" id="rpMsg"></div>`
     : `<section class="oi-card"><p>${esc(T("reportsEmpty"))}</p><p><a class="btn quiet" href="#org/${id}/matching">${esc(T("openMatching"))} →</a></p></section>`}`;
@@ -3034,8 +3050,8 @@ async function secSavedReport(rid) {
     const added = now.checks.filter((x) => before[x.code] === undefined);
     const delta = now.score - a.score;
     change = `<section class="oi-card"><h2>${esc(T("repChange"))}</h2>
-      <div class="oi-row rep-cmp"><div><span class="fine">${esc(T("repThen"))}</span><div>${scoreNum(a.score)} ${statusBadge(a.status)}</div></div><span aria-hidden="true">→</span>
-        <div><span class="fine">${esc(T("repNow"))}</span><div>${scoreNum(now.score)} ${statusBadge(now.status)}${delta ? ` <span class="delta ${delta > 0 ? "up" : "down"}">${delta > 0 ? "+" : ""}${delta}</span>` : ""}</div></div></div>
+      <div class="oi-row rep-cmp"><div><span class="fine">${esc(T("repThen"))}</span><div>${scoreNum(a.score, a.status)} ${statusBadge(a.status)}</div></div><span aria-hidden="true">→</span>
+        <div><span class="fine">${esc(T("repNow"))}</span><div>${scoreNum(now.score, now.status)} ${statusBadge(now.status)}${delta ? ` <span class="delta ${delta > 0 ? "up" : "down"}">${delta > 0 ? "+" : ""}${delta}</span>` : ""}</div></div></div>
       ${moved.length || added.length ? `<ul>${moved.map((x) => `<li>${esc(codeText(x))}: <span class="res ${before[x.code]}">${esc(T("resL." + before[x.code]))}</span> → <span class="res ${x.result}">${esc(T("resL." + x.result))}</span></li>`).join("")}${added.map((x) => `<li>${esc(codeText(x))}: <span class="res ${x.result}">${esc(T("resL." + x.result))}</span> <span class="fine">(${esc(T("repNewCheck"))})</span></li>`).join("")}</ul>` : `<p class="fine">${esc(T("repSameResult"))}</p>`}
       <p><a href="#org/${id}/match/${encodeURIComponent(rep.callKey)}">${esc(T("repOpenCurrent"))} →</a></p></section>`;
   } else change = `<p class="note warn">${esc(T("repCallGone"))}</p>`;

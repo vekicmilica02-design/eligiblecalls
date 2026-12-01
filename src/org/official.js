@@ -21,7 +21,7 @@ import { matchKey } from "./extract.js";
 import { profileBlock } from "./ideas.js";
 import { callData } from "./callfile.js";
 import { FIELD } from "../../site/org/schema.js";
-import { reconcileAiCountry } from "../../site/org/rules.js";
+import { reconcileAiCountry, isEU, withDocument } from "../../site/org/rules.js";
 import { eligibilityFor, ELIGIBILITY_WORDS } from "../core.js";
 
 export const MAX_CONDITIONS = 10;
@@ -38,12 +38,11 @@ export async function loadOfficialText(env, url, callId) {
 
 // What the official list of participating countries says about the organisation's country, for the prompt.
 // country: {cc, name, status: "Y" | "P" | "N" | "C", reason} or null.
-const EU27 = new Set(["AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE", "IT", "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE"]);
 export function countryLines(country, programme) {
   if (!country || !country.cc) return [];
   const name = country.name || country.cc, prog = programme || "this programme";
   const head = `Country of the organisation: ${name} (${country.cc}). Official list of participating countries of ${prog}: ${ELIGIBILITY_WORDS[country.status] || "not stated"}${country.reason ? ". " + country.reason : ""}`;
-  if (country.status !== "Y" || EU27.has(country.cc)) return [head];
+  if (country.status !== "Y" || isEU(country.cc)) return [head];
   return [head, `${name} is not an EU Member State, but the official list of participating countries makes it eligible in ${prog} (${country.reason || "associated or participating country"}). Do not fail a condition only because ${name} is not an EU Member State. Where the text admits Member States and associated (or participating, EEA, third) countries, the country condition is met. Use "fail" for the country only when the quoted sentence limits this call to named countries, or to EU Member States only, and ${name} is not among them.`];
 }
 
@@ -130,7 +129,7 @@ export async function officialRoute({ env, db, user, M, parts, body, now, org, r
   if (M === "POST" && !parts[3]) {
     await requireRole(db, org, user, "editor");
     const callId = String(body.callId || "").slice(0, 200);
-    const { c, index } = await callData(env, url, callId);
+    const { c, index, elig } = await callData(env, url, callId);
     if (!c) throw new HttpError(404, "not_found");
     const doc = await loadOfficialText(env, url, callId);
     if (!doc || !doc.text) throw new HttpError(409, "no_official_text");
@@ -142,7 +141,10 @@ export async function officialRoute({ env, db, user, M, parts, body, now, org, r
       const same = rowOut(prev);
       if (same.lang === lang) return json({ check: same, cached: true });
     }
-    const el = profile.country && index ? eligibilityFor(index, c, profile.country) : null;
+    const e0 = profile.country && index ? eligibilityFor(index, c, profile.country) : null;
+    // the programme list's code, unless the call document's own country list leaves the country out (rules.js withDocument)
+    const l0 = e0 ? withDocument({ code: e0.status, reason: e0.reason }, profile.country, elig && elig.calls ? elig.calls[callId] : null) : null;
+    const el = l0 ? { status: l0.code, reason: l0.reason } : null;
     const country = profile.country ? { cc: profile.country, name: (index && index.countryNames && (index.countryNames[profile.country] || [])[0]) || profile.country, status: el ? el.status : "", reason: el ? el.reason : "" } : null;
     const r = await complete({ env, userId: user.id, messages: officialMessages({ call, doc, profile: profileBlock(profile), lang, country }), agent: "official", maxOut: 2200, now, fetchImpl, waitUntil });
     const answer = parseJsonObject(r.text) || salvageConditions(r.text);

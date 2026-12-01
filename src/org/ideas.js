@@ -8,7 +8,8 @@
 // Ideas are AI-generated proposals and are labelled as such; only the profile and the call data are verified.
 
 import { tplOf, unitsOf, draftHash, tbcCount } from "../../site/org/templates.js";
-import { prepare, nextDeadline, eligibilityFor, srRule } from "../core.js";
+import { prepare, nextDeadline, eligibilityFor, srRule, ELIGIBILITY_WORDS } from "../core.js";
+const countryLabel = (index, cc) => (index && index.countryNames && index.countryNames[cc] ? index.countryNames[cc][0] + " (" + cc + ")" : cc);
 import { complete, parseJsonObject } from "./ai.js";
 import { HttpError, json, randomId, utcDay } from "./http.js";
 import { FIELD } from "../../site/org/schema.js";
@@ -96,7 +97,7 @@ export function callBlock(index, c, country, now, cand) {
   const fund = c.f ? `up to ${money(c.f)}${cur} per project` : c.fb ? `topic budget ${money(c.fb)}${cur} (amount per project not stated)` : "not stated";
   return [`### ${c.id}`, `Title: ${c.t}`, `Programme: ${c.p}`, `Next deadline: ${dl ? dl.split("|")[0] : "?"}`, `Type: ${c.ty || "?"}`,
     `Partnership: ${c.pt || "unspecified"}`, ...(callRegion(c) ? [`Geographic focus: ${callRegion(c).en} (named in the title: the project's activities, pilots and target groups are there)`] : []), `Sectors: ${(c.s || []).join(", ")}`, `Applicants: ${(c.a || []).join(", ")}`, `Funding: ${fund}`,
-    `Eligibility for ${country}: ${el ? el.status : "?"}${el && el.reason ? " (" + clip(el.reason, 160) + ")" : ""}`,
+    `Eligibility for applicants from ${countryLabel(index, country)} (official list of participating countries): ${el ? ELIGIBILITY_WORDS[el.status] || "not confirmed" : "not confirmed"}${el && el.reason ? ". " + clip(el.reason, 160) : ""}`,
     `Rule-based compatibility with this organisation: ${cand.score}% (${cand.status})`,
     `Call text (excerpt): ${clip(c.x, 1100)}`].join("\n");
 }

@@ -238,6 +238,19 @@ label.btn.busy { opacity: .6; pointer-events: none; }
 table.ev-t .tot td { border-top: 2px solid var(--line); }
 .ev-c > summary { cursor: pointer; font-weight: 600; font-size: 13.5px; }
 .ev-c ul, .ev-c ol { padding-left: 18px; }
+/* Erasmus+ evaluation: identification, score bars with the minimum marked, evidence, standing against thresholds */
+.ev-id { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; }
+.ev-id h4 { margin: 4px 0; font-size: 13px; }
+.ev-id ul { margin: 0 0 6px; padding-left: 18px; }
+.ev-bar { position: relative; display: block; height: 6px; margin-top: 4px; max-width: 260px; border-radius: 3px; background: var(--line); }
+.ev-bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: var(--sc-medium-fill); }
+.ev-bar i.t-high { background: var(--sc-high-fill); } .ev-bar i.t-low { background: var(--sc-low-fill); }
+.ev-bar b { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--ink, #222); }
+.ev-standing { border-left: 4px solid var(--line); padding: 4px 10px; }
+.ev-standing.meets { border-color: #2e7d32; } .ev-standing.below { border-color: #c62828; } .ev-standing.unverified { border-color: #b26a00; }
+.ev-standing h4 { margin: 0 0 2px; font-size: 13px; }
+.ev-evid q { font-style: italic; }
+.fine.warn { color: #b26a00; }
 .paywall { border-color: var(--green); }
 .pw-plans { display: grid; gap: 8px; }
 .pw-plan { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r); cursor: pointer; }

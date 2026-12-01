@@ -14,6 +14,7 @@ def post(path, body):
     return json.loads(urllib.request.urlopen(req).read())
 
 SME_TEXT = "Applications must be submitted by individual enterprises qualifying as micro, small or medium-sized enterprises under Commission Recommendation 2003/361/EC."
+IND_TEXT = "The applicant must apply only as a natural person and not as a legal entity."
 THEME = dict(title="Digital skills and youth participation in local communities",
              description="Projects that build digital skills, media literacy and civic participation of young people with fewer opportunities through non-formal education and youth work.",
              keywords=["digital skills", "youth work", "non-formal education", "media literacy"], sectors=["digital", "youth", "education", "social-inclusion"])
@@ -22,6 +23,7 @@ SYN = {
   "SYN-POT": dict(THEME, cc="C"),
   "SYN-COUNTRY-N": dict(THEME, cc="N"),
   "SYN-SMEONLY": dict(THEME, cc="Y", applicants=["sme", "startup"], applicantNote="Derived from keywords in the call text.", conditions=SME_TEXT),
+  "SYN-INDIV": dict(THEME, cc="Y", applicants=["individual"], applicantNote="Prize: see rules of contest.", conditions="Other eligibility conditions: be a woman; apply as a natural person. " + IND_TEXT),
   "SYN-LOW": dict(title="Shipbuilding hull coatings", description="Marine engineering research on anti-fouling hull coatings for cargo ships.",
                   keywords=["shipbuilding", "hull coatings"], sectors=["transport"], cc="Y"),
 }
@@ -71,46 +73,46 @@ with sync_playwright() as p:
         status: (a.querySelector('.mc-meta .st') || {}).className || '', scn: a.querySelector('.scn').className, meter: a.querySelector('.meter').className,
         off: a.querySelector('.sc').classList.contains('sc-off'), score: parseInt(a.querySelector('.scn').textContent, 10), band: a.querySelector('.sc .fine').textContent, text: a.innerText }))""")
     by = {c["id"]: c for c in cards}
-    step("five synthetic calls listed", sorted(by) == sorted(SYN), str(sorted(by)))
+    step("six synthetic calls listed", sorted(by) == sorted(SYN), str(sorted(by)))
     st = lambda k: by[k]["status"].replace("st ", "")
-    step("statuses: eligible, potential, ineligible (country), ineligible (SME only)",
-         (st("SYN-ELIG"), st("SYN-POT"), st("SYN-COUNTRY-N"), st("SYN-SMEONLY")) == ("eligible", "potential", "ineligible", "ineligible"),
+    step("statuses: eligible, potential, ineligible (country), to verify (SME only, NGO profile), ineligible (natural persons only)",
+         (st("SYN-ELIG"), st("SYN-POT"), st("SYN-COUNTRY-N"), st("SYN-SMEONLY"), st("SYN-INDIV")) == ("eligible", "potential", "ineligible", "potential", "ineligible"),
          str({k: st(k) for k in by}))
-    step("high thematic score on the four themed calls", all(by[k]["score"] >= 70 for k in ["SYN-ELIG", "SYN-POT", "SYN-COUNTRY-N", "SYN-SMEONLY"]), str({k: by[k]["score"] for k in by}))
-    for k in ["SYN-COUNTRY-N", "SYN-SMEONLY"]:
+    step("high thematic score on the five themed calls", all(by[k]["score"] >= 70 for k in ["SYN-ELIG", "SYN-POT", "SYN-COUNTRY-N", "SYN-SMEONLY", "SYN-INDIV"]), str({k: by[k]["score"] for k in by}))
+    for k in ["SYN-COUNTRY-N", "SYN-INDIV"]:
         c = by[k]
         step(f"{k}: neutral grey score and meter, no compatibility colour", "t-off" in c["scn"] and "t-off" in c["meter"] and c["off"] and "t-high" not in c["scn"], c["scn"] + " | " + c["meter"])
         step(f"{k}: card says Not eligible", c["band"] == "Not eligible: thematic similarity only" and "Ineligible" in c["text"], c["band"])
     step("eligible and potential cards keep the green tier", "t-high" in by["SYN-ELIG"]["scn"] and "t-high" in by["SYN-POT"]["scn"], by["SYN-ELIG"]["scn"] + " | " + by["SYN-POT"]["scn"])
-    step("SME-only card names the restriction", "limited to SME" in by["SYN-SMEONLY"]["text"], by["SYN-SMEONLY"]["text"][-300:].replace("\n", " "))
+    step("SME-only card: to verify against the SME definition (an NGO can be an SME)", "limited to SME" in by["SYN-SMEONLY"]["text"] and "2003/361/EC" in by["SYN-SMEONLY"]["text"] and "t-high" in by["SYN-SMEONLY"]["scn"], by["SYN-SMEONLY"]["text"][-300:].replace("\n", " "))
     pg.screenshot(path=f"{OUT}/elig-01-matching-all.png", full_page=True)
 
     # 70%+ filter
     pg.goto(f"{BASE}/#org/{oid}/matching/high"); pg.wait_for_timeout(1500)
     ids = pg.evaluate("() => [...document.querySelectorAll('article.match-card h3 a')].map((a) => a.getAttribute('href').split('/').pop())")
-    step("70%+ filter lists only eligible and potential calls", sorted(ids) == ["SYN-ELIG", "SYN-POT"], str(ids))
+    step("70%+ filter lists only eligible and potential calls", sorted(ids) == ["SYN-ELIG", "SYN-POT", "SYN-SMEONLY"], str(ids))
     pg.screenshot(path=f"{OUT}/elig-02-matching-high.png", full_page=True)
 
     # dashboard tile
     pg.goto(f"{BASE}/#org/{oid}"); pg.wait_for_selector(".oi-grid", timeout=20000); pg.wait_for_timeout(800)
     tile = pg.evaluate("""() => { const a = [...document.querySelectorAll('.oi-grid a.stat')].find((x) => x.getAttribute('href').endsWith('/matching/high')); return a ? a.querySelector('.v').textContent : null; }""")
-    step("dashboard Highly compatible (70%+) = 2", tile == "2", str(tile))
+    step("dashboard Highly compatible (70%+) = 3", tile == "3", str(tile))
     pg.screenshot(path=f"{OUT}/elig-03-dashboard.png")
 
-    # report of the SME-only call: reason with the quoted sentence and the note under the score
-    pg.goto(f"{BASE}/#org/{oid}/match/SYN-SMEONLY"); pg.wait_for_timeout(2000)
+    # report of the individuals-only call: reason with the quoted sentence and the note under the score
+    pg.goto(f"{BASE}/#org/{oid}/match/SYN-INDIV"); pg.wait_for_timeout(2000)
     body = pg.locator("main").inner_text() if pg.locator("main").count() else pg.inner_text("body")
-    step("report: applicant reason quotes the call text", "The call is limited to SME" in body and SME_TEXT[:60] in body, "")
+    step("report: applicant reason quotes the call text", "This call is for individuals" in body and IND_TEXT[:50] in body, "")
     step("report: thematic similarity does not change eligibility", "does not change eligibility" in body, "")
     step("report: score shown in neutral grey", pg.locator(".rep-dim .scn.t-off").count() == 1, "")
-    pg.screenshot(path=f"{OUT}/elig-04-report-sme-only.png", full_page=True)
+    pg.screenshot(path=f"{OUT}/elig-04-report-individuals-only.png", full_page=True)
 
     # Serbian
     api("PATCH", "/me", {"lang": "sr"}); pg.evaluate("() => localStorage.setItem('konkursi.lang', JSON.stringify('sr'))")
     pg.goto(f"{BASE}/?lang=sr#org/{oid}/matching/all"); pg.wait_for_selector("article.match-card", timeout=30000); pg.wait_for_timeout(800)
     sr = pg.evaluate("() => [...document.querySelectorAll('article.match-card .sc-off .fine')].map((x) => x.textContent)")
     step("Serbian: ineligible cards say Nije podobna", len(sr) == 2 and all(x == "Nije podobna: samo tematska sličnost" for x in sr), str(sr))
-    step("Serbian: SME-only reason", "Poziv je ograničen na" in pg.inner_text("body"), "")
+    step("Serbian: SME-only and individuals-only reasons", "Poziv je ograničen na" in pg.inner_text("body") and "Poziv je namenjen pojedincima" in pg.inner_text("body"), "")
     pg.screenshot(path=f"{OUT}/elig-05-matching-sr.png", full_page=True)
 
     step("no page errors", not errors, "; ".join(errors)[:300])

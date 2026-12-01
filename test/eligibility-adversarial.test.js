@@ -28,6 +28,9 @@ const TXT = {
   ambiguous: "Participation is open to all eligible countries; however, only Member States may receive funding under this topic.",
   contradict: "Legal entities established in Serbia are not eligible to participate in this topic.",
   eccc: "In order to achieve the expected outcomes, and safeguard the Union’s strategic assets, interests, autonomy, and security, participation in this topic is limited to legal entities established in Member States and Associated Countries.",
+  hpcList: "Participation in this topic is limited to legal entities established in Member States, associated countries to Horizon Europe and EuroHPC JU Participating States. Proposals including legal entities which are not established in these countries [Albania, Austria, Bosnia-Herzegovina, Montenegro, North Macedonia, Serbia, Switzerland, Türkiye] will be ineligible.",
+  notListed: "Entities established in Serbia are not eligible; entities not established in Member States will be ineligible.",
+  nih: "In recognition of the opening of the US National Institutes of Health’s programmes to European researchers, any legal entity established in the United States of America is eligible to receive Union funding.",
   crea: "be established in one of the eligible countries, i.e.: − Creative Europe Participating Countries: − EU Member States (including overseas countries and territories (OCTs)) − non‑EU countries: listed EEA countries and countries associated to the Creative Europe Programme",
 };
 
@@ -76,6 +79,11 @@ const CASES = [
   ["12b text names Serbia as excluded although the list says Y", call(), ai("fail", TXT.contradict), { reading: "excluded", ai: "fail", status: "ineligible", coordinator: "no", partner: "no" }, "explicit official text about Serbia: the AI fail stands"],
   ["12c same, AI pass", call(), ai("pass", TXT.contradict, { reason: "Assumed eligible." }), { reading: "excluded", ai: "unknown", status: "potential", coordinator: "check", partner: "check" }, "an AI pass on an exclusion is not confirmation"],
   ["13 Member States and Associated Countries with strategic-autonomy preamble", call(), ai("fail", TXT.eccc), { reading: "open", ai: "pass", status: "eligible", coordinator: "yes", partner: "yes" }, "the limit admits associated countries"],
+  ["14 allowed list followed by 'not established in these countries ... ineligible' (EuroHPC wording)", call(), ai("pass", TXT.hpcList, { reason: "Serbia is in the list of eligible countries." }), { reading: "named", ai: "pass", status: "eligible", coordinator: "yes", partner: "yes" }, "Serbia is in the allowed list; the exclusion applies to countries outside it"],
+  ["14b same wording, AI fail", call(), ai("fail", TXT.hpcList), { reading: "named", ai: "pass", status: "eligible", coordinator: "yes", partner: "yes" }, "the named allowed list includes Serbia"],
+  ["14c Serbia excluded before an allowed-list clause", call(), ai("pass", TXT.notListed, { reason: "Assumed eligible." }), { reading: "excluded", ai: "unknown", status: "potential", coordinator: "check", partner: "check" }, "Serbia is named in the exclusion itself: never met"],
+  ["15 an extension to one more country (US entities eligible for funding), AI pass", call(), ai("pass", TXT.nih, { reason: "The sentence adds the United States; Serbia is not affected." }), { reading: "unclear", ai: "pass", status: "eligible", coordinator: "yes", partner: "yes" }, "an extension does not limit Serbia: the AI pass stands"],
+  ["15b same, AI fail", call(), ai("fail", TXT.nih), { reading: "unclear", ai: "unknown", status: "potential", coordinator: "check", partner: "check" }, "not a basis for a rejection: to verify"],
 ];
 for (const [name, c, cond, exp, why] of CASES) {
   t(`case ${name}`, () => {

@@ -65,8 +65,9 @@ t("condition (P) and unknown (C) country answers need verification", () => {
 });
 
 t("calls for individuals only exclude organisations; other unlisted types need checking", () => {
-  // Individuals only is certain when the source says so (a prize); a researcher list derived from keywords is not.
-  assert.equal(assess(ngo, call({ applicants: ["individual"], applicantNote: "Prize: see rules of contest." }), { now: NOW }).status, "ineligible");
+  // Individuals only is certain when the call text says so; the list alone (prize rule, keywords) is not evidence.
+  assert.equal(assess(ngo, call({ applicants: ["individual"], applicantNote: "Prize: see rules of contest.", conditions: "The applicant must apply only as a natural person and not as a legal entity." }), { now: NOW }).status, "ineligible");
+  assert.equal(assess(ngo, call({ applicants: ["individual"], applicantNote: "Prize: see rules of contest." }), { now: NOW }).status, "potential");
   assert.equal(assess(ngo, call({ applicants: ["researcher"], applicantNote: "Derived from keywords in the call text." }), { now: NOW }).status, "potential");
   const r = assess(ngo, call({ applicants: ["university", "sme"] }), { now: NOW });
   assert.equal(r.status, "potential");

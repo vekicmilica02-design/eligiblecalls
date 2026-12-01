@@ -20,6 +20,7 @@ import { ideaTexts, applyIdeaTexts, evalTexts, applyEvalTexts } from "../../site
 import { translateTexts, textLang, needsSerbianFix } from "./translate.js";
 import { pastDates, todayLine } from "./dates.js";
 import { fixPlaceNames, namedInstitution } from "./textfix.js";
+import { callRegion, mentionsRegion } from "../../site/org/geo.js";
 
 // The idea as the model may read it again (evaluation, proposal, revision): without stored translations and history.
 export const ideaForModel = (idea) => { const { tr, previous, revisions, ...rest } = idea || {}; return rest; };
@@ -94,7 +95,7 @@ export function callBlock(index, c, country, now, cand) {
   const cur = c.cur ? " " + c.cur : "";
   const fund = c.f ? `up to ${money(c.f)}${cur} per project` : c.fb ? `topic budget ${money(c.fb)}${cur} (amount per project not stated)` : "not stated";
   return [`### ${c.id}`, `Title: ${c.t}`, `Programme: ${c.p}`, `Next deadline: ${dl ? dl.split("|")[0] : "?"}`, `Type: ${c.ty || "?"}`,
-    `Partnership: ${c.pt || "unspecified"}`, `Sectors: ${(c.s || []).join(", ")}`, `Applicants: ${(c.a || []).join(", ")}`, `Funding: ${fund}`,
+    `Partnership: ${c.pt || "unspecified"}`, ...(callRegion(c) ? [`Geographic focus: ${callRegion(c).en} (named in the title: the project's activities, pilots and target groups are there)`] : []), `Sectors: ${(c.s || []).join(", ")}`, `Applicants: ${(c.a || []).join(", ")}`, `Funding: ${fund}`,
     `Eligibility for ${country}: ${el ? el.status : "?"}${el && el.reason ? " (" + clip(el.reason, 160) + ")" : ""}`,
     `Rule-based compatibility with this organisation: ${cand.score}% (${cand.status})`,
     `Call text (excerpt): ${clip(c.x, 1100)}`].join("\n");
@@ -142,6 +143,7 @@ export function ideaMessages({ profile, blocks, lang, ids, now = Date.now() }) {
     "Rules:",
     "1. Use only the calls listed under CALLS. Every idea names exactly one callId copied from this list: " + ids.join(", ") + ". Never mention or invent any other call, programme rule, amount or deadline.",
     "2. Use only facts about the organisation that are in the profile. Do not invent staff, partners, past projects, results or figures. Where the organisation would need something it does not have (a partner type, a skill), say so in potentialPartners or whyItFits. potentialPartners are partner types with country and role (for example \"university faculty of agriculture, Serbia: field trials\"); name a specific institution only when the profile names it. Keep place names exactly as the profile and the call write them (for example the river Morava: \"reka Morava\", \"na Moravi\").",
+    "2b. Where a call has a Geographic focus, the project takes place in that region: its activities, pilots, sites and target groups are there, not in the organisation's own country or a neighbouring one. The organisation takes part from where it is (for example with its technology, know-how or training), and potentialPartners include the partner types the call requires from that region.",
     "3. The organisation chose these calls. Give exactly one idea for each call listed under CALLS. If the call and the organisation fit only weakly, still give the most realistic concept and show the weak fit in the ratings and the explanation. Return an empty list for a call only when the organisation clearly cannot take part in it at all (for example the call is only for a kind of body the organisation is not).",
     "4. Each idea is a concept, not an application: short, concrete, realistic for the organisation's size and experience.",
     "5. objectives: 3 to 5 measurable objectives (a number, a share or a deadline in each). expectedResults: measurable outputs and outcomes.",
@@ -195,7 +197,10 @@ export function verifyIdeas(answer, allowed) {
 const UNVERIFIED = { en: " (unverified suggestion)", sr: " (neproveren predlog)" };
 const IDEA_TEXTS = ["title", "concept", "problem", "solution", "whyItFits", "methodology", "impactPathway", "dissemination", "management"];
 const IDEA_LISTS = ["objectives", "targetGroups", "activities", "expectedResults", "potentialPartners", "workPlan"];
-export function checkIdea(idea, { profileText = "", now = Date.now(), lang = "en" } = {}) {
+// call: the call the idea is for; when its work takes place in one region (site/org/geo.js) and the idea never names
+// that region, idea.checks.region says so (the 30 Nov idea for "Renewable Energy Valleys in Africa" was set in North
+// Macedonia). Nothing is rewritten.
+export function checkIdea(idea, { profileText = "", now = Date.now(), lang = "en", call = null } = {}) {
   for (const k of IDEA_TEXTS) if (idea[k]) idea[k] = fixPlaceNames(idea[k]);
   for (const k of IDEA_LISTS) if (Array.isArray(idea[k])) idea[k] = idea[k].map(fixPlaceNames);
   const prof = String(profileText).toLowerCase(), mark = UNVERIFIED[lang === "sr" ? "sr" : "en"];
@@ -207,6 +212,9 @@ export function checkIdea(idea, { profileText = "", now = Date.now(), lang = "en
   const past = [];
   for (const k of [...IDEA_TEXTS, ...IDEA_LISTS]) for (const t of [].concat(idea[k] || [])) for (const d of pastDates(t, now)) past.push({ field: k, date: d });
   if (past.length) idea.checks = { ...(idea.checks || {}), pastDates: past.slice(0, 12) }; else if (idea.checks) delete idea.checks.pastDates;
+  const g = call ? callRegion(call) : null;
+  const all = [...IDEA_TEXTS, ...IDEA_LISTS].flatMap((k) => [].concat(idea[k] || [])).join(" ");
+  if (g && !mentionsRegion(all, g)) idea.checks = { ...(idea.checks || {}), region: g.id }; else if (idea.checks) delete idea.checks.region;
   return idea;
 }
 
@@ -374,7 +382,7 @@ export async function generateIdeas({ env, db, org, user, profile, version, body
         if (!answer) { noIdea.push({ callId: id, title: v.c.t, why: "ai_bad_answer" }); return; }
         const got = verifyIdeas(answer, new Set([id]));
         dropped.push(...got.dropped);
-        for (const idea of got.ideas) ideas.push({ ...checkIdea(await inLanguage({ env, user, idea, lang, now, fetchImpl, waitUntil }), { profileText: pb, now, lang }), _model: r.model || null });
+        for (const idea of got.ideas) ideas.push({ ...checkIdea(await inLanguage({ env, user, idea, lang, now, fetchImpl, waitUntil }), { profileText: pb, now, lang, call: v.c }), _model: r.model || null });
         if (!got.ideas.length) noIdea.push({ callId: id, title: v.c.t, why: got.dropped.some((d) => d.why === "incomplete") ? "incomplete" : "no_fit" });
         return;
       } catch (e) {
@@ -469,7 +477,7 @@ export async function improveIdea({ env, db, org, user, profile, version, ideaId
   const r = await complete({ env, userId: user.id, messages, agent: "improve", maxOut: IDEA_MAX_OUT, now, fetchImpl, waitUntil });
   const got = verifyIdeas(parseJsonObject(r.text), new Set([row.call_id]));
   if (!got.ideas.length) throw new HttpError(502, "ai_bad_answer");
-  const next = checkIdea(await inLanguage({ env, user, idea: got.ideas[0], lang, now, fetchImpl, waitUntil }), { profileText: profileBlock(profile), now, lang });
+  const next = checkIdea(await inLanguage({ env, user, idea: got.ideas[0], lang, now, fetchImpl, waitUntil }), { profileText: profileBlock(profile), now, lang, call: c });
   next.revisions = (idea.revisions || 0) + 1;
   next.previous = { title: idea.title, at: row.updated_at, evaluation: { key: ev.key, total: ev.total, max: ev.max, threshold: ev.threshold } };
   const fit = conceptFit(next.fit);

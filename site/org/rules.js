@@ -14,6 +14,7 @@
 import { ORG_TYPES, completeness } from "./schema.js";
 import { CALL_RULES } from "./call_rules.js";
 import { foldText, TEXT_FIELDS, detectLang } from "./lang.js";
+import { callRegion, profileInRegion } from "./geo.js";
 
 // Strategic compatibility only: mandatory conditions (country, organisation type, consortium) decide the status.
 export const DEFAULT_WEIGHTS = { objectives: 35, experience: 25, targetGroups: 20, capacity: 10, partnerships: 10 };
@@ -257,6 +258,18 @@ function countryCheck(p, c) {
   return chk("country", { Y: "pass", P: "unknown", N: "fail", C: "unknown" }[e[0]], "country." + e[0], { cc: p.country, reason }, c.ruleSource || null);
 }
 
+// A call whose work takes place in one region (site/org/geo.js, read from the title): the applicant's own country can
+// still be eligible (Horizon Europe associated countries are), but the activities happen there and the call usually
+// requires partners from there. "To verify" when the profile shows no country, partner or work in the region.
+function geoCheck(p, c) {
+  const g = callRegion(c);
+  if (!g) return null;
+  return profileInRegion(p, g) ? chk("geo", "pass", "geo.inside", { region: g.id }) : chk("geo", "unknown", "geo.outside", { region: g.id, cc: p.country || "" });
+}
+// Strategic compatibility of a call whose work takes place in a region the organisation has no link with, at most
+// (the theme alone made the Africa call "high" for a Serbian company with no partners or work there; 30 Nov 2026).
+export const GEO_CAP = 60;
+
 function applicantCheck(p, c) {
   if (!p.orgType) return chk("applicant", "missing", "applicant.missing");
   const t = TYPE[p.orgType];
@@ -464,6 +477,8 @@ export function assess(profile, call, { now = Date.now(), weights = null, stats 
   const official = elig ? officialChecks(p, c, e0, elig.frameworks, ai && ai[c.id]) : [];
   // The official consortium condition replaces the one derived from the call data.
   const checks = [countryCheck(p, c), applicantCheck(p, c), ...(official.some((x) => x.id === "off.consortium") ? [] : [partnershipCheck(p, c, ruleInfo)])];
+  const geo = geoCheck(p, c);
+  if (geo) checks.push(geo);
   for (const r of ruleFns) for (const x of r.checks(p, c, { now })) checks.push(x);
   checks.push(...official);
 
@@ -487,6 +502,8 @@ export function assess(profile, call, { now = Date.now(), weights = null, stats 
   const capped = relevanceCap && !dims.objectives.missing ? Math.min(score, Math.round(40 + 55 * dims.objectives.s)) : score;
   const capApplied = capped < score;
   score = capped;
+  const geoCap = !!geo && geo.result !== "pass" && score > GEO_CAP;
+  if (geoCap) score = GEO_CAP;
 
   const results = checks.map((x) => x.result);
   const status = results.includes("fail") ? "ineligible"
@@ -508,7 +525,7 @@ export function assess(profile, call, { now = Date.now(), weights = null, stats 
   const gaps = checks.filter((x) => x.result !== "pass");
   const next = recommendations(p, c, checks, dims, missing);
   const role = roleOf(p, c, checks, status, e0);
-  return { callId: c.id, status, score, capApplied, band: band(score), weights: w, dims, checks, gaps, strengths, missing, next, role, at: new Date(now).toISOString() };
+  return { callId: c.id, status, score, capApplied, geoCap, band: band(score), weights: w, dims, checks, gaps, strengths, missing, next, role, at: new Date(now).toISOString() };
 }
 
 // Coordinator and partner: what the data supports, separately from the overall status. coordinator and partner are
@@ -544,6 +561,7 @@ function recommendations(p, c, checks, dims, missing) {
   if (by.partnership && ["unknown", "missing"].includes(by.partnership.result)) out.push({ code: "rec.partners", params: { need: by.partnership.params.need } });
   if (by["off.consortium"] && ["unknown", "missing"].includes(by["off.consortium"].result)) out.push({ code: "rec.partners", params: { need: by["off.consortium"].params.need } });
   if (by.official && by.official.result === "unknown") out.push({ code: "rec.verifyOfficial" });
+  if (by.geo && by.geo.result !== "pass") out.push({ code: "rec.geo", params: { region: by.geo.params.region } });
   for (const x of checks) if ((x.result === "warn" || (x.result === "unknown" && x.source === "call-rule")) && !String(x.id).startsWith("off") && !String(x.id).startsWith("ai.")) out.push({ code: "rec.rule", params: { id: x.id } });
   if (checks.some((x) => x.source === "official" && x.result === "warn")) out.push({ code: "rec.officialWarn" });
   if (dims.targetGroups.s <= 0.2) out.push({ code: "rec.groups" });

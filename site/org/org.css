@@ -28,6 +28,8 @@
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --sc-high: #8fe06a; --sc-high-fill: #7ed957; --sc-high-soft: #26361f; --sc-medium: #ffd84d; --sc-medium-fill: #ffd84d; --sc-medium-soft: #3a3420; --sc-low: #ff8a80; --sc-low-fill: #ff6b5e; --sc-low-soft: #3d2422; } }
 .meter.t-high > i { background: var(--sc-high-fill); } .meter.t-medium > i { background: var(--sc-medium-fill); } .meter.t-low > i { background: var(--sc-low-fill); }
 .scn.t-high { color: var(--sc-high); } .scn.t-medium { color: var(--sc-medium); } .scn.t-low { color: var(--sc-low); }
+/* Not eligible: the score stays visible for reference, in neutral grey, never in a compatibility colour. */
+.scn.t-off { color: var(--muted); } .meter.t-off > i { background: var(--muted); opacity: .45; } .sc-chip.t-off { color: var(--muted); background: var(--grey-soft); }
 .sc-chip { display: inline-flex; align-items: center; font-size: 12.5px; font-weight: 600; padding: 3px 9px; border-radius: 999px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .sc-chip.t-high { color: var(--sc-high); background: var(--sc-high-soft); } .sc-chip.t-medium { color: var(--sc-medium); background: var(--sc-medium-soft); } .sc-chip.t-low { color: var(--sc-low); background: var(--sc-low-soft); }
 .tier-legend { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }

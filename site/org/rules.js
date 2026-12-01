@@ -493,6 +493,11 @@ const SECURITY = /\bcontroll?(?:ed)?\b[^.;]{0,40}\bby\b|\bcontrol(?:led)? (?:dir
 const ONLY_MS = /\bonly\b[^.;]{0,60}\b(?:EU )?Member States?\b|\bMember States? only\b/i;
 const COMPOSITION = /\bat least (?:one|two|three|four|five|\d+)\b[^.;]{0,120}\b(?:Member State|countr)/i;
 const ESTABLISH = /\bestablish|\blegal entit|\bentities\b|\bapplicant|\bbeneficiar|\bparticipa|\borganisations?\b|\bcoordinator|\beligible for funding\b/i;
+// "any legal entity established in the United States is eligible to receive Union funding": an extension to one more
+// country, not a limit on the others
+const EXTEND = /\b(?:is|are)\s+(?:also\s+|exceptionally\s+)?eligible\s+(?:to\s+receive|for)\b[^.;]{0,30}\bfunding\b/i;
+// "entities not established in these countries [A, B, Serbia, ...] are ineligible": the named list is the allowed list
+const NOT_IN_LIST = /\bnot\s+(?:established|located|based)\s+in\b/i;
 const ACTIVITY = /\bactivit|\bcarried out\b|\btake place\b|\bimplemented in\b|\bpilot|\bdemonstrat|\bdeploy|\bsites?\b|\blocated\b|\bperformed in\b/i;
 export const isEU = (cc) => EU27.has(cc);
 export const countriesNamed = (text) => Object.keys(COUNTRY_RX).filter((cc) => COUNTRY_RX[cc].test(String(text || "")));
@@ -502,9 +507,16 @@ export function countryReading(quote, cc) {
   // "the following countries: A, B, C" and named lists are read without the general words around them
   const generalAssoc = OPEN.test(q.replace(/\bfollowing\s+(?:additional\s+)?(?:associated\s+|third\s+|non-EU\s+)?countr[^:]*:[^.;]*/gi, ""));
   const named = countriesNamed(q);
-  if (named.includes(cc)) return EXCLUDE.test(q) ? "excluded" : "named";
+  if (named.includes(cc)) {
+    // An exclusion that governs a list of allowed countries ("not established in these countries ... ineligible") does
+    // not exclude a country named only after it.
+    const m = NOT_IN_LIST.exec(q);
+    const allowedList = !!m && !COUNTRY_RX[cc].test(q.slice(0, m.index));
+    return EXCLUDE.test(q) && !allowedList ? "excluded" : "named";
+  }
   if (SECURITY.test(q)) return "security";
   if (FOLLOWING.test(q) || ONLY_MS.test(q)) return "restrict";
+  if (EXTEND.test(q) && !LIMIT.test(q) && !EXCLUDE.test(q)) return "unclear";
   if (LIMIT.test(q) && !generalAssoc) return "restrict";
   // "at least one legal entity established in a Member State": the composition of the consortium, not a limit on
   // who may take part (General Annex B admits Associated Countries in the same sentence; that reads as "open")

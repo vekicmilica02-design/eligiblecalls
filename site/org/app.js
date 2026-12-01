@@ -7,6 +7,7 @@ import { rubricFor, erasmusAction } from "./rubric.js";
 import { ASSIST_FIELDS, assistFields, pickPassages } from "./assist.js";
 import { templateFor, tplOf, unitsOf, checkDraft, documentModel, factsText, ERASMUS_FIELDS, suggestFacts, factWarnings, draftHash, tbcCount, tbcPlaces, fillPlace, tbcSplit, TBC_SRC, tidyText, blocksOf, cleanTitle, toLatin } from "./templates.js";
 import { makeProjects } from "./projects.js";
+import { REGION } from "./geo.js";
 import { ideaIn as ideaInRaw, evalIn as evalInRaw, ideaTexts, evalTexts, applyIdeaTexts, applyEvalTexts } from "./content.js";
 
 const EC = window.EC;
@@ -68,6 +69,9 @@ const S = {
     resL: { pass: "Met", fail: "Not met", warn: "Possible problem", unknown: "To verify", missing: "Profile data missing" },
     srcL: { official: "official call document", "official-ai": "official document, AI-checked", "programme-list": "Commission list of participating countries", call: "call text", source: "source of the call", derived: "Eligible Calls rules on the call text", "call-rule": "official text quoted", none: "source data" },
     capNote: "Score limited because the call shares little with your areas and objectives.",
+    geoCapNote: (r) => `Score limited to 60: the call's work takes place in ${r}, where your profile shows no partner or work.`,
+    genIdea: "Generate project idea", genIdeaNote: "Opens the Project Generator with this call selected and starts writing an idea.",
+    genIdeaNotOpen: "This call is not among the calls open to your organisation, so no idea can be generated for it.",
     assessedAt: (d, v, g) => `Assessed ${d} on profile version ${v} and call data of ${g}. The assessment is recalculated whenever the profile or the call data change.`,
     explain: { eligible: "No mandatory requirement fails on the information available, and every checked requirement is met.", potential: "No mandatory requirement fails, but some need to be verified in the call document or need more profile data.", ineligible: "At least one mandatory requirement is not met. The compatibility score is shown for information only.", insufficient: "Country and organisation type are needed before eligibility can be checked." },
     dims: { orgType: "Organisation type and legal status", country: "Country and geographic eligibility", objectives: "Alignment with funding objectives", experience: "Experience and previous projects", targetGroups: "Target groups and beneficiaries", capacity: "Operational and administrative capacity", partnerships: "Partnerships and international cooperation" },
@@ -87,7 +91,7 @@ const S = {
     guide: (y, v) => `Programme Guide ${y}, ${v}`, guideNotice: "Preliminary self-assessment aid. Evaluators score against the official guide of the call year; the guide prevails.", maxPts: (m, n) => `max ${m} points · minimum ${n}`, totalMin: (n) => `Proposals need at least ${n} points in total and at least half of the maximum in each criterion.`,
     rounds: "Deadlines in this guide (national agencies)", optional: "if the national agency organises it", where: "Apply to the Erasmus+ national agency of your country.", na: "National agencies",
     ideasTitle: "Project Generator", ideasLede: "Concepts for projects your organisation could develop, each linked to an open call listed on Eligible Calls. An AI model writes them from your saved profile and the calls you select; the calls, deadlines, eligibility and compatibility scores come from the platform's data and rules.",
-    ideasAi: "AI-generated proposal: check it against the call documents before relying on it.", ideaPast: (d) => `This idea contains dates already past (${d}): change them before using it.`, ideasPick: "Calls to build ideas on", ideasPickNote: (n) => `Your most compatible open calls: eligible or to verify, with a score of 50% or more. Up to ${n} can be used in one run.`,
+    ideasAi: "AI-generated proposal: check it against the call documents before relying on it.", ideaPast: (d) => `This idea contains dates already past (${d}): change them before using it.`, ideaRegion: (r) => `The call's work takes place in ${r}, but this idea does not place its activities there. Generate it again or adapt it before using it.`, ideasPick: "Calls to build ideas on", ideasPickNote: (n) => `Your most compatible open calls: eligible or to verify, with a score of 50% or more. Up to ${n} can be used in one run.`,
     ideasNoCalls: "No open call reaches 50% compatibility with the profile yet. Complete the profile or look at the matching page.", ideasNeed: "To generate ideas the profile needs a name, organisation type, country, and a description, mission or objectives.",
     ideasGenerate: "Generate ideas", ideasRegenerate: "Generate new ideas", ideasBusy: "Writing one idea for each selected call… about 20 seconds per call.", ideasUse: "Each selected call uses 1 of your daily AI actions. Generating again replaces the earlier suggestions you did not save; saved ideas are kept.",
     ideasDone: (n, k) => `${n} idea(s) generated for ${k} selected call(s).`, ideasZero: "No idea could be generated for the selected calls.",
@@ -324,6 +328,9 @@ const S = {
     resL: { pass: "Ispunjen", fail: "Nije ispunjen", warn: "Mogući problem", unknown: "Za proveru", missing: "Nedostaju podaci u profilu" },
     srcL: { official: "zvanični dokument poziva", "official-ai": "zvanični dokument, AI provera", "programme-list": "lista zemalja učesnica Evropske komisije", call: "tekst poziva", source: "izvor poziva", derived: "pravila Eligible Calls nad tekstom poziva", "call-rule": "citiran zvanični tekst", none: "izvorni podaci" },
     capNote: "Ocena je ograničena jer poziv ima malo dodirnih tačaka sa vašim oblastima i ciljevima.",
+    geoCapNote: (r) => `Ocena je ograničena na 60: aktivnosti poziva odvijaju se u regionu ${r}, a profil ne navodi partnere ni rad tamo.`,
+    genIdea: "Generiši ideju projekta", genIdeaNote: "Otvara Generator projekata sa izabranim ovim pozivom i počinje pisanje ideje.",
+    genIdeaNotOpen: "Ovaj poziv nije među pozivima otvorenim za vašu organizaciju, pa za njega ne može da se generiše ideja.",
     assessedAt: (d, v, g) => `Procenjeno ${d} na verziji profila ${v} i podacima o pozivima od ${g}. Procena se ponovo računa pri svakoj izmeni profila ili podataka o pozivu.`,
     explain: { eligible: "Nijedan obavezan uslov nije prekršen prema dostupnim podacima i svi provereni uslovi su ispunjeni.", potential: "Nijedan obavezan uslov nije prekršen, ali neke treba proveriti u dokumentu poziva ili dopuniti profil.", ineligible: "Najmanje jedan obavezan uslov nije ispunjen. Ocena kompatibilnosti je samo informativna.", insufficient: "Za proveru podobnosti potrebni su država i vrsta organizacije." },
     dims: { orgType: "Vrsta i pravni status organizacije", country: "Država i geografska podobnost", objectives: "Usklađenost sa ciljevima poziva", experience: "Iskustvo i prethodni projekti", targetGroups: "Ciljne grupe i korisnici", capacity: "Operativni i administrativni kapacitet", partnerships: "Partnerstva i međunarodna saradnja" },
@@ -343,7 +350,7 @@ const S = {
     guide: (y, v) => `Vodič kroz program ${y}, ${String(v).replace(/^Version (\d+) of /, "verzija $1 od ")}`, guideNotice: "Pomoć za preliminarnu samoprocenu. Ocenjivači boduju prema zvaničnom vodiču za godinu poziva; vodič je merodavan.", maxPts: (m, n) => `najviše ${m} bodova · najmanje ${n}`, totalMin: (n) => `Predlog mora imati najmanje ${n} bodova ukupno i najmanje polovinu maksimuma po svakom kriterijumu.`,
     rounds: "Rokovi u ovom vodiču (nacionalne agencije)", optional: "ako ga nacionalna agencija organizuje", where: "Prijava se podnosi Erasmus+ nacionalnoj agenciji vaše zemlje.", na: "Nacionalne agencije",
     ideasTitle: "Generator projekata", ideasLede: "Koncepti projekata koje vaša organizacija može da razvije, svaki vezan za otvoren poziv sa Eligible Calls. Piše ih AI model na osnovu sačuvanog profila i poziva koje izaberete; pozivi, rokovi, podobnost i ocene kompatibilnosti potiču iz podataka i pravila platforme.",
-    ideasAi: "Predlog koji je napisao AI: proverite ga u dokumentaciji poziva pre nego što se na njega oslonite.", ideaPast: (d) => `Ova ideja sadrži datume koji su već prošli (${d}): izmenite ih pre upotrebe.`, ideasPick: "Pozivi za ideje", ideasPickNote: (n) => `Vaši najkompatibilniji otvoreni pozivi: podobni ili za proveru, sa ocenom od najmanje 50%. U jednom pokretanju može se koristiti najviše ${n}.`,
+    ideasAi: "Predlog koji je napisao AI: proverite ga u dokumentaciji poziva pre nego što se na njega oslonite.", ideaPast: (d) => `Ova ideja sadrži datume koji su već prošli (${d}): izmenite ih pre upotrebe.`, ideaRegion: (r) => `Aktivnosti poziva odvijaju se u regionu ${r}, ali ova ideja ne smešta aktivnosti tamo. Generišite je ponovo ili je prilagodite pre upotrebe.`, ideasPick: "Pozivi za ideje", ideasPickNote: (n) => `Vaši najkompatibilniji otvoreni pozivi: podobni ili za proveru, sa ocenom od najmanje 50%. U jednom pokretanju može se koristiti najviše ${n}.`,
     ideasNoCalls: "Nijedan otvoren poziv još nema 50% kompatibilnosti sa profilom. Dopunite profil ili pogledajte stranicu provere podobnosti.", ideasNeed: "Za ideje profil mora imati naziv, vrstu organizacije, državu i opis, misiju ili ciljeve.",
     ideasGenerate: "Napravi ideje", ideasRegenerate: "Napravi nove ideje", ideasBusy: "Pišem po jednu ideju za svaki izabrani poziv… oko 20 sekundi po pozivu.", ideasUse: "Svaki izabrani poziv troši 1 od vaših dnevnih AI akcija. Novo generisanje zamenjuje ranije predloge koje niste sačuvali; sačuvane ideje ostaju.",
     ideasDone: (n, k) => `Napravljeno ideja: ${n} (izabranih poziva: ${k}).`, ideasZero: "Za izabrane pozive nije bilo moguće napraviti nijednu ideju.",
@@ -563,6 +570,8 @@ const CODES = {
     "applicant.notListed": (p) => `Your organisation type is not among the listed applicant types (${listOf(p.listed, appName)}). Check the call conditions.`, "applicant.missing": () => "Organisation type is missing from the profile.",
     "partnership.individual": () => "Individual applications only.", "partnership.alone": () => "A single applicant can apply.", "partnership.unspecified": () => "The call data states no consortium requirement. Check the call conditions.",
     "partnership.consortiumMet": (p) => `Consortium required: your profile lists partners in ${p.have} other countries (needed: ${p.need}).`,
+    "geo.inside": (p) => `The call's work takes place in ${regionName(p.region, "en")}; your profile shows a link with it (country, partners or work there).`,
+    "geo.outside": (p) => `The call's work takes place in ${regionName(p.region, "en")}. Your organisation can still take part from ${p.cc || "its country"} if the country is eligible, but the activities must be there and the call usually requires partners from there. Your profile shows no partner or work in ${regionName(p.region, "en")}.`,
     "partnership.consortiumGap": (p) => `Consortium required${p.need ? `: partners from at least ${p.need} other eligible countries` : ""}. Your profile lists partners in ${p.have}. ${p.note || ""}`,
     "partnership.consortiumMissing": (p) => `Consortium required; the profile has no partner information. ${p.note || ""}`,
     "rule.established.pass": (p) => `Legally established at least ${p.years} years before the deadline: established in ${p.year}.`, "rule.established.fail": (p) => `Must be legally established at least ${p.years} years before the deadline (${String(p.deadline).slice(0, 10)}); established in ${p.year}.`,
@@ -607,6 +616,7 @@ const CODES = {
     "rec.verifyOfficial": () => "Read the eligibility section of the official call document before applying: it could not be verified here.", "rec.officialWarn": () => "The official document sets a condition that may limit your role: see the quoted text.",
     "rec.notEligible": () => "A mandatory requirement is not met. Unless the call document says otherwise, focus on other calls.", "rec.complete": (p) => `Complete the profile: ${listOf(p.fields, fieldName)}.`,
     "rec.checkCountry": (p) => `Read the eligible-countries section of the call for ${ccName(p.cc)}.`, "rec.checkApplicant": () => "Confirm in the call conditions that your type of organisation can apply.",
+    "rec.geo": (p) => `Plan the project in ${regionName(p.region, "en")} with partners from there, and check the call's conditions for them.`,
     "rec.partners": (p) => `Find partners${p.need ? ` from at least ${p.need} other eligible countries` : ""} well before the deadline.`, "rec.rule": () => "Verify the quoted requirement in the official text.",
     "rec.groups": () => "Explain in the proposal how your target groups relate to the beneficiaries named in the call.", "rec.readDocument": () => "The source shows only part of the conditions: read the call document.", "rec.officialPage": () => "Open the official call page; it prevails over this assessment.",
   },
@@ -618,6 +628,8 @@ const CODES = {
     "applicant.notListed": (p) => `Vrsta vaše organizacije nije među navedenim podnosiocima (${listOf(p.listed, appName)}). Proverite uslove poziva.`, "applicant.missing": () => "U profilu nedostaje vrsta organizacije.",
     "partnership.individual": () => "Samo pojedinačne prijave.", "partnership.alone": () => "Može da konkuriše jedan podnosilac.", "partnership.unspecified": () => "Podaci o pozivu ne navode uslov konzorcijuma. Proverite uslove poziva.",
     "partnership.consortiumMet": (p) => `Potreban konzorcijum: profil navodi partnere u ${srOther(p.have)} (potrebno: ${p.need}).`,
+    "geo.inside": (p) => `Aktivnosti poziva odvijaju se u regionu: ${regionName(p.region, "sr")}; profil pokazuje vezu sa njim (država, partneri ili rad tamo).`,
+    "geo.outside": (p) => `Aktivnosti poziva odvijaju se u regionu: ${regionName(p.region, "sr")}. Vaša organizacija i dalje može da učestvuje iz ${p.cc || "svoje države"} ako je država prihvatljiva, ali aktivnosti moraju biti tamo i poziv obično traži partnere odande. Profil ne navodi partnere ni rad u tom regionu.`,
     "partnership.consortiumGap": (p) => `Potreban konzorcijum${p.need ? `: partneri iz najmanje ${srNeed(p.need)}` : ""}. Profil navodi partnere u ${p.have}. ${p.note || ""}`,
     "partnership.consortiumMissing": (p) => `Potreban konzorcijum; profil nema podatke o partnerima. ${p.note || ""}`,
     "rule.established.pass": (p) => `Pravno osnovana najmanje ${srYears(p.years)} pre roka: osnovana ${p.year}.`, "rule.established.fail": (p) => `Mora biti pravno osnovana najmanje ${srYears(p.years)} pre roka (${String(p.deadline).slice(0, 10)}); osnovana ${p.year}.`,
@@ -662,12 +674,14 @@ const CODES = {
     "rec.verifyOfficial": () => "Pre prijave pročitajte deo o podobnosti u zvaničnom dokumentu poziva: ovde nije mogao da se proveri.", "rec.officialWarn": () => "Zvanični dokument postavlja uslov koji može da ograniči vašu ulogu: pogledajte citirani tekst.",
     "rec.notEligible": () => "Obavezan uslov nije ispunjen. Osim ako dokument poziva ne kaže drugačije, usmerite se na druge pozive.", "rec.complete": (p) => `Dopunite profil: ${listOf(p.fields, fieldName)}.`,
     "rec.checkCountry": (p) => `Pročitajte deo poziva o podobnim zemljama za državu ${ccName(p.cc)}.`, "rec.checkApplicant": () => "Potvrdite u uslovima poziva da vaša vrsta organizacije može da konkuriše.",
+    "rec.geo": (p) => `Planirajte projekat u regionu ${regionName(p.region, "sr")} sa partnerima odande i proverite uslove poziva za njih.`,
     "rec.partners": (p) => `Pronađite partnere${p.need ? ` iz najmanje ${srNeed(p.need)}` : ""} na vreme pre roka.`, "rec.rule": () => "Proverite citirani uslov u zvaničnom tekstu.",
     "rec.groups": () => "U predlogu objasnite kako su vaše ciljne grupe povezane sa korisnicima koje poziv navodi.", "rec.readDocument": () => "Izvor prikazuje samo deo uslova: pročitajte dokument poziva.", "rec.officialPage": () => "Otvorite zvaničnu stranicu poziva; ona je merodavna.",
   },
 };
 // Reasons and notes the importer writes in English are shown in Serbian on a Serbian page (org/datatext.js).
 const dataText = (s) => (L() === "sr" && globalThis.ECsr ? globalThis.ECsr.data(s) : s);
+const regionName = (id, lang) => { const r = REGION[id]; return r ? r[lang] || r.en : id; };
 const codeText = (x) => {
   const f = CODES[L()][x.code] || CODES.en[x.code];
   const p = x.params && x.params.reason ? { ...x.params, reason: dataText(x.params.reason) } : x.params || {};
@@ -1815,7 +1829,7 @@ function snapshot(c, r) {
   const it = (x) => ({ code: x.code, params: x.params || {}, ...(x.result ? { result: x.result } : {}), ...(x.source ? { source: x.source } : {}) });
   return {
     call: { key: c.key, id: c.id, title: c.title, programme: c.programme, programmeName: (EC.P[c.programme] || {}).name || c.programmeName || "", url: c.url || "", deadline: EC.nextDl(c) || "", funding: fundingText(c) || "" },
-    assessment: { score: r.score, band: r.band, status: r.status, capApplied: !!r.capApplied, ...(r.role ? { role: r.role } : {}), checks: r.checks.map(it), strengths: r.strengths.map(it), gaps: r.gaps.map(it), next: r.next.map(it), missing: r.missing,
+    assessment: { score: r.score, band: r.band, status: r.status, capApplied: !!r.capApplied, ...(r.geoCap ? { geoCap: true, geoRegion: ((r.checks || []).find((y) => y.id === "geo") || { params: {} }).params.region } : {}), ...(r.role ? { role: r.role } : {}), checks: r.checks.map(it), strengths: r.strengths.map(it), gaps: r.gaps.map(it), next: r.next.map(it), missing: r.missing,
       dims: Object.fromEntries(Object.entries(r.dims).map(([k, v]) => [k, v.s])), weights: r.weights },
     dataGenerated: EC.META.generated,
   };
@@ -1830,7 +1844,7 @@ function reportSections(a, id) {
   const n = mandatorySummary(a.checks);
   return `<section class="oi-card"><h2>${esc(T("repA"))}</h2>
       <div class="rep-dims"><div class="rep-dim"><h3>${esc(T("mandT"))}</h3><div class="oi-row">${statusBadge(a.status)}</div><p class="fine">${esc(T("mreq", n.pass, n.verify, n.fail))}</p><p>${esc(T("explain." + a.status))}</p>${roleBlock(a.role)}</div>
-        <div class="rep-dim"><h3>${esc(T("stratT"))}</h3><div class="oi-row"><span class="score">${scoreNum(a.score)} ${esc(T("bandL." + a.band))}</span></div>${scoreMeter(a.score)}<p class="fine">${esc(T("stratWhat"))}</p>${a.capApplied ? `<p class="fine">${esc(T("capNote"))}</p>` : ""}</div></div>
+        <div class="rep-dim"><h3>${esc(T("stratT"))}</h3><div class="oi-row"><span class="score">${scoreNum(a.score)} ${esc(T("bandL." + a.band))}</span></div>${scoreMeter(a.score)}<p class="fine">${esc(T("stratWhat"))}</p>${a.capApplied ? `<p class="fine">${esc(T("capNote"))}</p>` : ""}${a.geoCap ? `<p class="fine">${esc(T("geoCapNote", regionName(a.geoRegion, L())))}</p>` : ""}</div></div>
       <p class="note">${esc(T("notice"))}</p></section>
     <section class="oi-card"><h2>${esc(T("repB"))}</h2><div class="tw"><table class="oi-t"><thead><tr><th>${esc(T("requirement"))}</th><th>${esc(T("result"))}</th><th>${esc(T("basis"))}</th></tr></thead><tbody>
       ${a.checks.map((x) => `<tr><td>${esc(codeText(x))}${x.params.quote ? `<p class="quote">${esc(x.params.quote)}</p>` : ""}${/^https:\/\//i.test(x.params.url || "") ? `<a class="fine" href="${esc(x.params.url)}" target="_blank" rel="noopener">${esc(x.params.title || "Programme Guide")} ↗</a>` : ""}</td><td><span class="res ${x.result}">${esc(x.code === "partnership.unspecified" ? T("notStated") : T("resL." + x.result))}</span></td><td class="fine">${esc(srcLabel(x.source))}</td></tr>`).join("")}
@@ -1850,6 +1864,7 @@ async function secReport(key) {
   ST.lastSnap = snap;
   return `<a class="back" href="#org/${id}/matching">← ${esc(T("matchTitle"))}</a>
     <h1>${trs(c.title)}</h1>${callMeta(snap.call)}
+    ${canEdit() && r.status !== "ineligible" ? `<div class="oi-row gen-idea"><a class="btn" href="#org/${id}/ideas/gen/${encodeURIComponent(c.id)}">${esc(T("genIdea"))}</a><span class="fine">${esc(T("genIdeaNote"))}</span></div>` : ""}
     ${reportSections(snap.assessment, id)}
     ${officialHTML(c)}
     <section class="oi-card"><h2>${esc(T("repEval"))}</h2>${critHTML((await loadCriteria()).calls[c.id], c)}</section>
@@ -2157,10 +2172,15 @@ function ideaCard(x, res) {
   return `<article class="oi-card idea" data-idea="${esc(x.id)}">
     <div class="oi-row">${x.status === "saved" ? `<span class="sc-chip t-high">★ ${esc(T("ideaSavedChip"))}</span>` : `<span class="fine">#${x.rank}</span>`}<span class="ai-tag">AI</span><span class="fine">${esc(T("ideasAi"))}</span></div>
     <h3>${esc(it.title)}</h3>
+    ${x.idea.checks && x.idea.checks.region && REGION[x.idea.checks.region] ? `<p class="note warn">${esc(T("ideaRegion", regionName(x.idea.checks.region, L())))}</p>` : ""}
     ${x.idea.checks && (x.idea.checks.pastDates || []).length ? `<p class="note warn">${esc(T("ideaPast", [...new Set(x.idea.checks.pastDates.map((d) => d.date))].join(", ")))}</p>` : ""}
     ${other ? `<p class="note">${esc(T("trNeeded"))} <button type="button" class="linkbtn" data-act="translate">${esc(T("trRun"))}</button><span class="op" data-trmsg role="status"></span></p>` : ""}
     <p>${esc(it.concept)}</p>
     ${it.previous ? `<p class="fine">${esc(T("revised", it.revisions || 1, ptsTxt(it.previous.evaluation && it.previous.evaluation.total), ptsTxt(it.previous.evaluation && it.previous.evaluation.max)))}</p>` : ""}
+    <details class="idea-more"><summary><span class="t">${esc(T("ideaMore"))}</span><span class="s">${esc(T("ideaMoreHint"))}</span></summary>
+      <div class="idea-body">${["problem", "solution", "objectives", "targetGroups", "activities", "methodology", "workPlan", "expectedResults", "impactPathway", "dissemination", "management", "potentialPartners", "whyItFits"].map(sec).join("")}
+      ${ratings.length ? `<div><h4>${esc(T("fitTitle"))}</h4><ul>${ratings.map((k) => `<li>${esc(T("fitL." + k))}: ${it.fit[k]}/5</li>`).join("")}</ul>${it.fit.reasons ? `<p class="fine">${esc(it.fit.reasons)}</p>` : ""}</div>` : ""}</div>
+      <p class="fine">${esc(T("ideaGen", fmtTime(x.createdAt), x.match.score))}</p></details>
     <div class="idea-call"><span class="fine">${esc(T("ideaCall"))}</span>
       ${call ? `<a href="#org/${org.id}/match/${encodeURIComponent(call.key)}">${trs(call.title)}</a>` : `<span>${trs(x.callTitle || x.callId)}</span>`}
       <div class="oi-row">${call ? `<span>${esc((EC.P[call.programme] || {}).short || call.programmeName || call.programme)}</span>` : ""}${dl ? `<span>${esc(T("deadline"))}: <b>${esc(EC.fmtDate(dl))}</b> · <span data-dl="${esc(dl)}">${esc(EC.leftText(dl))}</span></span>` : `<span class="note warn">${esc(T("ideaClosed"))}</span>`}${call && call.url ? `<a class="fine" href="${esc(call.url)}" target="_blank" rel="noopener">${esc(T("official"))} ↗</a>` : ""}</div></div>
@@ -2178,10 +2198,6 @@ function ideaCard(x, res) {
       <span class="fine" role="status" data-pdfmsg></span>
     </div>`}
     ${appTpl(x) ? evalBox(x) : ""}
-    <details class="idea-more"><summary><span class="t">${esc(T("ideaMore"))}</span><span class="s">${esc(T("ideaMoreHint"))}</span></summary>
-      <div class="idea-body">${["problem", "solution", "objectives", "targetGroups", "activities", "methodology", "workPlan", "expectedResults", "impactPathway", "dissemination", "management", "potentialPartners", "whyItFits"].map(sec).join("")}
-      ${ratings.length ? `<div><h4>${esc(T("fitTitle"))}</h4><ul>${ratings.map((k) => `<li>${esc(T("fitL." + k))}: ${it.fit[k]}/5</li>`).join("")}</ul>${it.fit.reasons ? `<p class="fine">${esc(it.fit.reasons)}</p>` : ""}</div>` : ""}</div>
-      <p class="fine">${esc(T("ideaGen", fmtTime(x.createdAt), x.match.score))}</p></details>
     ${canEdit() ? `<div class="idea-notes"><label for="n-${esc(x.id)}">${esc(T("ideaNotes"))}</label><textarea id="n-${esc(x.id)}" rows="2" maxlength="4000">${esc(x.notes || "")}</textarea></div>
     <div class="oi-row"><button type="button" class="btn quiet" data-act="save">${esc(T(x.status === "saved" ? "ideaUnsave" : "ideaSave"))}</button><button type="button" class="btn ghost" data-act="notes">${esc(T("ideaNotesSave"))}</button>
       <label class="opt"><input type="checkbox" data-act="compare"${ST.compare.has(x.id) ? " checked" : ""}> ${esc(T("ideaCompare"))}</label>${pg().fromIdeaButton()}<button type="button" class="linkbtn" data-act="del">${esc(T("ideaDelete"))}</button><span class="fine" role="status" data-msg></span></div>`
@@ -2720,16 +2736,26 @@ async function secIdeas(arg) {
   try { await loadCriteria(); if (ideas.some((x) => erasmusAction(x.callId))) await loadGuide(); } catch { /* the evaluation box says the criteria are unavailable */ }
   await loadFormsIdx();
   ST.compare = new Set([...(ST.compare || [])].filter((id) => ideas.some((x) => x.id === id)));
-  const res = results(), cands = ideaCandidates();
+  const res = results(); let cands = ideaCandidates();
+  // "Generate project idea" on a call's page (#org/<id>/ideas/gen/<call id>): that call alone is selected, also when it
+  // is not on the shortlist, and generation starts once the page is drawn (afterRender.ideas). An ineligible call is
+  // not offered.
+  const want = arg && arg.startsWith("gen/") ? arg.slice(4) : null;
+  const wanted = want ? res.find((r) => r.callId === want && r.status !== "ineligible") : null;
+  if (wanted && !cands.some((r) => r.callId === want)) cands = [wanted, ...cands];
+  ST.autoGen = wanted && canEdit() ? want : null;
+  ST.genNotOpen = !!want && !wanted;
   // Keep the member's choice while it still matches the shortlist; otherwise start from the most compatible calls.
   const weak = new Set();
   const keep = ST.ideaPick && ST.ideaPickOrg === org.id ? [...ST.ideaPick].filter((id) => cands.some((r) => r.callId === id)) : [];
-  ST.ideaPick = new Set(keep.length ? keep : cands.filter((r) => !weak.has(r.callId)).slice(0, IDEA_CALLS).map((r) => r.callId)); ST.ideaPickOrg = org.id;
+  ST.ideaPick = new Set(wanted ? [want] : keep.length ? keep : cands.filter((r) => !weak.has(r.callId)).slice(0, IDEA_CALLS).map((r) => r.callId)); ST.ideaPickOrg = org.id;
+  ST.ideaCands = cands;
   const saved = ideas.filter((x) => x.status === "saved"), rest = ideas.filter((x) => x.status !== "saved").sort((a, b) => a.rank - b.rank);
   const below = [], sugg = rest;
   const ready = ideaReady(p);
   return `<h1>${esc(T("ideasTitle"))}</h1>${pg().modeTabs("gen")}<p class="lede">${esc(T("ideasLede"))}</p>
     ${!canEdit() ? `<p class="note">${esc(T("ideasViewerNote"))}</p>` : ""}
+    ${ST.genNotOpen ? `<p class="note warn">${esc(T("genIdeaNotOpen"))}</p>` : ""}
     ${canEdit() ? `<section class="oi-card"><h2>${esc(T("ideasPick"))}</h2>
       ${!ready ? `<p class="note warn">${esc(T("ideasNeed"))} <a href="#org/${org.id}/profile">${esc(T("fillProfile"))}</a></p>` : ""}
       ${cands.length ? `<p class="fine">${esc(T("ideasPickNote", IDEA_CALLS))}</p><div class="idea-picks">${cands.map((r) => `<label class="opt"><input type="checkbox" data-pick="${esc(r.callId)}"${ST.ideaPick.has(r.callId) ? " checked" : ""}><span>${trs(r.call.title)} <span class="fine">· ${esc((EC.P[r.call.programme] || {}).short || r.call.programme)}</span>${weak.has(r.callId) ? ` <span class="fine warn">· ${esc(T("pickBelow"))}</span>` : ""}</span>${scoreNum(r.score)}</label>`).join("")}</div>
@@ -2840,7 +2866,7 @@ afterRender.ideas = (arg) => {
   const gen = document.getElementById("oiGen");
   if (gen) gen.addEventListener("click", async () => {
     const msg = document.getElementById("oiGenMsg");
-    const cands = ideaCandidates().filter((r) => ST.ideaPick.has(r.callId)).map((r) => ({ id: r.callId, score: r.score, status: r.status, band: r.band }));
+    const cands = (ST.ideaCands || ideaCandidates()).filter((r) => ST.ideaPick.has(r.callId)).map((r) => ({ id: r.callId, score: r.score, status: r.status, band: r.band }));
     gen.disabled = true; opState(msg, "generating", T("ideasBusy"));
     msg.insertAdjacentHTML("afterend", ideaSkeletons(cands.length));
     const skel = msg.nextElementSibling;
@@ -2855,6 +2881,13 @@ afterRender.ideas = (arg) => {
     } catch (e) { gen.disabled = false; opState(msg, "failed", errText(e)); }
     finally { if (skel && skel.classList.contains("skel-list")) skel.remove(); }
   });
+  // Started from a call's page: the address becomes the plain Project Generator one first, so drawing the page again
+  // after the ideas arrive does not start another run.
+  if (ST.autoGen) {
+    ST.autoGen = null;
+    history.replaceState(null, "", `#org/${org.id}/ideas`);
+    if (gen && !gen.disabled) { gen.scrollIntoView({ block: "center" }); gen.click(); }
+  }
   if (ST.ideaNote) {
     const m = document.getElementById("oiGenMsg"), n = ST.ideaNote;
     ST.lastIdeaNote = n;

@@ -16,7 +16,10 @@ import { rubricFor } from "../site/org/rubric.js";
 import { estTokens } from "../site/org/lang.js";
 const estTok = (m) => estTokens(m.map((x) => x.content).join("\n"));
 const CRIT = JSON.parse(readFileSync(new URL("../site/org/criteria.json", import.meta.url), "utf8"));
-const GUIDE = JSON.parse(readFileSync(new URL("../site/org/erasmus-2026.json", import.meta.url), "utf8"));
+const GUIDE26 = JSON.parse(readFileSync(new URL("../site/org/erasmus-2026.json", import.meta.url), "utf8"));
+// The 2027 guide as the API reads it in these tests (test/fixtures/site/org is served in place of site/org).
+const GUIDE27 = JSON.parse(readFileSync(new URL("./fixtures/site/org/erasmus-2027.json", import.meta.url), "utf8"));
+const GUIDE = { 2026: GUIDE26, 2027: GUIDE27 };
 
 let pass = 0;
 const t = async (name, fn) => { try { await fn(); pass++; console.log("ok  ", name); } catch (e) { console.log("FAIL", name); throw e; } };
@@ -611,7 +614,7 @@ await t("evaluation reads the full application, one award criterion at a time: H
   const he = ids.find((k) => CRIT.calls[k].kind === "framework" && !CRIT.calls[k].twoStage && CRIT.calls[k].row === "RIA_IA");
   const doc = ids.find((k) => { const r = rubricFor({ id: k }, CRIT, GUIDE); return r && r.kind === "document" && r.criteria.every((c) => c.min !== null) && r.total.threshold !== null; });
   const txt = ids.find((k) => CRIT.calls[k].kind === "page");
-  const ptr = ids.find((k) => CRIT.calls[k].kind === "pointer");
+  const ptr = ids.find((k) => CRIT.calls[k].kind === "pointer" && !k.startsWith("ERASMUS-"));
   const era = "ERASMUS-NA-2027-KA210-0305";
   env.LOGIN_LINKS_PER_IP = "100"; // many sign-ins from one test address today
   const u = await signIn("ivo@example.org"), adm = await signIn("admin@example.org");
@@ -643,7 +646,7 @@ await t("evaluation reads the full application, one award criterion at a time: H
   const evalAll = async (iid, callId, scores, extra = {}, force = false) => {
     const rb = rubricFor({ id: callId }, CRIT, GUIDE); let r;
     for (let i = 0; i < rb.criteria.length; i++) {
-      aiAnswer = JSON.stringify({ score: scores[i], justification: "j", strengths: ["s"], weaknesses: ["w" + i], missing: ["m"], recommendations: ["rec" + i], headline: "h" + i, fixes: [{ part: "NOT-A-PART", change: "dropped" }], ...extra });
+      aiAnswer = JSON.stringify({ score: scores[i], justification: "j", evidence: [{ part: "", quote: "The association will train youth workers." }], strengths: ["s"], weaknesses: ["w" + i], missing: ["m"], recommendations: ["rec" + i], headline: "h" + i, fixes: [{ part: "NOT-A-PART", change: "dropped" }], ...extra });
       r = await call("POST", `/api/orgs/${o}/ideas/${iid}/evaluate`, { cookie: u, body: { lang: "en", run: "run-" + iid, criterion: rb.criteria[i].id, force } });
       assert.equal(r.status, 200, JSON.stringify(r.j));
       assert.equal(r.j.done, i === rb.criteria.length - 1);
@@ -693,10 +696,11 @@ await t("evaluation reads the full application, one award criterion at a time: H
   e = r.j.evaluation;
   assert.deepEqual([e.kind, e.criteria.length, e.criteria[0].score, e.max, e.threshold, e.passed], ["text", 1, 4, 5, null, null]);
   assert.match(aiSeen.at(-1).messages[1].content, /FULL APPLICATION/);
-  // Erasmus+ round run by a national agency: the Programme Guide's KA210 criteria and thresholds, the form's parts
+  // Erasmus+ round run by a national agency: the KA210 criteria and thresholds of the 2027 Programme Guide (70% of
+  // Relevance: 21 of 30), the form's parts
   r = await evalAll(idea(era), era, [35, 10, 14, 15]);
   e = r.j.evaluation;
-  assert.deepEqual(e.criteria.map((c) => [c.max, c.min, c.score, c.pass]), [[30, 15, 30, true], [30, 15, 10, false], [20, 10, 14, true], [20, 10, 15, true]]);
+  assert.deepEqual(e.criteria.map((c) => [c.max, c.min, c.score, c.pass]), [[30, 21, 30, true], [30, 15, 10, false], [20, 10, 14, true], [20, 10, 15, true]]);
   assert.deepEqual([e.key, e.total, e.max, e.threshold, e.passed], ["KA210", 69, 100, 60, false]);
   assert.deepEqual(e.criteria.map((c) => c.units), [["desc1", "desc2"], ["act_A1"], ["coop"], ["impact"]]);
   // a call whose criteria are not in the data cannot be evaluated
@@ -712,7 +716,7 @@ await t("evaluation reads the full application, one award criterion at a time: H
   const before = aiSeen.length;
   r = await evalAll(hid, he, [1, 1, 1]);
   assert.equal(aiSeen.length, before, "no model request"); assert.equal(r.j.evaluation.total, 11.5);
-  for (const c of ["c1", "c2", "c3"]) { aiAnswer = JSON.stringify({ score: 3, justification: "j" }); r = await call("POST", `/api/orgs/${o}/ideas/${hid}/evaluate`, { cookie: u, body: { lang: "en", run: "forced", criterion: c, force: true } }); }
+  for (const c of ["c1", "c2", "c3"]) { aiAnswer = JSON.stringify({ score: 3, justification: "j", evidence: [{ quote: "The association will train youth workers." }] }); r = await call("POST", `/api/orgs/${o}/ideas/${hid}/evaluate`, { cookie: u, body: { lang: "en", run: "forced", criterion: c, force: true } }); }
   assert.equal(aiSeen.length, before + 3, "force asks the model again"); assert.equal(r.j.evaluation.total, 9);
   // improvement: a part is rewritten with the comments of the criteria it answers; the evaluation paid for the round
   r = await evalAll(hid, he, [4, 2, 5], { fixes: [{ part: "s21", change: "Name the KPI for each outcome" }, { part: "[s22]", change: "Add a dissemination table" }] }, true);
@@ -786,7 +790,7 @@ await t("application details suggested from the call, the idea and the profile; 
   assert.deepEqual(factWarnings({ amount: 3000, durationMonths: 7 }, { tpl: he, call }).map((w) => w.key), ["amountLowRange", "durShort"]);
   assert.deepEqual(factWarnings({ amount: 1500000, durationMonths: 36 }, { tpl: he, call }), []);
   assert.deepEqual(factWarnings({ amount: 2e6 }, { tpl: he, call }).map((w) => w.key), ["amountHigh"]);
-  const ka = TEMPLATES.KA220, rules = GUIDE.actions.find((a) => a.id === "KA220").rules;
+  const ka = TEMPLATES.KA220, rules = GUIDE26.actions.find((a) => a.id === "KA220").rules;
   const k = suggestFacts({ tpl: ka, call: {}, idea: {}, profile: {}, rules });
   assert.equal(k.why.durationMonths, "rules"); assert.ok(k.values.durationMonths >= rules.durationMonths[0] && k.values.durationMonths <= rules.durationMonths[1]);
   assert.equal(k.values.amount, undefined, "the Erasmus+ lump sum is the applicant's choice");
@@ -1335,7 +1339,7 @@ await t("full application: plan, then one unit at a time; tables and amounts by 
   // Erasmus+ KA220: lump sum split exactly; WP1 is project management; answers by question; summary in English too
   aiAnswer = (input) => /You plan a complete application/.test(input.messages[0].content) ? JSON.stringify(plan)
     : JSON.stringify({ answers: Object.fromEntries([...input.messages[0].content.matchAll(/^- \[(\w+)\]/gm)].map((m) => [m[1], "Odgovor " + m[1] + ". ".repeat(30)])) });
-  assert.equal(cleanFacts({ amount: 100000 }, TEMPLATES.KA220, GUIDE.actions[1].rules).amount, null, "only the programme's lump sums");
+  assert.equal(cleanFacts({ amount: 100000 }, TEMPLATES.KA220, GUIDE26.actions[1].rules).amount, null, "only the programme's lump sums");
   r = await call("POST", `/api/orgs/${o}/ideas/ie/proposal`, { cookie: u, body: { facts: { lang: "sr", amount: 250000, field: "youth", durationMonths: 24, partners: "A | Croatia | NGO | x" } } });
   assert.equal(r.status, 200, JSON.stringify(r.j));
   const e = r.j.proposal;
@@ -1349,7 +1353,7 @@ await t("full application: plan, then one unit at a time; tables and amounts by 
   assert.match(aiSeen.at(-1).messages[0].content, /Write in English/, "the English summary");
   const ef = (await call("GET", `/api/orgs/${o}/ideas/ie/proposal`, { cookie: u })).j.proposal;
   assert.ok(Object.keys(ef.sections.rel1.answers).length === 4);
-  const ec = checkDraft(ef, { rules: GUIDE.actions[1].rules });
+  const ec = checkDraft(ef, { rules: GUIDE26.actions[1].rules });
   assert.ok(ec.find((c) => c.key === "split" && c.level === "ok") && ec.find((c) => c.key === "lumpSum" && c.level === "ok") && ec.find((c) => c.key === "consortiumEP"));
   r = await call("PATCH", `/api/orgs/${o}/ideas/ie/proposal`, { cookie: u, body: { key: "impact", answers: { assess: "Moj odgovor" } } });
   assert.deepEqual(r.j.section.answers, { assess: "Moj odgovor" });

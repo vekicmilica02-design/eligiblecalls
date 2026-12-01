@@ -86,11 +86,13 @@ t("Horizon, consortium condition with the AI's remark \"RS, which is not a Membe
   assert.equal(a.result, "unknown"); assert.equal(a.code, "off.ai.country.consortium"); assert.equal(a.params.listReason, "Associated to Horizon Europe.");
   assert.notEqual(r.status, "ineligible");
 });
-t("Horizon, coordinator restricted to EU Member States in the text only: coordinator condition to verify, not met, not a rejection", () => {
+t("Horizon, coordinator restricted to EU Member States in the text: coordinator not possible, partner still possible, no rejection", () => {
   const r = run(org("ngo"), call(), [ai("fail", COORD_EU, { appliesTo: "coordinator", condition: "Coordinator established in a Member State" })]);
   const a = aiChk(r)[0];
-  assert.equal(a.result, "unknown"); assert.equal(a.code, "off.ai.country.restrict");
+  assert.equal(a.result, "warn"); assert.equal(a.code, "off.ai.coordinator");
   assert.equal(r.status, "potential");
+  assert.deepEqual([r.role.coordinator, r.role.code], ["no", "role.aiCoordinator"]);
+  assert.notEqual(r.role.partner, "no");
 });
 
 // ---------- 8-9: EU-only and security restrictions ----------

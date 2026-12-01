@@ -8,11 +8,11 @@ import { nextDeadline, srRule, estTokens } from "../core.js";
 import { complete, parseJsonObject } from "./ai.js";
 import { HttpError, json } from "./http.js";
 import { callBlock, profileBlock, ideaForModel } from "./ideas.js";
-import { loadGuide } from "./evaluate.js";
+import { loadGuidesFor } from "./evaluate.js";
 import { callData } from "./callfile.js";
 import { FIELD } from "../../site/org/schema.js";
 import { templateFor, TEMPLATES, tplOf, unitsOf, cleanFacts, participants, cleanPlan, checkDraft, ERASMUS_FIELDS, tidyText, toLatin, cleanTitle } from "../../site/org/templates.js";
-import { rubricFor, erasmusAction } from "../../site/org/rubric.js";
+import { rubricFor, erasmusYear } from "../../site/org/rubric.js";
 
 const clip = (s, n) => { s = String(s ?? "").replace(/[ \t]+/g, " ").trim(); return s.length > n ? s.slice(0, n - 1) + "…" : s; };
 const list = (v, n, len) => (Array.isArray(v) ? v : typeof v === "string" && v ? [v] : []).map((x) => clip(x, len)).filter(Boolean).slice(0, n);
@@ -129,8 +129,8 @@ export function _resetForms() { FORMS = null; }
 // The call's template and award criteria, from the call's own data file (src/org/callfile.js).
 export async function callSetup(env, url, callId, d = null) {
   d = d || await callData(env, url, callId, { crit: true, forms: true });
-  const guide = erasmusAction(callId) ? await loadGuide(env, url).catch(() => null) : null;
-  const rubric = rubricFor({ id: callId, programme: d.c ? d.c.p : "" }, d.crit, guide);
+  const guides = await loadGuidesFor(env, url, [callId]).catch(() => ({}));
+  const rubric = rubricFor({ id: callId, programme: d.c ? d.c.p : "" }, d.crit, guides);
   return { tpl: templateFor(callId, d.crit, d.forms, rubric), rubric };
 }
 const nameOfCountry = (index, c) => { const n = index && index.countryNames && index.countryNames[String(c || "").toUpperCase()]; return n ? n[0] : c || ""; };
@@ -144,9 +144,10 @@ async function draftContext({ env, url, row, profile, now, d = null }) {
   const callText = (n) => (c ? callBlock(index, c, profile.country, now, match).replace(/Call text \(excerpt\): .*/s, "Call text (excerpt): " + clip(c.x, n)) : `### ${row.call_id}\nTitle: ${row.call_title}`);
   return { index, c, callText, callMax: c && c.f ? c.f : null, cur: (c && c.cur) || "EUR" };
 }
-const rulesFor = async (env, url, tpl) => {
+// The national-agency rules (lump sums, duration, fields) from the Programme Guide of the call's year.
+const rulesFor = async (env, url, tpl, callId) => {
   if (!tpl || tpl.programme !== "erasmus") return null;
-  const g = await loadGuide(env, url).catch(() => null);
+  const g = (await loadGuidesFor(env, url, [callId]).catch(() => ({})))[erasmusYear(callId)] || null;
   const a = g && g.actions.find((x) => x.id === tpl.action);
   return a ? { ...a.rules, fields: a.fields } : null;
 };
@@ -210,7 +211,7 @@ export const planText = (p, ps, full = false, max = 6000) => [
 
 async function startDraft({ env, db, org, user, profile, row, tpl, rubric, d, body, now, fetchImpl, waitUntil, url }) {
   const ctx = await draftContext({ env, url, row, profile, now, d });
-  const rules = await rulesFor(env, url, tpl);
+  const rules = await rulesFor(env, url, tpl, row.call_id);
   const facts = cleanFacts(body.facts || { lang: body.lang }, tpl, rules, ctx.callMax);
   if (!body.facts && body.lang) facts.lang = body.lang === "sr" ? "sr" : "en";
   const orgType = (v) => { const o = FIELD.orgType && (FIELD.orgType.options || []).find((x) => x.id === v); return o ? (facts.lang === "sr" && o.sr ? o.sr : o.en) : v; };

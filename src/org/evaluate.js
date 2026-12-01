@@ -38,7 +38,7 @@ const pts = (n) => String(n).replace(/\.0$/, "");
 export const EVAL_MAX_OUT = 2200;
 
 const RULES_COMMON = (language, n) => [
-  `${n}. Do not claim the project will be funded. Do not state facts about the organisation that are not in the profile.`,
+  `${n}. Do not claim the project will be funded. Do not state facts about the organisation that are not in the profile. Do not judge eligibility: countries and organisation types are checked separately against the official list of participating countries. Never state or imply that the organisation is ineligible, or weaker, because its country is not an EU Member State: associated countries (Serbia in Horizon Europe, for example) take part under the same conditions.`,
   `${n + 1}. Write all text in ${language}. Be brief: justification at most 450 characters; at most 3 items in each list, each at most 200 characters.${language.startsWith("Serbian") ? " " + SR_STYLE : ""}`,
 ];
 

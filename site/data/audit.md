@@ -1,7 +1,7 @@
-# Import audit — 2026-12-02T06:17:36.000Z
+# Import audit — 2026-12-02T08:17:27.000Z
 
 - Search results (types grant/cfp/cascade, status Open): 1217 rows, 1135 unique
-- Kept after topic check (topic page exists, status Open or Forthcoming, a deadline after 2026-12-02 07:17 Brussels, deadlines counted at 17:00 Brussels): 432, of which forthcoming: 258
+- Kept after topic check (topic page exists, status Open or Forthcoming, a deadline after 2026-12-02 09:17 Brussels, deadlines counted at 17:00 Brussels): 432, of which forthcoming: 257
 - Not published by design: EU external action calls 22 (the call page needs EU Login and could not be verified)
 
 ## Other sources
@@ -11,7 +11,7 @@
 - ERA-LEARN call calendar (European partnerships' joint calls): OK · listed 31, horizonTopic 9, noFutureDeadline 12, linkNotVerified 0, published 10, countriesFromCallPage 3
 - UKRI Funding Finder (ukri.org): OK · listed 133, inviteOnly 3, noFutureDeadline 57, published 73
 - EIT opportunities (eit.europa.eu, European Institute of Innovation and Technology): OK · listed 17, noFutureDeadline 0, linkNotVerified 0, published 12
-- ESA Business Applications funding (business.esa.int): FAILED (RuntimeError: ESA funding listing unavailable), kept last good data from 2026-12-02T04:18:51.000Z · listed 8, noClosingDate 4, noFutureDeadline 0, published 4
+- ESA Business Applications funding (business.esa.int): FAILED (RuntimeError: ESA funding listing unavailable), kept last good data from None · 
 - Erasmus+ Programme Guide (actions managed by the national agencies): OK · guideYear 2026, rounds 4, noFutureDeadline 4, pageUnavailable 0, published 0
 - Innovation Fund of the Republic of Serbia (Fond za inovacionu delatnost): OK · listed 13, notFundingCall 0, read 13, pageUnavailable 0, closed 10, noDeadline 2, pastDeadline 0, published 1
 - Ministry of Tourism and Youth of the Republic of Serbia (Ministarstvo turizma i omladine): OK · listed 73, notFundingCall 63, read 10, pageUnavailable 0, closed 0, noDeadline 5, pastDeadline 5, published 0
@@ -21,9 +21,9 @@
 
 - Dropped at build: 2
 - Duplicates across sources removed: 10 (EIT-seedbed-venture-catalyst-call-startups; FSTP-16961; FSTP-16962; FSTP-15661; FSTP-17237; FSTP-17238; FSTP-16641; FSTP-17101; FSTP-17044; FSTP-17002)
-- Published: 595
+- Published: 591
 - Calls with an unreviewed participation restriction (non-EU set to 'check'): 0
-- Changes since the previous import: 0 new, 0 changed, 0 closed
+- Changes since the previous import: 0 new, 1 changed, 4 closed
 
 ## Calls by programme
 - HORIZON: 325
@@ -39,7 +39,6 @@
 - CERV: 7
 - EUBA: 4
 - EURATOM: 4
-- ESA: 4
 - JUST: 3
 - ISF: 2
 - JTM: 2
@@ -48,9 +47,9 @@
 - SMP: 1
 
 ## Eligibility answers (calls × countries)
-- C: 4799
-- N: 4532
-- Y: 16107
+- C: 4755
+- N: 4462
+- Y: 16045
 - P: 742
 
 ## Calls with call-specific country rules

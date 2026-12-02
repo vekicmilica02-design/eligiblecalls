@@ -1,7 +1,7 @@
-# Import audit — 2026-12-02T12:17:34.000Z
+# Import audit — 2026-12-02T14:17:35.000Z
 
 - Search results (types grant/cfp/cascade, status Open): 1218 rows, 1136 unique
-- Kept after topic check (topic page exists, status Open or Forthcoming, a deadline after 2026-12-02 13:17 Brussels, deadlines counted at 17:00 Brussels): 432, of which forthcoming: 255
+- Kept after topic check (topic page exists, status Open or Forthcoming, a deadline after 2026-12-02 15:17 Brussels, deadlines counted at 17:00 Brussels): 432, of which forthcoming: 255
 - Not published by design: EU external action calls 23 (the call page needs EU Login and could not be verified)
 
 ## Other sources
@@ -23,7 +23,7 @@
 - Duplicates across sources removed: 10 (EIT-seedbed-venture-catalyst-call-startups; FSTP-16961; FSTP-16962; FSTP-15661; FSTP-17237; FSTP-17238; FSTP-16641; FSTP-17101; FSTP-17044; FSTP-17002)
 - Published: 590
 - Calls with an unreviewed participation restriction (non-EU set to 'check'): 0
-- Changes since the previous import: 0 new, 2 changed, 6 closed
+- Changes since the previous import: 0 new, 0 changed, 0 closed
 
 ## Calls by programme
 - HORIZON: 325

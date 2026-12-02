@@ -121,6 +121,17 @@ PROGRAMMES = {
                 **{c:["Y","Participates in the Justice Programme."] for c in ["AL","BA","XK","MD","UA"]},
                 "RS":["N","Has confirmed interest but has no participation agreement yet."], "MK":["N","Has confirmed interest but has no participation agreement yet."]},
    "complete":True},
+ "EU4H": {"fp":"43332642","name":"EU4Health Programme","short":"EU4Health",
+   "summary":"EU programme for public health 2021-2027, implemented by HaDEA.",
+   "list":{"url":LISTS.format("eu4h","eu4h"),"version":"V9.0 – 01.10.2026","checked":"2026-11-30"},
+   # Call documents (e.g. EU4H-2027-SANTE-01-PJ, section 6): EU Member States, "listed EEA countries and countries
+   # associated to the EU4Health Programme (list of participating countries)"; international organisations are eligible.
+   "countries":{**{c:["Y",""] for c in EU27}, **{c:["Y","EEA country participating in EU4Health."] for c in ["IS","NO"]},
+                "LI":["N","Liechtenstein does not participate in EU4Health."],
+                "UA":["Y","Associated to EU4Health (from 1 January 2022)."], "MD":["Y","Associated to EU4Health (from 1 January 2023)."],
+                "ME":["Y","Associated to EU4Health (from 1 January 2024)."], "BA":["Y","Associated to EU4Health (from 1 January 2024)."],
+                "RS":["Y","Associated to EU4Health (from 1 January 2026)."], "MK":["Y","Associated to EU4Health (from 1 January 2026)."]},
+   "complete":True},
 }
 NO_LIST = {  # programmes without a published list of participating countries (checked 30.09.2026)
  "ESF":("43254019","European Social Fund Plus (ESF+ / EaSI)","ESF+"),
@@ -149,6 +160,19 @@ CALL_RULES = {
  "HORIZON-JU-EUROHPC-2026-STAND-05-01": allow(EU27+["NO","IS"]+HE_ASSOC, "Participation is limited to legal entities established in Member States, Norway and Iceland and countries associated to Horizon Europe."),
  "HORIZON-EURATOM-2027-01-01": allow(EU27+["UA","CH"], "Participation is limited to legal entities established in Member States and in countries associated to the Euratom Research and Training Programme (Ukraine and Switzerland)."),
 }
+# EIT Food EWA implementing participants 2027-2028: Call Guidelines v1.0 of 05.11.2026, section 5.2 and Annex 2
+# (https://assets.eitfood.eu/files/Call-Guidelines_Request-for-Implementing-Participants-of-Building-Entrepreneurial-Capacities-for-Women-in-the-Agrifood-Sector_2027-2028.pdf).
+# Hungary stays Y here and in EU4H: the paragraphs on Hungarian public interest trusts (EWA Annex 2 section 3; EU4H call
+# documents, "EU conditionality measures") rest on Council Implementing Decision (EU) 2022/2506, which Council
+# Implementing Decision (EU) 2026/2324 of 13 October 2026 lifted and repealed (checked 30.11.2026).
+_EWA_RIS = ["BG","HR","CZ","EE","GR","ES","IT","CY","LV","LT","HU","MT","PL","PT","RO","SI","SK","AL","BA","ME","MK","RS","TR","UA"]
+_EWA_Q = ("Any legal entity based in one of the EIT RIS countries listed in the call guidelines (Bulgaria, Croatia, Czechia, Estonia, Greece, "
+          "Spain, Italy, Cyprus, Latvia, Lithuania, Hungary, Malta, Poland, Portugal, Romania, Slovenia, Slovakia, Albania, Bosnia and "
+          "Herzegovina, Israel, Montenegro, North Macedonia, Serbia, Türkiye and Ukraine). Single applicants only, no consortia.")
+def _ewa(c):
+    if c == "UA": return ("P", _EWA_Q + " Entities in areas of Ukraine not controlled by the government are not eligible.")
+    return ("Y", _EWA_Q) if c in _EWA_RIS else ("N", _EWA_Q)
+CALL_RULES["EIT-open-call-implementing-participants-empowering-women-agrifood-ewa"] = _ewa
 # Reviewed 29 Nov 2026 (GitHub issue #1): restrictions quoted from the official topic conditions.
 _Q_IS_NO_6 = "Participation is limited to legal entities established in Member States, Iceland and Norway and the following additional associated countries: Canada, Israel, Republic of Korea, New Zealand, Switzerland, and the United Kingdom."
 for _id in ["HORIZON-CL4-2027-04-DATA-03", "HORIZON-CL4-2027-04-DATA-08", "HORIZON-CL4-2027-04-DIGITAL-EMERGING-04",
@@ -255,6 +279,8 @@ def eligibility(rec, prog):
     out = {}
     annex_b = bool(ANNEX_B.search(re.sub(r"\s+", " ", rec.get("conditions") or "")))
     if t in ("8", "x"):
+        # A rule read in the organiser's own call document (CALL_RULES) wins over what the listing page states.
+        if cid in CALL_RULES: return {c: CALL_RULES[cid](c) for c in COUNTRIES}
         return extra_eligibility(rec)
     for c in COUNTRIES:
         if t != "1":
@@ -713,7 +739,7 @@ open(os.path.join(HERE, "review.md"), "w", encoding="utf-8").write("\n".join(rv)
 progs_out = []
 used = collections.Counter(c["programme"] for c in calls)
 for k,v in PROGRAMMES.items():
-    progs_out.append({"id":k,"name":v["name"],"short":v["short"],"summary":v["summary"],"list":v["list"]|{"checked":LIST_CHECKED},
+    progs_out.append({"id":k,"name":v["name"],"short":v["short"],"summary":v["summary"],"list":{"checked":LIST_CHECKED}|v["list"],
                       "countries":{c:v["countries"].get(c, ["N","Not listed."] if v["complete"] else ["C",""]) for c in COUNTRIES},
                       "note":v.get("completeNote",""),"openCalls":used.get(k,0)})
 for k,(fp,name,short) in NO_LIST.items():

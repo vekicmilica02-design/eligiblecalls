@@ -87,6 +87,44 @@ def test_number_words_and_file_names():
     assert E.fname("A/B C:1") == "A_B_C_1.json"
 
 
+# Country rules read from official documents for EU4Health and EIT Food EWA (ingest/build.py, PR #52). The rules are
+# read from build.py without running the whole build, as in test/index_keywords_test.py.
+def _build_rules():
+    import re, json
+    src = open(os.path.join(HERE, "..", "ingest", "build.py"), encoding="utf-8").read()
+    a = src.index("EU27 = [")
+    b = src.index("\n", src.index('CALL_RULES["EIT-open-call-implementing-participants-empowering-women-agrifood-ewa"] = _ewa'))
+    ns = {"re": re, "json": json}
+    exec(src[a:b], ns)
+    return ns
+
+def test_eu4h_participating_countries():
+    # EU4Health list of participating countries V9.0 (01.10.2026), p. 1; call documents section 6.
+    ns = _build_rules()
+    p = ns["PROGRAMMES"]["EU4H"]
+    assert p["complete"] is True   # a country that is not listed is N ("Not listed.")
+    status = {c: p["countries"].get(c, ["N"])[0] for c in ns["COUNTRIES"]}
+    yes = set(ns["EU27"]) | {"IS", "NO", "UA", "MD", "ME", "BA", "RS", "MK"}
+    assert {c for c, s in status.items() if s == "Y"} == yes, status
+    assert {c for c, s in status.items() if s == "N"} == set(ns["COUNTRIES"]) - yes
+    assert len(yes) == 35 and len(ns["COUNTRIES"]) == 44
+    assert "2026" in p["countries"]["RS"][1] and "2026" in p["countries"]["MK"][1]
+    # Hungary: the public interest trust measure was lifted on 13 October 2026 (Council Implementing Decision (EU) 2026/2324).
+    assert status["HU"] == "Y"
+
+def test_ewa_ris_countries():
+    # EIT Food EWA guidelines v1.0 (05.11.2026), section 5.2 and Annex 2 section 2.
+    ns = _build_rules()
+    rule = ns["CALL_RULES"]["EIT-open-call-implementing-participants-empowering-women-agrifood-ewa"]
+    status = {c: rule(c)[0] for c in ns["COUNTRIES"]}
+    ris = {"BG","HR","CZ","EE","GR","ES","IT","CY","LV","LT","HU","MT","PL","PT","RO","SI","SK","AL","BA","ME","MK","RS","TR"}
+    assert {c for c, s in status.items() if s == "Y"} == ris, status
+    assert status["UA"] == "P" and "not controlled by the government" in rule("UA")[1]
+    assert {c for c, s in status.items() if s == "N"} == set(ns["COUNTRIES"]) - ris - {"UA"}
+    assert (len(ris), list(status.values()).count("N")) == (23, 20)
+    assert status["HU"] == "Y"   # lifted measure, as for EU4H
+    assert all(status[c] == "N" for c in ["AT", "DE", "XK", "MD", "GE", "AM", "IS", "NO", "CH", "GB"])
+
 if __name__ == "__main__":
     n = 0
     for name, fn in list(globals().items()):

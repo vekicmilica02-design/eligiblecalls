@@ -63,13 +63,27 @@ export function extractionMessages(tax, sourceLabel, text) {
 // Short values that must appear in their quote. Serbian declines names ("Novi Sad" is "u Novom Sadu"), so words are
 // compared by their stem: the value word without its last one or two letters must start a word of the quote.
 const SHORT_VALUE_IN_EVIDENCE = new Set(["name", "city", "registrationNumber", "oid", "website", "yearEstablished", "employees", "volunteers"]);
+// A name ending in a consonant, "a" and a consonant loses that "a" in the other cases (Čačak, u Čačku; Šabac, u Šapcu;
+// Smederevo stays), and a voiced consonant before a voiceless one turns voiceless (Šabac: Šapca, not Šabca).
 const stemOf = (w) => (w.length <= 3 ? w : w.length <= 5 ? w.slice(0, -1) : w.slice(0, -2));
+const VOICELESS = { b: "p", d: "t", g: "k", z: "s" };
+function stemsOf(w) {
+  const out = [stemOf(w)];
+  const m = w.length >= 4 && w.match(/^(.*[^aeiou])a([^aeiou])$/);
+  if (m) {
+    const s = m[1] + m[2];
+    out.push(s);
+    const last = m[1].slice(-1);
+    if (VOICELESS[last] && /[cčćfhkpsšt]/.test(m[2])) out.push(m[1].slice(0, -1) + VOICELESS[last] + m[2]);
+  }
+  return out;
+}
 const words = (s) => matchKey(s).split(" ").filter(Boolean);
 export function valueInEvidence(value, evidence) {
   const ev = words(evidence);
   const want = words(value).filter((w) => w.length >= 3 || /\d/.test(w));
   if (!want.length) return ev.length > 0;
-  return want.every((w) => (/\d/.test(w) ? ev.includes(w) : ev.some((e) => e.startsWith(stemOf(w)))));
+  return want.every((w) => (/\d/.test(w) ? ev.includes(w) : stemsOf(w).some((st) => ev.some((e) => e.startsWith(st)))));
 }
 // Share of a summary's content words that its quote contains (by stem). A summary of a heading or of an unrelated
 // sentence scores low.
@@ -169,6 +183,8 @@ async function storeRun({ db, org, user, kind, sourceName, sourceUrl, fields, ru
   return { id, fields };
 }
 
+// EXTRACT_FAST=0 keeps Workers AI first for every document (the order before this setting existed).
+const FAST_EXTRACT = (env) => String(env.EXTRACT_FAST ?? "1") !== "0";
 export async function extractFromText({ env, db, org, user, body, now, fetchImpl, waitUntil, url }) {
   const text = typeof body.text === "string" ? body.text.replace(/\u0000/g, "") : "";
   const sourceName = String(body.sourceName || "document").replace(/[\r\n]/g, " ").slice(0, 160);
@@ -181,7 +197,13 @@ export async function extractFromText({ env, db, org, user, body, now, fetchImpl
   const label = `uploaded document "${sourceName}"${parts > 1 ? `, part ${part} of ${parts}` : ""}`;
   // The same part of the same document read before for this organisation: the stored answer, no AI action
   // (body.fresh asks the model again).
-  const r = await complete({ env, userId: user.id, messages: extractionMessages(tax, label, text), agent: "extract", maxOut: 1800, now, fetchImpl, waitUntil, cacheOrg: org.id, fresh: body.fresh === true });
+  // A document of one part (most statutes) goes to the hosted providers first. One statute extraction on production
+  // took 95.5 s (30 Nov 2026, provider not recorded); whether the hosted providers answer sooner is not measured yet.
+  // A document of several parts keeps Workers AI first, so its parts do not run into the hosted providers' per-minute
+  // token limits. An answer that is not a JSON object moves to the next provider instead of failing the part.
+  const prefer = parts === 1 && FAST_EXTRACT(env) ? "fast" : null;
+  const r = await complete({ env, userId: user.id, messages: extractionMessages(tax, label, text), agent: "extract", maxOut: 1800, now, fetchImpl, waitUntil, cacheOrg: org.id, fresh: body.fresh === true,
+    prefer, accept: (t) => !!parseJsonObject(t) });
   const answer = parseJsonObject(r.text);
   if (!answer) throw new HttpError(502, "ai_bad_answer");
   const v = verifyFields(answer, text, ctx);

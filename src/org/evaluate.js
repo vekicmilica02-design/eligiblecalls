@@ -22,8 +22,9 @@ import { matchKey } from "./extract.js";
 import { rubricStatus, erasmusYear } from "../../site/org/rubric.js";
 import { textHash, serbianLexFix } from "../../site/org/lang.js";
 import { SR_STYLE } from "../core.js";
-import { draftDigest, tplOf, unitsOf, criterionUnits, draftHash } from "../../site/org/templates.js";
+import { draftDigest, tplOf, unitsOf, criterionUnits, draftHash, toLatin } from "../../site/org/templates.js";
 import { planText } from "./proposal.js";
+import { dedupePoints, partnerCountries, claimFix } from "./evalpoints.js";
 import { estTokens } from "../core.js";
 
 let GUIDES = {}, CRIT = null;
@@ -195,15 +196,19 @@ function callContext(rubric, call, strand) {
 // Erasmus+ only (Horizon Europe prompts are unchanged). Added after the real-model check of 2 December 2026, where the
 // same point came back in weaknesses, missing, recommendations and fixes, where text in parts scored under another
 // criterion was reported as absent from the application, and where Serbian scale words were translated literally.
-function erasmusRules(rubric, lang, others) {
+// Partner countries and places (3 December 2026: the Serbian partner was called an EU university, and universities
+// outside the capital cities were called rural).
+function erasmusRules(rubric, lang, others, countries) {
   if (rubric.kind !== "erasmus") return [];
   return [
     "   Say each point once: \"weaknesses\" what the text does badly, \"missing\" what it does not give, \"recommendations\" at most 2 actions not already in \"fixes\".",
+    ...(countries ? ["   Give each partner country the status in PARTNER COUNTRIES: an associated country (such as Serbia) is not an EU Member State, so never call its organisations EU or \"from the EU\"."] : []),
+    "   Describe places and institutions only in the application's words: outside a capital city does not mean rural, remote or disadvantaged.",
     ...(others ? ["   The OTHER PARTS listed after the application are scored under other criteria and not shown: never call something absent from the application when one of them may hold it. The plan gives each work package's lead partner and timing."] : []),
     ...(lang === "sr" ? ["   In Serbian, name the scale levels slabo (poor), zadovoljavajuće (fair), dobro (good), vrlo dobro (very good), odlično (excellent); write \"kriterijum\" and \"projekat\"."] : []),
   ];
 }
-export function criterionMessages({ rubric, c, call, profile, plan, parts, lang, docMax = 2500, strand = null, others = "" }) {
+export function criterionMessages({ rubric, c, call, profile, plan, parts, lang, docMax = 2500, strand = null, others = "", countries = "" }) {
   const language = lang === "sr" ? "Serbian (Latin script)" : "English";
   const step = rubric.half ? "half points allowed" : "whole numbers";
   const els = elementsFor(c, strand);
@@ -218,7 +223,7 @@ export function criterionMessages({ rubric, c, call, profile, plan, parts, lang,
     ...APPLICATION_RULE.map((x) => "   " + x),
     "   Give credit only for what the application text says. Do not reward the organisation or the project for anything that is not written in it.",
     "2. Explain the score against the documented elements; name strengths, weaknesses and missing elements.",
-    ...erasmusRules(rubric, lang, others),
+    ...erasmusRules(rubric, lang, others, countries),
     "3. \"evidence\": at most 4 passages of the application that the score rests on, each copied word for word from one part, with that part's label: {\"part\": \"...\", \"quote\": \"...\"} (8 to 40 words). A passage that is not copied exactly is discarded, and a score without passages is not taken as met.",
     "4. \"assumptions\": what you had to assume because the application does not say it, for the applicant to confirm. \"insufficient\": true when the application lacks the information needed to score this criterion reliably.",
     "5. \"fixes\": for the parts of the application below (labelled [part]), at most 6 concrete changes a writer should make so this criterion scores higher. Each change says what is weak, why it matters for this criterion, and what to add or rewrite in that part, specifically for this project, using only facts the application or profile gives; where a fact is needed that neither gives, say which fact the applicant must supply.",
@@ -228,7 +233,7 @@ export function criterionMessages({ rubric, c, call, profile, plan, parts, lang,
     ...(rubric.notes && rubric.notes.length ? ["", "SCORING RULES IN THE DOCUMENTATION", ...rubric.notes.map((n) => "- " + n)] : []),
     ...(rubric.docText ? ["", "AWARD CRITERIA SECTION OF THE CALL DOCUMENT (excerpt)", "<documentation>", clip(rubric.docText, docMax), "</documentation>"] : []),
   ].join("\n");
-  const user = `CALL\nTitle: ${call.title}\nProgramme: ${call.programme || "?"}\nIdentifier: ${call.id}\n\nORGANISATION PROFILE\n<profile>\n${profile}\n</profile>\n\nPLAN OF THE APPLICATION\n<plan>\n${plan}\n</plan>\n\nTHE PARTS OF THE APPLICATION THAT ANSWER THIS CRITERION\n<application>\n${parts}\n</application>\n\n${rubric.kind === "erasmus" && others ? `OTHER PARTS (not shown): ${others}\n\n` : ""}Return the JSON object.`;
+  const user = `CALL\nTitle: ${call.title}\nProgramme: ${call.programme || "?"}\nIdentifier: ${call.id}\n\nORGANISATION PROFILE\n<profile>\n${profile}\n</profile>\n\nPLAN OF THE APPLICATION\n<plan>\n${plan}\n</plan>\n\nTHE PARTS OF THE APPLICATION THAT ANSWER THIS CRITERION\n<application>\n${parts}\n</application>\n\n${rubric.kind === "erasmus" && others ? `OTHER PARTS (not shown): ${others}\n\n` : ""}${rubric.kind === "erasmus" && countries ? `PARTNER COUNTRIES (status in Erasmus+${rubric.guideYear ? `, Programme Guide ${rubric.guideYear}` : ""}): ${countries}\n\n` : ""}Return the JSON object.`;
   return [{ role: "system", content: system }, { role: "user", content: user }];
 }
 // The passage of text that a model quote matches (spacing, punctuation, quotes and case aside), as it is written in the
@@ -289,8 +294,10 @@ export function scoreCriterion(rubric, c, a, keys, text = "") {
   const insufficient = a.insufficient === true || (score > 0 && !evidence.length);
   const min = c.min === null || c.min === undefined ? null : c.min;
   const pass = min === null ? null : score < min ? false : insufficient ? null : true;
-  return { id: c.id, name: c.name, max: c.max, min, score, pass, ...detail(a), evidence, assumptions: list(a.assumptions, 4, 300), insufficient,
+  const item = { id: c.id, name: c.name, max: c.max, min, score, pass, ...detail(a), evidence, assumptions: list(a.assumptions, 4, 300), insufficient,
     headline: clip(a.headline, 300), fixes, units: keys };
+  // Erasmus+: each point once within the criterion (src/org/evalpoints.js); the score and the evidence are not touched.
+  return rubric.kind === "erasmus" ? dedupePoints(item) : item;
 }
 // How the result stands against the official thresholds, without predicting funding: "below" (a minimum or the total is
 // not reached), "unverified" (not below, but some criterion is insufficiently evidenced), "meets" (every documented
@@ -313,17 +320,50 @@ export function composeEvaluation(rubric, items) {
   const passed = passesCriteria === false || passesTotal === false ? false : unverified || (passesCriteria === null && passesTotal === null) ? null : true;
   const weakest = [...out].sort((a, b) => a.score / a.max - b.score / b.max);
   const priorityActions = [], seen = new Set(), once = (t) => { const k = String(t || "").toLowerCase().trim(); if (!k || seen.has(k)) return false; seen.add(k); return true; };
-  for (let round = 0; round < 3 && priorityActions.length < 4; round++) for (const c of weakest) if (c.recommendations[round] && priorityActions.length < 4 && c.score < c.max && once(c.recommendations[round])) priorityActions.push(c.recommendations[round]);
+  // Erasmus+: a recommendation that a fix already covers was dropped (dedupePoints), so the fixes follow the
+  // recommendations as candidates.
+  const acts = (c) => (rubric.kind === "erasmus" ? [...c.recommendations, ...(c.fixes || []).map((f) => f.change)] : c.recommendations);
+  for (let round = 0; round < 3 && priorityActions.length < 4; round++) for (const c of weakest) { const a = acts(c)[round]; if (a && priorityActions.length < 4 && c.score < c.max && once(a)) priorityActions.push(a); }
   const heads = [...new Set(out.map((c) => c.headline).filter(Boolean))];
   const ev = { criteria: out, total: Math.round(total * 10) / 10, max, threshold, passesCriteria, passesTotal, passed,
     summary: clip(heads.join(" "), 1200), priorityActions };
   return { ...ev, standing: standing(ev) };
 }
 
-// Word-level Serbian corrections for evaluation text: serbianLexFix (site/org/lang.js) plus "kriterij" (Croatian and
-// Bosnian) to "kriterijum" with its endings.
-export const srEvalFix = (t) => (typeof t === "string" ? serbianLexFix(t).replace(/(?<![\p{L}])([Kk])riterij(?!um)(ima|em|a|u|i|e)?(?![\p{L}])/gu, (m, k, e) => `${k}riterijum${e === "em" ? "om" : e || ""}`) : t);
-function srEvalFixAll(ev) {
+// Word-level Serbian corrections for evaluation text, without a model request. Each rule changes one word form into
+// the standard Serbian form with the same case, number and gender, so the meaning stays:
+// - serbianLexFix (site/org/lang.js): ijekavian forms, "projekt";
+// - "kriterij" (Croatian and Bosnian) to "kriterijum", with its endings;
+// - a word that mixes Cyrillic and Latin letters ("monitorинг", real answer of 3 Dec 2026) is written in Latin; a
+//   word in Cyrillic alone is left as it is;
+// - "vanjski" (Croatian) to "spoljni", and the adjectives in "-acijski" ("diseminacijski", "komunikacijski") to
+//   "-acioni", with the same ending;
+// - "regija" (Croatian) to "region" where the case is certain: regiji, regiju, regijom, regijama, regijski, and
+//   "regije" after a preposition or a noun that takes the genitive ("prioritet regije"). "regije" elsewhere and
+//   "regija" can be a plural and stay as written;
+// - two slips of the real answers: an adjective in "-e" before a masculine noun in the nominative plural ("druge
+//   univerziteti" to "drugi univerziteti"), and "obučnog" for "obučenog".
+const AE = "(i|a|o|e|u|og|oga|om|ome|omu|oj|im|ima|ih)";
+const REGIJA_CASE = { regiji: "regionu", regiju: "region", regijom: "regionom", regijama: "regionima" };
+const GEN_BEFORE = "(?:iz|od|do|kod|van|izvan|unutar|širom|duž|oko|bez|radi|tokom|umesto|zbog|posle|pre|prioritet\\p{L}*|potreb\\p{L}*|razvoj\\p{L}*|specifičnost\\p{L}*|kontekst\\p{L}*|nivo\\p{L}*|stanovništv\\p{L}*|privred\\p{L}*|univerzitet\\p{L}*|partner\\p{L}*|institucij\\p{L}*)";
+const ADJ_E = { druge: "drugi", ostale: "ostali", sve: "svi", nove: "novi", mnoge: "mnogi", neke: "neki", ove: "ovi", one: "oni", takve: "takvi", partnerske: "partnerski",
+  regionalne: "regionalni", domaće: "domaći", strane: "strani", javne: "javni", privatne: "privatni", lokalne: "lokalni", ciljne: "ciljni", evropske: "evropski" };
+const MASC_PL = "(univerziteti|fakulteti|partneri|poslodavci|korisnici|nastavnici|studenti|učesnici|rezultati|kursevi|programi|projekti)";
+const keepCase = (from, to) => (from[0] === from[0].toUpperCase() && from[0] !== from[0].toLowerCase() ? to[0].toUpperCase() + to.slice(1) : to);
+export const srEvalFix = (t) => {
+  if (typeof t !== "string") return t;
+  return serbianLexFix(t)
+    .replace(/(?<![\p{L}])([Kk])riterij(?!um)(ima|em|a|u|i|e)?(?![\p{L}])/gu, (m, k, e) => `${k}riterijum${e === "em" ? "om" : e || ""}`)
+    .replace(/[\p{L}]+/gu, (w) => (/[Ѐ-ӿ]/.test(w) && /[A-Za-zčćšžđČĆŠŽĐ]/.test(w) ? toLatin(w) : w))
+    .replace(new RegExp(`(?<![\\p{L}])([Vv])anjsk${AE}(?![\\p{L}])`, "gu"), (m, v, e) => keepCase(v, "spoljn" + e))
+    .replace(new RegExp(`(?<![\\p{L}])(\\p{L}+)acijsk${AE}(?![\\p{L}])`, "gu"), (m, stem, e) => `${stem}acion${e}`)
+    .replace(/(?<![\p{L}])([Rr])egij(i|u|om|ama)(?![\p{L}])/gu, (m, r, e) => keepCase(r, REGIJA_CASE["regij" + e]))
+    .replace(new RegExp(`(?<![\\p{L}])([Rr])egijsk${AE}(?![\\p{L}])`, "gu"), (m, r, e) => keepCase(r, "regionaln" + e))
+    .replace(new RegExp(`(?<![\\p{L}])(${GEN_BEFORE})(\\s+)([Rr])egije(?![\\p{L}])`, "giu"), (m, w, sp, r) => `${w}${sp}${r}egiona`)
+    .replace(new RegExp(`(?<![\\p{L}])(${Object.keys(ADJ_E).join("|")})(\\s+)${MASC_PL}(?![\\p{L}])`, "giu"), (m, a, sp, n) => `${keepCase(a, ADJ_E[a.toLowerCase()])}${sp}${n}`)
+    .replace(/(?<![\p{L}])([Oo])bučn(i|a|o|e|u|og|om|oj|im|ih|ima)(?![\p{L}])/gu, (m, o, e) => `${o}bučen${e}`);
+};
+export function srEvalFixAll(ev) {
   const f = (v) => (Array.isArray(v) ? v.map(srEvalFix) : srEvalFix(v));
   return { ...ev, summary: f(ev.summary), priorityActions: f(ev.priorityActions),
     criteria: ev.criteria.map((c) => ({ ...c, justification: f(c.justification), strengths: f(c.strengths), weaknesses: f(c.weaknesses), missing: f(c.missing),
@@ -361,6 +401,8 @@ export async function evaluateIdea({ env, db, org, user, profile, ideaId, body, 
   const appHash = draftHash(draft);
   const save = () => db.prepare("UPDATE project_ideas SET evaluations = ?, updated_at = ? WHERE id = ? AND org_id = ?").bind(JSON.stringify(all), now, ideaId, org.id).run();
   const finish = async (ev, model, fresh) => {
+    // Erasmus+: claims about places and partner countries the application does not make (src/org/evalpoints.js).
+    if (rubric.kind === "erasmus") ev = claimFix(ev, { appText: units.map((u) => unitText(draft.sections[u.key])).join("\n"), participants: draft.participants, year: rubric.guideYear, lang });
     // Written in the other language despite the instruction: translated once, so the page does not mix languages.
     // Erasmus+ in Serbian: the most frequent Croatian forms are corrected word by word first, so a rewrite by the model
     // (one more request, often refused by the per-minute limit right after the criteria) is needed less often.
@@ -406,7 +448,8 @@ export async function evaluateIdea({ env, db, org, user, profile, ideaId, body, 
   // Erasmus+: the titles of the parts scored under the other criteria, so the model does not call them absent.
   const others = rubric.kind === "erasmus" ? Object.entries(units.filter((u) => !keys.includes(u.key)).map((u) => (draft.sections[u.key] && draft.sections[u.key].title) || u.title || u.section || u.key)
     .reduce((n, t) => ({ ...n, [t]: (n[t] || 0) + 1 }), {})).map(([t, n]) => (n > 1 ? `${t} (${n})` : t)).join("; ") : "";
-  const messages = fitCriterion((pb, pr, pl, dm) => { partsUsed = partsText(keys, draft, units, pb); return criterionMessages({ rubric, c: cr, call, profile: clip(profileText, pr), plan: plan.slice(0, pl), parts: partsUsed, lang, docMax: dm, strand, others }); });
+  const countries = rubric.kind === "erasmus" ? partnerCountries(draft.participants, rubric.guideYear) : "";
+  const messages = fitCriterion((pb, pr, pl, dm) => { partsUsed = partsText(keys, draft, units, pb); return criterionMessages({ rubric, c: cr, call, profile: clip(profileText, pr), plan: plan.slice(0, pl), parts: partsUsed, lang, docMax: dm, strand, others, countries }); });
   const inputHash = textHash(messages.map((m) => m.content).join("\n"));
   const run = String(body.run || "").slice(0, 40) || String(now);
   let st = parts[rubric.key];

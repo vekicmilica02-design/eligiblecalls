@@ -1,7 +1,7 @@
 // Erasmus+ evaluation text after the model (src/org/evaluate.js), without a model request. Added after the real-model
 // runs of 3 December 2026 (test/fixtures/erasmus-real-model-2026-12-03.json):
 // - the same point came back in weaknesses, missing, recommendations and fixes, although the prompt asked for each
-//   point once (dedupePoints);
+//   point once (dedupePoints: the repeats are merged, and their examples kept);
 // - the Serbian text called the Serbian partner an EU university, and called universities outside the capital cities
 //   rural (partnerCountries gives the model each partner country's status; claimFix corrects the two claims when the
 //   model makes them anyway).
@@ -41,28 +41,75 @@ export function pointSig(s) {
   const stems = new Set(t.split(" ").filter((w) => w.length > 2 && !STOP.has(w)).map((w) => w.slice(0, 5)));
   return { concepts, stems };
 }
-export function samePoint(a, b) {
+// Who a point is about: the partners as organisations, or named people (coordinators, trainers, experts, staff). A
+// table of tasks per partner and the roles of each coordinator and trainer are two points, even though both are about
+// responsibilities (3 Dec, SR Partnership).
+const ACTORS = [["partner", /\bpartner\w*/], ["staff", /\b(?:staff|coordinators?|trainers?|experts?|managers?|teachers?|koordinator\w*|trener\w*|osoblj\w*|ekspert\w*|menadzer\w*|nastavni\w*)\b/]];
+const actorsOf = (s) => { const t = " " + norm(s) + " "; return new Set(ACTORS.filter(([, re]) => re.test(t)).map(([k]) => k)); };
+// loose: the guide concepts or most content words; strict: most content words only.
+export function samePoint(a, b, { loose = true } = {}) {
   const A = pointSig(a), B = pointSig(b);
+  const xa = actorsOf(a), xb = actorsOf(b);
+  if (xa.size && xb.size && ![...xa].some((x) => xb.has(x))) return false;
   const [small, big] = A.concepts.size <= B.concepts.size ? [A, B] : [B, A];
-  if (small.concepts.size) return [...small.concepts].every((c) => big.concepts.has(c));
+  if (loose && small.concepts.size) return [...small.concepts].every((c) => big.concepts.has(c));
   const [s1, s2] = A.stems.size <= B.stems.size ? [A.stems, B.stems] : [B.stems, A.stems];
   const shared = [...s1].filter((w) => s2.has(w)).length;
   return s1.size > 0 && shared >= 3 && shared / s1.size >= 0.6;
 }
-// Within one criterion: a fix that repeats an earlier fix is dropped (the earlier one stays); a recommendation that a
-// fix already covers is dropped (the fix is the more specific: it names the part); "missing" items that repeat a
-// weakness are dropped (the weakness stays). At most 2 recommendations remain. Nothing is compared across criteria.
+// The examples an item gives: "(e.g., targeted recruitment, financial support)", "such as equality and
+// non-discrimination", "(npr. studenata iz ruralnih ili marginalizovanih zajednica)".
+const EXAMPLES = /\((?:e\.\s?g\.,?|eg\.?,?|for example,?|for instance,?|npr\.?,?|na primer,?)\s*([^)]+)\)|(?:\bsuch as|\be\.\s?g\.,?|\bfor example,?|\bnpr\.|\bna primer,?|\bkao (?:sto|što) (?:su|je))\s+([^.;()]+)/gi;
+export function examplesOf(s) {
+  const out = [];
+  // split at commas only: "studenata iz ruralnih ili marginalizovanih zajednica" is one example
+  for (const m of String(s || "").matchAll(EXAMPLES)) for (const x of (m[1] || m[2]).split(/,\s*/)) { const t = x.trim().replace(/[.\s]+$/, ""); if (t && !out.includes(t)) out.push(t); }
+  return out;
+}
+// An example is already given when each of its content words is in the kept item, word endings aside ("zeleno
+// putovanje" in "zeleni put"; "green travel" in "green travel policy").
+const words = (s) => norm(s).split(" ").filter((w) => w.length > 2 && !STOP.has(w));
+const given = (example, kept) => { const k = words(kept); return words(example).every((w) => k.some((x) => { let i = 0; while (i < x.length && i < w.length && x[i] === w[i]) i++; return i >= 3 && i >= Math.min(5, x.length, w.length); })); };
+const serbian = (s) => /\b(?:npr|na primer|kao što|kao sto)\b|[čćšžđ]/i.test(s);
+// The examples of a dropped item that the kept item does not already give are added to it: into its own list of
+// examples in brackets when it has one, otherwise as a new one before the final full stop.
+export function absorb(kept, dropped) {
+  const add = examplesOf(dropped).filter((x) => !given(x, kept));
+  if (!add.length) return kept;
+  const k = String(kept).trimEnd();
+  const own = [...k.matchAll(/\((?:e\.\s?g\.,?|npr\.?)\s*[^)]*\)/gi)].pop();
+  if (own) { const end = own.index + own[0].length - 1; return k.slice(0, end) + ", " + add.join(", ") + k.slice(end); }
+  const m = k.match(/[.!?]$/), body = m ? k.slice(0, -1) : k;
+  return `${body} (${serbian(dropped) || serbian(kept) ? "npr." : "e.g.,"} ${add.join(", ")})${m ? m[0] : ""}`;
+}
+// Within one criterion (nothing is compared across criteria):
+// - a fix that repeats an earlier fix for the same part is merged into it; for another part only a near-copy is (a
+//   change in another part is another action, even on the same subject);
+// - a recommendation that a fix already covers is merged into the fix (the fix names the part);
+// - a "missing" item that repeats a weakness is merged into the weakness.
+// "Merged": the repeated item is not shown again, and its examples that the kept item lacks are added to the kept one.
+// At most 2 recommendations remain.
 export function dedupePoints(item) {
   const fixes = [];
-  for (const f of item.fixes || []) if (!fixes.some((k) => samePoint(k.change, f.change))) fixes.push(f);
+  for (const f of item.fixes || []) {
+    const k = fixes.find((x) => samePoint(x.change, f.change, { loose: x.part === f.part }));
+    if (k) k.change = absorb(k.change, f.change); else fixes.push({ ...f });
+  }
   const recommendations = [];
   for (const r of item.recommendations || []) {
-    if (fixes.some((f) => samePoint(f.change, r)) || recommendations.some((k) => samePoint(k, r))) continue;
-    if (recommendations.length < 2) recommendations.push(r);
+    const f = fixes.find((x) => samePoint(x.change, r));
+    if (f) { f.change = absorb(f.change, r); continue; }
+    const i = recommendations.findIndex((x) => samePoint(x, r));
+    if (i >= 0) recommendations[i] = absorb(recommendations[i], r); else if (recommendations.length < 2) recommendations.push(r);
   }
-  const weaknesses = item.weaknesses || [];
-  const missing = (item.missing || []).filter((m, i, all) => !weaknesses.some((w) => samePoint(w, m)) && !all.slice(0, i).some((k) => samePoint(k, m)));
-  return { ...item, fixes, recommendations, missing };
+  const weaknesses = [...(item.weaknesses || [])], missing = [];
+  for (const m of item.missing || []) {
+    const i = weaknesses.findIndex((w) => samePoint(w, m));
+    if (i >= 0) { weaknesses[i] = absorb(weaknesses[i], m); continue; }
+    const j = missing.findIndex((x) => samePoint(x, m));
+    if (j >= 0) missing[j] = absorb(missing[j], m); else missing.push(m);
+  }
+  return { ...item, fixes, recommendations, weaknesses, missing };
 }
 
 // ---------- partner countries ----------

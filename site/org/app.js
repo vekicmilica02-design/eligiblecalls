@@ -2896,7 +2896,8 @@ async function runEvaluation(x, m) {
     const c = crits[i];
     for (let attempt = 0; ; attempt++) {
       opState(m, "analysing", c ? T("evCrit", i + 1, crits.length, crName(c.name)) : T("evBusy"), (100 * i) / crits.length);
-      try { r = await api("POST", `/orgs/${ST.org.id}/ideas/${x.id}/evaluate`, { lang: L(), run, ...(c ? { criterion: c.id } : {}) }); break; }
+      // fallback: after two waits for the main model, a weaker model may score the criterion (Erasmus+ evaluations wait first).
+      try { r = await api("POST", `/orgs/${ST.org.id}/ideas/${x.id}/evaluate`, { lang: L(), run, ...(c ? { criterion: c.id } : {}), ...(attempt >= 2 ? { fallback: true } : {}) }); break; }
       catch (e) {
         if (e.message === "ai_busy" && attempt < 4) { for (let s = 30; s > 0; s -= 5) { opState(m, "analysing", T("app.busyWait", s), (100 * i) / crits.length); await sleep(5000); } continue; }
         if (serverHiccup(e) && attempt < 2) { await retryWait(m, "analysing", (100 * i) / crits.length); continue; }

@@ -7,6 +7,9 @@
 //   - Horizon Europe Standard Application Form (HE 1st stage RIA and IA), Part B, version 5.0 of 5 November 2025
 //   - Erasmus+ 2026 template application forms KA220-ADU and KA220-YOU (same questions) and KA210-ADU, "for
 //     information only"; the questions are the same in every field of the action.
+// Erasmus+ forms checked again on 2 December 2026 against the 2027 template application forms KA220-YOU and KA210-ADU
+// (Call 2027, Round 1, deadline 9 March 2027): the KA220 questions are unchanged; KA210 rewords one question (horizontal
+// aspects), updated below. Text of both forms: test/fixtures/erasmus-forms-2027/.
 // Headings and questions are copied from those documents. A "unit" is one piece the AI writes in one request; tables
 // (work packages, deliverables, milestones, risks, staff effort, Gantt chart, lump sum split) are drawn by code from
 // the plan, so their numbers always add up.
@@ -18,7 +21,8 @@ const clip = (s, n) => { s = String(s ?? "").replace(/[ \t]+/g, " ").trim(); ret
 
 const HE_SRC = (form, version, date, url) => ({ title: `Horizon Europe Standard Application Form (${form}), Part B`, version, date, url });
 const HE_URL = "https://ec.europa.eu/info/funding-tenders/opportunities/docs/2021-2027/horizon/temp-form/af/";
-const EP_SRC = (action) => ({ title: `Erasmus+ 2026 template application form (${action})`, version: "Call 2026", date: "2025-11", url: "https://erasmus-plus.ec.europa.eu/resources-and-tools/documents-and-guidelines" });
+const EP_FORM = { KA220: "2027-template-application-form-cooperation-partnerships-in-youth-ka220-you", KA210: "2027-template-application-form-small-scale-partnerships-in-adult-education-ka210-adu" };
+const EP_SRC = (action) => ({ title: `Erasmus+ 2027 template application form (${action})`, version: "Call 2027", date: "2026-11", url: "https://erasmus-plus.ec.europa.eu/resources-and-tools/documents-and-guidelines/" + EP_FORM[action] });
 
 // ---------- Horizon Europe Part B ----------
 // unit: { id, n (heading number), title, ask (what the template asks, its own words), target (characters the draft aims
@@ -102,7 +106,7 @@ const KA220_UNITS = [
     { id: "needsFound", q: "How did you identify the needs of your partnership and those of your target groups?" },
     { id: "needsMet", q: "How will this project address these needs?" }] },
   { id: "partner", section: "Partnership and cooperation arrangements", sub: "Cooperation arrangements", target: 6000, questions: [
-    { id: "formation", q: "How did you form your partnership? How does the mix of participating organisations complement each other and what will be the added value of their collaboration in the framework of the project? If applicable, please list and describe the associated partners involved in the project and their added-value to the project." },
+    { id: "formation", q: "How did you form your partnership? How does the mix of participating organisations complement each other and what will be the added value of their collaboration in the framework of the project? If applicable, please list and describe the associated partners involved in the project and their added-value." },
     { id: "tasks", q: "What is the task allocation and how does it reflect the commitment and active contribution of all participating organisations (including the associated partners, if applicable)?" },
     { id: "coordination", q: "Describe the mechanism for coordination and communication between the participating organisations (including the associated partners, if applicable)." }] },
   { id: "impact", section: "Impact and dissemination", target: 6500, questions: [
@@ -140,7 +144,7 @@ const KA210_UNITS = [
   { id: "desc2", section: "Project description", target: 5000, questions: [
     { id: "needsMet", q: "How does the project address the needs and goals of the participating organisations and the target groups?" },
     { id: "transnational", q: "What will be the benefits of cooperating with transnational partners to achieve the project objectives?" },
-    { id: "horizontal", q: "How does the project address the horizontal priorities?" }] },
+    { id: "horizontal", q: "How does the project address the horizontal aspects of inclusion and diversity, environmental sustainability, digital dimension and/or participation and civic engagement?" }] },
   { id: "coop", section: "Participating organisations", sub: "Cooperation arrangements", target: 6000, questions: [
     { id: "formation", q: "How was the partnership formed? What are the strengths that each partner will bring to the project?" },
     { id: "management", q: "How will you ensure sound management of the project and good cooperation and communication between partners during project implementation?" },

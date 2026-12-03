@@ -1,0 +1,666 @@
+{
+ "source": "Real-model runs by the owner on 2 December 2026 (test/live/erasmus-eval-live.mjs, harness of PR #58 head), Groq free tier. Model answers after parsing; the raw streams are left out.",
+ "runs": {
+  "en": {
+   "steps": [
+    {
+     "criterion": "Relevance of the project",
+     "status": 200,
+     "ms": 2013,
+     "error": null
+    },
+    {
+     "criterion": "Quality of the project design and implementation",
+     "status": 200,
+     "ms": 2022,
+     "error": null
+    },
+    {
+     "criterion": "Quality of the partnership and the cooperation arrangements",
+     "status": 200,
+     "ms": 1161,
+     "error": null
+    },
+    {
+     "criterion": "Sustainability, impact and dissemination of the expected results",
+     "status": 200,
+     "ms": 776,
+     "error": null
+    }
+   ],
+   "requests": [
+    {
+     "status": 200,
+     "model": "openai/gpt-oss-120b",
+     "requestedTokens": null
+    },
+    {
+     "status": 200,
+     "model": "openai/gpt-oss-120b",
+     "requestedTokens": null
+    },
+    {
+     "status": 429,
+     "model": "openai/gpt-oss-120b",
+     "requestedTokens": 2763
+    },
+    {
+     "status": 200,
+     "model": "openai/gpt-oss-20b",
+     "requestedTokens": null
+    },
+    {
+     "status": 429,
+     "model": "openai/gpt-oss-120b",
+     "requestedTokens": 2778
+    },
+    {
+     "status": 200,
+     "model": "openai/gpt-oss-20b",
+     "requestedTokens": null
+    }
+   ],
+   "total": 51,
+   "passed": false,
+   "standing": "below",
+   "criteria": [
+    {
+     "id": "c1",
+     "name": "Relevance of the project",
+     "max": 30,
+     "min": 15,
+     "score": 21,
+     "pass": true,
+     "insufficient": false,
+     "model": "openai/gpt-oss-120b",
+     "justification": "The proposal clearly links to the regional priorities (Digital transformation, Green Deal) and defines SMART objectives based on a needs analysis. It shows EU added value through partner expertise. However, it lacks explicit reference to EU values, inclusion of participants with fewer opportunities and a detailed link to the Global Gateway strategy.",
+     "strengths": [
+      "Clear alignment with regional priorities (Digital transformation, Green Deal).",
+      "Needs analysis and SMART objectives are well presented.",
+      "Demonstrates EU added value through partner expertise and non‑duplication."
+     ],
+     "weaknesses": [
+      "No explicit mention of EU values (human rights, non‑discrimination).",
+      "No evidence of targeting participants with fewer opportunities.",
+      "Link to the Global Gateway strategy is not stated."
+     ],
+     "missing": [
+      "Explicit reference to EU values and how the project promotes them.",
+      "Description of measures to include participants with fewer opportunities.",
+      "Connection of the project to the Global Gateway strategy."
+     ],
+     "assumptions": [
+      "Assumes that the digital teaching expertise of EU partners cannot be obtained elsewhere."
+     ],
+     "recommendations": [
+      "Add a paragraph on how the project promotes EU values and combats discrimination.",
+      "Specify actions to involve under‑represented groups (e.g., women, low‑income students).",
+      "State how the project contributes to the EU Global Gateway strategy."
+     ],
+     "headline": "Strong relevance to regional priorities and SMART objectives, but missing explicit EU‑values and inclusion aspects.",
+     "evidence": [
+      {
+       "part": "f1_3",
+       "quote": "The cooperation with an Austrian and a Serbian university brings experience of digital teaching that the regional universities could not obtain without EU funding."
+      }
+     ],
+     "fixes": [
+      {
+       "part": "f1_1",
+       "change": "Include a sentence linking the project to the EU Global Gateway strategy and stating its contribution to sustainable development."
+      },
+      {
+       "part": "f1_2",
+       "change": "Add details on how participants with fewer opportunities (e.g., students from rural or disadvantaged backgrounds) will be specifically targeted and supported."
+      },
+      {
+       "part": "f1_3",
+       "change": "Insert a brief statement on how the project respects and promotes EU values such as equality, non‑discrimination and human rights."
+      }
+     ]
+    },
+    {
+     "id": "c2",
+     "name": "Quality of the project design and implementation",
+     "max": 30,
+     "min": 15,
+     "score": 18,
+     "pass": true,
+     "insufficient": false,
+     "model": "openai/gpt-oss-120b",
+     "justification": "The proposal presents a coherent design, clear methodology, work packages and risk mitigation, but lacks concrete budget figures, baseline data and detailed environmental sustainability actions, limiting full confidence in feasibility and cost‑efficiency.",
+     "strengths": [
+      "Clear logical sequence of activities (needs analysis → design → training → accreditation).",
+      "Defined work packages with leads, deliverables and milestones.",
+      "Risk mitigation measures are identified and linked to activities."
+     ],
+     "weaknesses": [
+      "Budget amount is missing; cost‑efficiency cannot be assessed.",
+      "No baseline data or target values for indicators beyond simple counts.",
+      "Environmental sustainability is not addressed."
+     ],
+     "missing": [
+      "Exact lump‑sum budget amount and detailed cost breakdown per work package.",
+      "Baseline figures for the three objectives (e.g., current number of staff trained, existing green‑skills modules).",
+      "Specific environmental sustainability actions (green travel, digital tools, carbon footprint monitoring)."
+     ],
+     "assumptions": [
+      "Assumes that the internal quality board and external expert are sufficiently qualified, though no evidence is provided.",
+      "Assumes that the listed indicators will be objectively verifiable without baseline data."
+     ],
+     "recommendations": [
+      "Provide the exact lump‑sum amount and a detailed budget table linking costs to each work package.",
+      "Include baseline numbers for each indicator and explain how targets will be measured.",
+      "Add a dedicated section on environmental sustainability measures (e.g., green travel policy, digital‑first approach)."
+     ],
+     "headline": "Coherent design and clear methodology, but missing budget details and sustainability actions limit the score.",
+     "evidence": [
+      {
+       "part": "f2_1_1",
+       "quote": "The methodology follows four steps: needs analysis, curriculum design, staff training and accreditation with internships."
+      },
+      {
+       "part": "f2_1_2",
+       "quote": "The coordinator chairs a steering committee that meets every three months. Quality is checked by an internal quality board and an external expert."
+      },
+      {
+       "part": "f4_1",
+       "quote": "The work plan has five work packages over 36 months. Needs analysis and curriculum design come first, staff training follows from month 6..."
+      }
+     ],
+     "fixes": [
+      {
+       "part": "f2_1_4",
+       "change": "Insert the exact lump‑sum amount and a breakdown of costs per work package to demonstrate cost‑efficiency."
+      },
+      {
+       "part": "f2_1_1",
+       "change": "Add baseline data for each objective (e.g., current number of staff with digital teaching skills) to show measurable progress."
+      },
+      {
+       "part": "f2_1_2",
+       "change": "Specify the qualifications of the internal quality board and external expert and outline the monitoring tools used."
+      },
+      {
+       "part": "f4_2",
+       "change": "Detail environmental sustainability actions (e.g., virtual meetings, carbon‑offset travel) within each work package."
+      },
+      {
+       "part": "f4_1",
+       "change": "Provide a Gantt‑style timeline showing exact start/end dates for each activity to reinforce realism."
+      }
+     ]
+    },
+    {
+     "id": "c3",
+     "name": "Quality of the partnership and the cooperation arrangements",
+     "max": 20,
+     "min": 10,
+     "score": 8,
+     "pass": false,
+     "insufficient": true,
+     "model": "openai/gpt-oss-20b",
+     "justification": "The application broadly addresses partnership composition and includes non‑academic partners, but lacks detailed governance, role allocation, collaboration mechanisms and commitment evidence. These gaps limit the quality of the partnership to a fair level.",
+     "strengths": [
+      "Diverse mix of regional HEIs and a non‑academic partner",
+      "Inclusion of non‑capital universities",
+      "Clear identification of coordinators and experts"
+     ],
+     "weaknesses": [
+      "No detailed governance structure or timelines",
+      "No explicit role/task allocation per partner",
+      "Limited description of communication and conflict resolution mechanisms",
+      "No evidence of partner commitment or ownership"
+     ],
+     "missing": [
+      "Detailed responsibilities and timelines for each partner",
+      "Clear communication and collaboration plan",
+      "Evidence of partner commitment and ownership",
+      "Conflict resolution procedures beyond work‑package leaders"
+     ],
+     "assumptions": [
+      "The steering committee operates effectively",
+      "Partners will adhere to the partnership agreement",
+      "Roles will be executed as described"
+     ],
+     "recommendations": [
+      "Provide a governance diagram with roles, responsibilities and timelines",
+      "Add a communication plan with frequency and channels",
+      "Include a commitment statement from each partner"
+     ],
+     "headline": "Fair partnership: diverse partners but missing detailed governance and commitment details",
+     "evidence": [
+      {
+       "part": "f2_2_1",
+       "quote": "The partnership gathers two universities from Serbia and Austria, three regional universities in Georgia, Armenia and Moldova, and the Imereti Chamber of Commerce as a non‑academic partner. All three universities in the target countries are outside the capital cities."
+      },
+      {
+       "part": "f2_2_2",
+       "quote": "Decisions are taken by the steering committee by consensus, or by a two‑thirds majority when no consensus is reached. A partnership agreement sets the tasks and the share of the lump sum of each partner. Conflicts are first discussed between the work package leaders and then brought to the steering committee."
+      },
+      {
+       "part": "f2_1_3",
+       "quote": "Each university names a local coordinator and two trainers. The Austrian partner provides four experts in digital pedagogy, and the Serbian coordinator provides a project manager with experience of two earlier Erasmus+ projects. The chamber of commerce names one internship officer."
+      }
+     ],
+     "fixes": [
+      {
+       "part": "f2_2_2",
+       "change": "Add a governance diagram showing steering committee composition, decision‑making thresholds, and a timeline of key meetings; this clarifies management arrangements."
+      },
+      {
+       "part": "f2_1_3",
+       "change": "Specify tasks per partner in a table, linking each to a work package and deliverable; this demonstrates role allocation based on expertise."
+      },
+      {
+       "part": "f2_2_1",
+       "change": "Include a brief statement of each partner’s commitment (e.g., staff hours, financial contribution) and a clause on ownership of results; this shows partner ownership."
+      }
+     ]
+    },
+    {
+     "id": "c4",
+     "name": "Sustainability, impact and dissemination of the expected results",
+     "max": 20,
+     "min": 10,
+     "score": 4,
+     "pass": false,
+     "insufficient": true,
+     "model": "openai/gpt-oss-20b",
+     "justification": "The application barely addresses the criterion. It lists some impact and dissemination activities but lacks concrete exploitation plans, measurable indicators, sustainability mechanisms, and private sector engagement. The evidence is minimal and incomplete.",
+     "strengths": [
+      "Clear target groups and basic dissemination plan.",
+      "Mention of open educational resources."
+     ],
+     "weaknesses": [
+      "No exploitation strategy or multiplier effects described.",
+      "No measurable indicators or monitoring plan.",
+      "No financial sustainability plan.",
+      "No private sector engagement beyond a chamber of commerce."
+     ],
+     "missing": [
+      "Detailed exploitation plan with scope for replication.",
+      "Specific indicators and monitoring methods.",
+      "Financial sustainability model post-funding.",
+      "Engagement plan with private sector partners."
+     ],
+     "assumptions": [
+      "Assumes partner universities will maintain programmes without funding.",
+      "Assumes chamber of commerce will continue outreach."
+     ],
+     "recommendations": [
+      "Add a detailed exploitation section.",
+      "Define measurable indicators and monitoring schedule."
+     ],
+     "headline": "",
+     "evidence": [
+      {
+       "part": "f3_1",
+       "quote": "The project will reach 120 academic staff and 900 students in six programmes. At institutional level, the three universities will run digital teaching labs and updated programmes. At system level, the accredited programmes can serve as a model for other regional universities."
+      },
+      {
+       "part": "f3_2",
+       "quote": "Results are shared through a project website, three regional conferences and the networks of the chamber of commerce. All teaching materials will be published as open educational resources."
+      },
+      {
+       "part": "f3_3",
+       "quote": "After the project, the partner universities will continue to use the updated programmes and the labs."
+      }
+     ],
+     "fixes": []
+    }
+   ]
+  },
+  "sr": {
+   "steps": [
+    {
+     "criterion": "Relevance of the project",
+     "status": 200,
+     "ms": 2550,
+     "error": null
+    },
+    {
+     "criterion": "Quality of the project design and implementation",
+     "status": 200,
+     "ms": 2701,
+     "error": null
+    },
+    {
+     "criterion": "Quality of the partnership and the cooperation arrangements",
+     "status": 200,
+     "ms": 1362,
+     "error": null
+    },
+    {
+     "criterion": "Sustainability, impact and dissemination of the expected results",
+     "status": 200,
+     "ms": 1375,
+     "error": null
+    }
+   ],
+   "requests": [
+    {
+     "status": 200,
+     "model": "openai/gpt-oss-120b",
+     "requestedTokens": null
+    },
+    {
+     "status": 200,
+     "model": "openai/gpt-oss-120b",
+     "requestedTokens": null
+    },
+    {
+     "status": 429,
+     "model": "openai/gpt-oss-120b",
+     "requestedTokens": 2888
+    },
+    {
+     "status": 200,
+     "model": "openai/gpt-oss-20b",
+     "requestedTokens": null
+    },
+    {
+     "status": 429,
+     "model": "openai/gpt-oss-120b",
+     "requestedTokens": 3438
+    },
+    {
+     "status": 200,
+     "model": "openai/gpt-oss-20b",
+     "requestedTokens": null
+    },
+    {
+     "status": 429,
+     "model": "openai/gpt-oss-120b",
+     "requestedTokens": 3310
+    },
+    {
+     "status": 429,
+     "model": "openai/gpt-oss-20b",
+     "requestedTokens": 2764
+    }
+   ],
+   "total": 52,
+   "passed": false,
+   "standing": "below",
+   "criteria": [
+    {
+     "id": "c1",
+     "name": "Relevance of the project",
+     "max": 30,
+     "min": 15,
+     "score": 22,
+     "pass": true,
+     "insufficient": false,
+     "model": "openai/gpt-oss-120b",
+     "justification": "Projekt jasno odgovara prioritetima Digital transformation i Green Deal, ima SMART ciljeve i pokazuje EU added value, ali ne navodi kako promoviše EU vrednosti i nedostaje detaljnija analiza potreba i veza sa Global Gateway strategijom.",
+     "strengths": [
+      "Jasno povezivanje sa regionalnim prioritetima Digital transformation i Green Deal.",
+      "SMART definisani ciljevi i kvantitativni indikatori.",
+      "EU added value kroz partnerstvo sa univerzitetima iz EU."
+     ],
+     "weaknesses": [
+      "Nedostaje eksplicitno isticanje EU vrednosti (dostojanstvo, demokratija, ljudska prava).",
+      "Analiza potreba je površna; ne opisuje metodologiju, uzorkovanje i validaciju.",
+      "Nema referenci na Global Gateway strategiju, koja je ključna za svrhu projekta."
+     ],
+     "missing": [
+      "Detaljan opis kako projekt promoviše i poštuje EU vrednosti.",
+      "Detalji metodologije i rezultata analize potreba (instrumenti, validacija).",
+      "Veza projekta sa Global Gateway strategijom EU."
+     ],
+     "assumptions": [
+      "Pretpostavlja se da će partneri iz EU imati kapacitete za digitalno podučavanje, iako to nije detaljno opisano."
+     ],
+     "recommendations": [
+      "Uključiti odeljak koji opisuje kako projekt promoviše EU vrednosti i sprečava diskriminaciju.",
+      "Proširiti sekciju o analizi potreba: navesti metodologiju, uzorak, ključne nalaze i kako su oni korišćeni za definisanje ciljeva.",
+      "Dodati referencu na Global Gateway strategiju i objasniti kako projekt doprinosi njenim ciljevima."
+     ],
+     "headline": "Projekt je relevantan i dobro definisan, ali mu nedostaju eksplicitni pokazatelji EU vrednosti i detaljna analiza potreba.",
+     "evidence": [
+      {
+       "part": "f1_3",
+       "quote": "The cooperation with an Austrian and a Serbian university brings experience of digital teaching that the regional universities could not obtain without EU funding."
+      }
+     ],
+     "fixes": [
+      {
+       "part": "f1_1",
+       "change": "Dodati rečenicu koja povezuje projekt sa Global Gateway strategijom EU i ističe doprinos razvoju održive ekonomije u regionu."
+      },
+      {
+       "part": "f1_2",
+       "change": "Detaljnije opisati metodologiju ankete (tip pitanja, način prikupljanja podataka, validacija) i navesti ključne kvantitativne i kvalitativne nalaze."
+      },
+      {
+       "part": "f1_2",
+       "change": "Uključiti analizu potreba za korisnike sa manje mogućnosti (npr. žene, manjine) i kako će projekt odgovoriti na te potrebe."
+      },
+      {
+       "part": "f1_3",
+       "change": "Izričito navesti kako projekt promoviše EU vrednosti (dostojanstvo, slobodu, jednakost, vladavinu prava) i sprečava diskriminaciju."
+      },
+      {
+       "part": "f1_3",
+       "change": "Navesti konkretne primere inovativnih metoda i tehnika koje će se koristiti u digitalnom podučavanju i zelenim modulima."
+      },
+      {
+       "part": "f1_3",
+       "change": "Dodati kratak opis kako se rezultati neće moći postići bez saradnje EU partnera i EU finansiranja (npr. nedostatak infrastrukture, ekspertize)."
+      }
+     ]
+    },
+    {
+     "id": "c2",
+     "name": "Quality of the project design and implementation",
+     "max": 30,
+     "min": 15,
+     "score": 18,
+     "pass": true,
+     "insufficient": false,
+     "model": "openai/gpt-oss-120b",
+     "justification": "Projekt ima jasno definisanu metodologiju, radne pakete i mehanizme kontrole kvaliteta, ali nedostaju ključni podaci o budžetu, baznim vrednostima indikatora i konkretnim ekološkim merama, što ograničava potpunu ocenu.",
+     "strengths": [
+      "Jasna i logična metodologija sa četiri faze.",
+      "Detaljan radni plan i definisani radni paketi.",
+      "Uspostavljen mehanizam za praćenje kvaliteta i upravljanje rizicima."
+     ],
+     "weaknesses": [
+      "Nedostaje konkretna suma budžeta i raspodela troškova.",
+      "Nisu navedene bazne vrednosti i ciljne vrednosti indikatora.",
+      "Ekološka dimenzija projekta nije obrađena."
+     ],
+     "missing": [
+      "Tačan iznos traženog lump sum-a.",
+      "Baseline podaci i target vrednosti za indikatore.",
+      "Mere za ekološku održivost (npr. zelena putovanja, energetska efikasnost)."
+     ],
+     "assumptions": [
+      "Pretpostavlja se da će partneri obezbediti potrebne resurse za digitalne laboratorije.",
+      "Pretpostavlja se da će eksterni ekspert biti dostupan za reviziju kurikuluma."
+     ],
+     "recommendations": [
+      "Dodati tačan iznos budžeta i detaljnu raspodelu po radnim paketima.",
+      "Uključiti baseline vrednosti i konkretne ciljne vrednosti za sve indikatore.",
+      "Navesti konkretne ekološke prakse (zelena putovanja, digitalni rad, energetski štedljivi uređaji)."
+     ],
+     "headline": "Projekt je dobro osmišljen i organizovan, ali nedostaju ključni podaci o budžetu i ekološkoj održivosti.",
+     "evidence": [
+      {
+       "part": "f2_1_1",
+       "quote": "The methodology follows four steps: needs analysis, curriculum design, staff training and accreditation with internships."
+      },
+      {
+       "part": "f2_1_2",
+       "quote": "The coordinator chairs a steering committee that meets every three months. Quality is checked by an internal quality board and an external expert."
+      },
+      {
+       "part": "f4_1",
+       "quote": "The work plan has five work packages over 36 months. Needs analysis and curriculum design come first, staff training follows..."
+      },
+      {
+       "part": "f2_1_5",
+       "quote": "The main risks are the turnover of trained staff, delays in accreditation, and a low number of internship places."
+      }
+     ],
+     "fixes": [
+      {
+       "part": "f2_1_4",
+       "change": "Navedite tačan iznos lump sum-a i detaljnu strukturu troškova po radnim paketima; bez toga se ne može proceniti efikasnost budžeta."
+      },
+      {
+       "part": "f2_1_1",
+       "change": "Dodajte baseline podatke i ciljne vrednosti za indikatore (npr. broj trenutno obučenog osoblja), kako bi se pokazala merljivost rezultata."
+      },
+      {
+       "part": "f2_1_2",
+       "change": "Precizirajte kako će se vršiti monitoring i evaluacija (metode, frekvencija, odgovorne osobe) uz upotrebu objektivno verifikabilnih indikatora."
+      },
+      {
+       "part": "f4_2",
+       "change": "U tabelama radnih paketa uključite konkretne resurse (ljudske, materijalne, finansijske) i povežite ih sa očekivanim isporukama i rokovima."
+      },
+      {
+       "part": "f2_1_5",
+       "change": "Razradite plan mitigacije rizika sa konkretnim akcijama i rezervnim planovima, uključujući i plan za zamenu osoblja."
+      },
+      {
+       "part": "f2_1_1",
+       "change": "Uvedite ekološke mere (npr. korišćenje video‑konferencija umesto putovanja, kupovina energetski efikasne opreme) i objasnite kako projekt doprinosi Zelenom sporazumu."
+      }
+     ]
+    },
+    {
+     "id": "c3",
+     "name": "Quality of the partnership and the cooperation arrangements",
+     "max": 20,
+     "min": 10,
+     "score": 8,
+     "pass": false,
+     "insufficient": false,
+     "model": "openai/gpt-oss-20b",
+     "justification": "Kriterij je opštem pokriven, ali nedostaju ključni detalji o upravljanju, raspodeli zadataka i dokazima o posvećenosti partnera. S obzirom na nedostatke, ocena je „pravedna“.",
+     "strengths": [
+      "Raznovrsna partnerska struktura sa akademskim i neakademskim partnerima",
+      "Uključenost regionalnih univerziteta iz zemalja van glavnih gradova",
+      "Postojanje koordinatora i stručnjaka na svakom partneru"
+     ],
+     "weaknesses": [
+      "Nedostatak detalja o upravljačkoj strukturi i vremenskim okvirima",
+      "Nedovoljno jasno definisani zadaci i odgovornosti partnera",
+      "Nedostaju dokazi o posvećenosti i konflikt‑menadžmentu"
+     ],
+     "missing": [
+      "Detaljan opis upravljačke strukture i raspodela odgovornosti",
+      "Vremenski raspored i ključni mehanizmi za praćenje napretka",
+      "Dokazi o posvećenosti partnera i mehanizmi za rešavanje konflikata"
+     ],
+     "assumptions": [
+      "Pretpostavlja se da će partneri imati adekvatnu posvećenost i da će se upravljanje realizovati u skladu sa ugovorom"
+     ],
+     "recommendations": [
+      "Uključiti detaljan opis upravljačke strukture i raspodelu odgovornosti",
+      "Definisati vremenski raspored i ključne mehanizme praćenja",
+      "Dokazati posvećenost partnera i opisati mehanizme rešavanja konflikata"
+     ],
+     "headline": "Partnerstvo je raznovrsno, ali nedostaju ključni detalji upravljanja i posvećenosti.",
+     "evidence": [
+      {
+       "part": "f2_2_2",
+       "quote": "Decisions are taken by the steering committee by consensus, or by a two-thirds majority when no consensus is reached. A partnership agreement sets the tasks and the share of the lump sum of each partner. Conflicts are first discussed between the work package leaders and then brought to the steering committee."
+      },
+      {
+       "part": "f2_1_3",
+       "quote": "Each university names a local coordinator and two trainers. The Austrian partner provides four experts in digital pedagogy, and the Serbian coordinator provides a project manager with experience of two earlier Erasmus+ projects. The chamber of commerce names one internship officer."
+      },
+      {
+       "part": "f2_2_1",
+       "quote": "The partnership gathers two universities from Serbia and Austria, three regional universities in Georgia, Armenia and Moldova, and the Imereti Chamber of Commerce as a non-academic partner. All three universities in the target countries are outside the capital cities."
+      }
+     ],
+     "fixes": [
+      {
+       "part": "f2_2_2",
+       "change": "Dodati detaljan opis upravljačke strukture: komitet za upravljanje, radne grupe, odgovornosti i vremenski raspored. To je važno jer ocena zahteva jasnu definiciju upravljanja."
+      },
+      {
+       "part": "f2_1_3",
+       "change": "Navesti konkretne zadatke svakog koordinatora i trenera, uključujući vremenske okvire i odgovornosti. To pokazuje da su zadaci raspodeljeni prema kompetencijama."
+      },
+      {
+       "part": "f2_2_1",
+       "change": "Navesti konkretne obaveze i uloge svakog partnera u okviru radnih paketa i ugovora. To potvrđuje posvećenost i jasnoću u saradnji."
+      }
+     ]
+    },
+    {
+     "id": "c4",
+     "name": "Sustainability, impact and dissemination of the expected results",
+     "max": 20,
+     "min": 10,
+     "score": 4,
+     "pass": false,
+     "insufficient": true,
+     "model": "openai/gpt-oss-20b",
+     "justification": "Aplikacija nedostaje ključne informacije o eksploataciji, merenju uticaja, detaljnom komunikacionom planu i finansijskoj održivosti. Tekst samo ukratko navodi ciljeve i plan, bez konkretnih mera, indikatora i strategija za širenje rezultata. Ovaj nedostatak čini kriterijum slabim, ali ne potpuno neispunjen.",
+     "strengths": [
+      "Jasno definisani ciljevi i ciljne grupe",
+      "Planirani radni paketi i rokovi",
+      "Uključeni partneri iz različitih zemalja"
+     ],
+     "weaknesses": [
+      "Nedostatak detalja o eksploataciji i merenju uticaja",
+      "Nedostatak konkretnih komunikacionih kanala i aktivnosti",
+      "Nedostatak finansijskog plana održivosti"
+     ],
+     "missing": [
+      "Detaljan plan eksploatacije sa indikatorima i merama",
+      "Specifični komunikacioni kanali, alati i vremenski raspored",
+      "Mere za merenje uticaja na individualnom, institucionalnom i sistemskom nivou",
+      "Finansijski plan za održavanje rezultata posle završetka projekta",
+      "Strategija za angažovanje privatnog sektora i lokalne zajednice"
+     ],
+     "assumptions": [
+      "Da će partneri razviti detaljan plan eksploatacije i komunikacije",
+      "Da će se definisati konkretni indikatori uticaja i finansijski mehanizmi"
+     ],
+     "recommendations": [
+      "Dodati detaljan plan eksploatacije sa indikatorima i merama",
+      "Definisati konkretne komunikacione aktivnosti, alate i vremenski raspored",
+      "Izraditi finansijski plan za održavanje rezultata nakon završetka projekta"
+     ],
+     "headline": "Aplikacija ne pruža dovoljno detalja o eksploataciji, merenju uticaja i održivosti, što čini kriterijum slabim.",
+     "evidence": [
+      {
+       "part": "f3_1",
+       "quote": "The project will reach 120 academic staff and 900 students in six programmes. At institutional level, the three universities will run digital teaching labs and updated programmes. At system level, the accredited programmes can serve as a model for other regional universities."
+      },
+      {
+       "part": "f3_2",
+       "quote": "Results are shared through a project website, three regional conferences and the networks of the chamber of commerce. All teaching materials will be published as open educational resources."
+      },
+      {
+       "part": "f3_3",
+       "quote": "After the project, the partner universities will continue to use the updated programmes and the labs."
+      }
+     ],
+     "fixes": [
+      {
+       "part": "f3_2",
+       "change": "Napisati konkretne komunikacione aktivnosti (npr. newsletter, webinar, društvene mreže), alate (platforme, softver) i raspored (mesečni, kvartalni) kako bi se osiguralo širenje rezultata."
+      },
+      {
+       "part": "f3_1",
+       "change": "Dodati indikatore uticaja (npr. % povećanja digitalne pismenosti, broj implementiranih programa u drugim univerzitetima) i plan za praćenje i izveštavanje."
+      },
+      {
+       "part": "f3_3",
+       "change": "Izraditi finansijski plan za održavanje laboratorija i programa (npr. budžet, izvori finansiranja, partnerstva sa preduzećima) i opisati kako će se rezultati nastaviti nakon završetka projekta."
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

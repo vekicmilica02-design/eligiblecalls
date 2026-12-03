@@ -5,7 +5,8 @@
 // Runs the real API code in this process with an in-memory database (test/mocks.js), the fixture guide
 // (test/fixtures/site/org/erasmus-2027.json) and the fictional application test/fixtures/cbhe-application-2027.json
 // (Strand 2, Region 2 Neighbourhood East). Nothing reaches the site or its database; the only network requests go to
-// the model provider. About 13,000 input and up to 6,000 output tokens: 4 requests, one per award criterion.
+// the model provider. About 12,000 input and up to 6,000 output tokens: 4 requests, one per award criterion, plus waits
+// when the provider's per-minute limit is reached (about 2 to 3 minutes in all on Groq's free tier).
 // Writes erasmus-eval-live-<time>.md and .json: the scores, the verified and dropped quotes, insufficient criteria and
 // checks of the answers against the official criteria. The key is never written.
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
@@ -23,7 +24,33 @@ const fx = rd("test/fixtures/cbhe-application-2027.json");
 const env = { DB: mockD1(), ASSETS: mockAssets(), DEV_LOGIN_LINKS: "1", EMAIL_LOGIN: "1", SITE_URL: "http://localhost", ADMIN_EMAILS: "admin@example.test",
   GROQ_API_KEY: process.env.GROQ_API_KEY || "", CEREBRAS_API_KEY: process.env.CEREBRAS_API_KEY || "" };
 const answers = [];
-const fetchImpl = async (u, init) => { const r = await fetch(u, init); if (/groq|cerebras/.test(String(u))) { const t = await r.clone().text(); answers.push({ status: r.status, body: t.slice(0, 20000) }); } return r; };
+// Every request to the provider: model, size of the prompt, status, time, token use reported by the provider, finish
+// reason and the answer text assembled from the stream. Headers (the key) are never read.
+function readStream(t) {
+  let text = "", usage = null, finish = null;
+  for (const line of t.split("\n")) {
+    const m = line.match(/^data: (.*)$/); if (!m || m[1] === "[DONE]") continue;
+    try {
+      const j = JSON.parse(m[1]); const ch = j.choices && j.choices[0];
+      if (ch && ch.delta && ch.delta.content) text += ch.delta.content;
+      if (ch && ch.message && ch.message.content) text += ch.message.content;
+      if (ch && ch.finish_reason) finish = ch.finish_reason;
+      const u = j.usage || (j.x_groq && j.x_groq.usage); if (u) usage = u;
+    } catch { /* not JSON */ }
+  }
+  return { text, usage, finish };
+}
+const fetchImpl = async (u, init) => {
+  if (!/groq|cerebras/.test(String(u))) return fetch(u, init);
+  const t0 = Date.now(); let req = {};
+  try { const b = JSON.parse(init.body); req = { model: b.model, maxTokens: b.max_tokens, reasoning: b.reasoning_effort || null, promptChars: b.messages.map((x) => x.content.length) }; } catch { /* keep empty */ }
+  const r = await fetch(u, init);
+  const t = await r.clone().text();
+  const s = r.status === 200 ? readStream(t) : { text: "", usage: null, finish: null };
+  answers.push({ ...req, status: r.status, ms: Date.now() - t0, usage: s.usage, finish: s.finish, answer: s.text.slice(0, 12000), error: r.status === 200 ? null : t.slice(0, 1500) });
+  return r;
+};
+const T0 = Date.now();
 let cookies = {};
 async function call(method, p, { who, body } = {}) {
   const headers = { "content-type": "application/json", "x-requested-with": "eligiblecalls", origin: "http://localhost", ...(who && cookies[who] ? { cookie: cookies[who] } : {}) };
@@ -54,11 +81,19 @@ env.DB._db.prepare("INSERT INTO project_ideas (id, org_id, batch_id, call_id, ra
 
 const lang = process.env.EVAL_LANG === "sr" ? "sr" : "en";
 let r, steps = [];
+// As the page does: a per-minute limit on the main model (503 ai_busy) is waited out, and after two waits the request
+// may fall back to a weaker model (fallback: true). WAIT_S overrides the wait (default 30 s, as on the page).
+const WAIT_S = +process.env.WAIT_S || 30;
 for (const c of rb.criteria) {
-  const t0 = Date.now();
-  r = await call("POST", `/orgs/${oid}/ideas/${iid}/evaluate`, { who: "u", body: { lang, run: "live", criterion: c.id } });
-  steps.push({ criterion: c.name, status: r.status, ms: Date.now() - t0, error: r.j.error || null });
-  console.log(c.id, c.name, r.status, r.j.error || "", Date.now() - t0, "ms");
+  const t0 = Date.now(); let waits = 0;
+  for (let attempt = 0; ; attempt++) {
+    r = await call("POST", `/orgs/${oid}/ideas/${iid}/evaluate`, { who: "u", body: { lang, run: "live", criterion: c.id, ...(attempt >= 2 ? { fallback: true } : {}) } });
+    if (r.status === 503 && r.j.error === "ai_busy" && attempt < 4) { waits++; console.log(c.id, "busy, waiting", WAIT_S, "s"); await new Promise((ok) => setTimeout(ok, WAIT_S * 1000)); continue; }
+    break;
+  }
+  const part = r.j.part || (r.j.evaluation && r.j.evaluation.criteria.find((x) => x.id === c.id)) || null;
+  steps.push({ criterion: c.name, status: r.status, ms: Date.now() - t0, waits, model: part ? part.model : null, error: r.j.error || null });
+  console.log(c.id, c.name, r.status, r.j.error || "", Date.now() - t0, "ms", part ? part.model : "");
   if (r.status !== 200) break;
 }
 const ev = r.j.evaluation || null;
@@ -75,7 +110,10 @@ if (ev) {
 }
 const stamp = new Date().toISOString().replace(/[:.]/g, "-");
 const md = [`# Erasmus+ CBHE evaluation with a real model (${new Date().toISOString()})`, "", `Call ${fx.callId}; criteria ${rb.sourceTitle}; language ${lang}.`, "",
-  "| Criterion | HTTP | Time (ms) | Error |", "|---|---|---|---|", ...steps.map((s) => `| ${s.criterion} | ${s.status} | ${s.ms} | ${s.error || ""} |`), "",
+  "| Criterion | HTTP | Time (ms) | Waits | Model | Error |", "|---|---|---|---|---|---|", ...steps.map((s) => `| ${s.criterion} | ${s.status} | ${s.ms} | ${s.waits} | ${s.model || ""} | ${s.error || ""} |`), "",
+  "| Request | Model | HTTP | Time (ms) | Input tokens | Output tokens | Finish |", "|---|---|---|---|---|---|---|",
+  ...answers.map((x, i) => `| ${i + 1} | ${x.model || ""} | ${x.status} | ${x.ms} | ${(x.usage && x.usage.prompt_tokens) ?? ""} | ${(x.usage && x.usage.completion_tokens) ?? ""} | ${x.finish || ""} |`), "",
+  `Requests: ${answers.length} (failed: ${answers.filter((x) => x.status !== 200).length}). Tokens: ${answers.reduce((a, x) => a + ((x.usage && x.usage.prompt_tokens) || 0), 0)} in, ${answers.reduce((a, x) => a + ((x.usage && x.usage.completion_tokens) || 0), 0)} out. Total time ${Date.now() - T0} ms.`, "",
   ...(ev ? ["| Criterion | Score | Min | Pass | Quotes kept | Insufficient |", "|---|---|---|---|---|---|", ...ev.criteria.map((c) => `| ${c.name} | ${c.score}/${c.max} | ${c.min ?? "–"} | ${c.pass} | ${(c.evidence || []).length} | ${c.insufficient} |`),
     "", `Total ${ev.total}/${ev.max}, threshold ${ev.threshold}, passed ${ev.passed}, standing ${ev.standing}. Model: ${ev.model}.`, "",
     "## Checks", ...checks.map(([n, ok]) => `- ${ok ? "PASS" : "FAIL"}: ${n}`), "",
@@ -83,7 +121,9 @@ const md = [`# Erasmus+ CBHE evaluation with a real model (${new Date().toISOStr
       "Assumptions:", ...(c.assumptions || []).map((x) => "- " + x), "Recommendations:", ...(c.recommendations || []).map((x) => "- " + x), "Fixes:", ...(c.fixes || []).map((f) => `- [${f.part}] ${f.change}`), ""])] : ["No evaluation: " + JSON.stringify(r.j)]),
 ].join("\n");
 writeFileSync(path.join(OUT, `erasmus-eval-live-${stamp}.md`), md);
-writeFileSync(path.join(OUT, `erasmus-eval-live-${stamp}.json`), JSON.stringify({ steps, evaluation: ev, answers: answers.map((a) => ({ status: a.status, body: a.body })) }, null, 1));
+const tot = answers.reduce((a, x) => ({ in: a.in + ((x.usage && x.usage.prompt_tokens) || 0), out: a.out + ((x.usage && x.usage.completion_tokens) || 0) }), { in: 0, out: 0 });
+const run = { node: process.version, lang, totalMs: Date.now() - T0, requests: answers.length, failed: answers.filter((x) => x.status !== 200).length, tokens: tot };
+writeFileSync(path.join(OUT, `erasmus-eval-live-${stamp}.json`), JSON.stringify({ run, steps, evaluation: ev, answers }, null, 1));
 console.log(md.split("\n").slice(0, 20).join("\n"));
 console.log("written to", OUT);
 process.exit(ev ? 0 : 1);

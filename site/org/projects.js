@@ -7,6 +7,8 @@
 // thematic relevance comes from the project. The two are shown apart, and no call is called eligible here unless the
 // rules say so; every call links to its report and its official page.
 //
+import { isOpen } from "./rules.js";
+
 // The page code (app.js) passes its helpers in `D`, so this file draws with the same badges, scores and texts.
 
 const S = {
@@ -159,7 +161,7 @@ export function makeProjects(D) {
   }
   const matchItem = (x, y) => {
     const c = y.c, r = y.r, dl = EC.nextDl(c), th = Math.round(100 * y.th);
-    const open = r.checks.filter((k) => k.result !== "pass");
+    const open = r.checks.filter(isOpen);
     const isTarget = x.target === c.id;
     return `<article class="oi-card pg-call${isTarget ? " pg-target" : ""}">
       <h3><a href="#org/${ST.org.id}/match/${encodeURIComponent(c.key)}">${trs(c.title)}</a></h3>

@@ -8,7 +8,7 @@ import { HttpError, json, randomId } from "./http.js";
 export const MAX_REPORTS = 200;     // per organisation
 const MAX_DATA = 60000;             // characters of JSON per report
 const STATUSES = ["eligible", "potential", "insufficient", "ineligible"];   // STATUS_ORDER in site/org/rules.js
-const RESULTS = ["pass", "fail", "warn", "unknown", "missing"];
+const RESULTS = ["pass", "fail", "warn", "unknown", "missing", "req"];
 
 const clip = (s, n) => String(s ?? "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").trim().slice(0, n);
 const arr = (v, n) => (Array.isArray(v) ? v.slice(0, n) : []);

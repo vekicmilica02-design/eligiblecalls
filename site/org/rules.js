@@ -549,46 +549,81 @@ export function withDocument(list, cc, eligEntry) {
   const doc = list && list.code === "Y" && eligEntry && eligEntry.status === "verified" ? (eligEntry.conditions || []).find((x) => x.type === "countries") : null;
   return doc && countryInList(doc, cc) === false ? { code: "N", reason: doc.quote || "" } : list;
 }
+// Which AI conditions are about countries, and which are about the consortium the project will form.
+// The model files the eligible-countries condition under "country", under "partnerCountries" or under no field at all;
+// the condition's own name says what it is about.
+const COUNTRY_COND = /\bcountr|\bMember States?\b|\bAssociated\b|\bdržav|\bdrzav|\bzemlj/i;
+const CONSORTIUM_COND = /consorti|konzorcij|\bpartner|\bbeneficiar|\bkorisnik|minimum number|minimal\w* broj|\bat least (?:one|two|three|four|five|\d+)\b|\bnajmanje\b/i;
+const PARTNER_FIELDS = new Set(["partnerCountries", "partnerships"]);
+const LIMIT_WORDS = /\bonly\b|\blimited\b|\brestrict|\bexclusive|\bsolely\b|\bWidening\b|\bsamo\b|\bisključivo\b|\biskljucivo\b|\bograničen|\bogranicen/i;
+// A check that still needs something from the organisation: anything but "met" and a requirement for the consortium
+// ("req"), which the partners meet and which neither the status nor the gaps count.
+export const isOpen = (x) => !!x && x.result !== "pass" && x.result !== "req";
+export function isCountryCondition(a) {
+  return !!a && (a.field === "country" || ((!a.field || PARTNER_FIELDS.has(a.field)) && COUNTRY_COND.test(a.condition || "")));
+}
+// A rule for the consortium as a whole (composition, minimum number of partners or countries): a requirement the
+// partners meet, never a condition on the organisation itself. Conditions about one role or a profile field other
+// than the partners (legal form, coordinator) are not.
+export function isConsortiumCondition(a) {
+  if (!a || isCountryCondition(a)) return false;
+  if (a.appliesTo === "consortium" || PARTNER_FIELDS.has(a.field)) return true;
+  return !a.field && (a.appliesTo === "all" || !a.appliesTo) && CONSORTIUM_COND.test(a.condition || "");
+}
 // conds: the AI's conditions ({result, field, appliesTo, quote, reason, ...}); list: the listEntry of the
-// organisation's country. Returns the conditions with the organisation's country condition settled as described
-// above, and how many results changed (corrected). A settled condition keeps the AI's own result as aiResult, with
-// basis "list", "restrict", "security", "consortium" or "unclear" and the list's reason. Used by the matching
-// (officialChecks below), the report page (site/org/app.js) and the server before it stores a check
-// (src/org/official.js verifyConditions): one implementation, so the three agree.
+// organisation's country. Returns the conditions settled as below, and how many country results changed (corrected). A settled
+// condition keeps the AI's own result as aiResult and names its basis; used by the matching (officialChecks below),
+// the report page (site/org/app.js) and the server before it stores a check (src/org/official.js verifyConditions):
+// one implementation, so the three agree.
+// - The organisation's own country (isCountryCondition), when the official list of participating countries has it as
+//   eligible (code "Y"): the list decides. "Met" (basis "list") unless the quoted sentence limits the call to named
+//   countries or to EU Member States ("restrict"), excludes the country ("restrict") or is about control, ownership or
+//   security ("security"): those stay "to verify". A sentence on the countries of the consortium ("at least one
+//   legal entity established in a Member State") is met by an organisation in a Member State; for one in an associated
+//   country it is a consortium requirement (result "req", basis "consortium").
+// - A consortium rule (isConsortiumCondition) that the profile does not show as met: result "req", basis "team". The
+//   partners still to be found are not a reason to doubt the organisation's own eligibility; the partnership check
+//   (partnershipCheck, off.consortium) reports what the profile shows about them.
 export function reconcileAiCountry(conds, list, cc) {
   const all = Array.isArray(conds) ? conds : [];
   const yes = !!list && list.code === "Y" && !!cc;
   let corrected = 0;
-  const conditions = all.map((a) => {
-    if (!a || a.field !== "country") return a;
-    // A row settled earlier against a "Y" the list no longer has: back to the AI's own result.
-    if (!yes) {
-      if (!a.basis) return a;
-      const { basis, aiResult, listReason, ...rest } = a;
-      if (aiResult && aiResult !== a.result) corrected++;
-      return { ...rest, result: aiResult || a.result };
-    }
-    if (a.basis) return a;
-    const own = a.aiResult || a.result;
-    const set = (result, basis) => {
-      if (result !== a.result) corrected++;
-      return { ...a, result, aiResult: own, basis, listReason: list.reason || "" };
+  const conditions = all.map((stored) => {
+    if (!stored) return stored;
+    // A row settled earlier (stored by the server, or by an earlier version of these rules) is settled again from the
+    // AI's own result, so a change of the list or of these rules reaches stored checks too.
+    const a = stored.basis ? (({ basis, aiResult, listReason, ...rest }) => ({ ...rest, result: aiResult || stored.result }))(stored) : stored;
+    const own = a.result;
+    const keep = () => { if (a.result !== stored.result) corrected++; return a; };
+    const set = (result, basis, extra = {}) => {
+      if (result !== stored.result) corrected++;
+      return { ...a, result, aiResult: own, basis, ...extra };
     };
-    const reading = a.appliesTo === "consortium" ? "consortium" : countryReading(a.quote, cc);
+    // Consortium rules do not count in corrected: the AI's summary may still be right about them.
+    if (isConsortiumCondition(a)) return own === "pass" ? a : { ...a, result: "req", aiResult: own, basis: "team" };
+    if (!isCountryCondition(a) || !yes) return keep();
+    const fromList = (result, basis) => set(result, basis, { listReason: list.reason || "" });
+    // A sentence the AI scoped to the consortium that names Member States without limiting the call to them states the
+    // composition ("established in a Member State" for one of the members), not who may take part.
+    const r0 = countryReading(a.quote, cc), q = String(a.quote || "");
+    const reading = a.appliesTo === "consortium" && r0 === "restrict" && !(LIMIT.test(q) || FOLLOWING.test(q) || ONLY_MS.test(q)) ? "consortium" : r0;
     // control, ownership and security conditions: never "met" from the list, never a rejection from the AI alone
-    if (reading === "security") return own === "pass" ? a : set("unknown", "security");
+    if (reading === "security") return own === "pass" ? keep() : fromList("unknown", "security");
     // A result the AI gave for another reason (a gender equality plan, legal form, IP access...) under the country field
     // is not about the country: it stays as it is.
-    if (own !== "pass" && !aboutCountry(a.reason, cc)) return a;
+    if (own !== "pass" && !aboutCountry(a.reason, cc)) return keep();
     // A rule for the coordinator only ("the coordinator must be established in a Member State") is not about who may
     // take part at all: the list cannot answer it, and an AI "fail" on it stands (officialChecks turns it into
     // "coordinator not possible" instead of a rejection of the whole call).
-    if (a.appliesTo === "coordinator" && own === "fail" && (reading === "restrict" || reading === "excluded")) return a;
-    if (reading === "open" || reading === "named") return own === "pass" ? a : set("pass", "list");
-    if (reading === "excluded") return own === "fail" ? a : set("unknown", "restrict");
-    if (reading === "consortium") return set(own === "pass" ? "pass" : "unknown", "consortium");
-    if (reading === "unclear" && own === "pass") return a;
-    return set("unknown", reading);
+    if (a.appliesTo === "coordinator" && own === "fail" && (reading === "restrict" || reading === "excluded")) return keep();
+    // Admitted by name, by the general rule (Member States and Associated Countries), or by a sentence that sets no
+    // limit of its own ("described in Annex B", an extension to one more country): the list decides. A sentence the
+    // rules above cannot read that still has words of a limit ("only", "limited", "Widening") stays to verify.
+    if (reading === "unclear" && LIMIT_WORDS.test(q)) return own === "pass" ? keep() : fromList("unknown", "unclear");
+    if (reading === "open" || reading === "named" || reading === "unclear") return own === "pass" ? keep() : fromList("pass", "list");
+    if (reading === "consortium") return isEU(cc) ? (own === "pass" ? keep() : fromList("pass", "list")) : fromList("req", "consortium");
+    if (reading === "excluded" && own === "fail") return keep();
+    return fromList("unknown", "restrict");
   });
   return { conditions, corrected };
 }
@@ -625,14 +660,14 @@ function officialChecks(p, c, elig, frameworks, ai) {
     if (inList !== null) out.unshift(chk("off.country", inList ? "pass" : "fail", inList ? "off.country.pass" : "off.country.fail", { ...q(by.countries), cc: p.country }, "official"));
   }
   for (const a of reconcileAiCountry(ai, listEntry(c, p.country, elig), p.country).conditions) {
-    if (!a || !["pass", "fail", "unknown"].includes(a.result)) continue;
+    if (!a || !["pass", "fail", "unknown", "req"].includes(a.result)) continue;
     // A condition the AI scoped to the coordinator does not decide whether the organisation may take part: a "fail"
     // there means "coordinator not possible" (roleOf), and the call stays open to the organisation as a partner.
     const coordOnly = a.appliesTo === "coordinator" && a.result === "fail";
-    out.push(chk("ai." + (a.id || out.length), coordOnly ? "warn" : a.result, coordOnly ? "off.ai.coordinator" : a.basis ? "off.ai.country." + a.basis : "off.ai",
+    out.push(chk("ai." + (a.id || out.length), coordOnly ? "warn" : a.result, coordOnly ? "off.ai.coordinator" : a.basis === "team" ? "off.ai.team" : a.basis ? "off.ai.country." + a.basis : "off.ai",
       { condition: a.condition, quote: a.quote, reason: a.reason, field: a.field || "", appliesTo: a.appliesTo || "all", title: a.title || (elig && elig.title) || "", url: a.url || (elig && elig.docUrl) || "",
         ...(coordOnly ? { roleResult: "fail" } : {}),
-        ...(a.basis ? { cc: p.country, eu: EU27.has(p.country), listReason: a.listReason, aiResult: a.aiResult } : {}) }, "official-ai"));
+        ...(a.basis === "team" ? { aiResult: a.aiResult } : a.basis ? { cc: p.country, eu: EU27.has(p.country), listReason: a.listReason, aiResult: a.aiResult } : {}) }, "official-ai"));
   }
   return out;
 }
@@ -814,7 +849,7 @@ export function assess(profile, call, { now = Date.now(), weights = null, stats 
   if (dims.capacity.s >= 1) strengths.push({ code: "str.capacity", params: { size: dims.capacity.size } });
   if (e && e[0] === "Y") strengths.push({ code: "str.country", params: { cc: p.country } });
 
-  const gaps = checks.filter((x) => x.result !== "pass");
+  const gaps = checks.filter(isOpen);
   const next = recommendations(p, c, checks, dims, missing);
   const role = roleOf(p, c, checks, status, e0);
   return { callId: c.id, status, score, capApplied, geoCap, band: band(score), weights: w, dims, checks, gaps, strengths, missing, next, role, at: new Date(now).toISOString() };
@@ -830,11 +865,11 @@ export function roleOf(p, c, checks, status, elig) {
   if (status === "ineligible") return { coordinator: "no", partner: "no", code: "role.none" };
   // The official AI check found a condition the organisation does not meet as coordinator only (officialChecks).
   const aiCoord = checks.filter((x) => x.source === "official-ai" && x.params && x.params.roleResult === "fail");
-  if (aiCoord.length) return { coordinator: "no", partner: checks.every((x) => aiCoord.includes(x) || x.result === "pass") ? "yes" : "check", code: "role.aiCoordinator" };
+  if (aiCoord.length) return { coordinator: "no", partner: checks.every((x) => aiCoord.includes(x) || !isOpen(x)) ? "yes" : "check", code: "role.aiCoordinator" };
   if (by.procurer && by.procurer.result !== "pass") return { coordinator: "no", partner: "check", code: "role.pcp" };
   if (by.coordType && by.coordType.result !== "pass") {
     const cb = by.coordType.result === "warn" ? "no" : "check";
-    return { coordinator: cb, partner: checks.every((x) => x.id === "coordType" || x.result === "pass") ? "yes" : "check", code: cb === "no" ? "role.coordType" : "role.coordRule" };
+    return { coordinator: cb, partner: checks.every((x) => x.id === "coordType" || !isOpen(x)) ? "yes" : "check", code: cb === "no" ? "role.coordType" : "role.coordRule" };
   }
   if (by["off.coordinator"]) return { coordinator: "no", partner: "yes", code: by["off.coordinator"].code === "off.coordinator.forProfit" ? "role.coordNonProfit" : "role.forProfitPartner" };
   if (by.europeanNgo || (by.heis && by.heis.result !== "pass")) return { coordinator: "check", partner: status === "eligible" ? "yes" : "check", code: "role.coordRule" };
@@ -865,10 +900,11 @@ function recommendations(p, c, checks, dims, missing) {
   return out;
 }
 
-// Mandatory eligibility in numbers: requirements met, failed and still to verify (unknown, warn, missing).
+// Mandatory eligibility in numbers: requirements met, failed and still to verify (unknown, warn, missing). Consortium
+// requirements ("req") are none of these: they are counted apart.
 export function mandatorySummary(checks) {
-  const n = { pass: 0, fail: 0, verify: 0 };
-  for (const x of checks || []) n[x.result === "pass" ? "pass" : x.result === "fail" ? "fail" : "verify"]++;
+  const n = { pass: 0, fail: 0, verify: 0, req: 0 };
+  for (const x of checks || []) n[x.result === "pass" ? "pass" : x.result === "fail" ? "fail" : x.result === "req" ? "req" : "verify"]++;
   return n;
 }
 

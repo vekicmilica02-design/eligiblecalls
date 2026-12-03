@@ -1726,7 +1726,7 @@
    "summary": "EU programme for education, training, youth and sport. Calls on the Funding & Tenders Portal are the centrally managed actions (EACEA); most mobility and partnership actions are run by the national agencies.",
    "list": {
     "url": "https://erasmus-plus.ec.europa.eu/programme-guide/part-a/eligible-countries",
-    "version": "V1 – 12.11.2025 (Programme Guide 2026)",
+    "version": "V1 – 18.11.2026 (Programme Guide 2027)",
     "kind": "erasmus-guide",
     "checked": "2026-09-30"
    },
@@ -1852,12 +1852,12 @@
      "Third country associated to Erasmus+ (Programme Guide, Part A)."
     ],
     "CH": [
-     "P",
-     "Third country not associated to Erasmus+ (Region 14): some actions only, as set per action in Part B of the Programme Guide."
+     "Y",
+     "Third country associated to Erasmus+ from the 2027 Programme Guide (Part A), subject to complying with all the conditions of its association agreement."
     ],
     "GB": [
-     "P",
-     "Region 14 under the 2026 Programme Guide. The UK's association to Erasmus+ was announced on 15 April 2026 for projects funded from the 2027 call: check the call document."
+     "Y",
+     "Third country associated to Erasmus+ from the 2027 Programme Guide (Part A), subject to complying with all the conditions of its association agreement."
     ],
     "AL": [
      "P",
@@ -1909,7 +1909,7 @@
     ]
    },
    "note": "",
-   "openCalls": 50
+   "openCalls": 54
   },
   {
    "id": "JUST",
@@ -2196,7 +2196,7 @@
    "source": "UKRI Funding Finder (ukri.org)",
    "scope": "eu",
    "note": "Calls from UKRI Funding Finder (ukri.org). Eligible countries are taken from the source where it states them; otherwise check each call.",
-   "openCalls": 67
+   "openCalls": 66
   },
   {
    "id": "EIT",

@@ -5,7 +5,7 @@
 export const IDEA_TEXT = ["title", "concept", "problem", "solution", "objectives", "targetGroups", "activities", "expectedResults", "potentialPartners",
   "whyItFits", "methodology", "workPlan", "impactPathway", "dissemination", "management"];
 const EX_TEXT = ["summary", "strengths", "weaknesses", "improve"];
-const EV_C_TEXT = ["justification", "strengths", "weaknesses", "missing", "recommendations"];
+const EV_C_TEXT = ["justification", "strengths", "weaknesses", "missing", "assumptions", "recommendations"];
 
 const has = (v) => (Array.isArray(v) ? v.length > 0 : typeof v === "string" && v.trim() !== "");
 

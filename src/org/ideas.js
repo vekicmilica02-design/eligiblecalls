@@ -13,8 +13,8 @@ const countryLabel = (index, cc) => (index && index.countryNames && index.countr
 import { complete, parseJsonObject } from "./ai.js";
 import { HttpError, json, randomId, utcDay } from "./http.js";
 import { FIELD } from "../../site/org/schema.js";
-import { rubricFor, erasmusAction } from "../../site/org/rubric.js";
-import { loadGuide } from "./evaluate.js";
+import { rubricFor } from "../../site/org/rubric.js";
+import { loadGuidesFor } from "./evaluate.js";
 import { callData } from "./callfile.js";
 import { countryInList } from "../../site/org/rules.js";
 import { ideaTexts, applyIdeaTexts, evalTexts, applyEvalTexts } from "../../site/org/content.js";
@@ -343,8 +343,8 @@ export async function generateIdeas({ env, db, org, user, profile, version, body
   // Award criteria of each call, and the last below-threshold evaluation of an earlier idea for it.
   const rubrics = new Map(), previous = new Map();
   try {
-    const guide = ids.some((x) => erasmusAction(x)) ? await loadGuide(env, url) : null;
-    for (const v of valid) { const rb = rubricFor({ id: v.c.id, programme: v.c.p }, data.get(v.c.id).crit, guide); if (rb) rubrics.set(v.c.id, rb); }
+    const guides = await loadGuidesFor(env, url, ids);
+    for (const v of valid) { const rb = rubricFor({ id: v.c.id, programme: v.c.p }, data.get(v.c.id).crit, guides); if (rb) rubrics.set(v.c.id, rb); }
   } catch { /* criteria data unavailable: ideas are still generated from the call text */ }
   const marks = ids.map(() => "?").join(", ");
   const past = (await db.prepare(`SELECT call_id, idea, evaluations FROM project_ideas WHERE org_id = ? AND call_id IN (${marks}) AND evaluations IS NOT NULL`).bind(org.id, ...ids).all()).results || [];
@@ -465,8 +465,7 @@ export async function improveIdea({ env, db, org, user, profile, version, ideaId
   const idea = JSON.parse(row.idea), evs = row.evaluations ? JSON.parse(row.evaluations) : {};
   const { index, c, crit } = await callData(env, url, row.call_id, { crit: true });
   if (!c || !nextDeadline(c, now)) throw new HttpError(409, "closed");
-  const guide = erasmusAction(row.call_id) ? await loadGuide(env, url) : null;
-  const rubric = rubricFor({ id: row.call_id, programme: c.p }, crit, guide);
+  const rubric = rubricFor({ id: row.call_id, programme: c.p }, crit, await loadGuidesFor(env, url, [row.call_id]));
   const all = Object.values(evs);
   const ev = (rubric && evs[rubric.key]) || (all.length ? all.reduce((a, b) => ((b.at || 0) > (a.at || 0) ? b : a)) : null);
   if (!ev || ev.passed !== false) throw new HttpError(409, "not_below");

@@ -1,0 +1,54 @@
+{
+ "about": "Fictional Capacity Building in Higher Education application (Strand 2, Region 2 Neighbourhood East) for tests of the evaluation. All organisations, people and numbers are invented. Some parts are deliberately weak: the sustainability part gives no financing plan, and the budget is not confirmed.",
+ "callId": "ERASMUS-EDU-2027-CBHE-REGION-2",
+ "title": "GREENDIGI-EAST: digital and green teaching in regional universities of Georgia, Armenia and Moldova",
+ "lang": "en",
+ "participants": [
+  {"code": "P1", "name": "Test University of Novi Sad (fictional)", "country": "Serbia", "type": "Higher education institution", "applicant": true},
+  {"code": "P2", "name": "Fictional Technical University of Graz", "country": "Austria", "type": "Higher education institution"},
+  {"code": "P3", "name": "Fictional Kutaisi State University", "country": "Georgia", "type": "Higher education institution"},
+  {"code": "P4", "name": "Fictional Gyumri Polytechnic Institute", "country": "Armenia", "type": "Higher education institution"},
+  {"code": "P5", "name": "Fictional Balti Agrarian University", "country": "Moldova", "type": "Higher education institution"},
+  {"code": "P6", "name": "Fictional Imereti Chamber of Commerce", "country": "Georgia", "type": "Business association"}
+ ],
+ "plan": {
+  "title": "GREENDIGI-EAST", "acronym": "GDE", "durationMonths": 36,
+  "summary": "Three regional universities in Georgia, Armenia and Moldova modernise six study programmes with digital teaching and green-skills modules, with two EU/associated universities and a chamber of commerce.",
+  "objectives": [
+   {"id": "O1", "text": "Train 120 academic staff in digital teaching methods by month 18", "indicator": "staff trained", "target": "120"},
+   {"id": "O2", "text": "Accredit six updated study programmes with green-skills modules by month 30", "indicator": "programmes accredited", "target": "6"},
+   {"id": "O3", "text": "Place 90 students in internships with regional companies by month 36", "indicator": "students placed", "target": "90"}
+  ],
+  "targetGroups": [{"group": "Academic staff of the three partner universities", "reach": "120"}, {"group": "Students of the six programmes", "reach": "900"}],
+  "workPackages": [
+   {"id": "WP1", "title": "Project management and quality assurance", "lead": "P1", "start": 1, "end": 36, "pm": {"P1": 18, "P2": 4}, "objectives": ["O1"], "tasks": [{"id": "T1.1", "title": "Coordination", "lead": "P1", "months": "M1-M36"}]},
+   {"id": "WP2", "title": "Needs analysis and curriculum design", "lead": "P2", "start": 1, "end": 12, "pm": {"P2": 14, "P3": 6}, "objectives": ["O2"], "tasks": [{"id": "T2.1", "title": "Survey of staff and employers", "lead": "P2", "months": "M1-M4"}]},
+   {"id": "WP3", "title": "Staff training in digital teaching", "lead": "P3", "start": 6, "end": 18, "pm": {"P3": 12, "P4": 10}, "objectives": ["O1"], "tasks": [{"id": "T3.1", "title": "Training cycles", "lead": "P3", "months": "M6-M18"}]},
+   {"id": "WP4", "title": "Programme accreditation and internships", "lead": "P4", "start": 12, "end": 36, "pm": {"P4": 12, "P5": 12, "P6": 6}, "objectives": ["O2", "O3"], "tasks": [{"id": "T4.1", "title": "Accreditation files", "lead": "P4", "months": "M12-M30"}]},
+   {"id": "WP5", "title": "Dissemination and sustainability", "lead": "P5", "start": 1, "end": 36, "pm": {"P5": 8, "P6": 4}, "objectives": ["O3"], "tasks": [{"id": "T5.1", "title": "Regional events", "lead": "P5", "months": "M6-M36"}]}
+  ],
+  "deliverables": [], "milestones": [], "risks": [], "activities": [], "budget": []
+ },
+ "sections": {
+  "f1_1": "This Strand 2 project (Partnerships for transformation in higher education) responds to the Neighbourhood East priorities Digital transformation and Green Deal. Three regional universities outside the capitals, in Kutaisi, Gyumri and Balti, will modernise six bachelor programmes in engineering and agronomy. The general objective is to make teaching at these universities digital and to give graduates the green skills that regional employers ask for.",
+  "f1_2": "A survey of 300 teachers at the three universities in 2026 showed that 70% never used a learning platform in their courses. Employers in the Imereti, Shirak and Balti regions report that graduates lack skills in energy efficiency and precision agriculture. The specific objectives are: train 120 academic staff in digital teaching methods by month 18; accredit six updated study programmes with green-skills modules by month 30; place 90 students in internships with regional companies by month 36.",
+  "f1_3": "The project builds on the national higher education strategies of Georgia and Armenia, which ask for competence-based curricula. It does not duplicate earlier CBHE projects, which focused on capital-city universities. The cooperation with an Austrian and a Serbian university brings experience of digital teaching that the regional universities could not obtain without EU funding.",
+  "f2_1_1": "The methodology follows four steps: needs analysis, curriculum design, staff training and accreditation with internships. Each updated programme receives two green-skills modules of 6 ECTS each. Staff training runs in three cycles of 40 teachers, combining one week of mobility at the EU partner with six months of online coaching. Students take part in the design of the modules through student boards at each university.",
+  "f2_1_2": "The coordinator chairs a steering committee that meets every three months. Quality is checked by an internal quality board and an external expert who reviews the curricula. Progress is measured against the indicators of the three specific objectives and reported every six months.",
+  "f2_1_3": "Each university names a local coordinator and two trainers. The Austrian partner provides four experts in digital pedagogy, and the Serbian coordinator provides a project manager with experience of two earlier Erasmus+ projects. The chamber of commerce names one internship officer.",
+  "f2_1_4": "The requested lump sum is (to be confirmed). Most of the budget goes to staff training and to equipment for three digital teaching labs, which remain at the partner universities in Georgia, Armenia and Moldova.",
+  "f2_1_5": "The main risks are the turnover of trained staff, delays in accreditation, and a low number of internship places. The project reduces them by training two staff members per course, by starting accreditation files in month 12, and by signing internship agreements with companies in the first year.",
+  "f2_2_1": "The partnership gathers two universities from Serbia and Austria, three regional universities in Georgia, Armenia and Moldova, and the Imereti Chamber of Commerce as a non-academic partner. All three universities in the target countries are outside the capital cities.",
+  "f2_2_2": "Decisions are taken by the steering committee by consensus, or by a two-thirds majority when no consensus is reached. A partnership agreement sets the tasks and the share of the lump sum of each partner. Conflicts are first discussed between the work package leaders and then brought to the steering committee.",
+  "f3_1": "The project will reach 120 academic staff and 900 students in six programmes. At institutional level, the three universities will run digital teaching labs and updated programmes. At system level, the accredited programmes can serve as a model for other regional universities.",
+  "f3_2": "Results are shared through a project website, three regional conferences and the networks of the chamber of commerce. All teaching materials will be published as open educational resources.",
+  "f3_3": "After the project, the partner universities will continue to use the updated programmes and the labs.",
+  "f4_1": "The work plan has five work packages over 36 months. Needs analysis and curriculum design come first, staff training follows from month 6, and accreditation and internships take place in the second half of the project. Dissemination runs through the whole project.",
+  "f4_2": "Each work package has a lead partner, tasks, deliverables and milestones as shown in the tables below.",
+  "wp_WP1": "WP1 covers coordination, financial management and quality assurance. The coordinator organises the kick-off meeting in month 1 and steering committee meetings every three months.",
+  "wp_WP2": "WP2 starts with a survey of staff and employers in months 1 to 4 and ends with six curriculum designs in month 12, reviewed by the external expert.",
+  "wp_WP3": "WP3 trains 120 academic staff in three cycles between months 6 and 18, each cycle with one week at the EU partner and six months of online coaching.",
+  "wp_WP4": "WP4 prepares the accreditation files of six programmes from month 12 and organises internships for 90 students with regional companies until month 36.",
+  "wp_WP5": "WP5 runs the website, three regional conferences and the publication of open educational resources."
+ }
+}

@@ -485,6 +485,14 @@ const COUNTRY_NAMES = {
 // Serbian names, for the AI's reason when the check ran in Serbian.
 const COUNTRY_NAMES_SR = { RS: "Srbij", ME: "Crn[ae] Gor", BA: "Bosn", MK: "Severn[ae] Makedonij", AL: "Albanij", XK: "Kosov", UA: "Ukrajin", MD: "Moldavij", NO: "Norve[šs]k", IS: "Island", CH: "[ŠS]vajcarsk", GB: "Ujedinjen[aoe]g? Kraljevstv", TR: "Turs" };
 const COUNTRY_RX = Object.fromEntries(Object.entries(COUNTRY_NAMES).map(([cc, n]) => [cc, new RegExp("\\b(?:" + n + ")\\b", "i")]));
+// The code of a country written as its English name or its two-letter code ("Serbia", "RS"); null when unknown.
+const COUNTRY_EXACT = Object.entries(COUNTRY_NAMES).map(([cc, n]) => [cc, new RegExp("^(?:" + n + ")$", "i")]);
+export function countryCode(name) {
+  const s = String(name || "").replace(/^the\s+|^republic of\s+/i, "").trim();
+  if (/^[A-Z]{2}$/.test(s) && COUNTRY_NAMES[s]) return s;
+  const hit = COUNTRY_EXACT.find(([, re]) => re.test(s));
+  return hit ? hit[0] : null;
+}
 const LIMIT = /\b(?:limited|restricted)\s+to\b|\bonly\b[^.;]{0,60}\bestablished\b|\bopen (?:only )?to\b/i;
 const FOLLOWING = /\bfollowing\s+(?:additional\s+)?(?:associated\s+|third\s+|non-EU\s+)?countr/i;
 const EXCLUDE = /\bexclud(?:ed|ing|es)\b|\bexcept\b|\bother than\b|\bwith the exception of\b|\bnot eligible\b|\bineligible\b|\bcannot (?:participate|apply)\b|\bmay not (?:participate|apply)\b/i;

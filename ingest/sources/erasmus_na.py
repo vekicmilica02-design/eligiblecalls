@@ -13,7 +13,9 @@ from . import common as C
 KEY = "erasmus_na"
 NAME = "Erasmus+ Programme Guide (actions managed by the national agencies)"
 EU27 = ["AT","BE","BG","HR","CY","CZ","DK","EE","FI","FR","DE","GR","HU","IE","IT","LV","LT","LU","MT","NL","PL","PT","RO","SK","SI","ES","SE"]
-ASSOC = ["IS", "LI", "NO", "MK", "RS", "TR"]
+# Third countries associated to the Programme, per guide year (Part A, "Eligible countries"). 2027: Switzerland and
+# the United Kingdom join (Programme Guide 2027, Version 1 of 18.11.2026, PDF pages 35-36). Same lists as ingest/build.py.
+ASSOC_BY_YEAR = {2026: ["IS", "LI", "NO", "MK", "RS", "TR"], 2027: ["IS", "LI", "NO", "MK", "RS", "TR", "CH", "GB"]}
 # Cooperation Partnerships: third countries not associated, regions 1 to 3 (Belarus excepted), as partners only.
 REGIONS_1_2 = ["AL", "BA", "XK", "ME", "UA", "MD", "GE", "AM"]
 FIELDS = {"school": ("School education", "Školsko obrazovanje"), "vet": ("Vocational education and training", "Stručno obrazovanje i obuka"),
@@ -30,6 +32,9 @@ def latest_guide():
 
 def run(cache, fp_names):
     g = latest_guide()
+    if g["guideYear"] not in ASSOC_BY_YEAR:
+        raise RuntimeError(f"no list of associated countries encoded for the {g['guideYear']} guide (ASSOC_BY_YEAR)")
+    assoc = ASSOC_BY_YEAR[g["guideYear"]]
     now = C.NOW
     out, stats = [], {"guideYear": g["guideYear"], "rounds": 0, "noFutureDeadline": 0, "pageUnavailable": 0, "published": 0}
     for a in g["actions"]:
@@ -59,7 +64,7 @@ def run(cache, fp_names):
                              + f"Source: Erasmus+ Programme Guide {g['guideYear']} ({g['guideVersion']}). " + rd["quote"]),
                 conditions=cond,
                 prog="ERASMUS", progName="Erasmus+", progShort="Erasmus+",
-                countries={"eligible": EU27 + ASSOC, "complete": True, "quote": a["quotes"]["applicant"], "erasmus": True, "partners": partners},
+                countries={"eligible": EU27 + assoc, "complete": True, "quote": a["quotes"]["applicant"], "erasmus": True, "partners": partners},
                 organiser="Erasmus+ national agencies", sectors=sorted({SECTORS[f] for f in fields}),
                 applicants=["organisation", "ngo", "public", "university"] if "higher" in fields else ["organisation", "ngo", "public"],
                 partnership="consortium", erasmusAction=a["id"], guideYear=g["guideYear"],

@@ -3,7 +3,7 @@
 import { FIELDS, FIELD, ORG_TYPES, TARGET_GROUPS, SCOPES, EXPERIENCE, completeness } from "./schema.js";
 import { assessAll, assess, buildDF, band, scoreTier, STATUS_ORDER, DEFAULT_WEIGHTS, HIGH, isHigh, mandatorySummary, setGlossary, glossaryVersion, reconcileAiCountry, listEntry, isEU } from "./rules.js";
 import { TEXT_FIELDS, textHash, estTokens, nonStandardSerbian, serbianLexFix } from "./lang.js";
-import { rubricFor, erasmusAction } from "./rubric.js";
+import { rubricFor, rubricStatus, erasmusYear } from "./rubric.js";
 import { ASSIST_FIELDS, assistFields, pickPassages } from "./assist.js";
 import { templateFor, tplOf, unitsOf, checkDraft, documentModel, factsText, ERASMUS_FIELDS, suggestFacts, factWarnings, draftHash, tbcCount, tbcPlaces, fillPlace, tbcSplit, TBC_SRC, tidyText, blocksOf, cleanTitle, toLatin } from "./templates.js";
 import { makeProjects } from "./projects.js";
@@ -79,7 +79,7 @@ const S = {
     evalTitle: "Evaluation guidelines", evalLede: "How proposals are scored, taken from the official documents: Horizon Europe's General Annex D, each call's own call document, the funder's call page, and the Erasmus+ Programme Guide. Eligibility (can we apply?) and quality (would evaluators score the proposal well?) are separate questions: an eligible organisation can still submit a weak proposal.",
     evalTabCalls: "By call", evalCallsNote: "Your open calls, most compatible first. Criteria are quoted in English, the language of the official documents; the call's own documents prevail.", progL: "Programme",
     evalShowIneligible: "Also show calls you cannot apply to", evalCount: (n, k) => `${n} calls; for ${k} of them the criteria are shown here, for the others the call says where to find them.`,
-    kindL: { framework: "General Annex D", document: "Call document", page: "Funder's page", pointer: "See the call" }, openReport: "Detailed report",
+    kindL: { framework: "General Annex D", document: "Call document", page: "Funder's page", pointer: "See the call", erasmus: "Erasmus+ Programme Guide" }, openReport: "Detailed report",
     critNone: "No information on evaluation criteria for this call.", critLang: "", fromCallPage: "Specific to this call (call page):",
     critFromAnnex: (row) => `Horizon Europe General Annex D, row "${row}".`, heAnnex: "General Annex D", critFromDoc: "Section \"Award criteria\" of the call document", callDoc: "Call document", evalForm: "Evaluation form",
     critFromPage: (src) => `${src} call page, section "How we will assess your application".`, critPointer: "The criteria are not published in a form this site can read. They are in the call's own documents.", critPointerNote: "The call page says where its criteria are:",
@@ -89,7 +89,7 @@ const S = {
     heScoringTitle: "Scores and thresholds", heTwoStageTitle: "Two-stage calls", openCallsUsing: (n) => `Open calls on Eligible Calls scored this way: ${n}.`,
     heOwn: "Marie Skłodowska-Curie Actions, the European Research Council, the European Innovation Council, prizes and some partnership calls use their own criteria; their calls point to them under \"By call\".",
     retrieved: (d) => `retrieved ${d}`, repEval: "How this call is evaluated", critNotice: "Preliminary self-assessment aid. The work programme and the call's own documents prevail.",
-    guide: (y, v) => `Programme Guide ${y}, ${v}`, guideNotice: "Preliminary self-assessment aid. Evaluators score against the official guide of the call year; the guide prevails.", maxPts: (m, n) => `max ${m} points · minimum ${n}`, totalMin: (n) => `Proposals need at least ${n} points in total and at least half of the maximum in each criterion.`,
+    guide: (y, v) => `Programme Guide ${y}, ${v}`, guideNotice: "Preliminary self-assessment aid. Evaluators score against the official guide of the call year; the guide prevails.", maxPts: (m, n) => `max ${m} points · ${n === null || n === undefined ? "no individual minimum applied" : "minimum " + n}`, totalMin: (n) => `Proposals need at least ${n} points in total and at least the minimum shown for each criterion.`,
     rounds: "Deadlines in this guide (national agencies)", optional: "if the national agency organises it", where: "Apply to the Erasmus+ national agency of your country.", na: "National agencies",
     ideasTitle: "Project Generator", ideasLede: "Concepts for projects your organisation could develop, each linked to an open call listed on Eligible Calls. An AI model writes them from your saved profile and the calls you select; the calls, deadlines, eligibility and compatibility scores come from the platform's data and rules.",
     ideasAi: "AI-generated proposal: check it against the call documents before relying on it.", ideaPast: (d) => `This idea contains dates already past (${d}): change them before using it.`, ideaRegion: (r) => `The call's work takes place in ${r}, but this idea does not place its activities there. Generate it again or adapt it before using it.`, ideasPick: "Calls to build ideas on", ideasPickNote: (n) => `Your most compatible open calls: eligible or to verify, with a score of 50% or more. Up to ${n} can be used in one run.`,
@@ -153,16 +153,28 @@ const S = {
     evPass: "Above the thresholds", evFail: "Below a threshold",
     evStrengths: "Strengths", evWeak: "Weaknesses", evMissing: "Missing elements", evRec: "Recommendations",
     evNoMin: (names) => `No individual minimum for ${names}: the call document states none ("n/a"), so these criteria count only towards the overall threshold.`,
-    evAuto: (i, n) => `idea ${i} of ${n}`, evAutoDone: (n, f) => `Evaluated automatically: ${n} idea(s), ${f} below a threshold.`, evAutoRevised: (n, ok) => `${n} idea(s) below the threshold were revised using their evaluation; ${ok} now pass.`, improveRun: "Revise the idea using this evaluation", improveBusy: "Revising the idea using the evaluation…", revised: (n, t, m) => `Revised version ${n}, written to the evaluation of the earlier version (${t} / ${m}).`, trNeeded: "Part of this idea or its evaluation was written in Serbian.", trRun: "Show in English", trBusy: "Translating…", evNoteQuoted: "From the call document:", evAutoStop: "Automatic evaluation stopped:", evAutoMore: (n) => `${n} more idea(s) can be evaluated with the Evaluate button on their cards.`, evSame: "Nothing has changed since the last evaluation, so the saved result is shown.",
+    evAuto: (i, n) => `idea ${i} of ${n}`, evAutoDone: (n, f) => `Evaluated automatically: ${n} idea(s), ${f} below a threshold.`, evAutoRevised: (n, ok) => `${n} idea(s) below the threshold were revised using their evaluation; ${ok} now pass.`, improveRun: "Revise the idea using this evaluation", improveBusy: "Revising the idea using the evaluation…", revised: (n, t, m) => `Revised version ${n}, written to the evaluation of the earlier version (${t} / ${m}).`, trNeeded: "Part of this idea or its evaluation was written in Serbian.", trRun: "Show in English", trBusy: "Translating…", evNoteQuoted: "From the call document:", evNoteQuotedGuide: "From the Programme Guide:", evAutoStop: "Automatic evaluation stopped:", evAutoMore: (n) => `${n} more idea(s) can be evaluated with the Evaluate button on their cards.`, evSame: "Nothing has changed since the last evaluation, so the saved result is shown.",
     evAutoPremium: "Ideas are evaluated automatically with premium access; without it, the evaluation stays empty.", evAutoNone: "The award criteria of the selected calls are not in our data, so no idea could be evaluated automatically.",
     ideasBelow: "Below the evaluation threshold", ideaBelowChip: "Below the evaluation threshold", pickBelow: "your last idea for this call was below the evaluation threshold",
     ideasBelowNote: "The indicative evaluation scored these concepts below the threshold of their call, so they are not recommended as written. They stay here so you can revise them and evaluate again; the call itself may still suit your organisation with a different concept.",
     conceptFitBasis: "Estimated by the AI when the idea was written, from your saved profile and the call's description (title, programme, eligibility, funding and an excerpt of the call text). It rates this concept, not the organisation; the proposal PDF is not used.",
-    evalTabsNote: "Horizon Europe (General Annex D) and Erasmus+ KA210 and KA220 (Programme Guide) score every call with one set of criteria, so each has its own tab. Other programmes set their criteria in each call's own document; choose them under \"By call\" with the programme filter.",
+    evalTabsNote: "Horizon Europe (General Annex D) scores every call with one set of criteria, and the Erasmus+ Programme Guide sets the criteria of each Erasmus+ action, so each has its own tab. Other programmes set their criteria in each call's own document; choose them under \"By call\" with the programme filter.",
     evThreshold: (t, m) => `funding threshold ${t} of ${m} points`,
     evGuide: (y, v) => `Programme Guide ${y}${v ? ", " + v : ""}`, evUsedProposal: "uses the detailed proposal",
     evScore: "Score", evTotal: "Total", evPriority: "What to improve first",
     evDisclaimer: "AI-assisted indicative evaluation. It is not an official score and does not predict the funder's decision.",
+    evWhy: { guide_missing: (y, have) => `The award criteria of this Erasmus+ call are set in the Erasmus+ Programme Guide ${y}, which is not in our data yet${have && have.length ? ` (the data has the guide of ${have.join(", ")})` : ""}. The guide of another year is not used, because criteria and thresholds change from year to year. The guide of the call year:`,
+      action_unavailable: (y, a, d) => `The Erasmus+ Programme Guide ${y} sets the award criteria of this action (${a}), but that section could not be read: ${d === "page_unavailable" ? "the guide's page did not open" : "its text could not be read reliably"}. This does not mean the call has no award criteria. The guide's section:`,
+      documents_only: "The award criteria of this call are only in documents we cannot read yet, so the application cannot be evaluated here. This does not mean the call has no award criteria. The call's own documents:",
+      no_entry: "The award criteria of this call are not in our data, so the application cannot be evaluated here. The call's own documents:" },
+    evIdT: "Programme and action identified", evRegion: (c, n) => `Region ${c} (${n})`, evRegionPri: "Priorities of the region in the guide", evStrand: (n, t) => `Strand ${n}${t ? ": " + t : ""}`, evStrandNone: "Strand: not stated in the application",
+    evDocsT: "Official documents used", evWeb: "web version, Part B, award criteria", evPdf: (p) => `PDF of the guide, page${p.includes(",") ? "s" : ""} ${p}`, evPage: (p) => `guide p. ${p}`,
+    evEvidence: "Evidence in the application", evAssume: "Assumptions to confirm", evInsufficient: "Insufficiently evidenced: no passage of the application supports this score, or the evaluator could not judge it from the text. It is not counted as met.",
+    evStanding: { meets: (t, th, m) => `The total of ${t} of ${m} reaches the funding threshold of ${th}, and every minimum score is reached. This is an indication only: funding depends on the ranking against other proposals and on the budget.`,
+      below: (t, th, m, under, low) => `Below the official thresholds: ${[low ? `the total of ${t} of ${m} is under the funding threshold of ${th}` : "", under.length ? `${under.join(", ")} ${under.length > 1 ? "are under their" : "is under its"} minimum score` : ""].filter(Boolean).join("; ") || `${t} of ${m}`}. As written, the application would not be considered for funding.`,
+      unverified: () => "No overall verdict: at least one criterion is insufficiently evidenced, so the evaluation does not say that the thresholds are reached.",
+      no_threshold: () => "The documentation states no threshold to compare with." },
+    evCompetitive: "Does the application appear competitive?",
     evMade: (t) => `Evaluated ${t}`,
     premiumTag: "Premium", premiumNeeded: "The detailed PDF and the evaluation are premium features.", premiumHow: "How to get access",
     premiumUntil: (t) => `Premium access active until ${t}.`,
@@ -339,7 +351,7 @@ const S = {
     evalTitle: "Kriterijumi ocenjivanja", evalLede: "Kako se predlozi boduju, prema zvaničnim dokumentima: Opšti aneks D programa Horizont Evropa, dokument svakog poziva, stranica finansijera i Vodič kroz program Erasmus+. Podobnost (smemo li da konkurišemo?) i kvalitet (da li bi ocenjivači dobro ocenili predlog?) su odvojena pitanja: podobna organizacija i dalje može podneti slab predlog.",
     evalTabCalls: "Po pozivu", evalCallsNote: "Vaši otvoreni pozivi, najkompatibilniji prvi. Kriterijumi su navedeni na engleskom, jeziku zvaničnih dokumenata; merodavna su dokumenta samog poziva.", progL: "Program",
     evalShowIneligible: "Prikaži i pozive na koje ne možete da konkurišete", evalCount: (n, k) => `Poziva: ${n}; za ${k} kriterijumi su prikazani ovde, za ostale poziv navodi gde se nalaze.`,
-    kindL: { framework: "Opšti aneks D", document: "Dokument poziva", page: "Stranica finansijera", pointer: "Videti poziv" }, openReport: "Detaljan izveštaj",
+    kindL: { framework: "Opšti aneks D", document: "Dokument poziva", page: "Stranica finansijera", pointer: "Videti poziv", erasmus: "Vodič kroz program Erasmus+" }, openReport: "Detaljan izveštaj",
     critNone: "Nema podataka o kriterijumima ocenjivanja za ovaj poziv.", critLang: "Tekst kriterijuma je mašinski preveden sa engleskog; merodavan je zvanični tekst (pređite mišem preko teksta za original).", fromCallPage: "Posebno za ovaj poziv (stranica poziva):",
     critFromAnnex: (row) => `Opšti aneks D programa Horizont Evropa, red „${row}“.`, heAnnex: "Opšti aneks D", critFromDoc: "Odeljak „Award criteria“ dokumenta poziva", callDoc: "Dokument poziva", evalForm: "Obrazac za ocenjivanje",
     critFromPage: (src) => `Stranica poziva (${src}), odeljak „How we will assess your application“.`, critPointer: "Kriterijumi nisu objavljeni u obliku koji ovaj sajt može da pročita. Nalaze se u dokumentima samog poziva.", critPointerNote: "Stranica poziva navodi gde su kriterijumi:",
@@ -349,7 +361,7 @@ const S = {
     heScoringTitle: "Ocene i pragovi", heTwoStageTitle: "Pozivi u dve faze", openCallsUsing: (n) => `Otvorenih poziva na Eligible Calls koji se ovako ocenjuju: ${n}.`,
     heOwn: "Akcije Marije Sklodovske-Kiri, Evropski istraživački savet, Evropski savet za inovacije, nagrade i neki pozivi partnerstava imaju sopstvene kriterijume; njihovi pozivi upućuju na njih u delu „Po pozivu“.",
     retrieved: (d) => `preuzeto ${d}`, repEval: "Kako se ovaj poziv ocenjuje", critNotice: "Pomoć za preliminarnu samoprocenu. Merodavni su program rada i dokumenta samog poziva.",
-    guide: (y, v) => `Vodič kroz program ${y}, ${String(v).replace(/^Version (\d+) of /, "verzija $1 od ")}`, guideNotice: "Pomoć za preliminarnu samoprocenu. Ocenjivači boduju prema zvaničnom vodiču za godinu poziva; vodič je merodavan.", maxPts: (m, n) => `najviše ${m} bodova · najmanje ${n}`, totalMin: (n) => `Predlog mora imati najmanje ${n} bodova ukupno i najmanje polovinu maksimuma po svakom kriterijumu.`,
+    guide: (y, v) => `Vodič kroz program ${y}, ${String(v).replace(/^Version (\d+) of /, "verzija $1 od ")}`, guideNotice: "Pomoć za preliminarnu samoprocenu. Ocenjivači boduju prema zvaničnom vodiču za godinu poziva; vodič je merodavan.", maxPts: (m, n) => `najviše ${m} bodova · ${n === null || n === undefined ? "bez pojedinačnog minimuma" : "najmanje " + n}`, totalMin: (n) => `Predlog mora imati najmanje ${n} bodova ukupno i najmanje navedeni minimum po svakom kriterijumu.`,
     rounds: "Rokovi u ovom vodiču (nacionalne agencije)", optional: "ako ga nacionalna agencija organizuje", where: "Prijava se podnosi Erasmus+ nacionalnoj agenciji vaše zemlje.", na: "Nacionalne agencije",
     ideasTitle: "Generator projekata", ideasLede: "Koncepti projekata koje vaša organizacija može da razvije, svaki vezan za otvoren poziv sa Eligible Calls. Piše ih AI model na osnovu sačuvanog profila i poziva koje izaberete; pozivi, rokovi, podobnost i ocene kompatibilnosti potiču iz podataka i pravila platforme.",
     ideasAi: "Predlog koji je napisao AI: proverite ga u dokumentaciji poziva pre nego što se na njega oslonite.", ideaPast: (d) => `Ova ideja sadrži datume koji su već prošli (${d}): izmenite ih pre upotrebe.`, ideaRegion: (r) => `Aktivnosti poziva odvijaju se u regionu ${r}, ali ova ideja ne smešta aktivnosti tamo. Generišite je ponovo ili je prilagodite pre upotrebe.`, ideasPick: "Pozivi za ideje", ideasPickNote: (n) => `Vaši najkompatibilniji otvoreni pozivi: podobni ili za proveru, sa ocenom od najmanje 50%. U jednom pokretanju može se koristiti najviše ${n}.`,
@@ -413,16 +425,28 @@ const S = {
     evPass: "Iznad pragova", evFail: "Ispod praga",
     evStrengths: "Snage", evWeak: "Slabosti", evMissing: "Elementi koji nedostaju", evRec: "Preporuke",
     evNoMin: (names) => `Nema pojedinačnog minimuma za: ${names}. Dokument poziva ga ne navodi („n/a“), pa se ovi kriterijumi računaju samo u ukupni prag.`,
-    evAuto: (i, n) => `ideja ${i} od ${n}`, evAutoDone: (n, f) => `Automatski ocenjeno: ${n} ideja, ispod praga: ${f}.`, evAutoRevised: (n, ok) => `Ideje ispod praga dorađene na osnovu ocene: ${n}; sada prolazi: ${ok}.`, improveRun: "Doradi ideju na osnovu ove ocene", improveBusy: "Ideja se dorađuje na osnovu ocene…", revised: (n, t, m) => `Dorađena verzija ${n}, napisana na osnovu ocene prethodne verzije (${t} / ${m}).`, trNeeded: "Deo ove ideje ili njene ocene nije napisan na standardnom srpskom jeziku.", trRun: "Prikaži na srpskom", trBusy: "Prevodi se…", evNoteQuoted: "Iz dokumenta poziva (citat na engleskom):", evAutoStop: "Automatsko ocenjivanje je zaustavljeno:", evAutoMore: (n) => `Preostale ideje (${n}) možete oceniti dugmetom „Oceni“ na njihovim karticama.`, evSame: "Od poslednje ocene ništa se nije promenilo, pa je prikazan sačuvani rezultat.",
+    evAuto: (i, n) => `ideja ${i} od ${n}`, evAutoDone: (n, f) => `Automatski ocenjeno: ${n} ideja, ispod praga: ${f}.`, evAutoRevised: (n, ok) => `Ideje ispod praga dorađene na osnovu ocene: ${n}; sada prolazi: ${ok}.`, improveRun: "Doradi ideju na osnovu ove ocene", improveBusy: "Ideja se dorađuje na osnovu ocene…", revised: (n, t, m) => `Dorađena verzija ${n}, napisana na osnovu ocene prethodne verzije (${t} / ${m}).`, trNeeded: "Deo ove ideje ili njene ocene nije napisan na standardnom srpskom jeziku.", trRun: "Prikaži na srpskom", trBusy: "Prevodi se…", evNoteQuoted: "Iz dokumenta poziva (citat na engleskom):", evNoteQuotedGuide: "Iz Vodiča kroz program (citat na engleskom):", evAutoStop: "Automatsko ocenjivanje je zaustavljeno:", evAutoMore: (n) => `Preostale ideje (${n}) možete oceniti dugmetom „Oceni“ na njihovim karticama.`, evSame: "Od poslednje ocene ništa se nije promenilo, pa je prikazan sačuvani rezultat.",
     evAutoPremium: "Ideje se automatski ocenjuju uz premijum pristup; bez njega ocena ostaje prazna.", evAutoNone: "Kriterijumi za dodelu izabranih poziva nisu u našim podacima, pa nijedna ideja nije mogla automatski da se oceni.",
     ideasBelow: "Ispod praga ocenjivanja", ideaBelowChip: "Ispod praga ocenjivanja", pickBelow: "vaša poslednja ideja za ovaj poziv bila je ispod praga ocenjivanja",
     ideasBelowNote: "Okvirna ocena je ove koncepte bodovala ispod praga njihovog poziva, pa ih u ovom obliku ne preporučujemo. Ostaju ovde da biste ih doradili i ponovo ocenili; sam poziv i dalje može da odgovara vašoj organizaciji uz drugačiji koncept.",
     conceptFitBasis: "AI procena napravljena kada je ideja napisana, na osnovu sačuvanog profila i opisa poziva (naziv, program, podobnost, finansiranje i deo teksta poziva). Ocenjuje ovaj koncept, a ne organizaciju; PDF predloga se ne koristi.",
-    evalTabsNote: "Horizont Evropa (Opšti aneks D) i Erasmus+ KA210 i KA220 (Vodič kroz program) ocenjuju svaki poziv istim kriterijumima, pa svaki ima svoju karticu. Ostali programi navode kriterijume u dokumentu svakog poziva; izaberite ih pod „Po pozivu“ pomoću filtera programa.",
+    evalTabsNote: "Horizont Evropa (Opšti aneks D) ocenjuje svaki poziv istim kriterijumima, a Vodič kroz program Erasmus+ utvrđuje kriterijume za svaku Erasmus+ aktivnost, pa svaki ima svoju karticu. Ostali programi navode kriterijume u dokumentu svakog poziva; izaberite ih pod „Po pozivu“ pomoću filtera programa.",
     evThreshold: (t, m) => `prag za finansiranje ${t} od ${m} bodova`,
     evGuide: (y, v) => `Vodič kroz program ${y}${v ? ", " + v : ""}`, evUsedProposal: "korišćen detaljan predlog",
     evScore: "Bodovi", evTotal: "Ukupno", evPriority: "Šta prvo poboljšati",
     evDisclaimer: "Okvirna ocena uz pomoć AI. Nije zvanična ocena i ne predviđa odluku finansijera.",
+    evWhy: { guide_missing: (y, have) => `Kriterijumi za dodelu ovog Erasmus+ poziva utvrđeni su u Vodiču kroz program Erasmus+ za ${y}. godinu, koji još nije u našim podacima${have && have.length ? ` (u podacima je vodič za ${have.join(", ")})` : ""}. Vodič za drugu godinu se ne koristi, jer se kriterijumi i pragovi menjaju iz godine u godinu. Vodič za godinu poziva:`,
+      action_unavailable: (y, a, d) => `Vodič kroz program Erasmus+ za ${y}. godinu utvrđuje kriterijume za dodelu ove aktivnosti (${a}), ali taj deo nije mogao da se pročita: ${d === "page_unavailable" ? "stranica vodiča se nije otvorila" : "njen tekst nije mogao pouzdano da se pročita"}. To ne znači da poziv nema kriterijume za dodelu. Deo vodiča:`,
+      documents_only: "Kriterijumi za dodelu ovog poziva nalaze se samo u dokumentima koje još ne možemo da pročitamo, pa prijava ovde ne može da se oceni. To ne znači da poziv nema kriterijume za dodelu. Dokumenta poziva:",
+      no_entry: "Kriterijumi za dodelu ovog poziva nisu u našim podacima, pa prijava ovde ne može da se oceni. Dokumenta poziva:" },
+    evIdT: "Prepoznati program i aktivnost", evRegion: (c, n) => `Region ${c} (${n})`, evRegionPri: "Prioriteti regiona u vodiču", evStrand: (n, t) => `Strand ${n}${t ? ": " + t : ""}`, evStrandNone: "Strand: nije naveden u prijavi",
+    evDocsT: "Korišćena zvanična dokumenta", evWeb: "veb-verzija, deo B, kriterijumi za dodelu", evPdf: (p) => `PDF vodiča, str. ${p}`, evPage: (p) => `vodič, str. ${p}`,
+    evEvidence: "Dokazi u prijavi", evAssume: "Pretpostavke koje treba potvrditi", evInsufficient: "Nedovoljno potkrepljeno: nijedan deo prijave ne potkrepljuje ovu ocenu, ili ocenjivač nije mogao da je proceni iz teksta. Ne računa se kao ispunjeno.",
+    evStanding: { meets: (t, th, m) => `Ukupno ${t} od ${m} dostiže prag za finansiranje od ${th}, a dostignut je i minimum svakog kriterijuma. Ovo je samo okvirno: finansiranje zavisi od rangiranja u odnosu na druge predloge i od budžeta.`,
+      below: (t, th, m, under, low) => `Ispod zvaničnih pragova: ${[low ? `ukupno ${t} od ${m} je ispod praga za finansiranje od ${th}` : "", under.length ? `ispod minimuma: ${under.join(", ")}` : ""].filter(Boolean).join("; ") || `${t} od ${m}`}. U ovom obliku prijava ne bi bila razmatrana za finansiranje.`,
+      unverified: () => "Bez ukupnog zaključka: bar jedan kriterijum je nedovoljno potkrepljen, pa ocena ne tvrdi da su pragovi dostignuti.",
+      no_threshold: () => "Dokumentacija ne navodi prag za poređenje." },
+    evCompetitive: "Da li je prijava konkurentna?",
     evMade: (t) => `Ocenjeno ${t}`,
     premiumTag: "Premium", premiumNeeded: "Detaljan PDF i ocena su premium funkcije.", premiumHow: "Kako dobiti pristup",
     premiumUntil: (t) => `Premium pristup važi do ${t}.`,
@@ -1956,7 +1980,8 @@ afterRender.match = () => {
 };
 
 /* ---------- evaluation guidelines ---------- */
-// Criteria per call (site/org/criteria.json, written by ingest/award_criteria.py) and Erasmus+ KA210/KA220 (erasmus-2026.json).
+// Criteria per call (site/org/criteria.json, written by ingest/award_criteria.py) and the Erasmus+ Programme Guide of each call year
+// (site/org/erasmus-<year>.json, written by ingest/erasmus_guide.py).
 async function loadCriteria() {
   if (!ST.crit) { try { const r = await fetch("org/criteria.json", { cache: "no-cache" }); ST.crit = r.ok ? await r.json() : { calls: {}, frameworks: {} }; } catch { ST.crit = { calls: {}, frameworks: {} }; } }
   return ST.crit;
@@ -1966,7 +1991,18 @@ async function loadFormsIdx() {
   if (ST.formsIdx === undefined) { try { const r = await fetch("org/forms-index.json", { cache: "no-cache" }); ST.formsIdx = r.ok ? await r.json() : null; } catch { ST.formsIdx = null; } }
   return ST.formsIdx;
 }
-async function loadGuide() { if (!ST.guide) { const r = await fetch("org/erasmus-2026.json", { cache: "no-cache" }); ST.guide = await r.json(); } return ST.guide; }
+// Erasmus+ Programme Guides by call year (site/org/erasmus-<year>.json, ingest/erasmus_guide.py). A year without a guide
+// stays missing: the guide of another year is never used for a call (site/org/rubric.js).
+async function loadGuides(idsOrYears) {
+  const G = ST.guides || (ST.guides = {});
+  for (const y of new Set((idsOrYears || []).map((x) => (typeof x === "number" ? x : erasmusYear(x))).filter(Boolean))) {
+    if (y in G) continue;
+    try { const r = await fetch(`org/erasmus-${y}.json`, { cache: "no-cache" }); G[y] = r.ok ? await r.json() : null; } catch { G[y] = null; }
+  }
+  return guidesNow();
+}
+const guidesNow = () => Object.fromEntries(Object.entries(ST.guides || {}).filter(([, g]) => g));
+const latestGuide = () => Object.values(guidesNow()).sort((a, b) => b.guideYear - a.guideYear)[0] || null;
 const ext = (url, label) => (url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(label)} ↗</a>` : "");
 const pts = (n) => String(n).replace(/\.0$/, "");
 // Official text, kept in its own language (English) and nesting
@@ -2009,11 +2045,19 @@ function critHTML(e, c) {
   }
   return `<p class="fine">${esc(T(e.note ? "critPointerNote" : "critPointer"))}</p>${note}<p>${ext(e.url || (c && c.url), T(e.url && /\.pdf($|\?)/i.test(e.url) ? "callDoc" : "official"))}${e.evalForm ? " · " + ext(e.evalForm, T("evalForm")) : ""}</p>`;
 }
-const KIND_ORDER = { framework: 0, document: 0, page: 0, pointer: 1 };
+const KIND_ORDER = { framework: 0, document: 0, page: 0, erasmus: 0, pointer: 1 };
+// An Erasmus+ topic's criteria from the Programme Guide of its year (site/org/rubric.js).
+function erasmusCritHTML(rb) {
+  return `<p class="fine">${esc(evTitle(rb))} · <a href="${esc(rb.url)}" target="_blank" rel="noopener">${esc(rb.sourceTitle)} ↗</a>${rb.pdf ? ` · <a href="${esc(rb.pdf.url)}#page=${rb.pdf.pages[0]}" target="_blank" rel="noopener">${esc(T("evPdf", rb.pdf.pages.join(", ")))} ↗</a>` : ""}</p>${critLang()}
+    ${rb.region ? `<p class="fine">${esc(T("evRegion", rb.region.code, rb.region.name))}${rb.region.priorities ? ` · ${esc(T("evRegionPri"))}: <span lang="en">${esc(rb.region.priorities)}</span>` : ""}</p>` : ""}
+    <p>${esc(T("totalMin", rb.total.threshold))}</p>
+    <div class="crit-list">${rb.criteria.map((c) => `<div class="crit"><h3><span>${crBoth(c.name)}</span><span class="fine num">${esc(T("maxPts", c.max, c.min))}${c.page ? " · " + esc(T("evPage", c.page)) : ""}</span></h3><ul>${c.aspects.map((a) => `<li lang="en">${esc(a)}</li>`).join("")}</ul></div>`).join("")}</div>
+    <ul class="fine ev-notes">${rb.notes.map((n) => `<li lang="en">${esc(n)}</li>`).join("")}</ul>`;
+}
 async function secEvaluation() {
   const crit = await loadCriteria();
   const tab = ST.evalTab || "calls", id = ST.org.id;
-  const tabs = [["calls", T("evalTabCalls")], ["horizon", "Horizon Europe"], ["erasmus", "Erasmus+ KA210 · KA220"]];
+  const tabs = [["calls", T("evalTabCalls")], ["horizon", "Horizon Europe"], ["erasmus", "Erasmus+"]];
   const head = `<h1>${esc(T("evalTitle"))}</h1><p class="lede">${esc(T("evalLede"))}</p>
     <div class="etabs" role="tablist">${tabs.map(([k, l]) => `<button type="button" role="tab" class="etab${tab === k ? " on" : ""}" aria-selected="${tab === k}" data-etab="${k}">${esc(l)}</button>`).join("")}</div>
     <p class="fine">${esc(T("evalTabsNote"))}</p>`;
@@ -2028,13 +2072,20 @@ async function secEvaluation() {
       <p class="fine">${esc(T("heOwn"))}</p>`;
   }
   if (tab === "erasmus") {
-    const g = await loadGuide();
-    return head + `<p class="fine"><a href="${esc(g.guideUrl)}" target="_blank" rel="noopener">${esc(T("guide", g.guideYear, g.guideVersion))} ↗</a> · ${esc(T("guideNotice"))}</p>
+    const years = [...new Set((EC.CALLS || []).map((c) => erasmusYear(c.id)).filter(Boolean))];
+    await loadGuides(years.length ? years : [2026]);
+    const g = latestGuide();
+    if (!g) return head + `<p class="note err">${esc(T("errors.data_unavailable"))}</p>`;
+    const critList = (cs) => `<div class="crit-list">${cs.map((c) => `<div class="crit"><h3><span>${crBoth(c.name)}</span><span class="fine num">${esc(T("maxPts", c.max, c.min))}${c.pdfPage ? " · " + esc(T("evPage", c.pdfPage)) : ""}</span></h3><ul>${(c.aspects ? c.aspects.map((a) => (a.strand ? `(Strand ${a.strand.join(", ")}) ` : "") + (a.label ? a.label + ": " : "") + a.text) : c.points).map((p) => `<li lang="en">${esc(p)}</li>`).join("")}</ul></div>`).join("")}</div>`;
+    return head + `<p class="fine"><a href="${esc(g.guideUrl)}" target="_blank" rel="noopener">${esc(T("guide", g.guideYear, g.guideVersion))} ↗</a>${g.pdf && g.pdf.used ? ` · <a href="${esc(g.pdf.url)}" target="_blank" rel="noopener">PDF ↗</a>` : ""} · ${esc(T("guideNotice"))}</p>${critLang()}
     ${g.actions.map((a) => `<section class="oi-card"><h2>${esc(a.id)} · ${esc(nm(a.name))}</h2>
       <p class="fine">${esc(T("where"))} <a href="${esc(g.nationalAgenciesUrl)}" target="_blank" rel="noopener">${esc(T("na"))} ↗</a> · <a href="${esc(a.url)}" target="_blank" rel="noopener">Programme Guide ↗</a></p>
-      <p>${esc(T("totalMin", a.threshold.total))}</p>
-      <div class="crit-list">${a.criteria.map((c) => `<div class="crit"><h3><span>${esc(crName(c.name))}</span><span class="fine num">${esc(T("maxPts", c.max, c.min))}</span></h3><ul>${c.points.map((p) => `<li>${esc(p)}</li>`).join("")}</ul></div>`).join("")}</div>
-      <h3>${esc(T("rounds"))}</h3><ul>${a.rounds.map((r) => `<li>${esc(r.deadline.slice(0, 10))} ${esc(r.deadline.slice(11, 16))} (Brussels)${r.kind === "optional" ? ", " + esc(T("optional")) : ""}</li>`).join("")}</ul></section>`).join("")}`;
+      <p>${esc(T("totalMin", a.threshold.total))}</p>${critList(a.criteria)}
+      <h3>${esc(T("rounds"))}</h3><ul>${a.rounds.map((r) => `<li>${esc(r.deadline.slice(0, 10))} ${esc(r.deadline.slice(11, 16))} (Brussels)${r.kind === "optional" ? ", " + esc(T("optional")) : ""}</li>`).join("")}</ul></section>`).join("")}
+    ${(g.centralised || []).map((a) => `<section class="oi-card"><h2>${esc(nm(a.name))}</h2><p class="fine"><a href="${esc(a.url)}" target="_blank" rel="noopener">Programme Guide ↗</a> · EACEA</p>
+      ${a.sets.map((st) => `${a.sets.length > 1 && st.name ? `<h3>${esc(nm(st.name))}</h3>` : ""}<p class="fine">${st.pageTopicIds.map(esc).join(", ")}</p>
+        <p>${esc(T("totalMin", st.threshold.total))}</p><details class="crit-full"><summary>${esc(T("fullText"))}</summary>${critList(st.criteria)}<p class="fine" lang="en">${esc(st.threshold.sentence)}</p></details>`).join("")}</section>`).join("")}
+    ${(g.unavailable || []).length ? `<section class="oi-card"><h2>${esc(T("evDocsT"))}</h2><ul>${g.unavailable.map((u) => `<li>${esc(T("evWhy").action_unavailable(g.guideYear, nm(u.name), u.reason))} <a href="${esc(u.url)}" target="_blank" rel="noopener">↗</a></li>`).join("")}</ul></section>` : ""}`;
   }
   // By call: the organisation's open calls, most compatible first, with the criteria each one is scored against
   const EF = ST.evalF || (ST.evalF = { prog: "", all: false, shown: 20 });
@@ -2042,14 +2093,19 @@ async function secEvaluation() {
   const progs = [...new Set(res.map((r) => r.call.programme))].sort();
   const list = res.filter((r) => (EF.all || r.status !== "ineligible") && (!EF.prog || r.call.programme === EF.prog))
     .sort((a, b) => (KIND_ORDER[(crit.calls[a.callId] || {}).kind] ?? 1) - (KIND_ORDER[(crit.calls[b.callId] || {}).kind] ?? 1) || b.score - a.score);
-  const withCrit = list.filter((r) => (crit.calls[r.callId] || {}).kind && crit.calls[r.callId].kind !== "pointer").length;
+  await loadGuides(list.map((r) => r.callId));
+  const epOf = (cid) => { if (!erasmusYear(cid)) return null; const x = rubricStatus({ id: cid }, crit, guidesNow()); return x && x.rubric && x.rubric.kind === "erasmus" ? x.rubric : null; };
+  const kindOf = (cid) => (epOf(cid) ? "erasmus" : (crit.calls[cid] || {}).kind || "pointer");
+  list.sort((a, b) => (KIND_ORDER[kindOf(a.callId)] ?? 1) - (KIND_ORDER[kindOf(b.callId)] ?? 1) || b.score - a.score);
+  const withCrit = list.filter((r) => kindOf(r.callId) !== "pointer").length;
   return head + `<p class="fine">${esc(T("evalCallsNote"))}</p>
     <div class="oi-row"><select id="evProg" aria-label="${esc(T("progL"))}"><option value="">${esc(T("fProg"))}</option>${progs.map((p) => `<option value="${esc(p)}"${EF.prog === p ? " selected" : ""}>${esc((EC.P[p] || {}).short || p)}</option>`).join("")}</select>
       <label class="opt"><input type="checkbox" id="evAll"${EF.all ? " checked" : ""}> ${esc(T("evalShowIneligible"))}</label></div>
     <p class="fine" role="status">${esc(T("evalCount", list.length, withCrit))}</p>
     <div class="match-list">${list.slice(0, EF.shown).map((r) => { const c = r.call, e = crit.calls[r.callId], dl = EC.nextDl(c);
-      return `<details class="oi-card eval-call"><summary><span class="eval-t">${trs(c.title)}</span><span class="oi-row fine"><span>${esc((EC.P[c.programme] || {}).short || c.programme)}</span>${dl ? `<span>${esc(EC.fmtDate(dl))}</span>` : ""}${scoreNum(r.score)}${statusBadge(r.status)}<span class="sc-chip ${e && e.kind !== "pointer" ? "t-high" : "t-low"}">${esc(T("kindL." + (e ? e.kind : "pointer")))}</span></span></summary>
-        <div class="eval-body">${critHTML(e, c)}<p class="fine"><a href="#org/${id}/match/${encodeURIComponent(c.key)}">${esc(T("openReport"))} →</a></p></div></details>`; }).join("")}</div>
+      const ep = epOf(c.id), k = kindOf(c.id);
+      return `<details class="oi-card eval-call"><summary><span class="eval-t">${trs(c.title)}</span><span class="oi-row fine"><span>${esc((EC.P[c.programme] || {}).short || c.programme)}</span>${dl ? `<span>${esc(EC.fmtDate(dl))}</span>` : ""}${scoreNum(r.score)}${statusBadge(r.status)}<span class="sc-chip ${k !== "pointer" ? "t-high" : "t-low"}">${esc(T("kindL." + k))}</span></span></summary>
+        <div class="eval-body">${ep ? erasmusCritHTML(ep) : critHTML(e, c)}<p class="fine"><a href="#org/${id}/match/${encodeURIComponent(c.key)}">${esc(T("openReport"))} →</a></p></div></details>`; }).join("")}</div>
     ${list.length > EF.shown ? `<button type="button" class="btn ghost" id="evMore">${esc(T("more"))}</button>` : ""}`;
 }
 afterRender.evaluation = () => {
@@ -2079,6 +2135,8 @@ const CRIT_SR = {
   "Quality — Project team and cooperation arrangements": "Kvalitet — projektni tim i aranžmani saradnje", "Quality — Partnership and cooperation arrangements": "Kvalitet — partnerstvo i aranžmani saradnje",
   "Partnership and cooperation arrangements": "Partnerstvo i aranžmani saradnje", "Quality of the project design and implementation": "Kvalitet osmišljavanja i sprovođenja projekta",
   "Quality of the partnership and cooperation arrangements": "Kvalitet partnerstva i aranžmana saradnje",
+  "Relevance of the project": "Relevantnost projekta", "Quality of the partnership and the cooperation arrangements": "Kvalitet partnerstva i aranžmana saradnje",
+  "Sustainability, impact and dissemination of the expected results": "Održivost, uticaj i diseminacija očekivanih rezultata",
 };
 const TITLE_SR = [
   ["Research and innovation actions (RIA), Innovation actions (IA)", "Istraživačke i inovacione akcije (RIA), inovacione akcije (IA)"],
@@ -2100,9 +2158,11 @@ const NOTE_SR = {
 const crName = (n) => (L() === "sr" && CRIT_SR[n]) || n;
 const trTitle = (t) => (L() === "sr" ? TITLE_SR.reduce((s, [en, sr]) => s.split(en).join(sr), String(t || "")) : t);
 const noteText = (n) => (L() === "sr" ? NOTE_SR[n] || null : n);
-const evTitle = (e) => trTitle(e.title) || `Erasmus+ ${e.action} · ${nm(e.actionName)}`;
+const evTitle = (e) => (e.names && e.guideYear ? `Erasmus+ ${e.guideYear} · ${e.names[L()] || e.names.en}` : trTitle(e.title) || `Erasmus+ ${e.action} · ${nm(e.actionName)}`);
+// The official criterion name stays visible next to its Serbian form.
+const crBoth = (n) => (crName(n) !== n ? `${esc(crName(n))} <span class="fine" lang="en">(${esc(n)})</span>` : esc(n));
 const evSource = (e) => e.sourceUrl ? `<a href="${esc(e.sourceUrl)}" target="_blank" rel="noopener">${esc(e.sourceTitle || T("evSourceDoc"))} ↗</a>` : e.guideUrl ? `<a href="${esc(e.guideUrl)}" target="_blank" rel="noopener">${esc(T("evGuide", e.guideYear, e.guideVersion))} ↗</a>` : esc(e.sourceTitle || "");
-const evShort = (e, k) => (e.kind === "horizon" ? "Horizon Europe" : e.kind === "document" ? T("evShortDoc") : e.kind === "text" ? T("evShortText") : k);
+const evShort = (e, k) => (e.kind === "horizon" ? "Horizon Europe" : e.kind === "document" ? T("evShortDoc") : e.kind === "text" ? T("evShortText") : e.kind === "erasmus" && e.action ? "Erasmus+ " + e.action : k);
 const ptsTxt = (n) => (n === null || n === undefined ? "–" : String(Math.round(n * 10) / 10));
 // Criteria without an individual minimum, when the documentation does set thresholds elsewhere (CERV: only Relevance
 // has one, Quality and Impact are "n/a" in the call document's table): said once, so "–" is not read as missing data.
@@ -2113,22 +2173,42 @@ const noMinNote = (e) => {
 };
 function evalHTML(e) {
   const pct = (a, b) => (b ? Math.round((100 * a) / b) : 0);
-  const verdict = e.passed === true ? `<span class="st eligible">${esc(T("evPass"))}</span>` : e.passed === false ? `<span class="st ineligible">${esc(T("evFail"))}</span>` : `<span class="st potential">${esc(T("evNoThreshold"))}</span>`;
+  const st = e.standing || (e.passed === true ? "meets" : e.passed === false ? "below" : null);
+  const verdict = e.passed === true ? `<span class="st eligible">${esc(T("evPass"))}</span>` : e.passed === false ? `<span class="st ineligible">${esc(T("evFail"))}</span>`
+    : st === "unverified" ? `<span class="st potential">${esc(T("evStanding.unverified").split(":")[0])}</span>` : `<span class="st potential">${esc(T("evNoThreshold"))}</span>`;
   const mark = (ok) => (ok === true ? " ✓" : ok === false ? " ✗" : "");
+  const bar = (c) => `<span class="ev-bar" aria-hidden="true"><i class="${tierCls(pct(c.score, c.max))}" style="width:${pct(c.score, c.max)}%"></i>${c.min !== null && c.min !== undefined ? `<b style="left:${pct(c.min, c.max)}%"></b>` : ""}</span>`;
+  const pages = e.criteriaPages || [];
+  // Programme, action, region and strand, and the documents the criteria come from (Erasmus+)
+  const ident = e.kind === "erasmus" && e.names ? `<div class="ev-id"><h4>${esc(T("evIdT"))}</h4><ul>
+      <li><b>${esc(evTitle(e))}</b></li>
+      ${e.region ? `<li>${esc(T("evRegion", e.region.code, e.region.name))}${e.region.priorities ? `<div class="fine">${esc(T("evRegionPri"))}: <span lang="en">${esc(e.region.priorities)}</span></div>` : ""}</li>` : ""}
+      ${e.strand !== undefined && e.strand !== null ? `<li>${esc(T("evStrand", e.strand, ""))}</li>` : e.action === "CBHE" ? `<li>${esc(T("evStrandNone"))}</li>` : ""}
+    </ul><h4>${esc(T("evDocsT"))}</h4><ul>
+      <li>${e.sourceUrl ? `<a href="${esc(e.sourceUrl)}" target="_blank" rel="noopener">${esc(e.sourceTitle)} ↗</a>` : esc(e.sourceTitle || "")} · ${esc(T("evWeb"))}</li>
+      ${e.pdf && e.pdf.url ? `<li><a href="${esc(e.pdf.url)}#page=${e.pdf.pages[0] || 1}" target="_blank" rel="noopener">${esc(T("evPdf", e.pdf.pages.join(", ")))} ↗</a></li>` : ""}
+    </ul></div>` : "";
+  const under = e.criteria.filter((c) => c.pass === false).map((c) => crName(c.name));
+  const standingP = st ? `<div class="ev-standing ${st}"><h4>${esc(T("evCompetitive"))}</h4><p>${esc(T("evStanding." + st, ptsTxt(e.total), ptsTxt(e.threshold), ptsTxt(e.max), under, e.passesTotal === false))}</p></div>` : "";
   return `<div class="ev-res"><div class="oi-row"><b>${esc(evTitle(e))}</b><span class="sc-chip ${tierCls(pct(e.total, e.max))}">${ptsTxt(e.total)} / ${ptsTxt(e.max)}</span>${verdict}</div>
     <p class="fine">${esc(T("evBasis"))}: ${evSource(e)}${e.threshold !== null && e.threshold !== undefined ? " · " + esc(T("evThreshold", ptsTxt(e.threshold), ptsTxt(e.max))) : " · " + esc(T("evNoTotal"))}${e.kind === "text" ? " · " + esc(T("evTextScale")) : ""}${e.usedProposal ? " · " + esc(T("evUsedProposal")) : ""}</p>
+    ${ident}
     <div class="tw"><table class="oi-t ev-t"><thead><tr><th>${esc(T("criterion"))}</th><th class="num">${esc(T("evScore"))}</th><th class="num">${esc(T("minPass"))}</th></tr></thead><tbody>
-      ${e.criteria.map((c) => `<tr><td>${esc(crName(c.name))}${c.quote ? `<div class="fine">“${esc(c.quote)}”</div>` : ""}</td><td class="num"><b class="scn ${tierCls(pct(c.score, c.max))}">${ptsTxt(c.score)} / ${ptsTxt(c.max)}</b></td><td class="num">${c.min === null || c.min === undefined ? "–" : ptsTxt(c.min) + mark(c.pass)}</td></tr>`).join("")}
+      ${e.criteria.map((c, i) => `<tr><td>${crBoth(c.name)}${pages[i] ? ` <span class="fine">· ${esc(T("evPage", pages[i]))}</span>` : ""}${c.quote ? `<div class="fine">“${esc(c.quote)}”</div>` : ""}${c.insufficient ? `<div class="fine warn">⚠ ${esc(T("evInsufficient").split(":")[0])}</div>` : ""}${bar(c)}</td><td class="num"><b class="scn ${tierCls(pct(c.score, c.max))}">${ptsTxt(c.score)} / ${ptsTxt(c.max)}</b></td><td class="num">${c.min === null || c.min === undefined ? "–" : ptsTxt(c.min) + mark(c.pass)}</td></tr>`).join("")}
       <tr class="tot"><td>${esc(T("evTotal"))}</td><td class="num"><b>${ptsTxt(e.total)} / ${ptsTxt(e.max)}</b></td><td class="num">${e.threshold === null || e.threshold === undefined ? "–" : ptsTxt(e.threshold) + mark(e.passesTotal)}</td></tr></tbody></table></div>
-    ${(e.notes || []).length ? `<ul class="fine ev-notes">${e.notes.map((n) => { const t = noteText(n); return t ? `<li>${esc(t)}</li>` : `<li>${esc(T("evNoteQuoted"))} <i lang="en">“${esc(n)}”</i></li>`; }).join("")}</ul>` : ""}
+    ${standingP}
+    ${(e.notes || []).length ? `<ul class="fine ev-notes">${e.notes.map((n) => { const t = noteText(n); return t ? `<li>${esc(t)}</li>` : `<li>${esc(T(e.kind === "erasmus" ? "evNoteQuotedGuide" : "evNoteQuoted"))} <i lang="en">“${esc(n)}”</i></li>`; }).join("")}</ul>` : ""}
     ${noMinNote(e)}
-    ${e.criteria.map((c) => `<details class="ev-c"><summary>${esc(crName(c.name))}: ${ptsTxt(c.score)} / ${ptsTxt(c.max)}</summary><p>${esc(c.justification)}</p>
-      ${[["strengths", "evStrengths"], ["weaknesses", "evWeak"], ["missing", "evMissing"], ["recommendations", "evRec"]].filter(([k]) => (c[k] || []).length).map(([k, l]) => `<h4>${esc(T(l))}</h4><ul>${c[k].map((y) => `<li>${esc(y)}</li>`).join("")}</ul>`).join("")}</details>`).join("")}
+    ${e.criteria.map((c) => `<details class="ev-c"${c.insufficient ? " open" : ""}><summary>${esc(crName(c.name))}: ${ptsTxt(c.score)} / ${ptsTxt(c.max)}${c.insufficient ? " ⚠" : ""}</summary>
+      ${c.insufficient ? `<p class="note warn">${esc(T("evInsufficient"))}</p>` : ""}<p>${esc(c.justification)}</p>
+      ${(c.evidence || []).length ? `<h4>${esc(T("evEvidence"))}</h4><ul class="ev-evid">${c.evidence.map((x) => `<li>${x.part ? `<span class="fine">[${esc(x.part)}]</span> ` : ""}<q>${esc(x.quote)}</q></li>`).join("")}</ul>` : ""}
+      ${[["strengths", "evStrengths"], ["weaknesses", "evWeak"], ["missing", "evMissing"], ["assumptions", "evAssume"], ["recommendations", "evRec"]].filter(([k]) => (c[k] || []).length).map(([k, l]) => `<h4>${esc(T(l))}</h4><ul>${c[k].map((y) => `<li>${esc(y)}</li>`).join("")}</ul>`).join("")}</details>`).join("")}
     ${e.summary ? `<p>${esc(e.summary)}</p>` : ""}${(e.priorityActions || []).length ? `<h4>${esc(T("evPriority"))}</h4><ol>${e.priorityActions.map((y) => `<li>${esc(y)}</li>`).join("")}</ol>` : ""}
     <p class="note">${esc(T("evDisclaimer"))}</p><p class="fine">${esc(T("evMade", fmtTime(e.at)))}</p></div>`;
 }
 // The rubric the next evaluation of this idea will use (null: the call's criteria are not in the data).
-const ideaRubric = (x) => { const c = (EC.CALLS || []).find((y) => y.id === x.callId) || { id: x.callId }; return ST.crit ? rubricFor({ id: x.callId, programme: c.programme }, ST.crit, ST.guide) : null; };
+const ideaRubric = (x) => { const c = (EC.CALLS || []).find((y) => y.id === x.callId) || { id: x.callId }; return ST.crit ? rubricFor({ id: x.callId, programme: c.programme }, ST.crit, guidesNow()) : null; };
+const ideaRubricWhy = (x) => (ST.crit ? rubricStatus({ id: x.callId }, ST.crit, guidesNow()) : null) || {};
 // The evaluation that counts for an idea: the one made with the criteria its call uses now, otherwise the latest one.
 const ideaEval = (x) => {
   const evs = x.evaluations || {}, rb = ideaRubric(x);
@@ -2175,8 +2255,9 @@ function evalBox(x) {
   const e = sel ? evs[sel] : null;
   const call = (EC.CALLS || []).find((y) => y.id === x.callId);
   const link = (ST.crit && ST.crit.calls[x.callId] && ST.crit.calls[x.callId].url) || (call && call.url);
-  const basis = rb ? `<p class="fine">${esc(T("evWill"))} <b>${esc(trTitle(rb.title))}</b> · ${rb.url ? `<a href="${esc(rb.url)}" target="_blank" rel="noopener">${esc(rb.sourceTitle)} ↗</a>` : esc(rb.sourceTitle)}${rb.criteria ? ` · ${esc(T("evCritList", rb.criteria.map((c) => `${crName(c.name)} (${ptsTxt(c.max)})`).join(", ")))}` : ` · ${esc(T("evTextScale"))}`}</p>`
-    : `<p class="note">${esc(T("evNoCriteria"))}${link ? ` <a href="${esc(link)}" target="_blank" rel="noopener">${esc(T("official"))} ↗</a>` : ""}</p>`;
+  const why = rb ? null : ideaRubricWhy(x), whyLink = (why && why.url) || link;
+  const basis = rb ? `<p class="fine">${esc(T("evWill"))} <b>${esc(evTitle(rb))}</b> · ${rb.url ? `<a href="${esc(rb.url)}" target="_blank" rel="noopener">${esc(rb.sourceTitle)} ↗</a>` : esc(rb.sourceTitle)}${rb.region ? ` · ${esc(T("evRegion", rb.region.code, rb.region.name))}` : ""}${rb.criteria ? ` · ${esc(T("evCritList", rb.criteria.map((c) => `${crName(c.name)} (${ptsTxt(c.max)})`).join(", ")))}` : ` · ${esc(T("evTextScale"))}`}</p>`
+    : `<p class="note">${esc(why.reason === "guide_missing" ? T("evWhy").guide_missing(why.year, why.have) : why.reason === "action_unavailable" ? T("evWhy").action_unavailable(why.year, why.action ? nm(why.action) : "", why.detail) : why.reason === "documents_only" ? T("evWhy").documents_only : T("evWhy").no_entry)}${whyLink ? ` <a href="${esc(why.reason === "guide_missing" ? "https://erasmus-plus.ec.europa.eu/erasmus-programme-guide" : whyLink)}" target="_blank" rel="noopener">${esc(T("official"))} ↗</a>` : ""}</p>`;
   const gate = !rb ? "" : !p ? `<p class="note">${esc(T("evNeedApp"))}</p>` : !complete ? `<p class="note">${esc(T("evNeedParts", p.written || 0, p.total || "?"))}</p>` : "";
   const stale = !!(e && p && e.appHash && p.hash && e.appHash !== p.hash);
   const can = canEdit() && premium();
@@ -2315,7 +2396,7 @@ async function downloadProposal(x, p) {
 // ---------- Full application (v2): official template, written part by part (site/org/templates.js, src/org/proposal.js) ----------
 const DOCXJS = "https://cdn.jsdelivr.net/npm/docx@9.5.1/dist/index.iife.js";
 const appTpl = (x) => (ST.crit ? templateFor(x.callId, ST.crit, ST.formsIdx, ideaRubric(x)) : null);
-const epRules = (tpl) => { const a = tpl && tpl.action && ST.guide && ST.guide.actions.find((y) => y.id === tpl.action); return a ? { ...a.rules, fields: a.fields } : null; };
+const epRules = (tpl) => { const g = latestGuide(); const a = tpl && tpl.action && g && g.actions.find((y) => y.id === tpl.action); return a ? { ...a.rules, fields: a.fields } : null; };
 const fmtInt = (n, lang) => new Intl.NumberFormat((lang || L()) === "sr" ? "sr-Latn-RS" : "en-GB", { maximumFractionDigits: 0 }).format(n);
 const docL = (lang) => ({ ...S[lang === "sr" ? "sr" : "en"].app.doc, money: (n) => fmtInt(n, lang) });
 if (!ST.drafts) ST.drafts = {};
@@ -2771,7 +2852,7 @@ async function secIdeas(arg) {
   const acc = ST.me.access || { active: false, freeLeft: 0, status: "none" };
   const canGen = acc.active || acc.freeLeft > 0;
   ST.ideas = ideas;
-  try { await loadCriteria(); if (ideas.some((x) => erasmusAction(x.callId))) await loadGuide(); } catch { /* the evaluation box says the criteria are unavailable */ }
+  try { await loadCriteria(); await loadGuides(ideas.map((x) => x.callId)); } catch { /* the evaluation box says the criteria are unavailable */ }
   await loadFormsIdx();
   ST.compare = new Set([...(ST.compare || [])].filter((id) => ideas.some((x) => x.id === id)));
   const res = results(); let cands = ideaCandidates();
@@ -2815,7 +2896,8 @@ async function runEvaluation(x, m) {
     const c = crits[i];
     for (let attempt = 0; ; attempt++) {
       opState(m, "analysing", c ? T("evCrit", i + 1, crits.length, crName(c.name)) : T("evBusy"), (100 * i) / crits.length);
-      try { r = await api("POST", `/orgs/${ST.org.id}/ideas/${x.id}/evaluate`, { lang: L(), run, ...(c ? { criterion: c.id } : {}) }); break; }
+      // fallback: after two waits for the main model, a weaker model may score the criterion (Erasmus+ evaluations wait first).
+      try { r = await api("POST", `/orgs/${ST.org.id}/ideas/${x.id}/evaluate`, { lang: L(), run, ...(c ? { criterion: c.id } : {}), ...(attempt >= 2 ? { fallback: true } : {}) }); break; }
       catch (e) {
         if (e.message === "ai_busy" && attempt < 4) { for (let s = 30; s > 0; s -= 5) { opState(m, "analysing", T("app.busyWait", s), (100 * i) / crits.length); await sleep(5000); } continue; }
         if (serverHiccup(e) && attempt < 2) { await retryWait(m, "analysing", (100 * i) / crits.length); continue; }

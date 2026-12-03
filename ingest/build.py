@@ -51,6 +51,38 @@ HE_ASSOC = ["AL","AM","BA","FO","GE","IS","IL","XK","MD","ME","MK","NO","RS","TN
 EUROHPC_PS = ["AL","IS","IL","MD","ME","MK","NO","RS","CH","TR","GB"]  # non-EU Participating States quoted in the call text
 
 LISTS = "https://ec.europa.eu/info/funding-tenders/opportunities/docs/2021-2027/{}/guidance/list-3rd-country-participation_{}_en.pdf"
+
+# Erasmus+ participating countries, per Programme Guide (Part A, "Eligible countries"). A call is judged by the guide of
+# its call year (the year in its identifier); the latest guide is the one shown on the programme page.
+ERASMUS_GUIDE_URL = "https://erasmus-plus.ec.europa.eu/programme-guide/part-a/eligible-countries"
+_EP_R1 = "Third country not associated to Erasmus+ (Region 1, Western Balkans): can take part only in some actions, as set per action in Part B of the Programme Guide; usually as a partner, not as the applicant."
+_EP_R2 = "Third country not associated to Erasmus+ (Region 2, Neighbourhood East): can take part only in some actions, as set per action in Part B of the Programme Guide."
+_EP_GE = "Third country not associated to Erasmus+ (Region 2): some actions only, as set per action in Part B of the Programme Guide. Georgian authorities are not eligible under any action."
+_EP_R14 = "Third country not associated to Erasmus+ (Region 14): some actions only, as set per action in Part B of the Programme Guide."
+_EP_ASSOC = "Third country associated to Erasmus+ (Programme Guide, Part A)."
+ERASMUS_LISTS = {
+ 2026: {"version": "V1 – 12.11.2025 (Programme Guide 2026)",
+        "countries": {**{c:["Y",""] for c in EU27}, **{c:["Y",_EP_ASSOC] for c in ["IS","LI","NO","MK","RS","TR"]},
+                      **{c:["P",_EP_R1] for c in ["AL","BA","XK","ME"]}, **{c:["P",_EP_R2] for c in ["UA","MD","AM"]}, "GE":["P",_EP_GE],
+                      **{c:["P",_EP_R14] for c in ["CH","FO"]},
+                      "GB":["P","Region 14 under the 2026 Programme Guide. The UK's association to Erasmus+ was announced on 15 April 2026 for projects funded from the 2027 call: check the call document."]}},
+ # Programme Guide 2027, Version 1 of 18.11.2026: Part A, "Eligible countries" (PDF pages 35-38). Switzerland and the
+ # United Kingdom are associated from this guide on, "subject to complying with all the conditions of the respective
+ # association agreement" (PDF page 35, footnotes 50 and 51) and "Subject to the signature of the Association
+ # Agreements" (page 36, footnote 53). Region 14 is the Faroe Islands only.
+ 2027: {"version": "V1 – 18.11.2026 (Programme Guide 2027)",
+        "countries": {**{c:["Y",""] for c in EU27}, **{c:["Y",_EP_ASSOC] for c in ["IS","LI","NO","MK","RS","TR"]},
+                      **{c:["Y","Third country associated to Erasmus+ from the 2027 Programme Guide (Part A), subject to complying with all the conditions of its association agreement."] for c in ["CH","GB"]},
+                      **{c:["P",_EP_R1] for c in ["AL","BA","XK","ME"]}, **{c:["P",_EP_R2] for c in ["UA","MD","AM"]}, "GE":["P",_EP_GE],
+                      "FO":["P",_EP_R14]}},
+}
+ERASMUS_LATEST = max(ERASMUS_LISTS)
+def erasmus_list_year(cid):
+    """Guide year whose country list applies to a Portal call: its call year, or the closest earlier year encoded."""
+    m = re.match(r"ERASMUS-[A-Z]+-(20\d\d)-", cid or "")
+    y = int(m.group(1)) if m else ERASMUS_LATEST
+    have = [k for k in ERASMUS_LISTS if k <= y]
+    return max(have) if have else min(ERASMUS_LISTS)
 PROGRAMMES = {
  "HORIZON": {"fp":"43108390","name":"Horizon Europe","short":"Horizon Europe",
    "summary":"EU framework programme for research and innovation.",
@@ -105,14 +137,8 @@ PROGRAMMES = {
    "countries":{c:["Y",""] for c in EU27}, "complete":True},
  "ERASMUS": {"fp":"43353764","name":"Erasmus+","short":"Erasmus+",
    "summary":"EU programme for education, training, youth and sport. Calls on the Funding & Tenders Portal are the centrally managed actions (EACEA); most mobility and partnership actions are run by the national agencies.",
-   "list":{"url":"https://erasmus-plus.ec.europa.eu/programme-guide/part-a/eligible-countries","version":"V1 – 12.11.2025 (Programme Guide 2026)","kind":"erasmus-guide"},
-   "countries":{**{c:["Y",""] for c in EU27},
-                **{c:["Y","Third country associated to Erasmus+ (Programme Guide, Part A)."] for c in ["IS","LI","NO","MK","RS","TR"]},
-                **{c:["P","Third country not associated to Erasmus+ (Region 1, Western Balkans): can take part only in some actions, as set per action in Part B of the Programme Guide; usually as a partner, not as the applicant."] for c in ["AL","BA","XK","ME"]},
-                **{c:["P","Third country not associated to Erasmus+ (Region 2, Neighbourhood East): can take part only in some actions, as set per action in Part B of the Programme Guide."] for c in ["UA","MD","AM"]},
-                "GE":["P","Third country not associated to Erasmus+ (Region 2): some actions only, as set per action in Part B of the Programme Guide. Georgian authorities are not eligible under any action."],
-                **{c:["P","Third country not associated to Erasmus+ (Region 14): some actions only, as set per action in Part B of the Programme Guide."] for c in ["CH","FO"]},
-                "GB":["P","Region 14 under the 2026 Programme Guide. The UK's association to Erasmus+ was announced on 15 April 2026 for projects funded from the 2027 call: check the call document."]},
+   "list":{"url":ERASMUS_GUIDE_URL,"version":ERASMUS_LISTS[ERASMUS_LATEST]["version"],"kind":"erasmus-guide"},
+   "countries":ERASMUS_LISTS[ERASMUS_LATEST]["countries"],
    "complete":True},
  "JUST": {"fp":"43252386","name":"Justice Programme","short":"Justice",
    "summary":"Judicial cooperation, training of justice professionals and access to justice.",
@@ -266,7 +292,8 @@ def eligibility(rec, prog):
             out[c] = not_in_source(rec, " This programme has no published list of participating countries.")
             continue
         P = PROGRAMMES[prog]
-        base = tuple(P["countries"].get(c, ("N","Not listed as a participating country." ) if P["complete"] else ("C","")))
+        plist = ERASMUS_LISTS[erasmus_list_year(cid)]["countries"] if prog == "ERASMUS" else P["countries"]
+        base = tuple(plist.get(c, ("N","Not listed as a participating country." ) if P["complete"] else ("C","")))
         res = strand_rule(prog, cid, c, base)
         if is_ju(cid) and c not in EU27 and res[0] in ("Y","P"):
             if annex_b and prog == "HORIZON":

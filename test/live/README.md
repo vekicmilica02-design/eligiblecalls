@@ -138,3 +138,24 @@ The site counts only answers it received. Requests a provider refused (for examp
 ## 4. Workers AI modes
 
 `workers-ai` and `both` use the Cloudflare account's daily free neurons, shared with the live site. They run only with `CONFIRM_WORKERS_AI=1` and need `npx wrangler login`. Do not run them before the owner decides to.
+
+## Erasmus+ CBHE evaluation with a real model
+
+`test/live/erasmus-eval-live.mjs` evaluates the fictional application `test/fixtures/cbhe-application-2027.json`
+(Capacity Building in Higher Education, Strand 2, Region 2 Neighbourhood East) against the award criteria of the
+Erasmus+ Programme Guide 2027, with the real API code in the same process and an in-memory database. Nothing reaches
+the site or its database; the only network requests go to the model provider.
+
+```bash
+read -rs GROQ_API_KEY && export GROQ_API_KEY
+node test/live/erasmus-eval-live.mjs ~/eligiblecalls-test-results          # English
+EVAL_LANG=sr node test/live/erasmus-eval-live.mjs ~/eligiblecalls-test-results   # Serbian
+unset GROQ_API_KEY
+```
+
+Use: 4 requests (one per award criterion), about 13,000 input and up to 6,000 output tokens per run.
+Output: `erasmus-eval-live-<time>.md` and `.json` with the scores, the quotes kept after checking, the criteria marked
+insufficiently evidenced, and checks of the answers: the four criteria and thresholds of the guide, scores within the
+maxima, every quote found in the application, no criterion met without a quote, the missing financing plan named under
+Sustainability, and no eligibility verdict. The key is never written to a file.
+

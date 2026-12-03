@@ -2,7 +2,11 @@
 //   - Horizon Europe calls: General Annex D of the Work Programme (site/org/criteria.json, "framework" entries)
 //   - calls with a call document: its award criteria section and, when present, its table of maximum and minimum scores
 //   - calls whose funder page describes the assessment (UKRI): that page's text
-//   - Erasmus+ actions managed by the national agencies (KA210, KA220): the Erasmus+ Programme Guide (erasmus-2026.json)
+//   - Erasmus+ calls: the Erasmus+ Programme Guide of the call's year (site/org/erasmus-<year>.json, ingest/erasmus_guide.py):
+//     actions managed by the national agencies (KA210, KA220) and EACEA topics on the Portal (Capacity Building, Jean Monnet,
+//     Erasmus Mundus, ...), whose call documents only refer to the guide. A topic is matched to its action's set of criteria by
+//     its identifier; a CBHE topic also gets its region's priorities and region-specific elements. The guide of another year
+//     is never used: without the guide of the call's year there is no rubric, and erasmusStatus says why.
 // Pure functions, shared by the browser (to show which criteria an evaluation will use) and the API (which decides).
 // A rubric with criteria: null is "text mode": the documentation names criteria in prose only; the model must quote
 // each criterion it uses from that text, and scores stay on an indicative 0-5 scale without thresholds.
@@ -14,6 +18,19 @@ const POINTS = /\(\s*(?:max(?:imum)?\.?\s*)?(\d{1,3}(?:\.\d)?)\s*points?\s*\)/i;
 
 const ERASMUS_NA = /^ERASMUS-NA-\d{4}-(KA210|KA220)-/;
 export const erasmusAction = (callId) => { const m = String(callId || "").match(ERASMUS_NA); return m ? m[1] : null; };
+// The call year of an Erasmus+ call (national-agency round or Portal topic): the year of the Programme Guide that applies.
+const ERASMUS_ID = /^ERASMUS-(?:NA|EDU|YOUTH|SPORT|JMO)-(\d{4})-/;
+export const erasmusYear = (callId) => { const m = String(callId || "").match(ERASMUS_ID); return m ? +m[1] : null; };
+// The guides passed in: one guide (erasmus-<year>.json), or { year: guide }.
+const guideMap = (g) => (!g ? {} : g.actions ? { [g.guideYear]: g } : g);
+// Patterns from the Python ingest: a leading "(?i)" becomes the "i" flag.
+const topicRe = (r) => (String(r).startsWith("(?i)") ? new RegExp(String(r).slice(4), "i") : new RegExp(r));
+const topicMatch = (res, id) => (res || []).some((r) => topicRe(r).test(id));
+// The guide's set of criteria for an EACEA topic: { action, set } or null.
+export function guideSet(guide, id) {
+  for (const a of (guide && guide.centralised) || []) for (const s of a.sets) if (topicMatch(s.topics, id)) return { action: a, set: s };
+  return null;
+}
 
 // Words of a document block that describe the criterion, without its own name and points.
 function aspectText(text, name) {
@@ -89,21 +106,93 @@ function parseBlocks(e) {
 
 const withIds = (criteria) => criteria.map((c, i) => ({ id: "c" + (i + 1), ...c }));
 
-// call: { id, programme } (the programme only labels the rubric). crit: criteria.json. guide: erasmus-2026.json (may be null).
-export function rubricFor(call, crit, guide) {
-  const id = call && call.id;
-  if (!id) return null;
+// One element of a criterion as the evaluator reads it: "Label: text", "(Strand 2 projects only) ...", region notes added
+// only for the topic's own region (all of them for a cross-regional topic, each marked).
+function elementText(a, region) {
+  const strand = a.strand && a.strand.length ? `(Strand ${a.strand.join(" and ")} projects only) ` : "";
+  const notes = (a.regionNotes || []).filter((n) => !region || n.regions.includes(region)).map((n) => n.text);
+  return clip(`${strand}${a.label ? a.label + ": " : ""}${a.text}${notes.length ? " " + notes.join(" ") : ""}`, 900);
+}
+const forRegion = (a, region) => !a.regions || !region || a.regions.includes(region);
+
+function erasmusRubric(guide, action, set, id) {
+  const region = action.regions && action.regions[id] ? action.regions[id] : null;
+  const code = region ? region.code : null;          // null: cross-regional topic, all regional elements apply
+  const criteria = set.criteria.map((c) => {
+    const els = c.aspects.filter((a) => forRegion(a, code));
+    return { name: c.name, max: c.max, min: c.min ?? null, page: c.pdfPage || null,
+      aspects: els.map((a) => elementText(a, code)), parts: els.map((a) => ({ t: elementText(a, code), strand: a.strand || null })) };
+  });
+  const th = set.threshold;
+  const notes = [th.sentence];
+  for (const k of th.conflicts || []) notes.push(`The guide gives two different minimum scores for "${k.criterion}" (${k.stated} points and half of the maximum, ${k.half}); no individual minimum is applied to it here.`);
+  if (set.procedure && set.procedure.length) notes.push(...set.procedure);
+  const name = action.name.en + (set.name ? " · " + set.name.en : "");
+  return {
+    key: "EP-" + set.key + (code ? "-R" + code : ""), kind: "erasmus", programme: "erasmus", action: action.id, set: set.key,
+    title: `Erasmus+ ${guide.guideYear} · ${name}`,
+    names: { en: name, sr: (action.name.sr || action.name.en) + (set.name ? " · " + (set.name.sr || set.name.en) : "") },
+    sourceTitle: `Erasmus+ Programme Guide ${guide.guideYear} (${guide.guideVersion}), Part B: ${action.name.en}, award criteria`,
+    url: action.url, guideYear: guide.guideYear, guideVersion: guide.guideVersion,
+    pdf: guide.pdf && guide.pdf.used && set.pdfVerified ? { url: guide.pdf.url, pages: [...new Set(set.criteria.map((c) => c.pdfPage).concat(th.pdfPage || []).filter(Boolean))] } : null,
+    half: false, criteria: withIds(criteria),
+    total: { max: th.max, threshold: th.total }, notes, tieBreak: (set.tieBreak || []).slice(0, 2),
+    region: region ? { code: region.code, name: region.name, priorities: region.priorities || null } : null,
+    strands: action.strands || null,
+  };
+}
+
+// The rubric of an Erasmus+ call, or why there is none: { rubric } or { reason, detail, url }.
+//   guide_missing: the Programme Guide of the call's year is not in the data (another year's guide is never used);
+//   action_unavailable: the guide's section for this action could not be read (the reason is given);
+//   not_in_guide: the guide has no entry for this topic (its criteria may be in the call document instead).
+export function erasmusStatus(id, guides) {
+  const y = erasmusYear(id);
+  if (!y) return null;
+  const G = guideMap(guides), g = G[y];
+  if (!g) return { reason: "guide_missing", year: y, have: Object.keys(G).map(Number).sort() };
   const act = erasmusAction(id);
   if (act) {
-    const a = guide && guide.actions.find((x) => x.id === act);
-    if (!a) return null;
-    return {
-      key: a.id, kind: "erasmus", title: `Erasmus+ ${a.id} ${a.name.en}`, sourceTitle: `Erasmus+ Programme Guide ${guide.guideYear} (${guide.guideVersion})`, url: a.url,
-      half: false, criteria: withIds(a.criteria.map((c) => ({ name: c.name, max: c.max, min: c.min, aspects: c.points || [] }))),
-      total: { max: a.criteria.reduce((s, c) => s + c.max, 0), threshold: a.threshold.total },
-      notes: a.threshold.perCriterion ? [a.threshold.perCriterion] : [],
-    };
+    const a = g.actions.find((x) => x.id === act);
+    if (!a) return { reason: "not_in_guide", year: y };
+    const th = a.threshold || {};
+    return { rubric: {
+      key: a.id, kind: "erasmus", programme: "erasmus", action: a.id, title: `Erasmus+ ${a.id} ${a.name.en}`, names: { en: a.name.en, sr: a.name.sr || a.name.en },
+      sourceTitle: `Erasmus+ Programme Guide ${g.guideYear} (${g.guideVersion})`, url: a.url, guideYear: g.guideYear, guideVersion: g.guideVersion,
+      half: false, criteria: withIds(a.criteria.map((c) => ({ name: c.name, max: c.max, min: c.min ?? null, page: c.pdfPage || null,
+        aspects: c.aspects ? c.aspects.map((x) => elementText(x, null)) : c.points || [] }))),
+      total: { max: a.criteria.reduce((s, c) => s + c.max, 0), threshold: th.total },
+      notes: th.sentence ? [th.sentence] : th.perCriterion ? [th.perCriterion] : [],
+    } };
   }
+  const hit = guideSet(g, id);
+  if (hit) return { rubric: erasmusRubric(g, hit.action, hit.set, id) };
+  const u = (g.unavailable || []).find((x) => topicMatch(x.topics, id));
+  if (u) return { reason: "action_unavailable", year: y, action: u.name, detail: u.reason, url: u.url };
+  return { reason: "not_in_guide", year: y };
+}
+
+// call: { id, programme } (the programme only labels the rubric). crit: criteria.json. guides: erasmus-<year>.json, or
+// { year: guide } (may be null).
+export function rubricFor(call, crit, guides) {
+  const r = rubricStatus(call, crit, guides);
+  return r ? r.rubric || null : null;
+}
+// { rubric } or { reason, ... } (see erasmusStatus; "documents_only": the criteria are only in documents that are not in the data).
+export function rubricStatus(call, crit, guides) {
+  const id = call && call.id;
+  if (!id) return null;
+  const ep = erasmusStatus(id, guides);
+  if (ep && ep.rubric) return ep;
+  // A call document with its own award criteria (European Universities, ...) is used when the guide has none for the topic.
+  const r = rubricFromCriteria(id, crit);
+  if (r) return { rubric: r };
+  const e = crit && crit.calls ? crit.calls[id] : null;
+  if (ep && ep.reason !== "not_in_guide") return { ...ep, url: ep.url || (e && e.url) || "" };
+  return { reason: e ? "documents_only" : "no_entry", url: e && e.url ? e.url : "" };
+}
+
+function rubricFromCriteria(id, crit) {
   const e = crit && crit.calls ? crit.calls[id] : null;
   if (!e) return null;
   if (e.kind === "framework") {

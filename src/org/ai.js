@@ -59,7 +59,9 @@ async function reserveUser(env, userId, now, limit) {
 const provKey = (o) => (o.provider === "groq" ? groqKey(o.model) : o.provider === "cerebras" ? "cerebras:" + o.model : "workers-ai");
 const releaseUser = (env, userId, now) => env.DB.prepare("UPDATE ai_usage SET count = MAX(0, count - 1) WHERE day = ? AND user_id = ?").bind(utcDay(now), userId).run();
 
-export async function complete({ env, userId, messages, agent = "other", maxOut = 1500, now = Date.now(), fetchImpl = fetch, waitUntil = (p) => p, cacheOrg = null, fresh = false, prefer = null, charge = true, accept = null }) {
+// stopOnBusy: when the first provider in the order is at its per-minute limit (HTTP 429), the request ends with ai_busy
+// so the caller can wait and ask the same model again, instead of the answer coming from a weaker model. Off by default.
+export async function complete({ env, userId, messages, agent = "other", maxOut = 1500, now = Date.now(), fetchImpl = fetch, waitUntil = (p) => p, cacheOrg = null, fresh = false, prefer = null, charge = true, accept = null, stopOnBusy = false }) {
   const db = env.DB;
   const day = utcDay(now);
   const tokIn = estTokens(messages.map((m) => m.content).join("\n"));
@@ -93,7 +95,7 @@ export async function complete({ env, userId, messages, agent = "other", maxOut 
   if (!(await reserve())) throw new HttpError(429, "ai_user_limit", { limit: a.limit });
 
   const errs = [];
-  for (const o of order) {
+  for (const [i, o] of order.entries()) {
     try {
       const run = o.provider === "workers-ai" ? await workersAI(env, messages, maxOut) : o.provider === "cerebras" ? await cerebras(env, messages, maxOut, fetchImpl, o.model) : await groq(env, messages, maxOut, fetchImpl, o.model);
       let text = "";
@@ -116,6 +118,10 @@ export async function complete({ env, userId, messages, agent = "other", maxOut 
       console.warn("org ai: provider failed", o.provider, o.model || "", (e && e.code) || "", (e && e.status) || "", String((e && e.detail) || (e && e.message) || "").slice(0, 200));
       if (e instanceof ProviderError && e.code === "quota") {
         waitUntil(addUsage(db, day, provKey(o), o.provider === "workers-ai" ? num(env.DAILY_NEURON_BUDGET, 9000) : 0, o.provider === "workers-ai" ? 0 : o.budget).catch(() => {}));
+      }
+      if (stopOnBusy && i === 0 && e instanceof ProviderError && e.code === "busy" && e.status === 429) {
+        if (charge) await releaseUser(env, userId, now).catch(() => {});
+        throw new HttpError(503, "ai_busy", { model: o.model || o.provider });
       }
     }
   }

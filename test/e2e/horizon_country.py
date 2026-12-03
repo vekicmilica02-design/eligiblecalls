@@ -24,6 +24,7 @@ SYN = {
   "HORIZON-SYN-STANDARD-2": dict(THEME, rs=["Y", 1], conditions="Eligible countries: described in Annex B of the Work Programme General Annexes."),
   "HORIZON-SYN-RESTRICTED": dict(THEME, rs=["N", 2], conditions=RESTRICT),
   "HORIZON-SYN-COORD": dict(THEME, rs=["Y", 1], conditions="The coordinator must be a legal entity established in an EU Member State."),
+  "HORIZON-SYN-OCEAN": dict(THEME, rs=["Y", 1], conditions="Eligible countries: described in Annex B of the Work Programme General Annexes."),
 }
 REASONS = ["", "Associated to Horizon Europe.", "Participation is limited to Member States, Iceland, Norway and named associated countries; Serbia is not among them."]
 def build_list():
@@ -53,6 +54,13 @@ def checks(version):
         dict(row("HORIZON-SYN-COORD", "fail", "The coordinator must be a legal entity established in an EU Member State.", "Serbia is not an EU Member State.", ""),
              conditions=[{"id": "c1", "condition": "Coordinator established in a Member State", "quote": "The coordinator must be a legal entity established in an EU Member State.", "appliesTo": "coordinator", "result": "fail", "field": "country", "reason": "Serbia is not an EU Member State."}]),
         row("HORIZON-SYN-RESTRICTED", "fail", RESTRICT, "Serbia is not among the listed countries.", "Serbia is not eligible for this restricted topic."),
+        # The production report of 3 Dec 2026 (HORIZON-MISS-2027-03-OCEAN-04): the country condition under no field, and
+        # the consortium composition and minimum number of partners left open because the profile "does not show" them.
+        dict(row("HORIZON-SYN-OCEAN", "unknown", GA_B, "", "Potentially eligible: verification required."), conditions=[
+            {"id": "c1", "condition": "Eligible countries", "quote": "described in Annex B of the Work Programme General Annexes.", "appliesTo": "applicant", "result": "unknown", "field": "", "reason": "The organisation's country of establishment is RS, which is not a Member State or Associated Country."},
+            {"id": "c2", "condition": "Consortium composition", "quote": GA_B, "appliesTo": "consortium", "result": "unknown", "field": "", "reason": "The organisation's profile does not provide information on the consortium composition."},
+            {"id": "c3", "condition": "Minimum number of partners", "quote": GA_B, "appliesTo": "all", "result": "unknown", "field": "partnerCountries", "reason": "The organisation's profile does not provide information on the number of partners."},
+            {"id": "c4", "condition": "Eligible countries", "quote": GA_B, "appliesTo": "consortium", "result": "unknown", "field": "partnerCountries", "reason": "The profile does not provide information on the countries of all consortium members."}]),
     ]}
 
 with sync_playwright() as p:
@@ -89,7 +97,9 @@ with sync_playwright() as p:
     cards = pg.evaluate("""() => [...document.querySelectorAll('article.match-card')].map((a) => ({ id: (a.querySelector('h3 a').getAttribute('href') || '').split('/').pop(),
         status: ((a.querySelector('.mc-meta .st') || {}).className || '').replace('st ', ''), score: parseInt(a.querySelector('.scn').textContent, 10), off: a.querySelector('.sc').classList.contains('sc-off'), text: a.innerText }))""")
     by = {c["id"]: c for c in cards}
-    step("four synthetic Horizon topics listed", sorted(by) == sorted(SYN), str(sorted(by)))
+    step("five synthetic Horizon topics listed", sorted(by) == sorted(SYN), str(sorted(by)))
+    oc = by["HORIZON-SYN-OCEAN"]
+    step("OCEAN-04 case, card: eligible, nothing to verify, consortium rules counted apart", oc["status"] == "eligible" and "To verify" not in oc["text"] and "0 to verify" in oc["text"] and "2 for the consortium" in oc["text"] and "not a Member State" not in oc["text"], oc["text"][:400].replace("\n", " "))
     step("coordinator-only rule: the call is not rejected", by["HORIZON-SYN-COORD"]["status"] != "ineligible", by["HORIZON-SYN-COORD"]["status"])
     step("standard topics: not ineligible despite the stored AI 'not an EU Member State' fail", by["HORIZON-SYN-STANDARD"]["status"] != "ineligible" and by["HORIZON-SYN-STANDARD-2"]["status"] != "ineligible", str({k: by[k]["status"] for k in by}))
     step("standard topics: high thematic score kept, not greyed", all(by[k]["score"] >= 70 and not by[k]["off"] for k in ["HORIZON-SYN-STANDARD", "HORIZON-SYN-STANDARD-2"]), str({k: by[k]["score"] for k in by}))
@@ -98,7 +108,7 @@ with sync_playwright() as p:
 
     pg.goto(f"{BASE}/#org/{oid}/matching/high"); pg.wait_for_timeout(1500)
     ids = pg.evaluate("() => [...document.querySelectorAll('article.match-card h3 a')].map((a) => a.getAttribute('href').split('/').pop())")
-    step("70%+ filter: the standard topics and the coordinator-only one, not the restricted one", sorted(ids) == ["HORIZON-SYN-COORD", "HORIZON-SYN-STANDARD", "HORIZON-SYN-STANDARD-2"], str(ids))
+    step("70%+ filter: the standard topics and the coordinator-only one, not the restricted one", sorted(ids) == ["HORIZON-SYN-COORD", "HORIZON-SYN-OCEAN", "HORIZON-SYN-STANDARD", "HORIZON-SYN-STANDARD-2"], str(ids))
 
     pg.goto(f"{BASE}/#org/{oid}/match/HORIZON-SYN-STANDARD"); pg.wait_for_selector(".off-list", timeout=20000); pg.wait_for_timeout(800)
     body = pg.inner_text("main") if pg.locator("main").count() else pg.inner_text("body")
@@ -110,6 +120,15 @@ with sync_playwright() as p:
     step("report: status eligible, coordinator and partner possible", "Eligible" in body.split("Mandatory eligibility: can you apply?")[1][:200] and "Coordinator possible" in role.replace(":", "").replace("\n", " ") and "Partner possible" in role.replace(":", "").replace("\n", " "), (body.split("Mandatory eligibility: can you apply?")[1][:120] + " || " + role).replace("\n", " "))
     pg.screenshot(path=f"{OUT}/hc-02-report-standard.png", full_page=True)
 
+    pg.goto(f"{BASE}/#org/{oid}/match/HORIZON-SYN-OCEAN"); pg.wait_for_selector(".off-list", timeout=20000); pg.wait_for_timeout(800)
+    body = pg.inner_text("main") if pg.locator("main").count() else pg.inner_text("body")
+    off = pg.inner_text(".oi-card.off")
+    res = pg.evaluate("() => [...document.querySelectorAll('.off-list .res')].map((x) => x.textContent)")
+    step("OCEAN-04 case, report: eligible countries met twice, the two consortium rules as consortium requirements", res == ["Met", "Consortium requirement", "Consortium requirement", "Met"], str(res))
+    step("OCEAN-04 case, report: status eligible, no 'to verify' row", "Eligible" in body.split("Mandatory eligibility: can you apply?")[1][:200] and pg.locator("table .res.unknown").count() == 0, body.split("Mandatory eligibility: can you apply?")[1][:160].replace("\n", " "))
+    step("OCEAN-04 case, report: the consortium requirement explained, the AI's note kept", "This is a requirement for the consortium the project will form, not a condition on your organisation" in off and "The AI's note: The organisation's profile does not provide information on the consortium composition." in off, "")
+    pg.screenshot(path=f"{OUT}/hc-02b-report-ocean.png", full_page=True)
+
     pg.goto(f"{BASE}/#org/{oid}/match/HORIZON-SYN-RESTRICTED"); pg.wait_for_selector(".off-list", timeout=20000); pg.wait_for_timeout(800)
     off = pg.inner_text(".oi-card.off")
     step("report, restricted topic: the AI fail is kept and its summary shown", pg.locator(".off-list .res.fail").count() == 1 and "Serbia is not eligible for this restricted topic." in off, off[:300].replace("\n", " "))
@@ -120,6 +139,11 @@ with sync_playwright() as p:
     off = pg.inner_text(".oi-card.off")
     step("Serbian: the corrected condition in Serbian", "Srbija nije država članica EU, ali se nalazi na zvaničnoj listi zemalja učesnica ovog programa (Pridružena programu Horizont Evropa): uslov o državi je ispunjen. Ostali uslovi poziva proveravaju se posebno." in off and "Tumačenje AI modela, zamenjeno listom" in off and "Associated to Horizon Europe" not in off, off[:500].replace("\n", " "))
     pg.screenshot(path=f"{OUT}/hc-04-report-sr.png", full_page=True)
+
+    pg.goto(f"{BASE}/?lang=sr#org/{oid}/match/HORIZON-SYN-OCEAN"); pg.wait_for_selector(".off-list", timeout=20000); pg.wait_for_timeout(800)
+    res = pg.evaluate("() => [...document.querySelectorAll('.off-list .res')].map((x) => x.textContent)")
+    step("Serbian, OCEAN-04 case: Ispunjen and Uslov za konzorcijum", res == ["Ispunjen", "Uslov za konzorcijum", "Uslov za konzorcijum", "Ispunjen"] and "Za proveru" not in pg.inner_text(".oi-card.off"), str(res))
+    pg.screenshot(path=f"{OUT}/hc-04b-report-ocean-sr.png", full_page=True)
 
     pg.goto(f"{BASE}/?lang=sr#org/{oid}/match/HORIZON-SYN-COORD"); pg.wait_for_selector(".off-list", timeout=20000); pg.wait_for_timeout(800)
     off = pg.inner_text(".oi-card.off")

@@ -276,7 +276,7 @@ t("AI check of the official text: a failed condition makes the call not eligible
   const r = assess(ngo, call(), { now: NOW, elig: elig([]), ai });
   assert.equal(r.status, "ineligible");
   assert.ok(r.score >= HIGH, "the strategic score is still shown separately: " + r.score);
-  assert.deepEqual(mandatorySummary(r.checks), { pass: r.checks.filter((x) => x.result === "pass").length, fail: 1, verify: r.checks.filter((x) => !["pass", "fail"].includes(x.result)).length });
+  assert.deepEqual(mandatorySummary(r.checks), { pass: r.checks.filter((x) => x.result === "pass").length, fail: 1, verify: r.checks.filter((x) => !["pass", "fail", "req"].includes(x.result)).length, req: r.checks.filter((x) => x.result === "req").length });
   assert.equal(r.checks.find((x) => x.id === "ai.c2").source, "official-ai");
   assert.equal(assess(ngo, call(), { now: NOW, elig: elig([]), ai: { "TEST-1": [{ id: "c1", result: "invented" }] } }).checks.some((x) => x.id === "ai.c1"), false);
   assert.deepEqual([HIGH, MEDIUM], [70, 50]);

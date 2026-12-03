@@ -6,7 +6,7 @@
 // data stay rejections; a restriction only the AI reads is "to verify". Other programmes keep their own lists.
 // Synthetic profiles, calls and AI answers only: no live call data is read.
 import assert from "node:assert/strict";
-import { assess, reconcileAiCountry, countryRestrictive, listEntry, isHigh } from "../site/org/rules.js";
+import { assess, reconcileAiCountry, countryRestrictive, listEntry, isHigh, mandatorySummary, isOpen, isCountryCondition, isConsortiumCondition } from "../site/org/rules.js";
 import { officialMessages, verifyConditions, countryLines } from "../src/org/official.js";
 import { evaluationMessages } from "../src/org/evaluate.js";
 import { callBlock } from "../src/org/ideas.js";
@@ -80,11 +80,14 @@ t("Horizon, the AI's 'unknown' on Serbia (\"may or may not be a Member State or 
   assert.equal(r.status, "eligible");
   assert.deepEqual([r.role.coordinator, r.role.partner], ["yes", "yes"]);
 });
-t("Horizon, consortium condition with the AI's remark \"RS, which is not a Member State\": result kept (to verify), remark replaced by the list", () => {
+t("Horizon, consortium country rule with the AI's remark \"RS, which is not a Member State\": a requirement for the consortium, not 'to verify'", () => {
   const r = run(org("company"), call(), [ai("unknown", "established in a Member State", { appliesTo: "consortium", reason: "The organisation is established in RS, which is not a Member State." })]);
   const a = aiChk(r)[0];
-  assert.equal(a.result, "unknown"); assert.equal(a.code, "off.ai.country.consortium"); assert.equal(a.params.listReason, "Associated to Horizon Europe.");
-  assert.notEqual(r.status, "ineligible");
+  assert.equal(a.result, "req"); assert.equal(a.code, "off.ai.country.consortium"); assert.equal(a.params.listReason, "Associated to Horizon Europe.");
+  assert.equal(r.status, "eligible");
+  // an organisation in a Member State fills the Member State place itself
+  const de = aiChk(run(org("company", "DE"), call(), [ai("unknown", "established in a Member State", { appliesTo: "consortium", reason: "DE." })]))[0];
+  assert.equal(de.result, "pass");
 });
 t("Horizon, coordinator restricted to EU Member States in the text: coordinator not possible, partner still possible, no rejection", () => {
   const r = run(org("ngo"), call(), [ai("fail", COORD_EU, { appliesTo: "coordinator", condition: "Coordinator established in a Member State" })]);
@@ -185,12 +188,12 @@ t("countryRestrictive: general rules are open, named or EU-only lists are restri
   assert.equal(countryRestrictive("Participation is limited to legal entities established in Member States, Serbia and Ukraine.", "RS"), false);
   assert.equal(countryRestrictive(RESTRICT_6, "NO"), false);
 });
-t("reconcileAiCountry: only the organisation's own country, only list code Y, consortium conditions untouched", () => {
+t("reconcileAiCountry: only the organisation's country conditions, only list code Y; other fields untouched", () => {
   const conds = [ai("fail", GA_B), ai("unknown", GA_B, { id: "c2", appliesTo: "consortium" }), ai("fail", "Legal form.", { id: "c3", field: "orgType" })];
   const y = reconcileAiCountry(conds, { code: "Y", reason: "Associated to Horizon Europe." }, "RS");
-  assert.equal(y.corrected, 1);
-  assert.deepEqual(y.conditions.map((x) => x.result), ["pass", "unknown", "fail"]);
-  assert.deepEqual(y.conditions.map((x) => x.basis), ["list", "consortium", undefined], "the consortium condition keeps its result; only the remark on the country is replaced");
+  assert.equal(y.corrected, 2);
+  assert.deepEqual(y.conditions.map((x) => x.result), ["pass", "pass", "fail"]);
+  assert.deepEqual(y.conditions.map((x) => x.basis), ["list", "list", undefined], "General Annex B admits Associated Countries: the list decides for the consortium-scoped country condition too");
   for (const code of ["P", "C", "N"]) assert.equal(reconcileAiCountry(conds, { code, reason: "" }, "RS").corrected, 0, code);
   assert.equal(reconcileAiCountry(conds, null, "RS").corrected, 0);
   assert.deepEqual(listEntry(call(), "RS"), { code: "Y", reason: "Associated to Horizon Europe." });
@@ -237,6 +240,87 @@ t("idea and proposal call block: the country status in words, from the official 
   const c = { id: "H", t: "T", p: "HORIZON", dl: ["2027-03-18"], ty: "research-funding", pt: "consortium", s: ["ai"], a: ["organisation"], e: "YY", r: [0, 1], rs: ["", "Associated to Horizon Europe."], x: "Text" };
   const b = callBlock(index, c, "RS", NOW, { score: 80, status: "eligible" });
   assert.match(b, /Eligibility for applicants from Serbia \(RS\) \(official list of participating countries\): eligible\. Associated to Horizon Europe\./);
+});
+
+// ---------- the country is decided, the consortium is a requirement (OCEAN-04 report, 2026-12-03) ----------
+// The model files the eligible-countries condition under no field or under "partnerCountries", and lists the consortium
+// composition and the minimum number of partners as conditions the profile "does not show". None of these may leave a
+// Serbian organisation "to verify" on a standard Horizon Europe topic: Serbia is on the list, and the partners are a
+// requirement for the consortium.
+const DESCRIBED = "described in Annex B of the Work Programme General Annexes.";
+const oceanAi = (lang = "en") => [
+  ai("unknown", DESCRIBED, { id: "c1", field: "", reason: lang === "sr" ? "Država osnivanja organizacije je RS, koja nije država članica niti pridružena zemlja." : "The organisation's country of establishment is RS, which is not a Member State or Associated Country." }),
+  ai("unknown", GA_B, { id: "c2", field: "", condition: lang === "sr" ? "Sastav konzorcijuma" : "Consortium composition", appliesTo: "consortium", reason: "The organisation's profile does not provide information on the consortium composition." }),
+  ai("unknown", GA_B, { id: "c3", field: "partnerCountries", condition: lang === "sr" ? "Minimalan broj partnera" : "Minimum number of partners", appliesTo: "all", reason: "The organisation's profile does not provide information on the number of partners." }),
+  ai("unknown", GA_B, { id: "c4", field: "partnerCountries", appliesTo: "consortium", reason: "The profile does not provide information on the countries of all consortium members." }),
+];
+for (const lang of ["en", "sr"]) for (const type of ["company", "ngo", "university", "research", "public-body"]) {
+  t(`Horizon, Serbian ${type} (${lang}): eligible countries met from the list, consortium rules are requirements, status eligible`, () => {
+    const r = run(org(type), call(), oceanAi(lang));
+    const a = aiChk(r);
+    assert.deepEqual(a.map((x) => x.result), ["pass", "req", "req", "pass"]);
+    assert.deepEqual(a.map((x) => x.code), ["off.ai.country.list", "off.ai.team", "off.ai.team", "off.ai.country.list"]);
+    assert.equal(r.status, "eligible");
+    assert.equal(mandatorySummary(r.checks).verify, 0); assert.equal(mandatorySummary(r.checks).req, 2);
+    assert.deepEqual(r.gaps.filter((x) => x.source === "official-ai"), []);
+    assert.equal(r.checks.filter(isOpen).length, 0);
+    assert.deepEqual([r.role.coordinator, r.role.partner], ["yes", "yes"]);
+  });
+}
+t("Horizon, the same AI answer for an EU organisation (DE): the same result", () => {
+  const r = run(org("company", "DE"), call(), oceanAi());
+  assert.deepEqual(aiChk(r).map((x) => x.result), ["pass", "req", "req", "pass"]);
+  assert.equal(r.status, "eligible");
+});
+t("Horizon, Serbian organisation without partners in the profile: the partnership check asks for them, the AI consortium rules do not add 'to verify'", () => {
+  const p = { ...org("company"), partnerCountries: undefined, partnerships: undefined };
+  const r = run(p, call(), oceanAi());
+  assert.equal(r.checks.find((x) => x.id === "off.consortium").result, "missing");
+  assert.deepEqual(r.checks.filter((x) => isOpen(x)).map((x) => x.id), ["off.consortium"]);
+});
+t("restrictions still hold whatever field the AI used: a limit the data lacks stays 'to verify', a restriction in the data stays a rejection", () => {
+  const lim = run(org("company"), call(), [ai("fail", RESTRICT_6, { field: "" })]);
+  assert.equal(aiChk(lim)[0].result, "unknown"); assert.equal(aiChk(lim)[0].code, "off.ai.country.restrict");
+  const limC = run(org("company"), call(), [ai("unknown", EU_ONLY, { field: "partnerCountries", appliesTo: "consortium" })]);
+  assert.equal(aiChk(limC)[0].result, "unknown", "a limit scoped to the consortium is not a composition rule");
+  const c = call({ id: "HORIZON-SYN-EUONLY", eligibility: { ...heElig, RS: ["N", 3] }, ruleSource: "call", conditions: EU_ONLY });
+  const r = run(org("sme"), c, [ai("fail", EU_ONLY, { field: "" })]);
+  assert.equal(r.status, "ineligible"); assert.equal(aiChk(r)[0].result, "fail");
+});
+t("programmes with no 'Y' for the country (Interreg C): the AI country result stands, consortium rules are still requirements", () => {
+  const c = call({ id: "INTERREG-SYN", programme: "INTERREG", eligibility: { RS: ["C", 0] }, reasons: ["Programme area only."] });
+  const r = run(org("ngo"), c, [ai("unknown", INTERREG_Q, { field: "" }), oceanAi()[1]]);
+  assert.deepEqual(aiChk(r).map((x) => x.result), ["unknown", "req"]);
+});
+t("stored checks settled by the earlier rules are settled again from the AI's own result", () => {
+  const old = [{ ...ai("unknown", "established in a Member State", { appliesTo: "consortium" }), basis: "consortium", aiResult: "unknown", listReason: "x" },
+    { ...ai("unknown", DESCRIBED), basis: "unclear", aiResult: "unknown", listReason: "x" }, { ...oceanAi()[1] }];
+  const y = reconcileAiCountry(old, { code: "Y", reason: "Associated to Horizon Europe." }, "RS");
+  assert.deepEqual(y.conditions.map((x) => [x.result, x.basis, x.aiResult]), [["req", "consortium", "unknown"], ["pass", "list", "unknown"], ["req", "team", "unknown"]]);
+  assert.equal(y.corrected, 2, "the consortium rule does not count: the AI's summary is not about the country");
+  const back = reconcileAiCountry(y.conditions, { code: "N", reason: "" }, "RS").conditions;
+  assert.deepEqual(back.map((x) => x.result), ["unknown", "unknown", "req"]);
+});
+t("which conditions are country and consortium conditions", () => {
+  assert.equal(isCountryCondition(ai("unknown", GA_B, { field: "" })), true);
+  assert.equal(isCountryCondition(ai("unknown", GA_B, { field: "", condition: "Eligible countries" })), true);
+  assert.equal(isCountryCondition(ai("unknown", GA_B, { field: "orgType", condition: "Legal entities from Member States" })), false);
+  assert.equal(isConsortiumCondition(ai("unknown", GA_B, { field: "", condition: "Consortium composition", appliesTo: "all" })), true);
+  assert.equal(isConsortiumCondition(ai("unknown", GA_B, { field: "", condition: "At least three independent legal entities", appliesTo: "all" })), true);
+  assert.equal(isConsortiumCondition(ai("unknown", GA_B, { field: "orgType", condition: "Partner organisations must be public bodies", appliesTo: "all" })), false);
+  assert.equal(isConsortiumCondition(ai("unknown", GA_B, { field: "", condition: "Consortium coordinator is a university", appliesTo: "coordinator" })), false);
+  assert.equal(isConsortiumCondition(ai("pass", GA_B, { field: "", condition: "Gender equality plan", appliesTo: "all" })), false);
+});
+t("an AI 'pass' on the consortium stays 'met'; an AI 'unknown' on a non-consortium, non-country condition stays 'to verify'", () => {
+  const r = run(org("company"), call(), [{ ...oceanAi()[1], result: "pass", field: "partnerCountries" }, ai("unknown", GA_B, { id: "c9", field: "", condition: "Gender equality plan", reason: "Not in the profile." })]);
+  assert.deepEqual(aiChk(r).map((x) => x.result), ["pass", "unknown"]);
+  assert.equal(r.status, "potential");
+});
+t("official check stored: consortium rules stored as requirements, the AI's summary kept when only they changed", () => {
+  const answer = { conditions: [oceanAi()[1], ai("pass", GA_B, { id: "c5" })], summary: "Eligible; the consortium must be formed." };
+  const v = verifyConditions(answer, doc, { country: "RS", orgType: "ngo", partnerCountries: ["HR"] }, { code: "Y", reason: "Associated to Horizon Europe." });
+  assert.deepEqual(v.conditions.map((x) => x.result), ["req", "pass"]);
+  assert.equal(v.summary, "Eligible; the consortium must be formed.");
 });
 
 console.log(`horizon country: ${pass} passed`);

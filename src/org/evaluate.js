@@ -20,7 +20,7 @@ import { evalTexts, applyEvalTexts } from "../../site/org/content.js";
 import { translateTexts, textLang, needsSerbianFix } from "./translate.js";
 import { matchKey } from "./extract.js";
 import { rubricStatus, erasmusYear } from "../../site/org/rubric.js";
-import { textHash } from "../../site/org/lang.js";
+import { textHash, serbianLexFix } from "../../site/org/lang.js";
 import { SR_STYLE } from "../core.js";
 import { draftDigest, tplOf, unitsOf, criterionUnits, draftHash } from "../../site/org/templates.js";
 import { planText } from "./proposal.js";
@@ -192,7 +192,18 @@ function callContext(rubric, call, strand) {
     : `STRAND: the application does not state one strand (${Object.entries(rubric.strands).map(([k, v]) => `Strand ${k}: ${v}`).join("; ")}). Judge the elements for all strands; put under "missing" that the strand must be stated; elements marked for one strand may only appear as recommendations.`);
   return out;
 }
-export function criterionMessages({ rubric, c, call, profile, plan, parts, lang, docMax = 2500, strand = null }) {
+// Erasmus+ only (Horizon Europe prompts are unchanged). Added after the real-model check of 2 December 2026, where the
+// same point came back in weaknesses, missing, recommendations and fixes, where text in parts scored under another
+// criterion was reported as absent from the application, and where Serbian scale words were translated literally.
+function erasmusRules(rubric, lang, others) {
+  if (rubric.kind !== "erasmus") return [];
+  return [
+    "   Say each point once: \"weaknesses\" what the text does badly, \"missing\" what it does not give, \"recommendations\" at most 2 actions not already in \"fixes\".",
+    ...(others ? ["   The OTHER PARTS listed after the application are scored under other criteria and not shown: never call something absent from the application when one of them may hold it. The plan gives each work package's lead partner and timing."] : []),
+    ...(lang === "sr" ? ["   In Serbian, name the scale levels slabo (poor), zadovoljavajuće (fair), dobro (good), vrlo dobro (very good), odlično (excellent); write \"kriterijum\" and \"projekat\"."] : []),
+  ];
+}
+export function criterionMessages({ rubric, c, call, profile, plan, parts, lang, docMax = 2500, strand = null, others = "" }) {
   const language = lang === "sr" ? "Serbian (Latin script)" : "English";
   const step = rubric.half ? "half points allowed" : "whole numbers";
   const els = elementsFor(c, strand);
@@ -207,6 +218,7 @@ export function criterionMessages({ rubric, c, call, profile, plan, parts, lang,
     ...APPLICATION_RULE.map((x) => "   " + x),
     "   Give credit only for what the application text says. Do not reward the organisation or the project for anything that is not written in it.",
     "2. Explain the score against the documented elements; name strengths, weaknesses and missing elements.",
+    ...erasmusRules(rubric, lang, others),
     "3. \"evidence\": at most 4 passages of the application that the score rests on, each copied word for word from one part, with that part's label: {\"part\": \"...\", \"quote\": \"...\"} (8 to 40 words). A passage that is not copied exactly is discarded, and a score without passages is not taken as met.",
     "4. \"assumptions\": what you had to assume because the application does not say it, for the applicant to confirm. \"insufficient\": true when the application lacks the information needed to score this criterion reliably.",
     "5. \"fixes\": for the parts of the application below (labelled [part]), at most 6 concrete changes a writer should make so this criterion scores higher. Each change says what is weak, why it matters for this criterion, and what to add or rewrite in that part, specifically for this project, using only facts the application or profile gives; where a fact is needed that neither gives, say which fact the applicant must supply.",
@@ -216,15 +228,37 @@ export function criterionMessages({ rubric, c, call, profile, plan, parts, lang,
     ...(rubric.notes && rubric.notes.length ? ["", "SCORING RULES IN THE DOCUMENTATION", ...rubric.notes.map((n) => "- " + n)] : []),
     ...(rubric.docText ? ["", "AWARD CRITERIA SECTION OF THE CALL DOCUMENT (excerpt)", "<documentation>", clip(rubric.docText, docMax), "</documentation>"] : []),
   ].join("\n");
-  const user = `CALL\nTitle: ${call.title}\nProgramme: ${call.programme || "?"}\nIdentifier: ${call.id}\n\nORGANISATION PROFILE\n<profile>\n${profile}\n</profile>\n\nPLAN OF THE APPLICATION\n<plan>\n${plan}\n</plan>\n\nTHE PARTS OF THE APPLICATION THAT ANSWER THIS CRITERION\n<application>\n${parts}\n</application>\n\nReturn the JSON object.`;
+  const user = `CALL\nTitle: ${call.title}\nProgramme: ${call.programme || "?"}\nIdentifier: ${call.id}\n\nORGANISATION PROFILE\n<profile>\n${profile}\n</profile>\n\nPLAN OF THE APPLICATION\n<plan>\n${plan}\n</plan>\n\nTHE PARTS OF THE APPLICATION THAT ANSWER THIS CRITERION\n<application>\n${parts}\n</application>\n\n${rubric.kind === "erasmus" && others ? `OTHER PARTS (not shown): ${others}\n\n` : ""}Return the JSON object.`;
   return [{ role: "system", content: system }, { role: "user", content: user }];
 }
-// The model's quoted passages that are really in the text it read (spacing, quotes and case aside). Each keeps its part.
+// The passage of text that a model quote matches (spacing, punctuation, quotes and case aside), as it is written in the
+// text: the reader sees the applicant's own words, not the model's copy of them (which may change hyphens, add a full
+// stop or end with "..."). null when the quote is not in the text.
+export function canonicalQuote(quote, text) {
+  const q = matchKey(quote);
+  if (!q) return null;
+  const words = [];
+  let joined = "";
+  for (const m of String(text || "").matchAll(/\S+/g)) {
+    const k = matchKey(m[0]);
+    if (!k) continue;
+    if (joined) joined += " ";
+    words.push({ from: joined.length, to: joined.length + k.length, start: m.index, end: m.index + m[0].length });
+    joined += k;
+  }
+  const at = joined.indexOf(q);
+  if (at < 0) return null;
+  const a = words.find((w) => w.to > at), b = [...words].reverse().find((w) => w.from < at + q.length);
+  if (!a || !b) return null;
+  return String(text).slice(a.start, b.end).replace(/\s+/g, " ").replace(/[,;:(\[]+$/, "").trim();
+}
+// The model's quoted passages that are really in the text it read, each shown as the text has it. Each keeps its part.
 export function verifiedEvidence(list, text, keys) {
   const hay = matchKey(text);
   return (Array.isArray(list) ? list : []).filter((x) => x && typeof x.quote === "string")
     .map((x) => ({ part: String(x.part || "").replace(/^\[|\]$/g, ""), quote: clip(x.quote, 400) }))
     .filter((x) => { const q = matchKey(x.quote); return q.length >= 25 && hay.includes(q) && (!keys || !x.part || keys.includes(x.part)); })
+    .map((x) => ({ ...x, quote: clip(canonicalQuote(x.quote, text) || x.quote, 400) }))
     .slice(0, 4);
 }
 const unitText = (s) => String((s && (s.text || Object.values(s.answers || {}).join("\n\n"))) || "");
@@ -286,6 +320,15 @@ export function composeEvaluation(rubric, items) {
   return { ...ev, standing: standing(ev) };
 }
 
+// Word-level Serbian corrections for evaluation text: serbianLexFix (site/org/lang.js) plus "kriterij" (Croatian and
+// Bosnian) to "kriterijum" with its endings.
+export const srEvalFix = (t) => (typeof t === "string" ? serbianLexFix(t).replace(/(?<![\p{L}])([Kk])riterij(?!um)(ima|em|a|u|i|e)?(?![\p{L}])/gu, (m, k, e) => `${k}riterijum${e === "em" ? "om" : e || ""}`) : t);
+function srEvalFixAll(ev) {
+  const f = (v) => (Array.isArray(v) ? v.map(srEvalFix) : srEvalFix(v));
+  return { ...ev, summary: f(ev.summary), priorityActions: f(ev.priorityActions),
+    criteria: ev.criteria.map((c) => ({ ...c, justification: f(c.justification), strengths: f(c.strengths), weaknesses: f(c.weaknesses), missing: f(c.missing),
+      assumptions: f(c.assumptions), recommendations: f(c.recommendations), headline: f(c.headline), fixes: (c.fixes || []).map((x) => ({ ...x, change: srEvalFix(x.change) })) })) };
+}
 export async function evaluateIdea({ env, db, org, user, profile, ideaId, body, now, fetchImpl, waitUntil, url }) {
   const row = await db.prepare("SELECT * FROM project_ideas WHERE id = ? AND org_id = ?").bind(ideaId, org.id).first();
   if (!row) throw new HttpError(404, "not_found");
@@ -319,6 +362,9 @@ export async function evaluateIdea({ env, db, org, user, profile, ideaId, body, 
   const save = () => db.prepare("UPDATE project_ideas SET evaluations = ?, updated_at = ? WHERE id = ? AND org_id = ?").bind(JSON.stringify(all), now, ideaId, org.id).run();
   const finish = async (ev, model, fresh) => {
     // Written in the other language despite the instruction: translated once, so the page does not mix languages.
+    // Erasmus+ in Serbian: the most frequent Croatian forms are corrected word by word first, so a rewrite by the model
+    // (one more request, often refused by the per-minute limit right after the criteria) is needed less often.
+    if (lang === "sr" && rubric.kind === "erasmus") ev = srEvalFixAll(ev);
     const texts = evalTexts(ev), got = textLang(Object.values(texts).flat());
     if ((got && got !== lang) || (lang === "sr" && needsSerbianFix(Object.values(texts).flat()))) ev = applyEvalTexts(ev, await translateTexts({ env, user, texts, lang, now, fetchImpl, waitUntil }).catch(() => texts));
     const stored = { key: rubric.key, kind: rubric.kind, title: rubric.title, sourceTitle: rubric.sourceTitle, sourceUrl: rubric.url || "", half: rubric.half,
@@ -357,7 +403,10 @@ export async function evaluateIdea({ env, db, org, user, profile, ideaId, body, 
   const keys = map[cr.id];
   const strand = rubric.strands ? strandOf([draft.title, plan, ...units.map((u) => unitText(draft.sections[u.key]))].join("\n")) : null;
   let partsUsed = "";
-  const messages = fitCriterion((pb, pr, pl, dm) => { partsUsed = partsText(keys, draft, units, pb); return criterionMessages({ rubric, c: cr, call, profile: clip(profileText, pr), plan: plan.slice(0, pl), parts: partsUsed, lang, docMax: dm, strand }); });
+  // Erasmus+: the titles of the parts scored under the other criteria, so the model does not call them absent.
+  const others = rubric.kind === "erasmus" ? Object.entries(units.filter((u) => !keys.includes(u.key)).map((u) => (draft.sections[u.key] && draft.sections[u.key].title) || u.title || u.section || u.key)
+    .reduce((n, t) => ({ ...n, [t]: (n[t] || 0) + 1 }), {})).map(([t, n]) => (n > 1 ? `${t} (${n})` : t)).join("; ") : "";
+  const messages = fitCriterion((pb, pr, pl, dm) => { partsUsed = partsText(keys, draft, units, pb); return criterionMessages({ rubric, c: cr, call, profile: clip(profileText, pr), plan: plan.slice(0, pl), parts: partsUsed, lang, docMax: dm, strand, others }); });
   const inputHash = textHash(messages.map((m) => m.content).join("\n"));
   const run = String(body.run || "").slice(0, 40) || String(now);
   let st = parts[rubric.key];
@@ -368,7 +417,10 @@ export async function evaluateIdea({ env, db, org, user, profile, ideaId, body, 
   else {
     // The first request of an evaluation uses one AI action; the other criteria of the same evaluation do not.
     const charge = !st.charged || st.calls >= rubric.criteria.length * 2 + 2;
-    const r = await complete({ env, userId: user.id, messages, agent: "evaluate", maxOut: CRIT_OUT, now, fetchImpl, waitUntil, prefer: "fast", charge });
+    // Erasmus+: a per-minute limit on the main model returns ai_busy (the page waits and asks again) instead of a weaker
+    // model scoring the criterion; the page sends fallback: true after two waits.
+    const r = await complete({ env, userId: user.id, messages, agent: "evaluate", maxOut: CRIT_OUT, now, fetchImpl, waitUntil, prefer: "fast", charge,
+      stopOnBusy: rubric.kind === "erasmus" && body.fallback !== true });
     st.charged = st.charged || charge; st.calls++; st.fresh = true;
     item = scoreCriterion(rubric, cr, parseJsonObject(r.text), keys, partsUsed);
     if (!item) { await save(); throw new HttpError(502, "ai_bad_answer"); }

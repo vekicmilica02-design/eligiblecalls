@@ -189,7 +189,7 @@
     ]
    },
    "note": "",
-   "openCalls": 325
+   "openCalls": 326
   },
   {
    "id": "EURATOM",
@@ -762,7 +762,7 @@
     ]
    },
    "note": "",
-   "openCalls": 18
+   "openCalls": 23
   },
   {
    "id": "CERV",
@@ -2184,7 +2184,7 @@
    "source": "ERA-LEARN call calendar (European partnerships' joint calls)",
    "scope": "eu",
    "note": "Calls from ERA-LEARN call calendar (European partnerships' joint calls). Eligible countries are taken from the source where it states them; otherwise check each call.",
-   "openCalls": 11
+   "openCalls": 10
   },
   {
    "id": "UKRI",

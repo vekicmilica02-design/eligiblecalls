@@ -15,7 +15,7 @@ import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { rubricFor } from "../site/org/rubric.js";
 import { criterionMessages, scoreCriterion, composeEvaluation, verifiedEvidence, canonicalQuote, srEvalFix, srEvalFixAll } from "../src/org/evaluate.js";
-import { samePoint, dedupePoints, partnerCountries, claimFix, ERASMUS_ASSOCIATED, countryStatus } from "../src/org/evalpoints.js";
+import { samePoint, dedupePoints, absorb, examplesOf, partnerCountries, claimFix, ERASMUS_ASSOCIATED, countryStatus } from "../src/org/evalpoints.js";
 import { complete } from "../src/org/ai.js";
 import { mockD1, mockFetch, mockAssets, sseStream } from "./mocks.js";
 import { handleApi } from "../src/org/api.js";
@@ -243,20 +243,21 @@ await t("Serbian corrections leave valid Serbian, Cyrillic text and English as t
     "spoljni partneri", "region, regiona, regionalni", "Projekat je dobar, kriterijum je ispunjen."]) assert.equal(srEvalFix(ok), ok, ok);
   assert.equal(srEvalFix("u regiji, za regiju, regijom, regijama, regijski centar, iz regije, Vanjskog partnera"), "u regionu, za region, regionom, regionima, regionalni centar, iz regiona, Spoljnog partnera");
   // English: none of the Serbian rules runs (srEvalFixAll is applied in Serbian only). Every English text is the one the
-  // server stored on 3 Dec, word for word; only repeated items are gone.
-  const en = after("en");
-  const stored = new Set(REAL3.runs.en.criteria.flatMap((a) => [a.justification, a.headline, ...a.strengths, ...a.weaknesses, ...a.missing, ...a.assumptions, ...a.recommendations, ...a.fixes.map((f) => f.change)]));
-  for (const c of en.criteria) for (const x of [c.justification, c.headline, ...c.strengths, ...c.weaknesses, ...c.missing, ...c.assumptions, ...c.recommendations, ...c.fixes.map((f) => f.change)]) assert.ok(stored.has(x), "English text kept word for word: " + x);
+  // server stored on 3 Dec, word for word; repeated items are gone, and their examples are added in brackets.
+  const en = after("en"), noEx = (x) => x.replace(/\s*\((?:e\.g\.,|npr\.)[^)]*\)/g, "");
+  const stored = new Set(REAL3.runs.en.criteria.flatMap((a) => [a.justification, a.headline, ...a.strengths, ...a.weaknesses, ...a.missing, ...a.assumptions, ...a.recommendations, ...a.fixes.map((f) => f.change)]).map(noEx));
+  for (const c of en.criteria) for (const x of [c.justification, c.headline, ...c.strengths, ...c.weaknesses, ...c.missing, ...c.assumptions, ...c.recommendations, ...c.fixes.map((f) => f.change)]) assert.ok(stored.has(noEx(x)), "English text kept word for word: " + x);
 });
 
-await t("one point once: EN Relevance of 3 Dec names EU values once as a weakness and once as a change, instead of in every list", () => {
+await t("one point once: EN Relevance of 3 Dec names EU values once as a weakness, and as a change only once per part, instead of in every list", () => {
   const eu = /\bEU values\b|human dignity|rule of law|non.discrimination/i;
   const a = REAL3.runs.en.answers[0];
   const before = { weaknesses: a.weaknesses.filter((x) => eu.test(x)).length, missing: a.missing.filter((x) => eu.test(x)).length, recommendations: a.recommendations.filter((x) => eu.test(x)).length, fixes: a.fixes.filter((f) => eu.test(f.change)).length };
   assert.deepEqual(before, { weaknesses: 1, missing: 1, recommendations: 1, fixes: 2 }, "the real answer: five times");
   const c = after("en").criteria[0];
   const now = { weaknesses: c.weaknesses.filter((x) => eu.test(x)).length, missing: c.missing.filter((x) => eu.test(x)).length, recommendations: c.recommendations.filter((x) => eu.test(x)).length, fixes: c.fixes.filter((f) => eu.test(f.change)).length };
-  assert.deepEqual(now, { weaknesses: 1, missing: 0, recommendations: 0, fixes: 1 });
+  assert.deepEqual(now, { weaknesses: 1, missing: 0, recommendations: 0, fixes: 2 });
+  assert.deepEqual(c.fixes.filter((f) => eu.test(f.change)).map((f) => f.part), ["f1_1", "f1_3"], "a change in another part is another action: kept (f1_3 asks for inclusive training modules)");
   // the same for Global Gateway and participants with fewer opportunities
   for (const re of [/Global Gateway/i, /fewer opportunities|disadvantaged/i]) {
     assert.equal([...c.recommendations, ...c.fixes.map((f) => f.change)].filter((x) => re.test(x)).length, 1, String(re) + ": one action");
@@ -265,6 +266,48 @@ await t("one point once: EN Relevance of 3 Dec names EU values once as a weaknes
   // the Serbian run's Relevance: EU values once among the changes and recommendations
   const s = after("sr").criteria[0];
   assert.equal([...s.recommendations, ...s.fixes.map((f) => f.change)].filter((x) => /EU vrednost/.test(x)).length, 1);
+});
+
+await t("merged, not lost: the examples of a repeated item go into the item that stays (EN Relevance, fewer opportunities)", () => {
+  const a = REAL3.runs.en.answers[0];
+  assert.match(a.fixes[3].change, /\(e\.g\., targeted recruitment, financial support\)/, "the second f1_2 change of the real answer");
+  assert.match(a.recommendations[1], /\(e\.g\., scholarships, outreach\)/);
+  const c = after("en").criteria[0], f12 = c.fixes.filter((f) => f.part === "f1_2");
+  assert.equal(f12.length, 1, "one change for part f1_2 on fewer opportunities, not two");
+  assert.equal(f12[0].change, "Add details on how the needs analysis identified barriers for disadvantaged staff or students and how the project will address them (e.g., targeted recruitment, financial support, scholarships, outreach).");
+  // the examples of a "missing" item merged into its weakness are kept too
+  const d = after("en").criteria[1];
+  assert.ok(d.weaknesses.includes("Environmental sustainability measures are not described (e.g., green travel, low‑carbon digital tools)"));
+  const s = after("sr").criteria[0];
+  assert.ok(s.weaknesses.includes("Nema informacija o uključivanju grupa sa manje mogućnosti (npr. studenata iz ruralnih ili marginalizovanih zajednica)."), "one example in Serbian, kept whole");
+  // an example the kept item already gives is not added again ("zeleno putovanje" in "zeleni put")
+  assert.ok(after("sr").criteria[1].weaknesses.includes(srEvalFix(REAL3.runs.sr.answers[1].weaknesses[2])));
+  assert.equal(absorb("Add a green travel policy.", "Describe green practices (e.g., green travel)."), "Add a green travel policy.");
+  assert.equal(absorb("Add measures (e.g., grants).", "Add measures (e.g., grants, mentoring)."), "Add measures (e.g., grants, mentoring).");
+  assert.deepEqual(examplesOf("Add measures (e.g., targeted recruitment, financial support) and links such as the Green Deal."), ["targeted recruitment", "financial support", "the Green Deal"]);
+});
+
+await t("kept apart: a table of tasks per partner is not the roles of coordinators and trainers (SR Partnership)", () => {
+  const a = REAL3.runs.sr.answers[2];
+  const table = "Dodati tabelu sa zadacima i odgovornostima po partneru i radnom paketu.";
+  assert.equal(a.recommendations[0], table); assert.match(a.fixes[0].change, /uloge i odgovornosti svakog koordinatora i trenera po radnom paketu/);
+  const c = after("sr").criteria[2];
+  assert.ok(c.recommendations.includes(table), "the recommendation stays");
+  assert.ok(c.fixes.some((f) => f.part === "f2_1_3" && /koordinatora i trenera/.test(f.change)), "and so does the change on the staff");
+  assert.equal(samePoint(table, a.fixes[0].change), false);
+  // the same point about partners is still merged: EN Partnership, table per partner and responsibilities matrix
+  const e = after("en").criteria[2];
+  assert.equal(e.recommendations.length, 0);
+  assert.equal(samePoint("Provide a table linking each partner to specific tasks and deliverables.", "Add a detailed responsibilities matrix linking each work package to the lead and supporting partners, showing who does what and why."), true);
+});
+
+await t("changes in different parts: merged only when they are near copies; in the same part when they make the same point", () => {
+  const d = (fixes) => dedupePoints({ fixes, recommendations: [], weaknesses: [], missing: [] }).fixes;
+  const eu1 = "Insert a sentence stating that the project promotes EU values such as equality and non-discrimination.";
+  assert.equal(d([{ part: "f1_1", change: eu1 }, { part: "f1_3", change: "Explicitly mention respect for human dignity and the rule of law through inclusive training modules." }]).length, 2);
+  assert.equal(d([{ part: "f1_1", change: eu1 }, { part: "f1_1", change: "Explicitly mention respect for human dignity and the rule of law (e.g., in the training modules)." }]).length, 1);
+  assert.equal(d([{ part: "f1_1", change: eu1 }, { part: "f1_1", change: "Explicitly mention respect for human dignity and the rule of law (e.g., in the training modules)." }])[0].change, "Insert a sentence stating that the project promotes EU values such as equality and non-discrimination (e.g., in the training modules).");
+  assert.equal(d([{ part: "f3_1", change: "Add impact indicators with baselines and targets for each target group." }, { part: "f3_2", change: "Add impact indicators with baselines and targets for every target group." }]).length, 1);
 });
 
 await t("one point once: different recommendations and changes stay; at most two recommendations; criteria are not compared with each other", () => {

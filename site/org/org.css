@@ -78,6 +78,11 @@
 .prov { font-size: 11.5px; font-weight: 500; padding: 1px 7px; border-radius: 999px; background: var(--sunk); color: var(--muted); }
 .prov.doc, .prov.web { background: var(--part-soft); color: var(--part); }
 .prov.unver { background: var(--orange-soft); color: var(--orange); }
+.prov.ok { background: var(--green-soft, rgba(46,125,100,.15)); color: var(--ink-2); }
+.idn-box { border-left: 3px solid var(--orange); }
+.idn-box ul.idn-r { margin: .4em 0 .8em 1.1em; padding: 0; }
+.idn-box .oi-row .btn { white-space: normal; text-align: left; max-width: 100%; }
+.as-src-st { font-size: 12px; margin-left: 4px; }
 .savebar { position: sticky; bottom: 0; background: var(--bg); border-top: 1px solid var(--line); padding: 12px 0; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; z-index: 5; }
 .note { font-size: 13.5px; padding: 10px 14px; border-radius: var(--r); background: var(--sunk); color: var(--ink-2); }
 .note.ok { background: var(--yes-soft); color: var(--yes); }

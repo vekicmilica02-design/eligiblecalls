@@ -1,11 +1,11 @@
-# Import audit — 2026-12-03T22:17:39.000Z
+# Import audit — 2026-12-04T00:17:36.000Z
 
-- Search results (types grant/cfp/cascade, status Open): 1222 rows, 1141 unique
-- Kept after topic check (topic page exists, status Open or Forthcoming, a deadline after 2026-12-03 23:17 Brussels, deadlines counted at 17:00 Brussels): 437, of which forthcoming: 235
+- Search results (types grant/cfp/cascade, status Open): 1221 rows, 1140 unique
+- Kept after topic check (topic page exists, status Open or Forthcoming, a deadline after 2026-12-04 01:17 Brussels, deadlines counted at 17:00 Brussels): 437, of which forthcoming: 235
 - Not published by design: EU external action calls 24 (the call page needs EU Login and could not be verified)
 
 ## Other sources
-- EU Funding & Tenders Portal: calls by EU-funded projects (organiser page checked): OK · listed 171, noFutureDeadline 69, noOrganiserLink 6, linkNotVerified 49, published 47
+- EU Funding & Tenders Portal: calls by EU-funded projects (organiser page checked): OK · listed 170, noFutureDeadline 69, noOrganiserLink 6, linkNotVerified 48, published 47
 - interreg.eu calls for projects (Interact / keep.eu), linked to each programme's call page: OK · listed 25, noFutureDeadline 0, linkNotVerified 1, published 24
 - EEA and Norway Grants open calls (eeagrants.org, Financial Mechanism Office): OK · listed 0, noFutureDeadline 0, linkNotVerified 0, published 0
 - ERA-LEARN call calendar (European partnerships' joint calls): OK · listed 32, horizonTopic 9, noFutureDeadline 13, linkNotVerified 0, published 10, countriesFromCallPage 2

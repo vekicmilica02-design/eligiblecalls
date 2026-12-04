@@ -12,7 +12,7 @@ import { prepare, nextDeadline, eligibilityFor, srRule, ELIGIBILITY_WORDS } from
 const countryLabel = (index, cc) => (index && index.countryNames && index.countryNames[cc] ? index.countryNames[cc][0] + " (" + cc + ")" : cc);
 import { complete, parseJsonObject } from "./ai.js";
 import { HttpError, json, randomId, utcDay } from "./http.js";
-import { FIELD } from "../../site/org/schema.js";
+import { FIELD, statusOf } from "../../site/org/schema.js";
 import { rubricFor } from "../../site/org/rubric.js";
 import { loadGuidesFor } from "./evaluate.js";
 import { callData } from "./callfile.js";
@@ -73,6 +73,9 @@ const money = (v) => (v ? Math.round(v).toLocaleString("en-GB") : null);
 // What the model may use about the organisation: the saved profile only (every field there was entered or approved by a member).
 const PROFILE_FIELDS = ["name", "orgType", "country", "city", "yearEstablished", "description", "mission", "objectives", "activityAreas", "targetGroups", "geoScope",
   "previousProjects", "euFunding", "erasmus", "fundingDetails", "employees", "volunteers", "expertise", "infrastructure", "capacity", "partnerCountries", "partnerships"];
+// The profile as text for a model. A value nobody has accepted yet (taken from a document, a website or the assistant)
+// is marked, so generated text treats it as unknown and writes "(to be confirmed)" instead of stating it as a fact.
+const UNCONFIRMED = " [UNCONFIRMED: taken from a document or website, not accepted by the organisation. Not an established fact: if you use it, write it as (to be confirmed)]";
 export function profileBlock(p) {
   const lines = [];
   for (const id of PROFILE_FIELDS) {
@@ -80,7 +83,7 @@ export function profileBlock(p) {
     if (v === undefined || v === null || v === "" || (Array.isArray(v) && !v.length)) continue;
     const f = FIELD[id];
     const text = Array.isArray(v) ? v.join(", ") : f && f.kind === "enum" ? ((f.options.find((o) => o.id === v) || {}).en || v) : String(v);
-    lines.push(`${f ? f.en : id}: ${clip(text, f && f.kind === "long" ? 700 : 300)}`);
+    lines.push(`${f ? f.en : id}: ${clip(text, f && f.kind === "long" ? 700 : 300)}${statusOf(p, id) === "unverified" ? UNCONFIRMED : ""}`);
   }
   return lines.join("\n");
 }

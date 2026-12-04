@@ -213,22 +213,31 @@ await t("automatic fill: reliable values fill empty fields with their source; di
   const run = list.find((x) => x.sourceName === "Statut.pdf");
   assert.equal((await call("POST", `/api/orgs/${org}/extractions/${run.id}/apply`, { cookie: undefined })).status, 401);
   const before = (await call("GET", `/api/orgs/${org}`, { cookie: alice })).j;
+  // The statute names "Udruženje građana Mladi za Novi Sad"; the profile is "Udruženje Mladi" with nothing else to
+  // compare: a similar name is not identity, so nothing is applied until a member says it is the same organisation.
   let r = await call("POST", `/api/orgs/${org}/extractions/${run.id}/apply`, { cookie: alice, body: {} });
+  assert.equal(r.status, 200, JSON.stringify(r.j));
+  assert.equal(r.j.result.blocked, true); assert.equal(r.j.result.identity.status, "unresolved");
+  assert.deepEqual(r.j.result.filled, []);
+  assert.equal((await call("GET", `/api/orgs/${org}`, { cookie: alice })).j.version, before.version, "nothing written");
+  r = await call("POST", `/api/orgs/${org}/extractions/${run.id}/identity`, { cookie: alice, body: { decision: "same" } });
   assert.equal(r.status, 200, JSON.stringify(r.j));
   const res = r.j.result;
   assert.deepEqual(res.filled.map((f) => f.id).sort(), ["targetGroups", "yearEstablished"]);
   assert.deepEqual(res.conflicts.map((c) => [c.id, c.current, c.proposed]), [["name", "Udruženje Mladi", "Udruženje građana Mladi za Novi Sad"]], "an existing different name is not overwritten");
   assert.deepEqual(res.notApplied.map((c) => [c.id, c.why]), [["employees", "quote_not_found"]]);
   let p = (await call("GET", `/api/orgs/${org}`, { cookie: alice })).j;
-  assert.equal(p.version, before.version + 1);
+  assert.equal(p.version, before.version + 2, "one version for the decision, one for the fill");
+  assert.equal(p.profile._sources[run.fields._key || "doc:run-" + run.id].decision, "same");
   assert.equal(p.profile.yearEstablished, 2014); assert.equal(p.profile.name, "Udruženje Mladi"); assert.equal(p.profile.employees, undefined);
   assert.equal(p.profile._meta.yearEstablished.source, "document"); assert.equal(p.profile._meta.yearEstablished.sourceName, "Statut.pdf");
-  assert.equal(p.profile._meta.yearEstablished.verified, false); assert.match(p.profile._meta.yearEstablished.evidence, /2014/);
+  assert.equal(p.profile._meta.yearEstablished.status, "unverified"); assert.match(p.profile._meta.yearEstablished.evidence, /2014/);
   // the user takes the found name; the conflict leaves the list and the old name is replaced
   r = await call("POST", `/api/orgs/${org}/extractions/${run.id}/apply`, { cookie: alice, body: { take: ["name"] } });
   assert.deepEqual(r.j.result.conflicts, []); assert.ok(r.j.result.filled.some((f) => f.id === "name" && f.replaced === "Udruženje Mladi"));
   p = (await call("GET", `/api/orgs/${org}`, { cookie: alice })).j;
   assert.equal(p.profile.name, "Udruženje građana Mladi za Novi Sad");
+  assert.equal(p.profile._meta.name.status, "user_confirmed", "a value the member chose is accepted by them");
   // keeping the current value only closes the item
   r = await call("POST", `/api/orgs/${org}/extractions/${run.id}/apply`, { cookie: alice, body: { keep: ["employees"] } });
   assert.deepEqual(r.j.result.notApplied, []); assert.deepEqual(r.j.result.kept, ["employees"]);
@@ -1500,7 +1509,13 @@ await t("profile assistant: a question for each empty field, answered from statu
   web["https://mladi-ns.example.org/robots.txt"] = [404, "text/plain", ""];
   web["https://mladi-ns.example.org/"] = [200, "text/html", "<html><title>Mladi za Novi Sad</title><body><p>Mladi za Novi Sad organizuje radionice medijske pismenosti za srednjoškolce u Vojvodini.</p><a href='/o-nama'>O nama</a></body></html>"];
   web["https://mladi-ns.example.org/o-nama"] = [200, "text/html", "<p>Naša vizija je zajednica u kojoj mladi aktivno učestvuju u donošenju odluka.</p>"];
-  const passages = pickPassages([{ name: "statut.pdf", text: statute }], { field: "mission", budget: 2600 });
+  const passages = pickPassages([{ name: "statut.pdf", text: statute }], { field: "mission", budget: 2600 }).map((x) => ({ ...x, hash: "statut-fp-1" }));
+  // Neither the statute nor the website in the profile is used before a member confirms it is the organisation's own.
+  let r0 = await call("POST", `/api/orgs/${o}/assistant`, { cookie: u, body: { field: "mission", passages, lang: "sr" } });
+  assert.deepEqual([r0.status, r0.j.error, r0.j.excluded.map((x) => x.why)], [409, "no_confirmed_sources", ["not_confirmed", "not_confirmed"]]);
+  assert.equal((await call("POST", `/api/orgs/${o}/sources`, { cookie: v, body: { kind: "document", hash: "statut-fp-1", name: "statut.pdf", decision: "same" } })).status, 403, "viewers cannot decide");
+  assert.equal((await call("POST", `/api/orgs/${o}/sources`, { cookie: u, body: { kind: "document", hash: "statut-fp-1", name: "statut.pdf", decision: "same" } })).status, 200);
+  assert.equal((await call("POST", `/api/orgs/${o}/sources`, { cookie: u, body: { kind: "web", url: "https://mladi-ns.example.org/", decision: "same" } })).status, 200);
   let seen;
   aiAnswer = (input) => { seen = input; return `ENOUGH: yes\nANSWER:\n${long}\n\nNaša vizija je zajednica aktivnih mladih.\nQUOTES:\n- Мисија Удружења је да сваки млади човек у Војводини има приступ квалитетном неформалном образовању.\n- Naša vizija je zajednica u kojoj mladi aktivno učestvuju u donošenju odluka.\n- Ova rečenica ne postoji nigde.\nGAPS: none`; };
   assert.equal((await call("POST", `/api/orgs/${o}/assistant`, { cookie: v, body: { field: "mission", passages, lang: "sr" } })).status, 403, "viewers cannot ask");
@@ -1510,7 +1525,7 @@ await t("profile assistant: a question for each empty field, answered from statu
   assert.equal(r.j.enough, true); assert.match(r.j.answer, /vizija/); assert.equal(r.j.question, "Koja je misija i vizija naše organizacije?");
   assert.deepEqual(r.j.quotes.map((q) => q.found), [true, true, false], "quotes are looked for in the statute (Cyrillic) and the website");
   assert.equal(r.j.quotes[0].source, "statut.pdf"); assert.equal(r.j.quotes[1].source, "https://mladi-ns.example.org/o-nama");
-  assert.equal(r.j.supported, true);
+  assert.equal(r.j.supported, false, "one quote is not in any confirmed source");
   assert.deepEqual(r.j.sources.map((x) => x.kind), ["document", "web", "web"]);
   const asId = env.DB._db.prepare("SELECT id FROM users WHERE email = 'asist@example.org'").get().id;
   assert.equal((env.DB._db.prepare("SELECT count FROM ai_usage WHERE user_id = ?").get(asId) || { count: 0 }).count, 0, "an answer for an empty field uses no AI action");
@@ -1536,14 +1551,16 @@ await t("profile assistant: a question for each empty field, answered from statu
   r = await call("POST", `/api/orgs/${o}/assistant`, { cookie: u, body: { field: "objectives", passages, lang: "sr", useWebsite: false, fresh: true } });
   assert.deepEqual([r.status, r.j.error], [502, "ai_bad_answer"]);
   // no document and no website: nothing to answer from
-  await call("PUT", `/api/orgs/${o}/profile`, { cookie: u, body: { profile: { name: "Mladi za Novi Sad", orgType: "ngo", country: "RS" }, baseVersion: 2 } });
+  const vNow = (await call("GET", `/api/orgs/${o}`, { cookie: u })).j.version;
+  await call("PUT", `/api/orgs/${o}/profile`, { cookie: u, body: { profile: { name: "Mladi za Novi Sad", orgType: "ngo", country: "RS" }, baseVersion: vNow } });
   r = await call("POST", `/api/orgs/${o}/assistant`, { cookie: u, body: { field: "objectives", passages: [], lang: "en" } });
   assert.deepEqual([r.status, r.j.error], [400, "no_sources"]);
   // the answer is saved like any profile value, marked as written by the assistant
-  r = await call("PUT", `/api/orgs/${o}/profile`, { cookie: u, body: { profile: { name: "Mladi za Novi Sad", orgType: "ngo", country: "RS", mission: long, _meta: { mission: { source: "assistant", sourceName: "statut.pdf + https://mladi-ns.example.org/o-nama", confidence: "medium", verified: false } } }, baseVersion: 3 } });
+  r = await call("PUT", `/api/orgs/${o}/profile`, { cookie: u, body: { profile: { name: "Mladi za Novi Sad", orgType: "ngo", country: "RS", mission: long, _meta: { mission: { source: "assistant", sourceName: "statut.pdf + https://mladi-ns.example.org/o-nama", confidence: "medium", verified: false } } }, baseVersion: vNow + 1 } });
   assert.equal(r.status, 200, JSON.stringify(r.j));
   const org = (await call("GET", `/api/orgs/${o}`, { cookie: u })).j;
   assert.equal(org.profile._meta.mission.source, "assistant");
+  assert.equal(org.profile._meta.mission.status, "unverified", "an assistant answer is not trusted until a member confirms it");
 });
 
 console.log(`\n${pass} passed`);

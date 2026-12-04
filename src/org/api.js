@@ -6,7 +6,7 @@ import { userAllowance } from "./ai.js";
 import { json, fail, HttpError, readJson, checkCsrf, randomId, taxonomy } from "./http.js";
 import { requestLink, verifyLink, currentUser, logout, cleanEmail, googleStart, googleCallback } from "./auth.js";
 import { sendEmail, mailText } from "./email.js";
-import { cleanProfile, contextFrom, changedFields, completeness, FIELD } from "../../site/org/schema.js";
+import { cleanProfile, contextFrom, changedFields, completeness, FIELD, cleanSource, RELATIONS } from "../../site/org/schema.js";
 import { extractFromText, researchUrl } from "./extract.js";
 import { generateIdeas, listIdeas, updateIdea, explainFit, improveIdea, translateIdea } from "./ideas.js";
 import { listProjects, createProject, getProject, updateProject, developProject, getRevision, deleteProject } from "./projects.js";
@@ -14,6 +14,8 @@ import { requireAccess, countIdeaRun, accessOf, isAdmin, userAccessRoute, adminR
 import { makeProposal, getProposal, writeSection, editDraft } from "./proposal.js";
 import { evaluateIdea } from "./evaluate.js";
 import { planFill } from "./autofill.js";
+import { resolveIdentity, profileIdentity, sourceIdentity, sourceKey } from "./identity.js";
+import { reconcileMeta, confirmFields } from "./provenance.js";
 import { reportsRoute } from "./reports.js";
 import { officialRoute } from "./official.js";
 import { translationRoute, loadTranslations, translationView } from "./translate.js";
@@ -39,11 +41,12 @@ async function currentProfile(db, org) {
   return { version: org.profile_version, profile: v ? JSON.parse(v.profile) : {}, updatedAt: v && v.created_at };
 }
 
-async function saveProfile(db, org, user, profile, baseVersion, note, now) {
-  const prev = await currentProfile(db, org);
+async function saveProfile(db, org, user, profile, baseVersion, note, now, known = null) {
+  const prev = known || await currentProfile(db, org);   // known: the profile the caller already read for this save
   if (baseVersion !== undefined && baseVersion !== prev.version) throw new HttpError(409, "version_conflict", { version: prev.version });
   const changed = changedFields(prev.profile, profile);
-  const metaChanged = JSON.stringify(prev.profile._meta || {}) !== JSON.stringify(profile._meta || {});
+  const metaChanged = JSON.stringify(prev.profile._meta || {}) !== JSON.stringify(profile._meta || {})
+    || JSON.stringify(prev.profile._sources || {}) !== JSON.stringify(profile._sources || {});
   if (!changed.length && !metaChanged) return { version: prev.version, changed };
   const v = prev.version + 1;
   // Conditional update: a concurrent save of the same base version fails instead of overwriting.
@@ -72,6 +75,87 @@ const orgSummary = async (db, m) => {
   const cur = await currentProfile(db, m);
   return { id: m.id, name: m.name, role: m.role, version: cur.version, completeness: completeness(cur.profile).pct, updatedAt: cur.updatedAt || null };
 };
+
+// Key of an extraction run's source in profile._sources: the document's fingerprint or the website's host; runs stored
+// before fingerprints existed are keyed by their own id.
+function runKey(run, fields) {
+  return fields._key || (run.kind === "web" && run.source_url ? sourceKey("web", run.source_url) : "doc:run-" + run.id);
+}
+
+// Record a decision about a source in profile._sources (a new profile version; field values unchanged).
+async function saveSourceDecision({ db, m, user, now, key, kind, name, decision, relation, identity }) {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    m = (await membership(db, m.id, user.id)) || m;               // the latest version, also after a concurrent save
+    const cur = await currentProfile(db, m);
+    const next = JSON.parse(JSON.stringify(cur.profile));
+    const id = {};
+    for (const k of ["legalName", "registrationNumber", "registeredOffice", "country"]) if (identity && identity[k]) id[k] = String(identity[k]);
+    next._sources = { ...(next._sources || {}), [key]: { kind: kind === "web" ? "web" : "document", name: String(name || "").slice(0, 160), decision,
+      ...(decision === "related" && RELATIONS.includes(relation) ? { relation } : {}), ...(Object.keys(id).length ? { identity: id } : {}), at: new Date(now).toISOString(), by: user.id } };
+    const c = cleanSource(next._sources[key]); if (c) next._sources[key] = c; else delete next._sources[key];
+    if (!next.name) next.name = m.name;
+    try { return await saveProfile(db, m, user, next, cur.version, `source ${decision}: ${String(name || key).slice(0, 120)}`, now); }
+    catch (e) { if (!(e instanceof HttpError && e.code === "version_conflict") || attempt) throw e; }
+  }
+}
+
+// Apply a stored extraction run to the profile. The source's identity is settled first: its values enter the profile
+// only when the source is identified as this organisation (identity.js "match") or a member decided "same"; otherwise
+// nothing is written and the result says why (blocked, with the reasons). A "related" or "different" decision blocks too.
+async function applyRun({ db, env, m, user, run, body, now, url }) {
+  const orgId = m.id;
+  const prevResult0 = run.result ? JSON.parse(run.result) : null;
+  const prevResult = prevResult0 && !prevResult0.blocked && !prevResult0.decided ? prevResult0 : null;
+  const take = (Array.isArray(body.take) ? body.take : []).filter((k) => typeof k === "string").slice(0, 60);
+  const keep = (Array.isArray(body.keep) ? body.keep : []).filter((k) => typeof k === "string").slice(0, 60);
+  const ctx = contextFrom(await taxonomy(env, url), new Date(now).getUTCFullYear());
+  const fields = JSON.parse(run.fields);
+  const key = runKey(run, fields);
+  let out = null, version = null, identity = null;
+  for (let attempt = 0; attempt < 2 && !out; attempt++) {          // one retry if someone saved the profile meanwhile
+    m = (await membership(db, m.id, user.id)) || m;               // the latest version (a decision may have just been saved)
+    const cur = await currentProfile(db, m);
+    const sid = sourceIdentity(fields);
+    const decided = (cur.profile._sources || {})[key];
+    const idr = resolveIdentity(profileIdentity(cur.profile), sid);
+    identity = { status: idr.status, reasons: idr.reasons, possibleMatch: idr.possibleMatch, otherEntities: idr.otherEntities, source: { legalName: sid.legalName, registrationNumber: sid.registrationNumber, registeredOffice: sid.registeredOffice, country: sid.country },
+      decision: decided ? decided.decision : null, key };
+    const allowed = decided ? decided.decision === "same" || decided.decision === "matched" : idr.status === "match";
+    if (!allowed) {
+      const result = { blocked: true, identity, filled: [], conflicts: [], notApplied: [], at: now, version: cur.version };
+      await db.prepare("UPDATE extractions SET status = 'review', result = ? WHERE id = ? AND org_id = ?").bind(JSON.stringify(result), run.id, orgId).run();
+      return { ok: true, version: cur.version, result };
+    }
+    const only = prevResult && (take.length || keep.length) ? Object.fromEntries(Object.entries(fields).filter(([k]) => take.includes(k))) : fields;
+    const plan = planFill(cur.profile, { kind: run.kind, sourceName: run.source_name, sourceUrl: run.source_url, sourceKey: key, fields: only }, { take, at: new Date(now).toISOString(), userId: user.id });
+    // Identity established by the source itself: recorded, so the assistant and later sources can rely on it.
+    if (!decided && idr.status === "match") {
+      plan.profile._sources = { ...(plan.profile._sources || {}), [key]: cleanSource({ kind: run.kind, name: run.source_name, decision: "matched", identity: identity.source, at: new Date(now).toISOString(), by: user.id }) };
+    }
+    const { profile, errors } = cleanProfile(plan.profile, ctx);
+    for (const k of Object.keys(errors)) {            // an invalid value is dropped and the previous value stays
+      plan.filled = plan.filled.filter((f) => f.id !== k);
+      if (cur.profile[k] !== undefined) profile[k] = cur.profile[k]; else delete profile[k];
+      if (profile._meta) { if (cur.profile._meta && cur.profile._meta[k]) profile._meta[k] = cur.profile._meta[k]; else delete profile._meta[k]; }
+      plan.notApplied.push({ id: k, value: (fields[k] || {}).value, evidence: (fields[k] || {}).evidence, confidence: (fields[k] || {}).confidence, why: "invalid" });
+    }
+    try {
+      const write = plan.filled.length || (!decided && idr.status === "match");
+      const saved = write ? await saveProfile(db, m, user, profile, cur.version, "automatic fill: " + run.source_name, now) : { version: cur.version };
+      version = saved.version; out = plan;
+    } catch (e) { if (!(e instanceof HttpError && e.code === "version_conflict") || attempt) throw e; }
+  }
+  // Merge with what an earlier fill of this run recorded: decided items leave the open lists.
+  const decidedItems = new Set([...take, ...keep]);
+  const result = prevResult && decidedItems.size ? {
+    filled: [...prevResult.filled, ...out.filled],
+    conflicts: prevResult.conflicts.filter((c) => !decidedItems.has(c.id)),
+    notApplied: prevResult.notApplied.filter((c) => !decidedItems.has(c.id)),
+    kept: [...(prevResult.kept || []), ...keep], at: now, version, identity,
+  } : { filled: out.filled, conflicts: out.conflicts, notApplied: out.notApplied, kept: [], at: now, version, identity };
+  await db.prepare("UPDATE extractions SET status = 'applied', result = ? WHERE id = ? AND org_id = ?").bind(JSON.stringify(result), run.id, orgId).run();
+  return { ok: true, version, result };
+}
 
 export async function handleApi({ request, env, now = Date.now(), fetchImpl = fetch, waitUntil = (p) => p }) {
   try {
@@ -204,14 +288,41 @@ export async function handleApi({ request, env, now = Date.now(), fetchImpl = fe
       throw new HttpError(405, "method");
     }
 
-    if (sub === "profile" && M === "PUT") {
+    if (sub === "profile" && M === "PUT" && !parts[3]) {
       const m = await requireRole(db, orgId, user, "editor");
       const ctx = contextFrom(await taxonomy(env, request.url), new Date(now).getUTCFullYear());
-      const { profile, errors } = cleanProfile(body.profile, ctx);
+      const { profile: sent, errors } = cleanProfile(body.profile, ctx);
       if (Object.keys(errors).length) throw new HttpError(400, "invalid", { fields: errors });
-      if (!profile.name) throw new HttpError(400, "invalid", { fields: { name: "required" } });
-      const r = await saveProfile(db, m, user, profile, Number.isInteger(body.baseVersion) ? body.baseVersion : undefined, body.note, now);
+      if (!sent.name) throw new HttpError(400, "invalid", { fields: { name: "required" } });
+      // Provenance and trust status are settled here, field by field, from the stored profile (src/org/provenance.js):
+      // the request cannot grant independent verification, carry a status over to a changed value, or change source
+      // decisions.
+      const cur = await currentProfile(db, m);
+      const profile = reconcileMeta(cur.profile, sent, { userId: user.id, now });
+      const r = await saveProfile(db, m, user, profile, Number.isInteger(body.baseVersion) ? body.baseVersion : undefined, body.note, now, cur);
       return json({ ok: true, version: r.version, changed: r.changed, completeness: completeness(profile) });
+    }
+    // Accept found values as they are: the listed unverified fields become user_confirmed.
+    if (sub === "profile" && parts[3] === "confirm" && M === "POST") {
+      const m = await requireRole(db, orgId, user, "editor");
+      const ids = (Array.isArray(body.fields) ? body.fields : []).filter((k) => typeof k === "string" && FIELD[k]).slice(0, 60);
+      if (!ids.length) throw new HttpError(400, "invalid");
+      const cur = await currentProfile(db, m);
+      if (Number.isInteger(body.baseVersion) && body.baseVersion !== cur.version) throw new HttpError(409, "version_conflict", { version: cur.version });
+      const { profile, confirmed } = confirmFields(cur.profile, ids, { userId: user.id, now });
+      const r = confirmed.length ? await saveProfile(db, m, user, profile, cur.version, "confirmed: " + confirmed.join(", "), now) : { version: cur.version };
+      return json({ ok: true, version: r.version, confirmed });
+    }
+    // A member's decision about a source that was not read by the extraction (a document added to the assistant, the
+    // website): whether it is about this organisation. Only "same" sources are used by the profile assistant.
+    if (sub === "sources" && M === "POST") {
+      const m = await requireRole(db, orgId, user, "editor");
+      const kind = body.kind === "web" ? "web" : "document";
+      const key = sourceKey(kind, kind === "web" ? String(body.url || "") : String(body.hash || ""));
+      const decision = String(body.decision || "");
+      if (!key || !["same", "related", "different"].includes(decision)) throw new HttpError(400, "invalid");
+      const r = await saveSourceDecision({ db, m, user, now, key, kind, name: String(body.name || (kind === "web" ? key.slice(4) : "document")), decision, relation: body.relation, identity: null });
+      return json({ ok: true, key, decision, version: r.version });
     }
 
     if (sub === "versions" && M === "GET") {
@@ -407,44 +518,30 @@ export async function handleApi({ request, env, now = Date.now(), fetchImpl = fe
         return json({ extractions: rows.map((r) => ({ id: r.id, kind: r.kind, sourceName: r.source_name, sourceUrl: r.source_url, fields: JSON.parse(r.fields), status: r.status, at: r.created_at, result: r.result ? JSON.parse(r.result) : null })) });
       }
       const eid = parts[3];
-      // Automatic fill: empty fields get every reliable value; conflicts and doubtful values wait for the user.
-      // body.take: fields to apply anyway (the user chose the found value); body.keep: conflicts resolved by keeping the profile's value.
+      // Automatic fill: after the source's identity is settled, empty fields get every reliable value (unverified);
+      // conflicts and doubtful values wait for the user. body.take: fields to apply anyway (the user chose the found
+      // value: user_confirmed); body.keep: conflicts resolved by keeping the profile's value.
       if (M === "POST" && eid && parts[4] === "apply") {
         const m = await requireRole(db, orgId, user, "editor");
         const run = await db.prepare("SELECT * FROM extractions WHERE id = ? AND org_id = ?").bind(eid, orgId).first();
         if (!run) throw new HttpError(404, "not_found");
-        const prevResult = run.result ? JSON.parse(run.result) : null;
-        const take = (Array.isArray(body.take) ? body.take : []).filter((k) => typeof k === "string").slice(0, 60);
-        const keep = (Array.isArray(body.keep) ? body.keep : []).filter((k) => typeof k === "string").slice(0, 60);
-        const ctx = contextFrom(await taxonomy(env, request.url), new Date(now).getUTCFullYear());
-        let out = null, version = null;
-        for (let attempt = 0; attempt < 2 && !out; attempt++) {          // one retry if someone saved the profile meanwhile
-          const cur = await currentProfile(db, m);
-          const fields = JSON.parse(run.fields);
-          const only = prevResult && (take.length || keep.length) ? Object.fromEntries(Object.entries(fields).filter(([k]) => take.includes(k))) : fields;
-          const plan = planFill(cur.profile, { kind: run.kind, sourceName: run.source_name, sourceUrl: run.source_url, fields: only }, { take, at: new Date(now).toISOString() });
-          const { profile, errors } = cleanProfile(plan.profile, ctx);
-          for (const k of Object.keys(errors)) {            // an invalid value is dropped and the previous value stays
-            plan.filled = plan.filled.filter((f) => f.id !== k);
-            if (cur.profile[k] !== undefined) profile[k] = cur.profile[k]; else delete profile[k];
-            if (profile._meta) { if (cur.profile._meta && cur.profile._meta[k]) profile._meta[k] = cur.profile._meta[k]; else delete profile._meta[k]; }
-            plan.notApplied.push({ id: k, value: (fields[k] || {}).value, evidence: (fields[k] || {}).evidence, confidence: (fields[k] || {}).confidence, why: "invalid" });
-          }
-          try {
-            const saved = plan.filled.length ? await saveProfile(db, m, user, profile, cur.version, "automatic fill: " + run.source_name, now) : { version: cur.version };
-            version = saved.version; out = plan;
-          } catch (e) { if (!(e instanceof HttpError && e.code === "version_conflict") || attempt) throw e; }
-        }
-        // Merge with what an earlier fill of this run recorded: decided items leave the open lists.
-        const decided = new Set([...take, ...keep]);
-        const result = prevResult && decided.size ? {
-          filled: [...prevResult.filled, ...out.filled],
-          conflicts: prevResult.conflicts.filter((c) => !decided.has(c.id)),
-          notApplied: prevResult.notApplied.filter((c) => !decided.has(c.id)),
-          kept: [...(prevResult.kept || []), ...keep], at: now, version,
-        } : { filled: out.filled, conflicts: out.conflicts, notApplied: out.notApplied, kept: [], at: now, version };
-        await db.prepare("UPDATE extractions SET status = 'applied', result = ? WHERE id = ? AND org_id = ?").bind(JSON.stringify(result), eid, orgId).run();
-        return json({ ok: true, version, result });
+        return json(await applyRun({ db, env, m, user, run, body, now, url: request.url }));
+      }
+      // A member's decision on which organisation a source is about: "same" (then its values are applied, unverified),
+      // "related" (brand owner, parent, subsidiary, predecessor: kept for reference, nothing applied) or "different".
+      if (M === "POST" && eid && parts[4] === "identity") {
+        const m = await requireRole(db, orgId, user, "editor");
+        const run = await db.prepare("SELECT * FROM extractions WHERE id = ? AND org_id = ?").bind(eid, orgId).first();
+        if (!run) throw new HttpError(404, "not_found");
+        const decision = String(body.decision || "");
+        if (!["same", "related", "different"].includes(decision)) throw new HttpError(400, "invalid");
+        const fields = JSON.parse(run.fields);
+        const key = runKey(run, fields);
+        await saveSourceDecision({ db, m, user, now, key, kind: run.kind, name: run.source_name, decision, relation: body.relation, identity: sourceIdentity(fields) });
+        if (decision === "same") return json(await applyRun({ db, env, m, user, run: await db.prepare("SELECT * FROM extractions WHERE id = ? AND org_id = ?").bind(eid, orgId).first(), body: {}, now, url: request.url }));
+        const result = { decided: decision, ...(decision === "related" && RELATIONS.includes(body.relation) ? { relation: body.relation } : {}), filled: [], conflicts: [], notApplied: [], at: now };
+        await db.prepare("UPDATE extractions SET status = 'discarded', result = ? WHERE id = ? AND org_id = ?").bind(JSON.stringify(result), eid, orgId).run();
+        return json({ ok: true, result });
       }
       if (M === "PATCH" && eid && ["applied", "discarded", "review"].includes(body.status)) {
         await db.prepare("UPDATE extractions SET status = ? WHERE id = ? AND org_id = ?").bind(body.status, eid, orgId).run();

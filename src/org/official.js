@@ -20,7 +20,7 @@ import { HttpError, json } from "./http.js";
 import { matchKey } from "./extract.js";
 import { profileBlock } from "./ideas.js";
 import { callData } from "./callfile.js";
-import { FIELD } from "../../site/org/schema.js";
+import { FIELD, trustedProfile } from "../../site/org/schema.js";
 import { reconcileAiCountry, isEU, withDocument } from "../../site/org/rules.js";
 import { eligibilityFor, ELIGIBILITY_WORDS } from "../core.js";
 
@@ -120,7 +120,10 @@ const rowOut = (r) => ({ callId: r.call_id, profileVersion: r.profile_version, s
   ...JSON.parse(r.result), at: r.created_at, model: r.model || null });
 
 // GET /api/orgs/:id/official-checks, POST /api/orgs/:id/official-checks {callId, lang}, DELETE .../:callId
-export async function officialRoute({ env, db, user, M, parts, body, now, org, requireRole, profile, version, fetchImpl, waitUntil, url }) {
+export async function officialRoute({ env, db, user, M, parts, body, now, org, requireRole, profile: fullProfile, version, fetchImpl, waitUntil, url }) {
+  // Only trusted values (typed or confirmed by a member, or verified) may meet an official condition: an unverified value
+  // from a document or website is not given to the model and does not count as a filled field (schema.js trustedProfile).
+  const profile = trustedProfile(fullProfile || {});
   if (M === "GET" && !parts[3]) {
     await requireRole(db, org, user, "viewer");
     const rows = (await db.prepare("SELECT * FROM official_checks WHERE org_id = ? ORDER BY created_at DESC LIMIT 500").bind(org).all()).results || [];

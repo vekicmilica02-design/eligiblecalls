@@ -57,6 +57,7 @@ with sync_playwright() as p:
         pg.click("#oiProfile button[type=submit]"); pg.wait_for_timeout(2000)
         shown = pg.locator("#oiConflict").count()
         before = api("GET", f"/orgs/{oid}")["j"]
+        meta_before = (before["profile"].get("_meta") or {}).get("activityAreas")
         pg.check(f'#oiConflict input[name="cf_description"][value="{pick}"]'); pg.wait_for_timeout(200)
         pg.screenshot(path=f"{OUT}/{name}-box.png", full_page=False)
         pg.click("#oiConflictSave"); pg.wait_for_timeout(2500)
@@ -64,7 +65,7 @@ with sync_playwright() as p:
         res[name] = {"panel_shown": bool(shown), "saved_before_choice": before["version"] != drawn["version"] + 1, "description_after": after["profile"].get("description"),
                      "activityAreas_after": after["profile"].get("activityAreas"), "version_after": after["version"], "message": pg.locator("#oiSaveMsg").inner_text(),
                      "panel_left": pg.locator("#oiConflict").count(), "form_description": pg.locator("#f_description").input_value(),
-                     "meta_activityAreas": (after["profile"].get("_meta") or {}).get("activityAreas")}
+                     "meta_activityAreas": (after["profile"].get("_meta") or {}).get("activityAreas"), "meta_activityAreas_before": meta_before}
     resolve(a, "mine", "resolve-mine")
     resolve(b2, "theirs", "resolve-theirs")
     puts = []
@@ -96,7 +97,7 @@ with sync_playwright() as p:
     pg.click("#oiProfile button[type=submit]"); pg.wait_for_timeout(2000)
     after = api("GET", f"/orgs/{oid}")["j"]
     res["reorder"] = {"dom_order": dom, "stored_order": before["profile"]["activityAreas"], "version_before": before["version"], "version_after": after["version"],
-                      "meta_activityAreas": (after["profile"].get("_meta") or {}).get("activityAreas")}
+                      "meta_activityAreas": (after["profile"].get("_meta") or {}).get("activityAreas"), "meta_activityAreas_before": (before["profile"].get("_meta") or {}).get("activityAreas")}
     # D: choose the saved value, the save fails (network), then the member edits that field again: the new edit is saved.
     oid, drawn = fresh("edit-after-theirs")
     pg.check('#oiConflict input[name="cf_description"][value="theirs"]')
@@ -144,10 +145,12 @@ checks = [
     ("same field: conflict box shown", bool(A["conflict_panel"])),
     ("other field: both changes kept", B["city"] == "Subotica" and B["description"].startswith("Description saved meanwhile")),
     ("other field: message names the kept field", "Kept from the newer version" in B["message"]),
-    ("list in another order is not a change", M["meta_activityAreas"] is None and T["meta_activityAreas"] is None),
+    # The server keeps a provenance record for every saved value (src/org/provenance.js): a list the form did not edit
+    # keeps the record it had before the form's save.
+    ("list in another order is not a change", M["meta_activityAreas"] == M["meta_activityAreas_before"] and T["meta_activityAreas"] == T["meta_activityAreas_before"]),
     ("choose mine: my value saved, other fields kept", M["description_after"] == "My second edit in the form." and "climate" in M["activityAreas_after"] and not M["saved_before_choice"]),
     ("choose saved: saved value kept and shown", T["description_after"] == "Second change saved meanwhile." and T["form_description"] == T["description_after"]),
-    ("list stored in another order, saved unedited: no new version, no manual mark", R["stored_order"] != R["dom_order"] and R["version_after"] == R["version_before"] and R["meta_activityAreas"] is None),
+    ("list stored in another order, saved unedited: no new version, no manual mark", R["stored_order"] != R["dom_order"] and R["version_after"] == R["version_before"] and R["meta_activityAreas"] == R["meta_activityAreas_before"]),
     ("saved value chosen, then the field edited again: the new edit is saved", D["description_after"] == "Third edit, after choosing the saved value." and not D["panel_left"]),
     ("saved value changed again after the choice: nothing overwritten, box shows the newest value", G["description_mid"] == "Changed again after the member chose." and G["box_shows_newest"] and G["radios_preset"] == 0),
     ("after choosing again: my value saved", G["description_after"] == "Typed in the open form."),

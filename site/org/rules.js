@@ -11,7 +11,7 @@
 //
 // Results carry codes and parameters, not sentences: the page renders them in English or Serbian.
 
-import { ORG_TYPES, completeness } from "./schema.js";
+import { ORG_TYPES, completeness, trustedProfile } from "./schema.js";
 import { CALL_RULES } from "./call_rules.js";
 import { foldText, TEXT_FIELDS, detectLang } from "./lang.js";
 import { callRegion, profileInRegion } from "./geo.js";
@@ -768,7 +768,9 @@ const COUNTRY_SCORE = { Y: 1, P: 0.6, C: 0.4, N: 0 };
 
 // ---------- assessment ----------
 export function assess(profile, call, { now = Date.now(), weights = null, stats = null, relevanceCap = true, elig = null, ai = null } = {}) {
-  const p = profile || {};
+  // Only trusted values count (typed or confirmed by a member, or verified): an unverified value from a document, a
+  // website or the assistant can neither raise the score nor meet a condition (site/org/schema.js trustedProfile).
+  const p = trustedProfile(profile || {});
   const c = call;
   const ruleFns = CALL_RULES.filter((r) => r.match(c));
   const ruleInfo = Object.assign({}, ...ruleFns.map((r) => r.info || {}));

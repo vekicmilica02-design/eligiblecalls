@@ -8,6 +8,7 @@ import { FIELDS, FIELD, ORG_TYPES, TARGET_GROUPS, SCOPES, EXPERIENCE, cleanValue
 import { complete, parseJsonObject } from "./ai.js";
 import { HttpError, json, randomId, taxonomy } from "./http.js";
 import { toLatin } from "../../site/org/templates.js";
+import { wordForm } from "./identity.js";
 
 export const CHUNK_CHARS = 14000;   // one model request; fits every provider of the chain
 export const MAX_PARTS = 6;         // per document (about 84,000 characters)
@@ -51,7 +52,8 @@ export function extractionMessages(tax, sourceLabel, text) {
     "3. \"confidence\": high = stated explicitly; medium = stated but needs a small interpretation (for example choosing a category); low = unclear.",
     "4. Do not output names of individual people, personal identification numbers, home addresses, personal phone numbers or personal e-mail addresses.",
     "5. orgType, activityAreas, targetGroups, geoScope, euFunding and erasmus use only the listed ids. euFunding/erasmus: coordinator or partner only if the source says the organisation had that role in an EU-funded / Erasmus+ project.",
-    "6. Answer with one JSON object and nothing else: {\"fields\": {\"<field id>\": {\"value\": ..., \"evidence\": \"...\", \"confidence\": \"high|medium|low\"}}, \"missing\": [\"<field ids the source does not state>\"]}",
+    "6. \"identity\": which legal entity the source is about, as the source itself states it. legalName: the registered name exactly as written, with its legal form (\"Siemens Energy AG\", \"Udruženje Zeleni Srem\"); registrationNumber: a company or association register number (with the register, e.g. \"HRB 252528\", \"MB 28123456\"); registeredOffice: the registered seat as written; country: ISO code. Each with \"evidence\" copied from the source; leave out what the source does not state. otherEntities: other organisations the source names with a relation to this one (relation: brand, parent, subsidiary, predecessor, successor, merger, partner, other), each with evidence. A brand, trading name, parent company or merger partner is never the legalName. A website that says companies merged or rebranded does not show which legal entity runs the website: report what it states, nothing more.",
+    "7. Answer with one JSON object and nothing else: {\"identity\": {\"legalName\": {\"value\": \"...\", \"evidence\": \"...\"}, \"registrationNumber\": {...}, \"registeredOffice\": {...}, \"country\": {...}, \"otherEntities\": [{\"name\": \"...\", \"relation\": \"...\", \"evidence\": \"...\"}]}, \"fields\": {\"<field id>\": {\"value\": ..., \"evidence\": \"...\", \"confidence\": \"high|medium|low\"}}, \"missing\": [\"<field ids the source does not state>\"]}",
     "",
     "Fields:",
     fieldGuide(tax),
@@ -60,16 +62,18 @@ export function extractionMessages(tax, sourceLabel, text) {
   return [{ role: "system", content: system }, { role: "user", content: user }];
 }
 
-// Short values that must appear in their quote. Serbian declines names ("Novi Sad" is "u Novom Sadu"), so words are
-// compared by their stem: the value word without its last one or two letters must start a word of the quote.
-const SHORT_VALUE_IN_EVIDENCE = new Set(["name", "city", "registrationNumber", "oid", "website", "yearEstablished", "employees", "volunteers"]);
+// Short values that must appear in their quote. Serbian declines names ("Novi Sad" is "u Novom Sadu", "Čačak" is
+// "u Čačku", "Šabac" is "u Šapcu"), so a value word matches a quote word that is the same word or one of its stem forms
+// followed by a Serbian case ending (src/org/identity.js wordForm). A word that merely starts the same way ("Niš" in
+// "Nišava", "Čačak" in "Čakovec") does not match. Numbers must appear as they are.
+const SHORT_VALUE_IN_EVIDENCE = new Set(["name", "legalName", "city", "registeredOffice", "registrationNumber", "oid", "website", "yearEstablished", "employees", "volunteers"]);
 const stemOf = (w) => (w.length <= 3 ? w : w.length <= 5 ? w.slice(0, -1) : w.slice(0, -2));
 const words = (s) => matchKey(s).split(" ").filter(Boolean);
 export function valueInEvidence(value, evidence) {
   const ev = words(evidence);
   const want = words(value).filter((w) => w.length >= 3 || /\d/.test(w));
   if (!want.length) return ev.length > 0;
-  return want.every((w) => (/\d/.test(w) ? ev.includes(w) : ev.some((e) => e.startsWith(stemOf(w)))));
+  return want.every((w) => (/\d/.test(w) ? ev.includes(w) : ev.some((e) => wordForm(w, e))));
 }
 // Share of a summary's content words that its quote contains (by stem). A summary of a heading or of an unrelated
 // sentence scores low.
@@ -141,10 +145,51 @@ export function verifyFields(answer, sourceText, ctx, sources = null) {
   return { fields: out, dropped };
 }
 
+// The identity block of a model answer, checked like the fields: a value is kept only when its quote is in the source
+// and states the value (names, numbers and seats must appear in their quote). The country code needs its quote found.
+// Other organisations the source names are kept with their quote, for the member's decision; they never prove identity.
+const ID_TEXT = ["legalName", "registrationNumber", "registeredOffice"];
+const RELATION_IDS = ["brand", "parent", "subsidiary", "predecessor", "successor", "merger", "partner", "other"];
+export function verifyIdentity(answer, sourceText, ctx) {
+  const idb = answer && typeof answer.identity === "object" && answer.identity ? answer.identity : {};
+  const hays = [matchKey(joinBreaks(sourceText))];
+  const out = {};
+  const quoteOk = (ev) => { const e = scrub(String(ev || "")).slice(0, 400); return matchKey(e).length >= 4 && quoteIn(hays, e) ? e : null; };
+  for (const k of ID_TEXT) {
+    const it = idb[k]; if (!it || typeof it !== "object" || typeof it.value !== "string" || !it.value.trim()) continue;
+    const value = toLatin(scrub(it.value)).trim().slice(0, 200), ev = quoteOk(it.evidence);
+    if (ev && valueInEvidence(value, ev)) out[k] = { value, evidence: ev };
+  }
+  const c = idb.country;
+  if (c && typeof c === "object" && typeof c.value === "string" && ctx.countries.has(c.value.toUpperCase())) { const ev = quoteOk(c.evidence); if (ev) out.country = { value: c.value.toUpperCase(), evidence: ev }; }
+  const others = [];
+  for (const o of Array.isArray(idb.otherEntities) ? idb.otherEntities.slice(0, 12) : []) {
+    if (!o || typeof o.name !== "string" || !o.name.trim()) continue;
+    const ev = quoteOk(o.evidence);
+    if (ev && valueInEvidence(o.name, ev)) others.push({ name: toLatin(o.name).trim().slice(0, 160), relation: RELATION_IDS.includes(o.relation) ? o.relation : "other", evidence: ev });
+  }
+  if (others.length) out.otherEntities = others;
+  return out;
+}
+
+// Identity blocks of several parts of one document: the first value found for each item is kept, and a later part that
+// states a different value marks the item as inconsistent (the document then cannot establish identity alone).
+function mergeIdentity(a, b) {
+  const out = { ...(a || {}) };
+  for (const [k, v] of Object.entries(b || {})) {
+    if (k === "otherEntities") { const seen = new Set((out.otherEntities || []).map((x) => x.name)); out.otherEntities = [...(out.otherEntities || []), ...v.filter((x) => !seen.has(x.name))].slice(0, 12); continue; }
+    if (!out[k]) out[k] = v;
+    else if (matchKey(out[k].value) !== matchKey(v.value)) out[k] = { ...out[k], also: v.value };
+  }
+  return out;
+}
+
 const RANK = { high: 3, medium: 2, low: 1 };
 function merge(a, b) {
   const out = { ...a };
   for (const [k, v] of Object.entries(b)) {
+    if (k === "_identity") { out._identity = mergeIdentity(out._identity, v); continue; }
+    if (k === "_key") { if (!out._key) out._key = v; continue; }
     const cur = out[k];
     if (!cur) { out[k] = v; continue; }
     const better = (v.found && !cur.found) || (v.found === cur.found && RANK[v.confidence] > RANK[cur.confidence]);
@@ -187,7 +232,10 @@ export async function extractFromText({ env, db, org, user, body, now, fetchImpl
   const v = verifyFields(answer, text, ctx);
   await r.keep();   // kept only when the answer could be read
   const runId = typeof body.runId === "string" && /^[0-9a-f]{24}$/.test(body.runId) ? body.runId : null;
-  const stored = await storeRun({ db, org, user, kind: "document", sourceName, fields: v.fields, runId, now });
+  // The document's fingerprint (computed in the browser from the whole text) names the source in profile._sources.
+  const hash = typeof body.sourceHash === "string" && /^[\w-]{6,64}$/.test(body.sourceHash) ? body.sourceHash : null;
+  const fields = { ...v.fields, _identity: verifyIdentity(answer, text, ctx), ...(hash ? { _key: "doc:" + hash } : {}) };
+  const stored = await storeRun({ db, org, user, kind: "document", sourceName, fields, runId, now });
   return json({ id: stored.id, fields: stored.fields, dropped: v.dropped, part, parts, model: r.model, cached: !!r.cached });
 }
 
@@ -303,6 +351,7 @@ export async function researchUrl({ env, db, org, user, body, now, fetchImpl, wa
   await r.keep();
   for (const e of Object.values(v.fields)) if (!e.sourceUrl) e.sourceUrl = sources[0].url;
   const title = (first.html.match(/<title[^>]*>([^<]{1,160})/i) || [])[1];
-  const stored = await storeRun({ db, org, user, kind: "web", sourceName: (title || start.hostname).trim().slice(0, 160), sourceUrl: start.href, fields: v.fields, now });
+  const fields = { ...v.fields, _identity: verifyIdentity(answer, text, ctx), _key: "web:" + first.url.hostname.toLowerCase().replace(/^www\./, "") };
+  const stored = await storeRun({ db, org, user, kind: "web", sourceName: (title || start.hostname).trim().slice(0, 160), sourceUrl: start.href, fields, now });
   return json({ id: stored.id, fields: stored.fields, dropped: v.dropped, pages: sources.map((s) => s.url), model: r.model, cached: !!r.cached });
 }

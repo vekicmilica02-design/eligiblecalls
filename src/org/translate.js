@@ -37,7 +37,7 @@ export function needsLangCopy(text, lang) {
   const t = String(text || "");
   if (t.split(/[^\p{L}]+/u).filter((w) => w.length >= 3).length < 2) return false;
   const l = detectLang(t).lang;
-  return lang === "sr" ? l !== "sr" : l === "sr" || l === "other";
+  return lang === "sr" ? l !== "sr" : l !== "en" && l !== "unknown";
 }
 
 // Fields with no usable copy in `lang`: none yet, or an automatic copy made from another text.
@@ -104,7 +104,7 @@ export function cleanCopy(answer, src, lang = "en") {
   const n = String(src).length;
   if (t.length < Math.min(3, n) || t.length > 3 * n + 200) return null;
   if (n >= 60 && t.length < 0.3 * n) return null;   // cut short or summarised
-  if (lang === "en" && detectLang(t).lang === "sr") return null;      // still Serbian: not a translation
+  if (lang === "en" && ["sr", "de", "fr", "nl", "es"].includes(detectLang(t).lang)) return null;      // still in the source language: not a translation
   if (lang === "sr" && proseLang(t) === "en") return null;           // still English
   return lang === "sr" ? serbianLexFix(toLatin(t)) : t;
 }

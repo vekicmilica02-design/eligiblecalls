@@ -40,6 +40,9 @@ export const EXPERIENCE = [["none", "None", "Nema"], ["partner", "As partner", "
 // w: weight in the completeness percentage. req: needed for any eligibility check.
 export const FIELDS = [
   { id: "name", kind: "text", max: 200, w: 4, req: true, en: "Organisation name", sr: "Naziv organizacije" },
+  // Identity of the legal entity the profile represents (src/org/identity.js compares sources with it).
+  { id: "legalName", kind: "text", max: 200, w: 0, optional: true, en: "Registered legal name (optional)", sr: "Pun registrovani naziv (opciono)" },
+  { id: "registeredOffice", kind: "text", max: 200, w: 0, optional: true, en: "Registered office (optional)", sr: "Registrovano sedište (opciono)" },
   { id: "orgType", kind: "enum", options: ORG_TYPES, w: 6, req: true, en: "Organisation type", sr: "Vrsta organizacije" },
   { id: "country", kind: "country", w: 6, req: true, en: "Country of establishment", sr: "Država sedišta" },
   { id: "city", kind: "text", max: 120, w: 1, en: "City", sr: "Grad" },
@@ -69,6 +72,20 @@ export const FIELDS = [
 export const FIELD = Object.fromEntries(FIELDS.map((f) => [f.id, f]));
 export const SOURCES = ["manual", "document", "web", "assistant"];   // assistant: written by the profile assistant from the named sources
 export const CONFIDENCE = ["high", "medium", "low"];
+// Trust status of a profile value (see src/org/provenance.js for who may set which):
+//   unverified              taken from a document, a website or the assistant; nobody has accepted it yet
+//   user_confirmed          typed by a member, or a found value a member explicitly accepted
+//   independently_verified  checked against an independent source by the server; never set from a request
+export const STATUSES = ["unverified", "user_confirmed", "independently_verified"];
+// Values with these statuses are inputs of matching, eligibility checks and the official AI check (trustedProfile).
+export const TRUSTED = new Set(["user_confirmed", "independently_verified"]);
+// What a member decided about a source (a document or a website): which organisation it is about.
+//   same      the source is about this legal organisation (its data may fill the profile, unconfirmed)
+//   related   about a related entity (brand owner, parent, subsidiary, predecessor): kept for reference, never applied
+//   different about another organisation: never applied, never used by the assistant
+//   matched   set by the server: identity established from the source itself (registration number, or legal name and seat)
+export const SOURCE_DECISIONS = ["same", "related", "different", "matched"];
+export const RELATIONS = ["brand", "parent", "subsidiary", "predecessor", "successor", "other"];
 
 const isStr = (v) => typeof v === "string";
 const clip = (s, n) => String(s).replace(/\u0000/g, "").trim().slice(0, n);
@@ -102,21 +119,50 @@ export function cleanValue(f, v, ctx) {
   return { ok: false, error: "kind" };
 }
 
-// Provenance of one field: where the value came from and whether a person confirmed it.
+// Status of a stored provenance record, including records written before statuses existed ({verified: true|false}).
+export function metaStatus(m) {
+  if (!m || typeof m !== "object") return "user_confirmed";
+  if (STATUSES.includes(m.status)) return m.status;
+  if (m.verified === true) return "user_confirmed";
+  return (m.source || "manual") === "manual" ? "user_confirmed" : "unverified";
+}
+
+// Provenance of one field: where the value came from, the quote it rests on, when, and its trust status.
 export function cleanMeta(m) {
   if (!m || typeof m !== "object") return null;
-  const out = { source: SOURCES.includes(m.source) ? m.source : "manual", verified: m.verified === true };
+  const out = { source: SOURCES.includes(m.source) ? m.source : "manual", status: metaStatus(m) };
   if (isStr(m.sourceName)) out.sourceName = clip(m.sourceName, 160);
   if (isStr(m.sourceUrl) && /^https?:\/\//.test(m.sourceUrl)) out.sourceUrl = clip(m.sourceUrl, 300);
+  if (isStr(m.sourceKey)) out.sourceKey = clip(m.sourceKey, 200);
   if (isStr(m.evidence)) out.evidence = clip(m.evidence, 500);
   if (CONFIDENCE.includes(m.confidence)) out.confidence = m.confidence;
   if (isStr(m.at)) out.at = clip(m.at, 30);
+  if (isStr(m.confirmedAt)) out.confirmedAt = clip(m.confirmedAt, 30);
+  if (isStr(m.confirmedBy)) out.confirmedBy = clip(m.confirmedBy, 40);
+  if (isStr(m.verifiedBy)) out.verifiedBy = clip(m.verifiedBy, 160);
+  return out;
+}
+
+// One source decision (profile._sources[key]): what a member or the server decided about a document or website.
+const IDENTITY_KEYS = ["legalName", "registrationNumber", "registeredOffice", "country"];
+export function cleanSource(s) {
+  if (!s || typeof s !== "object" || !SOURCE_DECISIONS.includes(s.decision)) return null;
+  const out = { kind: s.kind === "web" ? "web" : "document", decision: s.decision };
+  if (isStr(s.name)) out.name = clip(s.name, 160);
+  if (s.decision === "related" && RELATIONS.includes(s.relation)) out.relation = s.relation;
+  if (s.identity && typeof s.identity === "object") {
+    const id = {};
+    for (const k of IDENTITY_KEYS) if (isStr(s.identity[k]) && s.identity[k].trim()) id[k] = clip(s.identity[k], 200);
+    if (Object.keys(id).length) out.identity = id;
+  }
+  if (isStr(s.at)) out.at = clip(s.at, 30);
+  if (isStr(s.by)) out.by = clip(s.by, 40);
   return out;
 }
 
 // Whole profile. Unknown keys are dropped. Returns { profile, errors: {field: code} }.
 export function cleanProfile(input, ctx) {
-  const profile = {}, errors = {}, meta = {};
+  const profile = {}, errors = {}, meta = {}, sources = {};
   const src = input && typeof input === "object" ? input : {};
   for (const f of FIELDS) {
     const r = cleanValue(f, src[f.id], ctx);
@@ -127,7 +173,56 @@ export function cleanProfile(input, ctx) {
     if (FIELD[k] && profile[k] !== undefined) { const c = cleanMeta(m); if (c) meta[k] = c; }
   }
   if (Object.keys(meta).length) profile._meta = meta;
+  for (const [k, s] of Object.entries((src._sources && typeof src._sources === "object") ? src._sources : {}).slice(0, 100)) {
+    const c = cleanSource(s); if (c && /^(doc|web):[^\s]{1,190}$/.test(k)) sources[k] = c;
+  }
+  if (Object.keys(sources).length) profile._sources = sources;
   return { profile, errors };
+}
+
+// Trust status of one field of a profile ("missing" when the field is empty).
+export function statusOf(profile, id) {
+  const p = profile || {}, v = p[id];
+  if (v === undefined || v === null || v === "" || (Array.isArray(v) && !v.length)) return "missing";
+  return metaStatus((p._meta || {})[id]);
+}
+// The fields that have a value but are not trusted (unverified).
+export function untrustedFields(profile) {
+  return FIELDS.map((f) => f.id).filter((id) => statusOf(profile, id) === "unverified");
+}
+
+// The profile as matching, eligibility checks and the official AI check may use it: only values a member typed or
+// accepted (user_confirmed) and values checked by the server (independently_verified). Unverified values from
+// documents, websites and the assistant are left out, so they cannot raise a score or satisfy a condition. English
+// copies (textEn) are kept only for trusted fields. The same input object gives the same output object, so callers
+// that memoise by object (rules.js profileText) keep working.
+const TRUST_MEMO = new WeakMap();
+export function trustedProfile(profile) {
+  const p = profile || {};
+  if (p._trusted) return p;
+  if (TRUST_MEMO.has(p)) return TRUST_MEMO.get(p);
+  const out = {};
+  for (const f of FIELDS) if (TRUSTED.has(statusOf(p, f.id))) out[f.id] = p[f.id];
+  if (p.textEn && typeof p.textEn === "object") {
+    const te = {};
+    for (const [k, v] of Object.entries(p.textEn)) if (out[k] !== undefined) te[k] = v;
+    if (Object.keys(te).length) out.textEn = te;
+  }
+  Object.defineProperty(out, "_trusted", { value: true, enumerable: false });
+  if (typeof p === "object") TRUST_MEMO.set(p, out);
+  return out;
+}
+
+// Two values of a field are the same value when they differ only in spacing (text), order (lists) or type of number.
+export function sameValue(a, b) {
+  if (a === b) return true;
+  if (a === undefined || a === null || b === undefined || b === null) return false;
+  if (Array.isArray(a) || Array.isArray(b)) {
+    if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+    const s = new Set(a.map(String)); return b.every((x) => s.has(String(x)));
+  }
+  if (typeof a === "string" && typeof b === "string") return a.replace(/\s+/g, " ").trim() === b.replace(/\s+/g, " ").trim();
+  return String(a) === String(b);
 }
 
 // Completeness: weighted share of filled fields, and the list of empty fields (most important first).

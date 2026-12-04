@@ -14,9 +14,25 @@ export function foldText(s) {
 // Function words that are frequent in one language and rare in the other.
 const SR_WORDS = new Set("i u na za sa se je su da od do iz kao koji koja koje kojih ili kroz kod prema nije smo ste bi biti ovo ova ovaj njihov naš naša naše nas svoje svojih takođe takodje kako".split(" "));
 const EN_WORDS = new Set("the and of to in for with is are on by from that this our we their as an be at which who".split(" "));
+// German, French, Dutch and Spanish: frequent function words that the other five languages here rarely use. Words shared
+// between these languages ("de", "en", "la", "que", "die", "es", "in") are left out, so a word list never decides alone
+// between two neighbours.
+const OTHER_WORDS = {
+  de: new Set(("der das und ist nicht mit von zu den dem des im für auf ein eine einen sich auch als wir unsere unser werden wurde sind oder bei durch nach über aus wird " +
+    "verein sitz gegründet zweck mitglieder vorstand satzung gesellschaft").split(" ")),
+  fr: new Set(("le les et est des du une pour dans par sur avec nous notre nos au aux sont été qui ce cette leur leurs ou être elle il son sa ses " +
+    "siège fondée fondé objet membres statuts").split(" ")),
+  nl: new Set(("het een van zijn voor met op te wij onze ons door bij ook naar niet zich worden wordt deze aan om tot uit werd hun " +
+    "vereniging stichting gevestigd opgericht doel leden bestuur statuten").split(" ")),
+  es: new Set(("el los las y del una para con por su sus nuestra nuestro nosotros fue son está están sobre entre como al " +
+    "asociación fundación sede constituida socios junta estatutos").split(" ")),
+};
+// English function words that German or Dutch also use ("in", "is", "an", "we"): they do not count against those languages.
+const EN_SHARED = new Set("in is an as at be we on".split(" "));
 
-// Language of a free text: "sr" (Serbian, either script), "en", "other" (a longer text with no English function words)
-// or "unknown" (too short to tell). Cyrillic letters or Serbian diacritics decide at once.
+// Language of a free text: "sr" (Serbian, either script), "en", "de", "fr", "nl", "es", "other" (a longer text in
+// none of these) or "unknown" (too short to tell). Cyrillic letters decide at once. This is language detection only:
+// whether a quote supports a value is checked separately (src/org/extract.js valueInEvidence).
 // Serbian or English for a longer model-written text (an idea, an evaluation), by the share of common function words.
 // Names with diacritics ("Niš", "Udruženje") do not make an English text Serbian. null when it is not clear.
 export function proseLang(text) {
@@ -63,6 +79,11 @@ export function detectLang(text) {
   const words = s.toLowerCase().split(/[^\p{L}]+/u).filter(Boolean);
   let sr = 0, en = 0;
   for (const w of words) { if (SR_WORDS.has(w)) sr++; if (EN_WORDS.has(w)) en++; }
+  // German, French, Dutch or Spanish: the language whose function words clearly outnumber every other language's.
+  const other = Object.entries(OTHER_WORDS).map(([l, set]) => [l, words.filter((w) => set.has(w)).length]).sort((a, b) => b[1] - a[1]);
+  const [ol, on] = other[0];
+  const enOwn = words.filter((w) => EN_WORDS.has(w) && !EN_SHARED.has(w)).length;
+  if (on >= 3 && on >= 2 * Math.max(other[1][1], enOwn, sr)) return { lang: ol, script: "latn" };
   // An English text that keeps Serbian names ("Udruženje građana ... from Čačak") is English: its function words decide
   // before the diacritics do.
   if (en >= 3 && en > 2 * sr) return { lang: "en", script: "latn" };

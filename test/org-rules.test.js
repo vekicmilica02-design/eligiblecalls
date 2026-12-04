@@ -156,7 +156,7 @@ t("profile cleaning: unknown keys dropped, bad values reported, provenance kept"
   assert.equal(profile.website, "https://example.org/");
   assert.deepEqual(Object.keys(errors).sort(), ["orgType", "yearEstablished"]);
   assert.deepEqual(Object.keys(profile._meta), ["name"]);
-  assert.equal(profile._meta.name.verified, true);
+  assert.equal(profile._meta.name.status, "user_confirmed", "a record written as {verified: true} before statuses existed reads as user_confirmed");
   assert.equal(cleanProfile({ activityAreas: ["youth", "made-up"] }, ctx).errors.activityAreas, "option");
 });
 
@@ -297,7 +297,8 @@ t("language detection without a model: English, Serbian Latin with and without d
   assert.equal(detectLang(ngoSr.description).lang, "sr");
   assert.equal(detectLang("Organizacija koja radi sa mladima i podrzava ucesce gradjana u lokalnoj zajednici").lang, "sr", "no diacritics: function words decide");
   assert.deepEqual(detectLang(ngoCyr.description), { lang: "sr", script: "cyrl" });
-  assert.equal(detectLang("Gemeinnütziger Verein, der Workshops für Jugendliche in Berlin organisiert").lang, "other");
+  assert.equal(detectLang("Gemeinnütziger Verein, der Workshops für Jugendliche in Berlin organisiert").lang, "de", "German is recognised (it was \"other\" before German, French, Dutch and Spanish had word lists)");
+  assert.equal(detectLang("Projekt kulturne razmene i umetničke saradnje između mladih iz regiona i sveta").lang, "sr");
   assert.equal(detectLang("Novi Sad").lang, "unknown");
   assert.equal(detectLang("").lang, "unknown");
 });

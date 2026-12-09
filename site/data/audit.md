@@ -1,7 +1,7 @@
-# Import audit — 2026-12-09T20:17:30.000Z
+# Import audit — 2026-12-09T22:17:41.000Z
 
 - Search results (types grant/cfp/cascade, status Open): 1230 rows, 1150 unique
-- Kept after topic check (topic page exists, status Open or Forthcoming, a deadline after 2026-12-09 21:17 Brussels, deadlines counted at 17:00 Brussels): 446, of which forthcoming: 226
+- Kept after topic check (topic page exists, status Open or Forthcoming, a deadline after 2026-12-09 23:17 Brussels, deadlines counted at 17:00 Brussels): 446, of which forthcoming: 226
 - Not published by design: EU external action calls 24 (the call page needs EU Login and could not be verified)
 
 ## Other sources
@@ -13,17 +13,17 @@
 - EIT opportunities (eit.europa.eu, European Institute of Innovation and Technology): OK · listed 19, noFutureDeadline 0, linkNotVerified 0, published 14
 - ESA Business Applications funding (business.esa.int): OK · listed 8, noClosingDate 4, noFutureDeadline 0, published 4
 - Erasmus+ Programme Guide (actions managed by the national agencies): OK · guideYear 2027, rounds 4, noFutureDeadline 0, pageUnavailable 0, published 4
-- Innovation Fund of the Republic of Serbia (Fond za inovacionu delatnost): OK · listed 13, notFundingCall 0, read 13, pageUnavailable 0, closed 10, noDeadline 2, pastDeadline 0, published 1
+- Innovation Fund of the Republic of Serbia (Fond za inovacionu delatnost): OK · listed 0, notFundingCall 0, read 0, pageUnavailable 0, closed 0, noDeadline 0, pastDeadline 0, published 0
 - Ministry of Tourism and Youth of the Republic of Serbia (Ministarstvo turizma i omladine): OK · listed 73, notFundingCall 63, read 10, pageUnavailable 0, closed 0, noDeadline 5, pastDeadline 5, published 0
-- Ministry for Human and Minority Rights and Social Dialogue of the Republic of Serbia: OK · listed 20, notFundingCall 15, read 5, pageUnavailable 0, closed 0, noDeadline 1, pastDeadline 4, published 0
+- Ministry for Human and Minority Rights and Social Dialogue of the Republic of Serbia: OK · listed 0, notFundingCall 0, read 0, pageUnavailable 0, closed 0, noDeadline 0, pastDeadline 0, published 0
 - Development Agency of Serbia (Razvojna agencija Srbije): OK · listed 0, notFundingCall 0, read 0, pageUnavailable 0, closed 0, noDeadline 0, pastDeadline 0, published 0
 - Science Fund of the Republic of Serbia (Fond za nauku): OK · listed 6, notFundingCall 0, read 6, pageUnavailable 0, closed 0, noDeadline 0, pastDeadline 6, published 0
 
 - Dropped at build: 0
 - Duplicates across sources removed: 9 (EIT-seedbed-venture-catalyst-call-startups; FSTP-16961; FSTP-16962; FSTP-17237; FSTP-17238; FSTP-16641; FSTP-17101; FSTP-17044; FSTP-17002)
-- Published: 599
+- Published: 598
 - Calls with an unreviewed participation restriction (non-EU set to 'check'): 0
-- Changes since the previous import: 0 new, 0 changed, 0 closed
+- Changes since the previous import: 0 new, 0 changed, 1 closed
 
 ## Calls by programme
 - HORIZON: 326
@@ -44,14 +44,13 @@
 - ISF: 2
 - JTM: 2
 - PPPA: 1
-- RS-IFOND: 1
 - SMP: 1
 
 ## Eligibility answers (calls × countries)
-- N: 4360
+- N: 4317
 - P: 670
 - C: 4830
-- Y: 16496
+- Y: 16495
 
 ## Calls with call-specific country rules
 - HORIZON-EIC-2026-DEFENCE-01

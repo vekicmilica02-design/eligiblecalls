@@ -1,14 +1,14 @@
-# Import audit — 2026-12-08T22:17:29.000Z
+# Import audit — 2026-12-09T00:40:19.000Z
 
 - Search results (types grant/cfp/cascade, status Open): 1229 rows, 1149 unique
-- Kept after topic check (topic page exists, status Open or Forthcoming, a deadline after 2026-12-08 23:17 Brussels, deadlines counted at 17:00 Brussels): 446, of which forthcoming: 229
+- Kept after topic check (topic page exists, status Open or Forthcoming, a deadline after 2026-12-09 01:40 Brussels, deadlines counted at 17:00 Brussels): 446, of which forthcoming: 226
 - Not published by design: EU external action calls 23 (the call page needs EU Login and could not be verified)
 
 ## Other sources
 - EU Funding & Tenders Portal: calls by EU-funded projects (organiser page checked): OK · listed 169, noFutureDeadline 69, noOrganiserLink 6, linkNotVerified 49, published 45
 - interreg.eu calls for projects (Interact / keep.eu), linked to each programme's call page: OK · listed 25, noFutureDeadline 0, linkNotVerified 1, published 24
 - EEA and Norway Grants open calls (eeagrants.org, Financial Mechanism Office): OK · listed 0, noFutureDeadline 0, linkNotVerified 0, published 0
-- ERA-LEARN call calendar (European partnerships' joint calls): OK · listed 32, horizonTopic 9, noFutureDeadline 13, linkNotVerified 0, published 10, countriesFromCallPage 2
+- ERA-LEARN call calendar (European partnerships' joint calls): OK · listed 32, horizonTopic 9, noFutureDeadline 14, linkNotVerified 0, published 9, countriesFromCallPage 1
 - UKRI Funding Finder (ukri.org): OK · listed 124, inviteOnly 3, noFutureDeadline 55, published 66
 - EIT opportunities (eit.europa.eu, European Institute of Innovation and Technology): OK · listed 17, noFutureDeadline 0, linkNotVerified 0, published 12
 - ESA Business Applications funding (business.esa.int): OK · listed 8, noClosingDate 4, noFutureDeadline 0, published 4
@@ -21,9 +21,9 @@
 
 - Dropped at build: 0
 - Duplicates across sources removed: 9 (EIT-seedbed-venture-catalyst-call-startups; FSTP-16961; FSTP-16962; FSTP-17237; FSTP-17238; FSTP-16641; FSTP-17101; FSTP-17044; FSTP-17002)
-- Published: 603
+- Published: 602
 - Calls with an unreviewed participation restriction (non-EU set to 'check'): 0
-- Changes since the previous import: 0 new, 0 changed, 0 closed
+- Changes since the previous import: 0 new, 4 changed, 1 closed
 
 ## Calls by programme
 - HORIZON: 326
@@ -34,8 +34,8 @@
 - CREA: 22
 - DIGITAL: 20
 - EIT: 11
-- PARTNERSHIPS: 10
 - EDF: 9
+- PARTNERSHIPS: 9
 - CERV: 7
 - EURATOM: 4
 - ESA: 4
@@ -48,10 +48,10 @@
 - SMP: 1
 
 ## Eligibility answers (calls × countries)
-- C: 4786
 - N: 4572
 - Y: 16498
 - P: 676
+- C: 4742
 
 ## Calls with call-specific country rules
 - HORIZON-EIC-2026-DEFENCE-01

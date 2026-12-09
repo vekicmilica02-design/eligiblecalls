@@ -2184,7 +2184,7 @@
    "source": "ERA-LEARN call calendar (European partnerships' joint calls)",
    "scope": "eu",
    "note": "Calls from ERA-LEARN call calendar (European partnerships' joint calls). Eligible countries are taken from the source where it states them; otherwise check each call.",
-   "openCalls": 10
+   "openCalls": 9
   },
   {
    "id": "UKRI",

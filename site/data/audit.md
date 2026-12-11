@@ -1,8 +1,8 @@
-# Import audit — 2026-12-11T06:17:32.000Z
+# Import audit — 2026-12-11T08:17:39.000Z
 
-- Search results (types grant/cfp/cascade, status Open): 1225 rows, 1148 unique
-- Kept after topic check (topic page exists, status Open or Forthcoming, a deadline after 2026-12-11 07:17 Brussels, deadlines counted at 17:00 Brussels): 445, of which forthcoming: 226
-- Not published by design: EU external action calls 24 (the call page needs EU Login and could not be verified)
+- Search results (types grant/cfp/cascade, status Open): 1224 rows, 1147 unique
+- Kept after topic check (topic page exists, status Open or Forthcoming, a deadline after 2026-12-11 09:17 Brussels, deadlines counted at 17:00 Brussels): 445, of which forthcoming: 226
+- Not published by design: EU external action calls 23 (the call page needs EU Login and could not be verified)
 
 ## Other sources
 - EU Funding & Tenders Portal: calls by EU-funded projects (organiser page checked): OK · listed 165, noFutureDeadline 69, noOrganiserLink 6, linkNotVerified 43, published 47

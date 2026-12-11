@@ -1,8 +1,8 @@
-# Import audit — 2026-12-11T08:17:39.000Z
+# Import audit — 2026-12-11T10:17:36.000Z
 
-- Search results (types grant/cfp/cascade, status Open): 1224 rows, 1147 unique
-- Kept after topic check (topic page exists, status Open or Forthcoming, a deadline after 2026-12-11 09:17 Brussels, deadlines counted at 17:00 Brussels): 445, of which forthcoming: 226
-- Not published by design: EU external action calls 23 (the call page needs EU Login and could not be verified)
+- Search results (types grant/cfp/cascade, status Open): 1225 rows, 1148 unique
+- Kept after topic check (topic page exists, status Open or Forthcoming, a deadline after 2026-12-11 11:17 Brussels, deadlines counted at 17:00 Brussels): 447, of which forthcoming: 228
+- Not published by design: EU external action calls 22 (the call page needs EU Login and could not be verified)
 
 ## Other sources
 - EU Funding & Tenders Portal: calls by EU-funded projects (organiser page checked): OK · listed 165, noFutureDeadline 69, noOrganiserLink 6, linkNotVerified 43, published 47
@@ -21,14 +21,14 @@
 
 - Dropped at build: 2
 - Duplicates across sources removed: 9 (EIT-seedbed-venture-catalyst-call-startups; FSTP-16961; FSTP-16962; FSTP-17237; FSTP-17238; FSTP-16641; FSTP-17101; FSTP-17044; FSTP-17002)
-- Published: 599
+- Published: 601
 - Calls with an unreviewed participation restriction (non-EU set to 'check'): 0
-- Changes since the previous import: 0 new, 0 changed, 0 closed
+- Changes since the previous import: 2 new, 2 changed, 0 closed
 
 ## Calls by programme
 - HORIZON: 325
 - UKRI: 64
-- ERASMUS: 54
+- ERASMUS: 56
 - OTHER: 33
 - INTERREG: 22
 - CREA: 22
@@ -49,9 +49,9 @@
 
 ## Eligibility answers (calls × countries)
 - C: 4786
-- Y: 16495
+- Y: 16561
 - N: 4374
-- P: 701
+- P: 723
 
 ## Calls with call-specific country rules
 - HORIZON-EIC-2026-DEFENCE-01

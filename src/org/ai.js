@@ -18,6 +18,7 @@
 // whether an answer is worth keeping and calls `r.keep()` after checking it. Rows belong to the organisation and are
 // deleted with it (src/org/api.js deleteOrg). Without the table the cache is skipped.
 
+import { assertGated, GATE_POLICY } from "./modelgate.js";
 import { workersAI, groq, groqModels, cerebras, cerebrasModel, neurons, ProviderError } from "../providers.js";
 import { getUsage, addUsage, groqKey, groqTokens } from "../budget.js";
 import { estTokens } from "../core.js";
@@ -34,8 +35,9 @@ export async function userAllowance(env, userId, now) {
 
 // ---------- answer cache ----------
 const cacheDays = (env) => Math.max(0, num(env.AI_CACHE_DAYS, 30));
+// Remediation 12 (X8): the key includes the gate policy, so an answer stored under another admission policy is never reused.
 export async function cacheKey(agent, maxOut, messages) {
-  const data = new TextEncoder().encode(JSON.stringify([agent, maxOut, messages.map((m) => [m.role, m.content])]));
+  const data = new TextEncoder().encode(JSON.stringify([GATE_POLICY, agent, maxOut, messages.map((m) => [m.role, m.content])]));
   return [...new Uint8Array(await crypto.subtle.digest("SHA-256", data))].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 async function cacheGet(db, orgId, key, since) {
@@ -62,6 +64,9 @@ const releaseUser = (env, userId, now) => env.DB.prepare("UPDATE ai_usage SET co
 // stopOnBusy: when the first provider in the order is at its per-minute limit (HTTP 429), the request ends with ai_busy
 // so the caller can wait and ask the same model again, instead of the answer coming from a weaker model. Off by default.
 export async function complete({ env, userId, messages, agent = "other", maxOut = 1500, now = Date.now(), fetchImpl = fetch, waitUntil = (p) => p, cacheOrg = null, fresh = false, prefer = null, charge = true, accept = null, stopOnBusy = false }) {
+  // Remediation 12: a prompt of an agent that carries organisation content must come from the model gate
+  // (src/org/modelgate.js); checked before the cache or any provider is used.
+  try { assertGated(agent, messages); } catch (e) { throw new HttpError(500, e.code || "gate_bypass"); }
   const db = env.DB;
   const day = utcDay(now);
   const tokIn = estTokens(messages.map((m) => m.content).join("\n"));

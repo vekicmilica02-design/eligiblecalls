@@ -8,7 +8,7 @@
 // Values whose quote was not found, or with low confidence, are listed as "not applied" with their quote.
 // Every written value keeps its source (file name or page), the quote and the confidence in profile._meta.
 
-import { FIELD, metaStatus } from "../../site/org/schema.js";
+import { FIELD, statusOf } from "../../site/org/schema.js";
 import { toLatin } from "../../site/org/templates.js";
 
 const isList = (k) => ["multi", "countries"].includes(FIELD[k] && FIELD[k].kind);
@@ -46,8 +46,8 @@ export function planFill(profile, run, { take = [], at = new Date().toISOString(
       if (!reliable(e) && !forced) { notApplied.push({ id: k, value: add, evidence: e.evidence, confidence: e.confidence, why: e.found ? (e.note || "low_confidence") : "quote_not_found" }); continue; }
       // A list a member typed or accepted keeps its status: unverified items are not mixed into it (that would either
       // make them trusted or take trust away from the accepted items). They wait for the member, who can add them.
-      if (!empty(cur) && !forced && metaStatus((next._meta || {})[k]) !== "unverified") { notApplied.push({ id: k, value: add, evidence: e.evidence, confidence: e.confidence, why: "adds_to_confirmed_list" }); continue; }
-      const curUnverified = !empty(cur) && metaStatus((next._meta || {})[k]) === "unverified";
+      if (!empty(cur) && !forced && statusOf(profile, k) !== "unverified") { notApplied.push({ id: k, value: add, evidence: e.evidence, confidence: e.confidence, why: "adds_to_confirmed_list" }); continue; }
+      const curUnverified = !empty(cur) && statusOf(profile, k) === "unverified";
       next[k] = [...(cur || []), ...add];
       // Accepted only when every item of the resulting list is accepted: items from earlier unverified fills keep the list unverified.
       next._meta[k] = forced && !curUnverified ? confirmedBy(metaFor(run, e, at), userId, at) : metaFor(run, e, at);

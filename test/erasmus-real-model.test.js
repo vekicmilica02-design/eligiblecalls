@@ -10,6 +10,7 @@
 //      refused by the per-minute limit and the text was stored uncorrected.
 //   4. Points were repeated across weaknesses, missing, recommendations and fixes, and text in parts scored under
 //      another criterion was reported as missing from the application.
+import { CLIENT_VERSION, GATE_POLICY } from "../src/org/policy.js";   // Remediation 12: the page version header (IA-09)
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -84,7 +85,9 @@ await t("a per-minute limit on the main model ends an Erasmus+ criterion request
   const go = async (opts, byModel) => {
     const log = [];
     const env = { DB: mockD1(), GROQ_API_KEY: "test" };
-    const r = await complete({ env, userId: "u1", messages: [{ role: "user", content: "x" }], maxOut: 300, now: Date.parse("2026-12-02T01:00:00Z"), fetchImpl: mockFetch(log, { groqByModel: byModel }), prefer: "fast", ...opts })
+    // Remediation 12: complete() refuses an unknown agent (src/org/modelgate.js); "text" is an exempt agent, so this provider-order
+    // test is unchanged in what it checks.
+    const r = await complete({ env, userId: "u1", messages: [{ role: "user", content: "x" }], agent: "text", maxOut: 300, now: Date.parse("2026-12-02T01:00:00Z"), fetchImpl: mockFetch(log, { groqByModel: byModel }), prefer: "fast", ...opts })
       .then((x) => x.model, (e) => e.message);
     return [r, log.filter((x) => String(x.url).includes("groq")).map((x) => JSON.parse(x.init.body).model)];
   };
@@ -139,7 +142,7 @@ await t("through the API: an Erasmus+ criterion waits for the main model (503 ai
   const env = { DB: mockD1(), ASSETS: mockAssets(), DEV_LOGIN_LINKS: "1", EMAIL_LOGIN: "1", SITE_URL: "http://localhost", ADMIN_EMAILS: "admin@example.test", GROQ_API_KEY: "test" };
   const cookies = {};
   const call = async (method, p, { who, body } = {}) => {
-    const headers = { "content-type": "application/json", "x-requested-with": "eligiblecalls", origin: "http://localhost", ...(who && cookies[who] ? { cookie: cookies[who] } : {}) };
+    const headers = { "content-type": "application/json", "x-requested-with": "eligiblecalls", "x-ec-client": CLIENT_VERSION, origin: "http://localhost", ...(who && cookies[who] ? { cookie: cookies[who] } : {}) };
     const r = await handleApi({ request: new Request("http://localhost/api" + p, { method, headers, body: body ? JSON.stringify(body) : undefined }), env, now: Date.parse("2026-12-02T01:00:00Z"), fetchImpl });
     const sc = r.headers.get("set-cookie"); if (sc && who) cookies[who] = sc.split(";")[0];
     return { status: r.status, j: await r.json().catch(() => ({})) };
@@ -153,7 +156,8 @@ await t("through the API: an Erasmus+ criterion waits for the main model (503 ai
   const uid = (await call("GET", "/admin/access", { who: "a" })).j.users.find((x) => x.email === "tester@example.test").id;
   await call("POST", `/admin/users/${uid}/access`, { who: "a", body: { action: "grant" } });
   const tpl = templateFor(CBHE2, CRIT, read("../site/org/forms.json"), rb), units = unitsOf(tpl, FX.plan, "en");
-  const draft = { rubric: rb, v: 2, template: tpl.key, tpl, lang: "sr", facts: { lang: "en", partners: [], trl: {}, durationMonths: 36 }, participants: FX.participants, plan: FX.plan,
+  // Remediation 12: a draft made by current code carries the gate stamp (gp)
+  const draft = { rubric: rb, v: 2, gp: GATE_POLICY, template: tpl.key, tpl, lang: "sr", facts: { lang: "en", partners: [], trl: {}, durationMonths: 36 }, participants: FX.participants, plan: FX.plan,
     sections: Object.fromEntries(units.map((u) => [u.key, { title: u.title, text: FX.sections[u.key] || "" }])), runs: units.length, allowance: units.length * 2 + 4, at: 1, title: FX.title,
     call: { id: CBHE2, title: "Capacity building in the field of higher education - Neighbourhood East", programme: "ERASMUS", deadline: "2027-02-09" } };
   env.DB._db.prepare("INSERT INTO project_ideas (id, org_id, batch_id, call_id, rank, status, idea, match, lang, profile_version, call_title, created_by, created_at, updated_at, proposal) VALUES ('i1', ?, 'b', ?, 1, 'saved', '{}', '{}', 'sr', ?, 'CBHE', ?, 1, 1, ?)")
@@ -161,7 +165,7 @@ await t("through the API: an Erasmus+ criterion waits for the main model (503 ai
   const ev = (c, extra = {}) => call("POST", `/orgs/${oid}/ideas/i1/evaluate`, { who: "u", body: { lang: "sr", run: "r1", criterion: c, ...extra } });
   const warn = console.warn; console.warn = () => {};
   try {
-    assert.equal((await ev("c1")).status, 200); assert.equal((await ev("c2")).status, 200);
+    { const r1 = await ev("c1"); assert.equal(r1.status, 200, JSON.stringify(r1.j)); } assert.equal((await ev("c2")).status, 200);
     const b = await ev("c3");
     assert.deepEqual([b.status, b.j.error], [503, "ai_busy"]);
     assert.ok(!log.includes("openai/gpt-oss-20b"), "the weaker model was not asked");

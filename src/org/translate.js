@@ -16,6 +16,8 @@
 // The copy is personal data like the original: same access rules (viewers read, editors write) and it is deleted
 // with the organisation.
 
+import { roleGuard, stillAllowed } from "./roleguard.js";
+import { sealMessages, gateProfile } from "./modelgate.js";
 import { complete, parseJsonObject } from "./ai.js";
 import { estTokens } from "../core.js";
 import { HttpError, json } from "./http.js";
@@ -122,9 +124,11 @@ export function cleanCopies(answer, texts) {
 
 async function upsertAuto(db, org, key, text, src, version, model, user, now) {
   // An edited copy (edited = 1) is never replaced by an automatic one.
-  await db.prepare("INSERT INTO profile_translations (org_id, field, text_en, source_hash, source_lang, from_version, edited, model, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?) " +
+  const rg = roleGuard(org, user.id, "editor");
+  await db.prepare(`INSERT INTO profile_translations (org_id, field, text_en, source_hash, source_lang, from_version, edited, model, created_by, created_at, updated_at) SELECT ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ? WHERE ${rg.sql} ` +
     "ON CONFLICT(org_id, field) DO UPDATE SET text_en = excluded.text_en, source_hash = excluded.source_hash, source_lang = excluded.source_lang, from_version = excluded.from_version, model = excluded.model, created_by = excluded.created_by, updated_at = excluded.updated_at WHERE profile_translations.edited = 0")
-    .bind(org, key, text, textHash(src), detectLang(src).lang, version, model || null, user.id, now, now).run();
+    .bind(org, key, text, textHash(src), detectLang(src).lang, version, model || null, user.id, now, now, ...rg.args).run();
+  await stillAllowed(db, org, user.id, "editor");
 }
 
 // At most this many copies per request; the page asks again while `more` is true, so one request never waits long.
@@ -146,18 +150,20 @@ export async function translationRoute({ env, db, user, M, body, now, org, requi
     const page = body.lang === "sr" ? "sr" : "en";
     // The page's language first, so what the member is looking at is translated first; English is always needed for matching.
     const langs = page === "sr" ? ["sr", "en"] : ["en"];
-    const todo = langs.flatMap((l) => needsCopy(profile, rows, l).map((f) => ({ f, l })));
+    // Remediation 12 (D1 default): only admitted values are translated by a model (G1); legacy text is shown as written.
+    const gated = gateProfile(profile);
+    const todo = langs.flatMap((l) => needsCopy(gated, rows, l).map((f) => ({ f, l })));
     if (!todo.length) return json({ translated: [], failed: [], more: false, ...translationView(profile, rows) });
     const skip = new Set(Array.isArray(body.skip) ? body.skip.map(String) : []);   // pairs that failed earlier in this round
     const batch = todo.filter((x) => !skip.has(x.l + ":" + x.f)).slice(0, PER_REQUEST);
     const done = [], failed = [];
     let lastErr = null, model = null;
     for (const { f, l } of batch) {
-      const src = String(profile[f]);
+      const src = String(gated[f]);
       // Room for the whole translation plus the reasoning tokens gpt-oss models spend before they answer.
       const maxOut = Math.min(3200, Math.ceil(estTokens(src) * (l === "sr" ? 1.5 : 1.2)) + 700);
       try {
-        const r = await complete({ env, userId: user.id, messages: translationMessages(f, src, l), agent: "translate", maxOut, now, fetchImpl, waitUntil, charge: false, accept: (t) => !!cleanCopy(t, src, l) });
+        const r = await complete({ env, userId: user.id, messages: sealMessages(translationMessages(f, src, l)), agent: "translate", maxOut, now, fetchImpl, waitUntil, charge: false, accept: (t) => !!cleanCopy(t, src, l) });
         const t = clipTo(cleanCopy(r.text, src, l), (FIELD[f] && FIELD[f].max) || 3000);
         await upsertAuto(db, org, rowKey(f, l), t, src, version, r.model, user, now);
         done.push(l + ":" + f); model = r.model || model;
@@ -229,7 +235,7 @@ export async function translateTexts({ env, user, texts, lang, now, fetchImpl, w
   const chars = JSON.stringify(sub).length;
   const maxOut = Math.min(4000, Math.max(400, Math.ceil(chars / 2.4) + 200));
   const wrong = lang === "sr" ? nonStandardSerbian(Object.values(sub).flat().join(" ")) : null;
-  const r = await complete({ env, userId: user.id, messages: contentTranslationMessages(sub, lang, wrong), agent: "translate", maxOut, now, fetchImpl, waitUntil });
+  const r = await complete({ env, userId: user.id, messages: sealMessages(contentTranslationMessages(sub, lang, wrong)), agent: "translate", maxOut, now, fetchImpl, waitUntil });
   const out = { ...texts, ...cleanTranslation(parseJsonObject(r.text), sub) };
   if (lang !== "sr") return out;
   // What the model left in ijekavian or Croatian is corrected word by word for the most frequent forms.

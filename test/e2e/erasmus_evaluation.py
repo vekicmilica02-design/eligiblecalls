@@ -15,7 +15,7 @@ def post(path, body):
     return json.loads(urllib.request.urlopen(req).read())
 seen = lambda: json.loads(urllib.request.urlopen(BASE + "/__seen").read())
 closeW = "() => { const w = document.getElementById('welcome'); if (w && w.open) w.close(); }"
-API = """async ([m, path, body]) => { const r = await fetch('/api' + path, { method: m, headers: { 'content-type': 'application/json', 'x-requested-with': 'eligiblecalls' }, body: body ? JSON.stringify(body) : undefined }); return { status: r.status, j: await r.json() }; }"""
+API = """async ([m, path, body]) => { const r = await fetch('/api' + path, { method: m, headers: { 'content-type': 'application/json', 'x-requested-with': 'eligiblecalls', 'x-ec-client': 'r12-1' }, body: body ? JSON.stringify(body) : undefined }); return { status: r.status, j: await r.json() }; }"""
 
 def signed_in(b, email):
     ctx = b.new_context(viewport={"width": 1280, "height": 900}); pg = ctx.new_page()
@@ -37,8 +37,20 @@ with sync_playwright() as p:
     adm, aapi = signed_in(b, "eval-admin@example.org")
     uid = next(x["id"] for x in aapi("GET", "/admin/access")["j"]["users"] if x["email"] == "eval-tester@example.org")
     step("premium access granted by the administrator", aapi("POST", f"/admin/users/{uid}/access", {"action": "grant"})["j"].get("status") == "active")
-    seed = post("/__seed-cbhe", {"email": "eval-tester@example.org", "profileVersion": version})
+    # Remediation 12 (closure 2026-12-09, X5): an application draft made before Remediation 12 (no gate stamp) is not sent to
+    # a model again. The R11 suite seeded such a draft and evaluated it; the R12 suite shows the refusal on the page first,
+    # then evaluates a draft made by current code (seeded with the gate stamp).
+    old = post("/__seed-cbhe", {"email": "eval-tester@example.org", "profileVersion": version})
+    pg.goto(f"{BASE}/#org/{oid}/ideas"); pg.wait_for_selector(f'article.idea[data-idea="{old["id"]}"] .ev-box', timeout=20000); pg.wait_for_timeout(600); pg.evaluate(closeW)
+    n_old = len(seen()); r_old = api("POST", f"/orgs/{oid}/ideas/{old['id']}/evaluate", {})
+    pg.locator(f'article.idea[data-idea="{old["id"]}"] [data-act="evaluate"]').click(); pg.wait_for_timeout(1500)
+    old_txt = pg.locator(f'article.idea[data-idea="{old["id"]}"]').inner_text()
+    step("a draft made before the trust update is refused and not sent to the model",
+         r_old["status"] == 409 and r_old["j"].get("error") == "stale_artifact" and len(seen()) == n_old and "made before the trust update" in old_txt
+         and pg.locator(f'article.idea[data-idea="{old["id"]}"] .ev-res').count() == 0, f"{r_old['status']} {r_old['j'].get('error')}")
+    seed = post("/__seed-cbhe", {"email": "eval-tester@example.org", "profileVersion": version, "stamp": True})
     iid = seed["id"]; step("CBHE application seeded (form ERASMUS BB and LS Type II, 20 parts)", len(seed["units"]) == 20, seed["units"])
+    pg.reload(); pg.wait_for_timeout(800)   # the page already shows the ideas list; reload it so the new idea is listed
 
     pg.goto(f"{BASE}/#org/{oid}/ideas"); pg.wait_for_selector(f'article.idea[data-idea="{iid}"] .ev-box', timeout=20000); pg.wait_for_timeout(600); pg.evaluate(closeW)
     card = pg.locator(f'article.idea[data-idea="{iid}"]')

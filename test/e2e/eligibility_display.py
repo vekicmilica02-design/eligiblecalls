@@ -3,7 +3,7 @@
 # browser, so the result does not depend on the live data).
 #   node test/e2e/server.mjs 8799 &   then   python3 test/e2e/eligibility_display.py [output folder]
 # Needs Python Playwright and Chrome (/usr/bin/google-chrome).
-import copy, json, sys, urllib.request
+import copy, datetime, json, sys, urllib.request
 from playwright.sync_api import sync_playwright
 BASE = "http://localhost:8799"; OUT = sys.argv[1] if len(sys.argv) > 1 else "/tmp/e2e"; log = []
 def step(name, ok, detail=""):
@@ -33,6 +33,11 @@ def build_list():
     calls = []
     for cid, s in SYN.items():
         c = copy.deepcopy(tpl)
+        # Remediation 12 (closure 2026-12-09): the template's deadline comes from the stored call data and passes with time
+        # (DIGITAL-JU-CHIPS-2026-SG-JAPAN closed on 2026-12-08), after which the page hides every synthetic call. The synthetic
+        # calls get a deadline 60 days ahead, so the suite does not depend on the date it runs.
+        ahead = (datetime.date.today() + datetime.timedelta(days=60)).isoformat()
+        c.update(nextDeadline=ahead, deadlines=[ahead])
         c.update(id=cid, callId=cid, title=s["title"], callTitle="", programme="TEST", programmeName="Test programme", description=s["description"],
                  descriptionTruncated=False, conditions=s.get("conditions", "General conditions apply."), conditionsTruncated=False,
                  keywords=s["keywords"], sectors=s["sectors"], applicants=s.get("applicants", ["organisation"]),
@@ -59,7 +64,7 @@ with sync_playwright() as p:
     pg.goto(BASE + "/"); pg.wait_for_timeout(1500)
     pg.evaluate("() => { const w = document.getElementById('welcome'); if (w && w.open) w.close(); }")
     pg.evaluate("async (t) => { await fetch('/api/auth/verify', { method: 'POST', headers: { 'content-type': 'application/json', 'x-requested-with': 'eligiblecalls' }, body: JSON.stringify({ token: t }) }); }", link.split("#signin=")[1])
-    api = lambda m, path, body=None: pg.evaluate("""async ([m, path, body]) => { const r = await fetch('/api' + path, { method: m, headers: { 'content-type': 'application/json', 'x-requested-with': 'eligiblecalls' }, body: body ? JSON.stringify(body) : undefined }); return { status: r.status, j: await r.json() }; }""", [m, path, body])
+    api = lambda m, path, body=None: pg.evaluate("""async ([m, path, body]) => { const r = await fetch('/api' + path, { method: m, headers: { 'content-type': 'application/json', 'x-requested-with': 'eligiblecalls', 'x-ec-client': 'r12-1' }, body: body ? JSON.stringify(body) : undefined }); return { status: r.status, j: await r.json() }; }""", [m, path, body])
     oid = api("POST", "/orgs", {"name": "Udruženje Mladi Digital (test)"})["j"]["id"]
     prof = {"name": "Udruženje Mladi Digital (test)", "orgType": "ngo", "country": "RS", "city": "Novi Sad", "yearEstablished": 2014,
             "description": "Fictional youth association: digital skills, media literacy and civic participation of young people with fewer opportunities through non-formal education and youth work.",

@@ -6,9 +6,13 @@
 
 import { FIELDS, FIELD, ORG_TYPES, TARGET_GROUPS, SCOPES, EXPERIENCE, cleanValue, contextFrom } from "../../site/org/schema.js";
 import { complete, parseJsonObject } from "./ai.js";
+import { APV } from "./policy.js";
 import { HttpError, json, randomId, taxonomy } from "./http.js";
 import { toLatin } from "../../site/org/templates.js";
-import { wordForm } from "./identity.js";
+import { wordForm, alsoOf, identityConflicts, nameQuotedAsOther, ownNamesOf } from "./identity.js";
+import { readProfile } from "./trust.js";
+import { masterKey, runHmac, partRecordAsync, boundaryRecord, keyCheck, FP_VERSION, passageWords, sentenceTag, ownRecord, ownBoundaryRecord, candRecord, otherRecord, sealFieldOwn, fieldOwnSealOk, namesDigestOf, pageSeal } from "./fingerprint.js";
+import { tokenize, subjectName, subjectNumber, placeQuote, orgMentions, competingClaims, quoteOwnership, ownSentences, attributeText, joinBreaks, attributionAnchors } from "./subject.js";
 
 export const CHUNK_CHARS = 14000;   // one model request; fits every provider of the chain
 export const MAX_PARTS = 6;         // per document (about 84,000 characters)
@@ -52,7 +56,7 @@ export function extractionMessages(tax, sourceLabel, text) {
     "3. \"confidence\": high = stated explicitly; medium = stated but needs a small interpretation (for example choosing a category); low = unclear.",
     "4. Do not output names of individual people, personal identification numbers, home addresses, personal phone numbers or personal e-mail addresses.",
     "5. orgType, activityAreas, targetGroups, geoScope, euFunding and erasmus use only the listed ids. euFunding/erasmus: coordinator or partner only if the source says the organisation had that role in an EU-funded / Erasmus+ project.",
-    "6. \"identity\": which legal entity the source is about, as the source itself states it. legalName: the registered name exactly as written, with its legal form (\"Siemens Energy AG\", \"Udruženje Zeleni Srem\"); registrationNumber: a company or association register number (with the register, e.g. \"HRB 252528\", \"MB 28123456\"); registeredOffice: the registered seat as written; country: ISO code. Each with \"evidence\" copied from the source; leave out what the source does not state. otherEntities: other organisations the source names with a relation to this one (relation: brand, parent, subsidiary, predecessor, successor, merger, partner, other), each with evidence. A brand, trading name, parent company or merger partner is never the legalName. A website that says companies merged or rebranded does not show which legal entity runs the website: report what it states, nothing more.",
+    "6. \"identity\": which legal entity the source is about, as the source itself states it. legalName: the registered name exactly as written, with its legal form (\"Siemens Energy AG\", \"Udruženje Zeleni Srem\"); registrationNumber: a company or association register number (with the register, e.g. \"HRB 252528\", \"MB 28123456\"); registeredOffice: the registered seat as written; country: ISO code. Each with \"evidence\" copied from the source; leave out what the source does not state. legalName only when the source states whose document it is: its evidence is the document title that names the organisation (\"Statut Udruženja Zeleni Srem\") or a legal-name field (\"Poslovno ime: ...\", \"Naziv pravnog lica: ...\"); an organisation that the source lists as a member, partner, founder, beneficiary, customer or participant is not the legalName. otherEntities: other organisations the source names with a relation to this one (relation: brand, parent, subsidiary, predecessor, successor, merger, partner, other), each with evidence. A brand, trading name, parent company or merger partner is never the legalName. A website that says companies merged or rebranded does not show which legal entity runs the website: report what it states, nothing more.",
     "7. Answer with one JSON object and nothing else: {\"identity\": {\"legalName\": {\"value\": \"...\", \"evidence\": \"...\"}, \"registrationNumber\": {...}, \"registeredOffice\": {...}, \"country\": {...}, \"otherEntities\": [{\"name\": \"...\", \"relation\": \"...\", \"evidence\": \"...\"}]}, \"fields\": {\"<field id>\": {\"value\": ..., \"evidence\": \"...\", \"confidence\": \"high|medium|low\"}}, \"missing\": [\"<field ids the source does not state>\"]}",
     "",
     "Fields:",
@@ -96,7 +100,7 @@ function weakEvidence(f, value, evidence) {
 // Text read from a PDF breaks words at line ends ("udru-\nženje"); the model quotes the whole word, so quotes are looked
 // for in the text with such breaks joined. Quotes joined with "..." (several points of a summary, or one
 // quote shortened) are found when every piece is.
-export const joinBreaks = (s) => String(s || "").replace(/(\p{L})[-\u00ad\u2010\u2011]\s*\n\s*(\p{Ll})/gu, "$1$2");
+export { joinBreaks };
 export function quoteIn(hays, evidence) {
   const pieces = String(evidence || "").split(/\.{3,}|…|\[\s*\.*\s*\]/).map(matchKey).filter((x) => x.replace(/removed/g, "").trim().length >= 4);
   if (!pieces.length) return false;
@@ -150,18 +154,41 @@ export function verifyFields(answer, sourceText, ctx, sources = null) {
 // Other organisations the source names are kept with their quote, for the member's decision; they never prove identity.
 const ID_TEXT = ["legalName", "registrationNumber", "registeredOffice"];
 const RELATION_IDS = ["brand", "parent", "subsidiary", "predecessor", "successor", "merger", "partner", "other"];
-export function verifyIdentity(answer, sourceText, ctx) {
+export function verifyIdentity(answer, sourceText, ctx, { part = 1, ours = [] } = {}) {
   const idb = answer && typeof answer.identity === "object" && answer.identity ? answer.identity : {};
-  const hays = [matchKey(joinBreaks(sourceText))];
+  const joined = joinBreaks(sourceText);
+  const hays = [matchKey(joined)];
   const out = {};
   const quoteOk = (ev) => { const e = scrub(String(ev || "")).slice(0, 400); return matchKey(e).length >= 4 && quoteIn(hays, e) ? e : null; };
+  // Remediation 7 (A6-1): a legal name is the subject's only with positive evidence in the source (src/org/subject.js):
+  // a document-type title or an own-legal-name field, and the model's quote must be that evidence. A name quoted in a
+  // relation or a list is somebody else's: dropped. Any other name is kept with subject: false: it can show that the
+  // source disagrees, never establish identity. A registration number is owned, and a seat or country attached, only
+  // where it stands with the evidence (the title line, the label block, the declaration paragraph after the title).
+  let toks = null;
+  const tk = () => (toks = toks || tokenize(joined));
   for (const k of ID_TEXT) {
     const it = idb[k]; if (!it || typeof it !== "object" || typeof it.value !== "string" || !it.value.trim()) continue;
     const value = toLatin(scrub(it.value)).trim().slice(0, 200), ev = quoteOk(it.evidence);
-    if (ev && valueInEvidence(value, ev)) out[k] = { value, evidence: ev };
+    if (!ev || !valueInEvidence(value, ev)) continue;
+    if (k === "legalName") {
+      if (nameQuotedAsOther(ev, value)) continue;
+      const sn = subjectName(joined, ev, value, { part, toks: tk(), ours });
+      if (!sn.ok && ["relation_context", "list_context"].includes(sn.why)) continue;
+      out.legalName = { value, evidence: ev, subject: sn.ok, ...(sn.ok ? { basis: sn.basis } : { why: sn.why }) };
+    } else if (k === "registrationNumber") {
+      out.registrationNumber = { value, evidence: ev, owned: !!(out.legalName && out.legalName.subject && subjectNumber(joined, ev, value, out.legalName.value, { part, toks: tk(), ours })) };
+    } else {
+      const pq = placeQuote(joined, ev, { part, toks: tk(), name: out.legalName ? out.legalName.value : null, subject: !!(out.legalName && out.legalName.subject), ours });
+      if (pq) out[k] = { value, evidence: ev, attached: pq === "attached" };
+    }
   }
   const c = idb.country;
-  if (c && typeof c === "object" && typeof c.value === "string" && ctx.countries.has(c.value.toUpperCase())) { const ev = quoteOk(c.evidence); if (ev) out.country = { value: c.value.toUpperCase(), evidence: ev }; }
+  if (c && typeof c === "object" && typeof c.value === "string" && ctx.countries.has(c.value.toUpperCase())) {
+    const ev = quoteOk(c.evidence);
+    const pq = ev ? placeQuote(joined, ev, { part, toks: tk(), name: out.legalName ? out.legalName.value : null, subject: !!(out.legalName && out.legalName.subject), ours }) : null;
+    if (pq) out.country = { value: c.value.toUpperCase(), evidence: ev, attached: pq === "attached" };
+  }
   const others = [];
   for (const o of Array.isArray(idb.otherEntities) ? idb.otherEntities.slice(0, 12) : []) {
     if (!o || typeof o.name !== "string" || !o.name.trim()) continue;
@@ -169,49 +196,232 @@ export function verifyIdentity(answer, sourceText, ctx) {
     if (ev && valueInEvidence(o.name, ev)) others.push({ name: toLatin(o.name).trim().slice(0, 160), relation: RELATION_IDS.includes(o.relation) ? o.relation : "other", evidence: ev });
   }
   if (others.length) out.otherEntities = others;
+  // Remediation 8 (A7-1): what this part says about other organisations, kept with the reading so the document is judged
+  // on all of its parts (src/org/identity.js sourceIdentity): others: mentions of organisations other than the subject
+  // and the organisation's own names; claims: competing identity claims (src/org/subject.js competingClaims).
+  const names = [...new Set([out.legalName && out.legalName.value, ...ours].filter(Boolean))];
+  const M = orgMentions(tk(), names);
+  out.scope = { others: M.filter((m) => !m.ours).length, claims: competingClaims(tk(), M).length };
   return out;
 }
 
-// Identity blocks of several parts of one document: the first value found for each item is kept, and a later part that
-// states a different value marks the item as inconsistent (the document then cannot establish identity alone).
-function mergeIdentity(a, b) {
+// Remediation 8/9 (A7-4): the organisation each extracted value belongs to, from the sentences its quote stands in
+// (src/org/subject.js attributeSentences, positive evidence only): "subject", "other", "mixed", "ambiguous" or
+// "unlocated". Written on each field as own; src/org/api.js applyRun decides from it what is applied. names: the
+// organisation's own names (the profile's; src/org/extract.js attributionNames). at: the part's attribution when the
+// caller already made it (src/org/subject.js attributeText). Returns {tail, speaker} for the next part. Nothing here
+// depends on the document's identity decision: a decision that the document is the organisation's never makes one of
+// its sentences the organisation's (Remediation 9).
+export function factOwnership(fields, sourceText, names, { prevTail = null, part = 1, speakerPrior = false, at = null, anchors = null } = {}) {
+  const a = at || attributeText(sourceText, names, { part, prevTail, speakerPrior, anchors });
+  for (const e of Object.values(fields || {})) if (e && typeof e === "object") {
+    delete e.ownS;
+    if (e.evidence) e.own = quoteOwnership(a.toks, a.sentences, e.evidence, a.mentions); else delete e.own;
+  }
+  return { tail: a.tail, speaker: a.speaker };
+}
+// The organisation's own names for attribution. Remediation 12 Phase C (audit F-01, F-02): the admitted legal name and
+// name only (src/org/identity.js profileIdentity); an unrecorded or legacy value, a source decision and the model's
+// identity block are never an own name.
+export async function ownNames(db, org) {
+  return (await ownIdentity(db, org)).names;
+}
+// Remediation 11 (A9-4), Phase C: the organisation's names and its identity anchors (src/org/subject.js
+// attributionAnchors) from the admitted values of the current profile, read once. The same rule gives the names digest
+// (src/org/doctrust.js namesDigest), so a seal binds exactly the names the attribution read.
+export async function ownIdentity(db, org) {
+  if (!org || !org.profile_version) return { names: [], anchors: attributionAnchors({}) };
+  const row = await db.prepare("SELECT profile FROM profile_versions WHERE org_id = ? AND version = ?").bind(org.id, org.profile_version).first();
+  const p = readProfile(row ? row.profile : {});
+  return { names: ownNamesOf(p), anchors: attributionAnchors(p) };
+}
+
+// Remediation 8 (A7-1, A7-4), Phase C: the names a sentence must name to count as the organisation's own: the admitted
+// profile names, and nothing else. A legal name the model read from the source is never added, and a profile without an
+// admitted name has no own sentences (the source's own subject is not the organisation: RC4).
+export function attributionNames(profileNames) {
+  return [...new Set((profileNames || []).filter((x) => typeof x === "string" && x.trim()))];
+}
+
+// Identity blocks of several parts of one document: the first value found for each item is kept as "value", and every
+// other value a later part states for the same item is kept in "also" with its quote ([{value, evidence}]; runs stored
+// before 4 December 2026 hold a single string). Nothing is dropped: src/org/identity.js sourceIdentity compares all of
+// them, and a document whose parts disagree on a decisive item cannot establish identity.
+export function mergeIdentity(a, b) {
   const out = { ...(a || {}) };
   for (const [k, v] of Object.entries(b || {})) {
+    if (k === "scope") { const a0 = out.scope || {}; out.scope = { others: (a0.others || 0) + ((v && v.others) || 0), claims: (a0.claims || 0) + ((v && v.claims) || 0) }; continue; }
     if (k === "otherEntities") { const seen = new Set((out.otherEntities || []).map((x) => x.name)); out.otherEntities = [...(out.otherEntities || []), ...v.filter((x) => !seen.has(x.name))].slice(0, 12); continue; }
-    if (!out[k]) out[k] = v;
-    else if (matchKey(out[k].value) !== matchKey(v.value)) out[k] = { ...out[k], also: v.value };
+    if (!v || typeof v !== "object" || typeof v.value !== "string") continue;
+    if (!out[k]) { out[k] = v; continue; }
+    const also = alsoOf(out[k]);
+    if (matchKey(out[k].value) === matchKey(v.value) || also.some((x) => matchKey(x.value) === matchKey(v.value))) continue;
+    out[k] = { ...out[k], also: [...also, { value: v.value, ...(v.evidence ? { evidence: v.evidence } : {}) }].slice(0, 12) };
   }
   return out;
 }
 
 const RANK = { high: 3, medium: 2, low: 1 };
+const OWN_RANK = { subject: 0, ambiguous: 1, unlocated: 1, mixed: 2, other: 3 };
+const worseOwn = (a, b) => (typeof a !== "string" || typeof b !== "string" ? "unchecked" : (OWN_RANK[a] ?? 3) >= (OWN_RANK[b] ?? 3) ? a : b);
+// Remediation 10 (A8-7): seal the attribution of every extracted value (src/org/fingerprint.js sealFieldOwn).
+function sealOwnership(fields, fh, nm) {
+  for (const [k, e] of Object.entries(fields || {})) if (!k.startsWith("_") && e && typeof e === "object") sealFieldOwn(fh, k, e, nm);
+}
+// A list combined from two parts (merge): sealed again when both seals held under the same names, otherwise left unsealed.
+function resealCombined(merged, fh) {
+  for (const [k, e] of Object.entries(merged)) {
+    if (k.startsWith("_") || !e || typeof e !== "object" || !Array.isArray(e._from)) continue;
+    const [a, b] = e._from;
+    delete e._from;
+    if (fh && fieldOwnSealOk(fh, k, a) && fieldOwnSealOk(fh, k, b) && a.onm === b.onm) sealFieldOwn(fh, k, e, a.onm);
+    else { delete e.om; delete e.onm; }
+  }
+}
+// Parts of one document merged into one run. Every field keeps the part numbers its value comes from ("parts"), and
+// every part keeps its own identity block and fingerprint (_parts), so a member's decision can release some parts and
+// hold back others (src/org/api.js applyRun, src/org/assistant.js).
 function merge(a, b) {
   const out = { ...a };
   for (const [k, v] of Object.entries(b)) {
     if (k === "_identity") { out._identity = mergeIdentity(out._identity, v); continue; }
     if (k === "_key") { if (!out._key) out._key = v; continue; }
+    // A part already stored is never replaced (src/org/extract.js extractFromText refuses it before the model call).
+    if (k === "_parts") { out._parts = { ...v, ...(out._parts || {}) }; continue; }
+    if (k === "_fp" || k === "_res") continue;   // written in SQL (storeRun), never merged here
+    if (k === "_fpMissing") { out._fpMissing = true; continue; }
+    if (k === "_of") { if (!out._of) out._of = v; continue; }
+    if (k === "_conflict") continue;
+    // Remediation 12: a run is under the current attribution policy only when every part was read under it.
+    if (k === "_apv") { out._apv = out._apv === v ? v : null; continue; }
     const cur = out[k];
     if (!cur) { out[k] = v; continue; }
     const better = (v.found && !cur.found) || (v.found === cur.found && RANK[v.confidence] > RANK[cur.confidence]);
-    if (Array.isArray(cur.value) && Array.isArray(v.value) && v.found && cur.found) out[k] = { ...cur, value: [...new Set([...cur.value, ...v.value])] };
-    else if (better) out[k] = v;
+    if (Array.isArray(cur.value) && Array.isArray(v.value) && v.found && cur.found) {
+      const added = v.value.some((x) => !cur.value.includes(x));
+      out[k] = { ...cur, value: [...new Set([...cur.value, ...v.value])], ...(added ? { parts: [...new Set([...(cur.parts || []), ...(v.parts || [])])] } : {}) };
+      // Remediation 10 (A8-7): a list combined from two parts carries the worse verdict of the two; its seal is made
+      // again only by storeRun, where both seals are checked (an unchecked combination needs a member's review)
+      if (added) { out[k].own = worseOwn(cur.own, v.own); delete out[k].om; out[k]._from = [cur, v]; }
+    } else if (better) out[k] = v;
   }
+  // A document whose parts disagree on a decisive identity item is marked, so the server can find its parts quickly.
+  if (identityConflicts(out._identity).length) out._conflict = true; else delete out._conflict;
   return out;
 }
 
-async function storeRun({ db, org, user, kind, sourceName, sourceUrl, fields, runId, now }) {
+// A run's fields as the page receives them: the part fingerprints (_fp, src/org/fingerprint.js) stay on the server, and
+// so do the unkeyed fingerprints of runs stored before 5 December 2026 (_parts[n].sh).
+export function publicFields(f) {
+  if (!f || (!f._parts && !f._fp && !f._res && !f._mc)) return f;
+  // Remediation 9: member confirmations (_mc) stay on the server; the page gets their count only
+  const { _fp, _res, _mc, ...rest } = f;
+  void _fp; void _res;
+  if (Array.isArray(_mc)) rest._confirmed = _mc.length;
+  if (rest._parts) rest._parts = Object.fromEntries(Object.entries(rest._parts).map(([n, x]) => [n, { identity: x && x.identity, ...(x && Number.isInteger(x.chars) ? { chars: x.chars } : {}) }]));
+  return rest;
+}
+
+// Store a part. A run id names an open run (status review) of this organisation and of the same document (source key)
+// with the same part count, and the part must not be stored yet and must be reserved by this request (A5-6): checked
+// before the model call (checkRun, reservePart) and again here, where the write succeeds only if the run is unchanged
+// since it was read (two parts sent at the same time cannot overwrite each other).
+// Remediation 6 (A5-4): the part fingerprints (_fp) are never read or parsed here. The rest of the run (without _fp) is
+// merged in JavaScript; the new part record and the boundary records with its stored neighbours are added in SQL
+// (json_set), so the cost of a write does not grow with the fingerprints already stored.
+// Remediation 8 (A7-4): the sentence that runs across the boundary between two stored parts, when it is the
+// organisation's (src/org/subject.js ownSentences on the two fragments kept with the parts' edges): its tag, for the
+// boundary's own-sentence record. None when either part ends or starts a sentence, or a fragment was not kept.
+function crossingTags(rh, before, after, names, anchors = null) {
+  if (!rh || !before || !after || before.tfin || after.hnl || typeof before.ts !== "string" || typeof after.hs !== "string") return null;
+  const glue = before.tc && after.hc ? "" : " ";
+  const joined = before.ts + glue + after.hs, cut = before.ts.length;
+  // Remediation 9: the fragments are not part 1 and carry no speaker (only name and legal-form evidence count here)
+  const os = ownSentences(joined, names, { part: 2, prevTail: before.tctx === "ours" ? "ours" : before.tctx === "other" ? "other" : null, anchors });
+  const tags = new Set();
+  for (const x of os.sentences) if (x.start < cut && x.end > cut && x.status === "subject") { const w = passageWords(x.raw); if (w.length) tags.add(sentenceTag(rh, w)); }
+  return tags;
+}
+async function storeRun({ db, org, user, kind, sourceName, sourceUrl, fields, runId, newId, now, part, rh = null, fpPart = null, edge = null, tok = null, ownPart = null, candPart = null, otherPart = null, names = [], fh = null, anchors = null }) {
   if (runId) {
-    const prev = await db.prepare("SELECT fields FROM extractions WHERE id = ? AND org_id = ? AND status = 'review'").bind(runId, org.id).first();
-    if (prev) {
-      const merged = merge(JSON.parse(prev.fields), fields);
-      await db.prepare("UPDATE extractions SET fields = ? WHERE id = ? AND org_id = ?").bind(JSON.stringify(merged), runId, org.id).run();
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const prev = await db.prepare("SELECT json_remove(fields, '$._fp') AS f FROM extractions WHERE id = ? AND org_id = ? AND status = 'review'").bind(runId, org.id).first();
+      if (!prev) throw new HttpError(409, "run_closed");
+      const pf = JSON.parse(prev.f);
+      runMismatch(pf, fields._key || null, fields._of, part);
+      const res = pf._res && pf._res[part];
+      if (!tok || !res || res.tok !== tok) throw new HttpError(409, "part_in_progress", { part });
+      const merged = merge(pf, fields);
+      resealCombined(merged, fh);
+      if (merged._res) { delete merged._res[part]; if (!Object.keys(merged._res).length) delete merged._res; }
+      // Boundary records with the neighbouring parts already stored (A5-12).
+      const sets = [];
+      if (rh && fpPart && edge) {
+        const of = fields._of || 1;
+        const prevEdge = pf._parts && pf._parts[part - 1] && pf._parts[part - 1].edge, nextEdge = pf._parts && pf._parts[part + 1] && pf._parts[part + 1].edge;
+        sets.push(["$.parts.\"" + part + "\"", fpPart]);
+        if (ownPart) sets.push(["$.o.\"" + part + "\"", ownPart]);
+        if (candPart) sets.push(["$.q.\"" + part + "\"", candPart]);
+        if (otherPart) sets.push(["$.x.\"" + part + "\"", otherPart]);
+        if (prevEdge) {
+          const b = boundaryRecord(rh, { after: part - 1, of, tail: prevEdge.tail, head: edge.head, joined: !!(prevEdge.tc && edge.hc) }); if (b) sets.push(["$.b.\"" + (part - 1) + "\"", b]);
+          const ob = ownBoundaryRecord(rh, { after: part - 1, of, tags: crossingTags(rh, prevEdge, edge, names, anchors) }); if (ob) sets.push(["$.ob.\"" + (part - 1) + "\"", ob]);
+        }
+        if (nextEdge) {
+          const b = boundaryRecord(rh, { after: part, of, tail: edge.tail, head: nextEdge.head, joined: !!(edge.tc && nextEdge.hc) }); if (b) sets.push(["$.b.\"" + part + "\"", b]);
+          const ob = ownBoundaryRecord(rh, { after: part, of, tags: crossingTags(rh, edge, nextEdge, names, anchors) }); if (ob) sets.push(["$.ob.\"" + part + "\"", ob]);
+        }
+      }
+      const fpExpr = sets.length ? `json_set(coalesce(json_extract(fields, '$._fp'), json(?)), ${sets.map(() => "?, json(?)").join(", ")})` : null;
+      const args = sets.length ? [JSON.stringify({ v: FP_VERSION, kc: keyCheck(rh), parts: {}, b: {}, o: {}, ob: {}, q: {}, x: {} }), ...sets.flatMap(([path, v]) => [path, JSON.stringify(v)])] : [];
+      const sql = fpExpr
+        ? `UPDATE extractions SET fields = json_set(json(?), '$._fp', json(${fpExpr})) WHERE id = ? AND org_id = ? AND status = 'review' AND json_remove(fields, '$._fp') = ?`
+        : "UPDATE extractions SET fields = CASE WHEN json_type(fields, '$._fp') IS NULL THEN json(?) ELSE json_set(json(?), '$._fp', json_extract(fields, '$._fp')) END WHERE id = ? AND org_id = ? AND status = 'review' AND json_remove(fields, '$._fp') = ?";
+      const mj = JSON.stringify(merged);
+      const r = await db.prepare(sql).bind(...(fpExpr ? [mj, ...args] : [mj, mj]), runId, org.id, prev.f).run();
+      if (r && r.meta && r.meta.changes === 0) continue;   // another part was stored meanwhile: read again
       return { id: runId, fields: merged };
     }
+    throw new HttpError(409, "run_busy");
   }
-  const id = randomId();
+  const id = newId || randomId();
   await db.prepare("INSERT INTO extractions (id, org_id, kind, source_name, source_url, fields, status, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, 'review', ?, ?)")
     .bind(id, org.id, kind, sourceName, sourceUrl || null, JSON.stringify(fields), user.id, now).run();
   return { id, fields };
+}
+// Reservation of a part number before the model is asked (remediation 6, A5-6). A conditional write of {tok, at} under
+// _res."n" of the run row: it succeeds only while the part is not stored and no other request holds a live reservation
+// for it. The token is random and stays on the server, so a request cannot forge or reuse another's reservation; it is
+// bound to the organisation, the run (and so the document) and the part number by the row and path it is written to.
+// A reservation older than RESERVE_MS (an interrupted request) may be taken over. A failed model call releases it.
+const RESERVE_MS = 180000;
+async function reservePart(db, org, runId, part, now) {
+  const tok = randomId() + randomId();
+  const path = "$._res.\"" + part + "\"";
+  const r = await db.prepare(`UPDATE extractions SET fields = json_set(fields, ?, json_object('tok', ?, 'at', ?)) WHERE id = ? AND org_id = ? AND status = 'review'
+    AND json_type(fields, ?) IS NULL AND (json_type(fields, ?) IS NULL OR json_extract(fields, ?) < ?)`)
+    .bind(path, tok, now, runId, org.id, "$._parts.\"" + part + "\"", path, path + ".at", now - RESERVE_MS).run();
+  if (r && r.meta && r.meta.changes === 1) return tok;
+  // Why not: the part was stored meanwhile, or another request holds it.
+  const row = await db.prepare("SELECT status, json_type(fields, ?) AS p FROM extractions WHERE id = ? AND org_id = ?").bind("$._parts.\"" + part + "\"", runId, org.id).first();
+  if (!row || row.status !== "review") throw new HttpError(409, "run_closed");
+  if (row.p) throw new HttpError(409, "part_already_read", { part });
+  throw new HttpError(409, "part_in_progress", { part });
+}
+async function releasePart(db, org, runId, part, tok) {
+  const path = "$._res.\"" + part + "\"";
+  await db.prepare("UPDATE extractions SET fields = json_remove(fields, ?) WHERE id = ? AND org_id = ? AND json_extract(fields, ?) = ?").bind(path, runId, org.id, path + ".tok", tok).run().catch(() => {});
+}
+// The conditions under which a part may join a stored run (F5): same document key, same part count, a new part number.
+function runMismatch(pf, key, of, part) {
+  if ((pf._key || null) !== (key || null)) throw new HttpError(409, "run_other_document");
+  if ((pf._of || 1) !== of) throw new HttpError(409, "run_part_count");
+  if (pf._parts && pf._parts[part]) throw new HttpError(409, "part_already_read", { part });
+}
+async function checkRun(db, org, runId, key, of, part) {
+  const row = await db.prepare("SELECT status, json_extract(fields, '$._key') AS k, json_extract(fields, '$._of') AS o, json_extract(fields, '$._parts') AS p FROM extractions WHERE id = ? AND org_id = ? AND kind = 'document'").bind(runId, org.id).first();
+  if (!row || row.status !== "review") throw new HttpError(409, "run_closed");
+  runMismatch({ _key: row.k || null, _of: row.o || 1, _parts: row.p ? JSON.parse(row.p) : {} }, key, of, part);
 }
 
 export async function extractFromText({ env, db, org, user, body, now, fetchImpl, waitUntil, url }) {
@@ -221,22 +431,100 @@ export async function extractFromText({ env, db, org, user, body, now, fetchImpl
   if (text.trim().length < 80) throw new HttpError(400, "text_too_short");
   if (text.length > CHUNK_CHARS + 500) throw new HttpError(413, "chunk_too_large", { max: CHUNK_CHARS });
   if (part < 1 || parts > MAX_PARTS || part > parts) throw new HttpError(400, "bad_part");
-  const tax = await taxonomy(env, url);
-  const ctx = contextFrom(tax, new Date(now).getUTCFullYear());
-  const label = `uploaded document "${sourceName}"${parts > 1 ? `, part ${part} of ${parts}` : ""}`;
-  // The same part of the same document read before for this organisation: the stored answer, no AI action
-  // (body.fresh asks the model again).
-  const r = await complete({ env, userId: user.id, messages: extractionMessages(tax, label, text), agent: "extract", maxOut: 1800, now, fetchImpl, waitUntil, cacheOrg: org.id, fresh: body.fresh === true });
-  const answer = parseJsonObject(r.text);
-  if (!answer) throw new HttpError(502, "ai_bad_answer");
-  const v = verifyFields(answer, text, ctx);
-  await r.keep();   // kept only when the answer could be read
+  // F5: a run is bound to one organisation and one document. Part 1 starts a run; every later part names that run, the
+  // same document fingerprint and part count, and a part number not read yet. Checked before the model is asked.
   const runId = typeof body.runId === "string" && /^[0-9a-f]{24}$/.test(body.runId) ? body.runId : null;
+  if (body.runId !== undefined && body.runId !== null && !runId) throw new HttpError(400, "bad_run");
   // The document's fingerprint (computed in the browser from the whole text) names the source in profile._sources.
   const hash = typeof body.sourceHash === "string" && /^[\w-]{6,64}$/.test(body.sourceHash) ? body.sourceHash : null;
-  const fields = { ...v.fields, _identity: verifyIdentity(answer, text, ctx), ...(hash ? { _key: "doc:" + hash } : {}) };
-  const stored = await storeRun({ db, org, user, kind: "document", sourceName, fields, runId, now });
-  return json({ id: stored.id, fields: stored.fields, dropped: v.dropped, part, parts, model: r.model, cached: !!r.cached });
+  const key = hash ? "doc:" + hash : null;
+  if (!runId && part !== 1) throw new HttpError(400, "bad_part");
+  if (runId && part === 1) throw new HttpError(409, "part_already_read", { part });
+  if (runId) await checkRun(db, org, runId, key, parts, part);
+  // Remediation 8: the organisation's names, the subject earlier parts established, and the context the previous part
+  // ended in (an unread previous part counts as another organisation's context: fail closed).
+  const oi = await ownIdentity(db, org);
+  const own = { names: oi.names, anchors: oi.anchors, prevTail: null, speakerPrior: false };
+  if (runId) {
+    const pr = await db.prepare("SELECT json_extract(fields, ?) AS pt, json_extract(fields, '$._parts.\"1\".speaker') AS sp FROM extractions WHERE id = ? AND org_id = ?").bind(`$._parts."${part - 1}".tail`, runId, org.id).first();
+    // Remediation 9: part 1's established speaker (a first-person statement of a later part counts only with it)
+    own.speakerPrior = !!(pr && (pr.sp === 1 || pr.sp === true));
+    own.prevTail = pr && typeof pr.pt === "string" ? (pr.pt === "none" ? null : pr.pt) : "other";
+  }
+  // A5-6: the part is reserved before the model is asked; a second request for the same part is refused here.
+  const tok = runId ? await reservePart(db, org, runId, part, now) : null;
+  let r, answer, v;
+  try {
+    const tax = await taxonomy(env, url);
+    const ctx = contextFrom(tax, new Date(now).getUTCFullYear());
+    const label = `uploaded document "${sourceName}"${parts > 1 ? `, part ${part} of ${parts}` : ""}`;
+    // The same part of the same document read before for this organisation: the stored answer, no AI action
+    // (body.fresh asks the model again).
+    r = await complete({ env, userId: user.id, messages: extractionMessages(tax, label, text), agent: "extract", maxOut: 1800, now, fetchImpl, waitUntil, cacheOrg: org.id, fresh: body.fresh === true });
+    answer = parseJsonObject(r.text);
+    if (!answer) throw new HttpError(502, "ai_bad_answer");
+    v = verifyFields(answer, text, ctx);
+    v.identity = verifyIdentity(answer, text, ctx, { part, ours: own.names });
+    // Remediation 9: one attribution of the part, used for the facts and for the own-sentence records below. Phase C: the
+    // admitted names and anchors only; the identity block of this source adds no anchor (architecture review RC4, A10-6).
+    v.at = attributeText(text, attributionNames(own.names), { part, prevTail: own.prevTail, speakerPrior: own.speakerPrior, anchors: own.anchors });
+    const fo = factOwnership(v.fields, text, null, { at: v.at });
+    v.tail = fo.tail; v.speaker = fo.speaker;
+  } catch (e) {
+    if (tok) await releasePart(db, org, runId, part, tok);
+    throw e;
+  }
+  await r.keep();   // kept only when the answer could be read
+  const idb = v.identity;
+  // Each value is tagged with its part; the part keeps its own identity block and fingerprint, and the run knows how many
+  // parts the document has, so an incomplete document is never applied as if it were whole.
+  for (const e of Object.values(v.fields)) e.parts = [part];
+  // The part's keyed fingerprint (src/org/fingerprint.js), bound to this organisation, document, run, part number and part
+  // count: the only record of which text the server read. Without the server secret none is made, and the run can never be
+  // used by the assistant (src/org/assistant.js); its values can still be applied. The first and last words of the part
+  // (edge) stay on the server, for the boundary records with the parts next to it (A5-12).
+  const id = runId || randomId();
+  const master = masterKey(env);
+  const rh = master && key ? runHmac(master, { org: org.id, key, run: id }) : null;
+  // Remediation 10 (A8-7): the run key of the source as applyRun names it (src/org/api.js runKey) seals each value's
+  // attribution, with the organisation's names it was read under
+  const fh = master ? (rh || runHmac(master, { org: org.id, key: "doc:run-" + id, run: id })) : null;
+  sealOwnership(v.fields, fh, namesDigestOf(own.names));
+  const made = rh ? await partRecordAsync(rh, { part, of: parts, text }) : null;
+  // Remediation 8 (A7-4): the part's own sentences (the only sentences the assistant may release) and the sentence
+  // fragments at its edges, for the sentence that may run across a boundary (crossingTags).
+  const names = attributionNames(own.names);
+  let ownPart = null, candPart = null, otherPart = null, sEdge = {};
+  if (rh) {
+    const os = { sentences: v.at.pieces() };
+    const sw = os.sentences.map((x) => ({ ...x, w: passageWords(x.raw) })).filter((x) => x.w.length);
+    // A wording that also stands elsewhere in the part with another status is never own (the stricter status wins), and
+    // is confirmable only when every place it stands is merely unclear.
+    const st = new Map();
+    for (const x of sw) { const k = x.w.join(" "); st.set(k, (st.get(k) || new Set()).add(x.status)); }
+    const own1 = new Set(), cand = new Set(), other1 = new Set();
+    for (const [k, set] of st) {
+      if (set.size === 1 && set.has("subject")) own1.add(k);
+      else if (set.size === 1 && set.has("ambiguous")) cand.add(k);
+      // Remediation 10 (A8-6): every wording that stands here at least once with another verdict than "subject"
+      if (!(set.size === 1 && set.has("subject"))) other1.add(k);
+    }
+    const tagOf = new Map();
+    const tag = (k) => { let t = tagOf.get(k); if (!t) { t = sentenceTag(rh, k.split(" ")); tagOf.set(k, t); } return t; };
+    ownPart = ownRecord(rh, { part, of: parts, tags: new Set([...own1].map(tag)) });
+    candPart = candRecord(rh, { part, of: parts, tags: new Set([...cand].map(tag)) });
+    otherPart = otherRecord(rh, { part, of: parts, tags: new Set([...other1].map(tag)) });
+    const first = os.sentences[0], last = os.sentences[os.sentences.length - 1];
+    sEdge = { hs: first && first.raw.length <= 600 ? first.raw : null, ts: last && last.raw.length <= 600 ? last.raw : null, tctx: last ? last.ctx || null : null,
+      tfin: /[.!?…]["'»”)\]]*\s*$/.test(text), hnl: /^[ \t]*\r?\n/.test(text) };
+  }
+  const edge = made ? { ...made.edge, hc: /^[\p{L}\p{N}]/u.test(text), tc: /[\p{L}\p{N}]$/u.test(text), ...sEdge } : null;
+  const fp = !rh ? { _fpMissing: true } : runId ? {} : { _fp: { v: FP_VERSION, kc: keyCheck(rh), parts: { [part]: made.rec }, b: {}, o: { [part]: ownPart }, ob: {}, q: { [part]: candPart }, x: { [part]: otherPart } } };
+  const fields = { ...v.fields, _identity: idb, _parts: { [part]: { identity: idb, chars: text.length, tail: v.tail || "none", ...(part === 1 ? { speaker: !!v.speaker } : {}), ...(edge ? { edge } : {}) } }, _of: parts, ...(key ? { _key: key } : {}), _apv: APV, ...fp };
+  let stored;
+  try { stored = await storeRun({ db, org, user, kind: "document", sourceName, fields, runId, newId: id, now, part, rh, fpPart: made && made.rec, edge, tok, ownPart, candPart, otherPart, names, fh, anchors: own.anchors }); }
+  catch (e) { if (tok) await releasePart(db, org, runId, part, tok); throw e; }
+  return json({ id: stored.id, fields: publicFields(stored.fields), dropped: v.dropped, part, parts, model: r.model, cached: !!r.cached });
 }
 
 // ---------- web pages named by the user ----------
@@ -255,8 +543,32 @@ const ENTITY = { nbsp: " ", amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nd
   scaron: "š", Scaron: "Š", zcaron: "ž", Zcaron: "Ž", ccaron: "č", Ccaron: "Č", cacute: "ć", Cacute: "Ć", dstrok: "đ", Dstrok: "Đ",
   eacute: "é", Eacute: "É", egrave: "è", agrave: "à", aacute: "á", uuml: "ü", Uuml: "Ü", ouml: "ö", Ouml: "Ö", auml: "ä", Auml: "Ä", szlig: "ß", ccedil: "ç" };
 const codePoint = (n, raw) => (n > 0 && n <= 0x10ffff && !(n >= 0xd800 && n <= 0xdfff) ? String.fromCodePoint(n) : raw);
+// Elements a visitor does not see: the hidden attribute, aria-hidden="true", or an inline style with display:none or
+// visibility:hidden. Their text (and that of everything inside them) is left out, so a page cannot put text in front of
+// the model that its readers never see (for example another organisation's registration number). Text hidden by a
+// style sheet class cannot be seen here and is not removed.
+const HIDDEN_OPEN = /<([a-z][a-z0-9-]*)\b(?=[^>]*(?:\shidden(?:\s|=|>|\/)|\saria-hidden\s*=\s*["']?true|\sstyle\s*=\s*["'][^"']*(?:display\s*:\s*none|visibility\s*:\s*hidden)))[^>]*>/gi;
+const VOID = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"]);
+export function stripHidden(html) {
+  let s = String(html), out = "", from = 0, guard = 0;
+  HIDDEN_OPEN.lastIndex = 0;
+  for (let m; (m = HIDDEN_OPEN.exec(s)) && guard++ < 2000;) {
+    const tag = m[1].toLowerCase(), start = m.index;
+    let end = m.index + m[0].length;
+    if (!VOID.has(tag) && !m[0].endsWith("/>")) {
+      // Find the matching closing tag, counting nested elements of the same name.
+      const re = new RegExp(`<(/?)${tag}\\b[^>]*>`, "gi"); re.lastIndex = end;
+      let depth = 1, t;
+      while (depth && (t = re.exec(s))) { if (t[1]) depth--; else if (!t[0].endsWith("/>")) depth++; end = re.lastIndex; }
+      if (depth) end = s.length;                                  // never closed: drop the rest
+    }
+    out += s.slice(from, start) + " ";
+    from = end; HIDDEN_OPEN.lastIndex = end;
+  }
+  return out + s.slice(from);
+}
 export function htmlToText(h) {
-  const s = String(h).slice(0, 200000)
+  const s = stripHidden(String(h).slice(0, 200000))
     .replace(/<(script|style|noscript|svg|template)[\s\S]*?<\/\1>/gi, " ")
     .replace(/<!--[\s\S]*?-->/g, " ")
     .replace(/<(br|p|div|li|h[1-6]|tr|section|article)[^>]*>/gi, "\n")
@@ -349,9 +661,29 @@ export async function researchUrl({ env, db, org, user, body, now, fetchImpl, wa
   if (!answer) throw new HttpError(502, "ai_bad_answer");
   const v = verifyFields(answer, text, ctx, sources);
   await r.keep();
+  // Remediation 8: the same subject evidence and fact ownership as for documents (A7-1 to A7-4).
+  const { names, anchors } = await ownIdentity(db, org);
+  const wid = verifyIdentity(answer, text, ctx, { ours: names });
+  factOwnership(v.fields, text, attributionNames(names), { anchors });
   for (const e of Object.values(v.fields)) if (!e.sourceUrl) e.sourceUrl = sources[0].url;
   const title = (first.html.match(/<title[^>]*>([^<]{1,160})/i) || [])[1];
-  const fields = { ...v.fields, _identity: verifyIdentity(answer, text, ctx), _key: "web:" + first.url.hostname.toLowerCase().replace(/^www\./, "") };
-  const stored = await storeRun({ db, org, user, kind: "web", sourceName: (title || start.hostname).trim().slice(0, 160), sourceUrl: start.href, fields, now });
+  // Remediation 12 (A-04): the sentences of each page a member may attest one at a time (src/org/memberactions.js):
+  // sentences the attribution did not give to another organisation (status subject or ambiguous) and whose wording does
+  // not also stand on a page with another verdict. Kept as text (public website text) per page; the attestation binds
+  // the sentence by its keyed tag. Nothing here is model input: only attested sentences are (src/org/modelgate.js G2).
+  const anames = attributionNames(names), wanchors = anchors;
+  const pageSents = sources.map((p, i) => ownSentences(p.text, anames, { part: i === 0 ? 1 : 2, anchors: wanchors }).sentences.map((x) => ({ raw: x.raw, st: x.status, w: passageWords(x.raw) })).filter((x) => x.w.length >= 3));
+  const otherW = new Set(pageSents.flat().filter((x) => x.st !== "subject" && x.st !== "ambiguous").map((x) => x.w.join(" ")));
+  const _pages = sources.map((p, i) => ({ n: i + 1, u: p.url, s: [...new Set(pageSents[i].filter((x) => (x.st === "subject" || x.st === "ambiguous") && !otherW.has(x.w.join(" ")) && x.raw.length <= 600).map((x) => x.raw.trim()))].slice(0, 120),
+    // Remediation 12 (review F-07, D13): the sentences of the page the attribution found to be the organisation's own
+    // (status subject); only these are attestable (src/org/memberactions.js attestable)
+    o: [...new Set(pageSents[i].filter((x) => x.st === "subject" && !otherW.has(x.w.join(" ")) && x.raw.length <= 600).map((x) => x.raw.trim()))].slice(0, 120) }));
+  const fields = { ...v.fields, _identity: wid, _key: "web:" + first.url.hostname.toLowerCase().replace(/^www\./, ""), _apv: APV, _pages };
+  // Remediation 10 (A8-7): each value's attribution sealed with the run key of this reading
+  const wid0 = randomId(), master = masterKey(env), wrh = master ? runHmac(master, { org: org.id, key: fields._key, run: wid0 }) : null;
+  sealOwnership(fields, wrh, namesDigestOf(names));
+  // Remediation 12 final (F-09): each page record sealed with the same run key (no key: no seal, nothing attestable)
+  if (wrh) for (const pg of _pages) pg.m = pageSeal(wrh, pg);
+  const stored = await storeRun({ db, org, user, kind: "web", sourceName: (title || start.hostname).trim().slice(0, 160), sourceUrl: start.href, fields, now, newId: wid0 });
   return json({ id: stored.id, fields: stored.fields, dropped: v.dropped, pages: sources.map((s) => s.url), model: r.model, cached: !!r.cached });
 }

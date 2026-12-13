@@ -80,7 +80,8 @@ export function pickPassages(docs, { field = null, question = "", budget = 3600 
   const ranked = all.filter((x) => x.score > 0).sort((a, b) => b.score - a.score || a.di - b.di || a.pi - b.pi);
   const out = []; let used = 0;
   for (const x of ranked) {
-    const t = x.text.length > 2400 ? x.text.slice(0, 2400) : x.text;
+    // A long paragraph is cut at a word boundary: the server accepts only whole words it read (src/org/doctrust.js).
+    const t = x.text.length > 2400 ? x.text.slice(0, Math.max(x.text.lastIndexOf(" ", 2400), 1200)) : x.text;
     const cost = estTokens(t) + 8;
     if (used + cost > budget) { if (used > budget * 0.8) break; continue; }
     out.push({ ...x, text: t }); used += cost;

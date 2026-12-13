@@ -61,7 +61,10 @@ CREATE TABLE IF NOT EXISTS organizations (
   created_by TEXT NOT NULL,
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL,
-  profile_version INTEGER NOT NULL DEFAULT 0
+  profile_version INTEGER NOT NULL DEFAULT 0,
+  identity_rev INTEGER NOT NULL DEFAULT 0,  -- identity revision high-water mark (migration 0009)
+  r12_migrated_at INTEGER,                  -- status migration of Remediation 12 (migration 0009)
+  r12_batch TEXT
 );
 
 CREATE TABLE IF NOT EXISTS org_members (
@@ -92,8 +95,10 @@ CREATE TABLE IF NOT EXISTS profile_versions (
   changed_by TEXT NOT NULL,
   note TEXT,
   created_at INTEGER NOT NULL,
+  write_token TEXT,                         -- per-write token, read back to decide the outcome (migration 0009)
   PRIMARY KEY (org_id, version)
 );
+CREATE INDEX IF NOT EXISTS profile_versions_token ON profile_versions (org_id, write_token);
 
 CREATE TABLE IF NOT EXISTS extractions (
   id TEXT PRIMARY KEY,
@@ -236,3 +241,102 @@ CREATE TABLE IF NOT EXISTS ai_cache (
   PRIMARY KEY (org_id, key)
 );
 CREATE INDEX IF NOT EXISTS ai_cache_created ON ai_cache (created_at);
+
+-- Remediation 12 (migrations 0009 and 0010)
+-- One row per confirmed claim or confirmed legacy value: immutable evidence that survives run deletion.
+CREATE TABLE IF NOT EXISTS claim_confirmations (
+  org_id TEXT NOT NULL,
+  origin TEXT NOT NULL CHECK (origin IN ('run', 'assistant', 'legacy')),
+  origin_id TEXT NOT NULL,
+  field TEXT NOT NULL,
+  part INTEGER NOT NULL DEFAULT 0,
+  tag TEXT NOT NULL DEFAULT '',
+  value_hash TEXT NOT NULL,
+  source_kind TEXT NOT NULL CHECK (source_kind IN ('document', 'web', 'assistant', 'legacy')),
+  source_name TEXT,
+  source_key TEXT,
+  sa_level TEXT NOT NULL DEFAULT 'SA0' CHECK (sa_level IN ('SA0', 'SA1', 'SA2')),
+  base_version INTEGER NOT NULL,
+  new_version INTEGER NOT NULL,
+  result_trust TEXT NOT NULL CHECK (result_trust IN ('member_confirmed', 'member_declared')),
+  apv INTEGER NOT NULL,
+  gp TEXT NOT NULL,
+  rev INTEGER NOT NULL,
+  anchors TEXT NOT NULL,
+  by_user TEXT NOT NULL,
+  at INTEGER NOT NULL,
+  write_token TEXT NOT NULL UNIQUE,
+  CHECK ((origin = 'legacy') = (result_trust = 'member_declared')),
+  CHECK (new_version = base_version + 1),
+  PRIMARY KEY (org_id, origin, origin_id, field));
+
+-- Assistant answers for one field: pending claims, with the full binding of every attested sentence in the model input.
+CREATE TABLE IF NOT EXISTS assistant_claims (
+  id TEXT PRIMARY KEY,
+  org_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  field TEXT NOT NULL,
+  value TEXT NOT NULL,
+  value_hash TEXT NOT NULL,
+  question TEXT,
+  sources TEXT NOT NULL,
+  quotes TEXT NOT NULL,
+  basis TEXT NOT NULL CHECK (json_valid(basis) AND json_type(basis) = 'array' AND json_array_length(basis) > 0),
+  profile_version INTEGER NOT NULL,
+  apv INTEGER NOT NULL,
+  gp TEXT NOT NULL,
+  status TEXT NOT NULL CHECK (status IN ('pending', 'confirmed', 'dismissed', 'stale')),
+  supported INTEGER NOT NULL DEFAULT 0 CHECK (supported IN (0, 1)),   -- review F-15: quotes, sentences and numbers checked
+  support TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(support)),
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS assistant_claims_org ON assistant_claims (org_id, status);
+CREATE INDEX IF NOT EXISTS assistant_claims_user ON assistant_claims (user_id);
+
+-- One attested sentence: a member states that this one sentence is about the organisation and may be used when the
+-- assistant writes text. Bound to the reading, the part, the sentence tag and the identity state it was made under.
+CREATE TABLE IF NOT EXISTS sentence_attestations (
+  org_id TEXT NOT NULL,
+  run_id TEXT NOT NULL,
+  part INTEGER NOT NULL,
+  tag TEXT NOT NULL,
+  apv INTEGER NOT NULL,
+  rev INTEGER NOT NULL,
+  anchors TEXT NOT NULL,
+  nm TEXT NOT NULL,
+  stmt TEXT NOT NULL,
+  by_user TEXT NOT NULL,
+  at INTEGER NOT NULL,
+  PRIMARY KEY (org_id, run_id, part, tag));
+
+-- SA1: a member declares that a document (by fingerprint) or a website (by host) is the organisation's own. It confirms
+-- nothing and admits nothing; shown as context only.
+CREATE TABLE IF NOT EXISTS source_attestations (
+  org_id TEXT NOT NULL,
+  source_key TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('document', 'web')),
+  stmt TEXT NOT NULL,
+  apv INTEGER NOT NULL,
+  by_user TEXT NOT NULL,
+  at INTEGER NOT NULL,
+  PRIMARY KEY (org_id, source_key));
+
+CREATE TABLE IF NOT EXISTS quota_requests (
+  id TEXT PRIMARY KEY,
+  idem_key TEXT NOT NULL,
+  op TEXT NOT NULL CHECK (op IN ('ideas', 'project')),
+  user_id TEXT NOT NULL,
+  org_id TEXT NOT NULL,
+  target_id TEXT,
+  uses_idea_run INTEGER NOT NULL CHECK (uses_idea_run IN (0, 1)),
+  org_day TEXT NOT NULL,
+  status TEXT NOT NULL CHECK (status IN ('reserved', 'committed', 'released')),
+  commit_token TEXT,
+  request_hash TEXT NOT NULL DEFAULT '',   -- review F-13: a reused key must name the same request
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  CHECK ((status = 'committed') = (commit_token IS NOT NULL)),
+  CHECK ((op = 'project') = (target_id IS NOT NULL)),
+  UNIQUE (user_id, op, idem_key));
+CREATE INDEX IF NOT EXISTS quota_requests_org ON quota_requests (org_id, op, org_day, status);
+CREATE INDEX IF NOT EXISTS quota_requests_user ON quota_requests (user_id, uses_idea_run, status);

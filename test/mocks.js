@@ -77,3 +77,10 @@ export async function readSSE(res) {
   const txt = await res.text();
   return txt.split("\n\n").filter((l) => l.startsWith("data: ")).map((l) => JSON.parse(l.slice(6)));
 }
+
+// A fingerprint secret for local tests only (src/org/fingerprint.js). Never used by the deployed site: production reads
+// ORG_FINGERPRINT_KEY from its own secret store and, without it, refuses document passages rather than fall back.
+// Format (remediation 6, A5-8): base64url of 32 random bytes, without padding (43 characters). These two values are the
+// SHA-256 of fixed test strings, so they are reproducible and have the same form as a real key.
+export const TEST_FINGERPRINT_KEY = "xSqb8oK1BeUwHf0QG59mFDMD0UBmkpxwOognUZH8dBc";
+export const TEST_FINGERPRINT_KEY_2 = "8gil1HY4n3WSzKWS6GIFsmTfyDZAWs5WpyoNtQoYi6U";

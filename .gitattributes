@@ -5,3 +5,5 @@
 * text=auto eol=lf
 # Third-party file committed with CRLF: kept byte for byte as its upstream wrote it.
 site/vendor/lottie-web-LICENSE.md -text
+# Remediation 12 evidence copy (CSV written with CRLF): kept byte for byte so its recorded sha256 still verifies.
+docs/r12/closure-2026-12-09/legacy-traceability-matrix.csv -text

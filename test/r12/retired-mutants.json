@@ -1,0 +1,41 @@
+[
+ {
+  "id": "M-R12-38",
+  "file": "src/org/memberactions.js",
+  "find": "  const inCand = !rc.competing && !!(rows",
+  "replace": "  const inCand = !!(rows",
+  "killers": [
+   "C-F07-01"
+  ],
+  "control": "F-07 an unclear sentence of a competing source is not attestable",
+  "state": "retired: equivalent",
+  "why": "src/org/extract.js (lines 505-513) puts every wording whose verdicts are not only 'subject' into the part's x record, so every unclear (q) tag is also an x tag; attestable() refuses any tag found in an x record of the reading, and documentEvidence() refuses a reading whose x records are missing or unsealed. With the guard removed no input reaches the inCand branch with a true result: the mutant has no observable effect. Measured: probe of every C-F07 attestation under the mutant: own=false, cand=true, x=true (rejected by the x check).",
+  "replacementTest": "C-F07-05 (an unclear sentence is not attestable in our own source or in a competing one); RV-12 / C-RV12-01 kills the x check itself"
+ },
+ {
+  "id": "RV-19",
+  "state": "retired: equivalent",
+  "source": "test/r12/independent-mutants.json",
+  "why": "src/org/api.js line 283 runs requireClient(request) for every non-GET request under /api/orgs before any route; the claim confirmation route is POST only, so its own requireClient call is never the first to see an outdated page. Removing it changes no response for any input.",
+  "replacementMutants": [
+   "RV-19-P (the route check and the organisation-wide check removed together: killed by C-F02-04 and T-PF-09)",
+   "RV-19-V (the version comparison weakened to presence: killed by C-F02-04 and C-F02-01)"
+  ],
+  "replacementTest": "C-F02-04 (the claim confirmation route refuses an old page) and C-F02-01 (every write route)",
+  "closure20261209": "RV-19-G was withdrawn as a replacement on 2026-12-09: its edit (find and replace) is identical to M-R12-32 in test/r12/mutants.json, so it duplicated an existing mutant. RV-19-V replaces it. The equivalence argument and a differential run are in the comprehensive closure report (mutation section)."
+ },
+ {
+  "id": "RV-19-G",
+  "replaces": "RV-19",
+  "file": "src/org/api.js",
+  "find": "    if (M !== \"GET\") requireClient(request);\n",
+  "replace": "",
+  "killers": [
+   "C-F02-01",
+   "T-PF-09"
+  ],
+  "control": "IA-09 the organisation-wide page version check alone removed (the check that makes RV-19 equivalent)",
+  "state": "withdrawn (duplicate)",
+  "why": "identical edit to M-R12-32 (test/r12/mutants.json); kept as a record, not run as a replacement"
+ }
+]

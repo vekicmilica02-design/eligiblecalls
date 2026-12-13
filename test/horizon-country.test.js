@@ -6,10 +6,17 @@
 // data stay rejections; a restriction only the AI reads is "to verify". Other programmes keep their own lists.
 // Synthetic profiles, calls and AI answers only: no live call data is read.
 import assert from "node:assert/strict";
-import { assess, reconcileAiCountry, countryRestrictive, listEntry, isHigh } from "../site/org/rules.js";
+import { assess as assess0, reconcileAiCountry, countryRestrictive, listEntry, isHigh } from "../site/org/rules.js";
+import { memberInput } from "../site/org/schema.js";
 import { officialMessages, verifyConditions, countryLines } from "../src/org/official.js";
 import { evaluationMessages } from "../src/org/evaluate.js";
 import { callBlock } from "../src/org/ideas.js";
+
+// Remediation 12 (review F-11): a profile without provenance records is no longer read as the member's own. These test
+// profiles stand for values a member entered, so a profile given here without _meta is marked as member input
+// (memberInput). Profiles that carry _meta are passed unchanged, so the trust-filter cases still test the records.
+const asInput = (p) => (p && typeof p === "object" && !p._meta && !p._trusted ? memberInput({ ...p }) : p);
+const assess = (p, ...a) => assess0(asInput(p), ...a);
 
 const NOW = Date.parse("2026-12-01T12:00:00Z");
 let pass = 0;

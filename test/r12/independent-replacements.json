@@ -1,0 +1,52 @@
+[
+ {
+  "id": "RV-01-P",
+  "replaces": "RV-01",
+  "file": "src/org/memberactions.js",
+  "find": "  if (rec.run !== run.id) return { ok: false, state: rec.run ? \"other_run\" : \"legacy\" };\n",
+  "replace": "",
+  "also": [
+   {
+    "file": "src/org/identity.js",
+    "find": "  if (run && run.id !== rec.run) return { state: \"other_run\" };\n",
+    "replace": ""
+   }
+  ],
+  "killers": [
+   "T-CL-08",
+   "C-RV01-01"
+  ],
+  "control": "IA-04 a decision is bound to its reading: both checks removed (memberactions.js memberDecision and identity.js decisionState)"
+ },
+ {
+  "id": "RV-19-P",
+  "replaces": "RV-19",
+  "file": "src/org/api.js",
+  "find": "  if (sub === \"claims\" && parts[3] === \"confirm\" && M === \"POST\" && !parts[4]) {\n      requireClient(request);",
+  "replace": "  if (sub === \"claims\" && parts[3] === \"confirm\" && M === \"POST\" && !parts[4]) {",
+  "also": [
+   {
+    "file": "src/org/api.js",
+    "find": "    if (M !== \"GET\") requireClient(request);\n",
+    "replace": ""
+   }
+  ],
+  "killers": [
+   "C-F02-04",
+   "T-PF-09"
+  ],
+  "control": "IA-09 page version on claim confirmation: the route check and the organisation-wide check removed together"
+ },
+ {
+  "id": "RV-19-V",
+  "replaces": "RV-19",
+  "file": "src/org/api.js",
+  "find": "  if (request.headers.get(\"x-ec-client\") !== CLIENT_VERSION) throw",
+  "replace": "  if (!request.headers.get(\"x-ec-client\")) throw",
+  "killers": [
+   "C-F02-04",
+   "C-F02-01"
+  ],
+  "control": "IA-09 page version on claim confirmation: the check accepts any page that sends a version (an outdated page's version is taken as current); both the route check and the organisation-wide check call this function"
+ }
+]

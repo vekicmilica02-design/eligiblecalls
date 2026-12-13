@@ -16,6 +16,7 @@
 //
 // Erasmus+ forms show each field's character limit only in the online form; the limits are not published in the
 // templates, so the page shows the length of every answer and the applicant checks it against the form.
+import { trustedProfile } from "./schema.js";
 
 const clip = (s, n) => { s = String(s ?? "").replace(/[ \t]+/g, " ").trim(); return s.length > n ? s.slice(0, n - 1) + "…" : s; };
 
@@ -709,7 +710,10 @@ export function callTrl(c) {
 }
 export const callLumpSum = (c) => /form of a lump sum|lump sum grant|funded (?:as|through) a lump sum/i.test(callText(c));
 const USUAL_MONTHS = { "HE-RIA-IA": 36, "HE-CSA": 24, "HE-RIA-IA-S1": 36, KA220: 24, KA210: 12 };
-export function suggestFacts({ tpl, call, idea, profile, rules }) {
+// Remediation 12 (IA-01): the pre-filled team, track record and other facts come from admitted profile values only
+// (site/org/schema.js trustedProfile); the page passes the admitted profile too.
+export function suggestFacts({ tpl, call, idea, profile: profile0, rules }) {
+  const profile = profile0 ? trustedProfile(profile0) : profile0;
   const v = {}, why = {}, f = (call && call.funding) || {};
   const d = callDuration(call), rng = rules && rules.durationMonths;
   if (d && (!rng || (d.months >= rng[0] && d.months <= rng[1]))) { v.durationMonths = d.months; why.durationMonths = "call"; }

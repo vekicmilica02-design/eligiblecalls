@@ -14,13 +14,15 @@
 // condition against that list before storing (rules.js reconcileAiCountry): a model that reads "Member States or
 // Associated Countries" and answers "Serbia is not a Member State" no longer turns an eligible call into a rejection.
 
+import { roleGuard, stillAllowed } from "./roleguard.js";
+import { sealMessages, gateProfile } from "./modelgate.js";
 import { complete, parseJsonObject } from "./ai.js";
 import { SR_STYLE } from "../core.js";
 import { HttpError, json } from "./http.js";
 import { matchKey } from "./extract.js";
 import { profileBlock } from "./ideas.js";
 import { callData } from "./callfile.js";
-import { FIELD, trustedProfile } from "../../site/org/schema.js";
+import { FIELD, trustedProfile, TRUST_POLICY, trustedFieldIds, checkState } from "../../site/org/schema.js";
 import { reconcileAiCountry, isEU, withDocument } from "../../site/org/rules.js";
 import { eligibilityFor, ELIGIBILITY_WORDS } from "../core.js";
 
@@ -123,7 +125,7 @@ const rowOut = (r) => ({ callId: r.call_id, profileVersion: r.profile_version, s
 export async function officialRoute({ env, db, user, M, parts, body, now, org, requireRole, profile: fullProfile, version, fetchImpl, waitUntil, url }) {
   // Only trusted values (typed or confirmed by a member, or verified) may meet an official condition: an unverified value
   // from a document or website is not given to the model and does not count as a filled field (schema.js trustedProfile).
-  const profile = trustedProfile(fullProfile || {});
+  const profile = gateProfile(fullProfile || {});   // Remediation 12: the model gate (G1), the same set as trustedProfile
   if (M === "GET" && !parts[3]) {
     await requireRole(db, org, user, "viewer");
     const rows = (await db.prepare("SELECT * FROM official_checks WHERE org_id = ? ORDER BY created_at DESC LIMIT 500").bind(org).all()).results || [];
@@ -138,9 +140,11 @@ export async function officialRoute({ env, db, user, M, parts, body, now, org, r
     if (!doc || !doc.text) throw new HttpError(409, "no_official_text");
     const call = { id: callId, title: c.t, programme: c.p };
     const lang = body.lang === "sr" ? "sr" : "en";
-    // Nothing changed since the stored check (profile version, verified source text, language): return it, no AI action.
+    // Nothing changed since the stored check (profile version, trust policy and trusted fields, verified source text,
+    // language): return it, no AI action. A check made under another trust policy is not returned: this request runs it
+    // again (a member asked for it; stored checks are never re-run on their own).
     const prev = await db.prepare("SELECT * FROM official_checks WHERE org_id = ? AND call_id = ?").bind(org, callId).first();
-    if (prev && !body.force && prev.profile_version === version && (prev.source_verified || "") === (doc.verified || "")) {
+    if (prev && !body.force && checkState(rowOut(prev), fullProfile || {}, version) === "current" && (prev.source_verified || "") === (doc.verified || "")) {
       const same = rowOut(prev);
       if (same.lang === lang) return json({ check: same, cached: true });
     }
@@ -149,14 +153,16 @@ export async function officialRoute({ env, db, user, M, parts, body, now, org, r
     const l0 = e0 ? withDocument({ code: e0.status, reason: e0.reason }, profile.country, elig && elig.calls ? elig.calls[callId] : null) : null;
     const el = l0 ? { status: l0.code, reason: l0.reason } : null;
     const country = profile.country ? { cc: profile.country, name: (index && index.countryNames && (index.countryNames[profile.country] || [])[0]) || profile.country, status: el ? el.status : "", reason: el ? el.reason : "" } : null;
-    const r = await complete({ env, userId: user.id, messages: officialMessages({ call, doc, profile: profileBlock(profile), lang, country }), agent: "official", maxOut: 2200, now, fetchImpl, waitUntil });
+    const r = await complete({ env, userId: user.id, messages: sealMessages(officialMessages({ call, doc, profile: profileBlock(profile), lang, country })), agent: "official", maxOut: 2200, now, fetchImpl, waitUntil });
     const answer = parseJsonObject(r.text) || salvageConditions(r.text);
     const v = verifyConditions(answer, doc, profile, el ? { code: el.status, reason: el.reason } : null);
     if (!v) { console.warn("official check: unusable AI answer", answer ? "no condition quoted from the official text" : "not valid JSON", String(r.text || "").length, "chars"); throw new HttpError(502, "ai_bad_answer"); }
-    const stored = { conditions: v.conditions, summary: v.summary, lang };
-    await db.prepare("INSERT INTO official_checks (org_id, call_id, profile_version, source_url, source_title, source_verified, result, model, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) " +
+    const stored = { conditions: v.conditions, summary: v.summary, lang, trust: { policy: TRUST_POLICY, fields: trustedFieldIds(fullProfile || {}) } };
+    const rg = roleGuard(org, user.id, "editor");
+    await db.prepare(`INSERT INTO official_checks (org_id, call_id, profile_version, source_url, source_title, source_verified, result, model, created_by, created_at) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE ${rg.sql} ` +
       "ON CONFLICT(org_id, call_id) DO UPDATE SET profile_version = excluded.profile_version, source_url = excluded.source_url, source_title = excluded.source_title, source_verified = excluded.source_verified, result = excluded.result, model = excluded.model, created_by = excluded.created_by, created_at = excluded.created_at")
-      .bind(org, callId, version, doc.url || "", doc.title || "", doc.verified || "", JSON.stringify(stored), r.model || null, user.id, now).run();
+      .bind(org, callId, version, doc.url || "", doc.title || "", doc.verified || "", JSON.stringify(stored), r.model || null, user.id, now, ...rg.args).run();
+    await stillAllowed(db, org, user.id, "editor");
     return json({ check: { callId, profileVersion: version, source: { title: doc.title || "", url: doc.url || "", verified: doc.verified || "" }, ...stored, at: now, model: r.model || null } });
   }
   if (M === "DELETE" && parts[3]) {

@@ -21,7 +21,7 @@ with sync_playwright() as p:
     pg.goto(BASE + "/"); pg.wait_for_timeout(1500)
     pg.evaluate("() => { const w = document.getElementById('welcome'); if (w && w.open) w.close(); }")
     pg.evaluate("async (t) => { await fetch('/api/auth/verify', { method: 'POST', headers: { 'content-type': 'application/json', 'x-requested-with': 'eligiblecalls' }, body: JSON.stringify({ token: t }) }); }", link.split("#signin=")[1])
-    api = lambda m, path, body=None: pg.evaluate("""async ([m, path, body]) => { const r = await fetch('/api' + path, { method: m, headers: { 'content-type': 'application/json', 'x-requested-with': 'eligiblecalls' }, body: body ? JSON.stringify(body) : undefined }); return { status: r.status, j: await r.json() }; }""", [m, path, body])
+    api = lambda m, path, body=None: pg.evaluate("""async ([m, path, body]) => { const r = await fetch('/api' + path, { method: m, headers: { 'content-type': 'application/json', 'x-requested-with': 'eligiblecalls', 'x-ec-client': 'r12-1' }, body: body ? JSON.stringify(body) : undefined }); return { status: r.status, j: await r.json() }; }""", [m, path, body])
     base = {"name": "TEST Conflict Org (fictional)", "orgType": "ngo", "country": "RS", "city": "Novi Sad",
             "description": "Original description written first.", "activityAreas": ["environment", "education"], "targetGroups": ["youth"]}
     def case(name, form_edits, other_change):

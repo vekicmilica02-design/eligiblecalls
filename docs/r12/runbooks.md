@@ -37,9 +37,10 @@ Every step below that touches Cloudflare, production D1 or deployment needs the 
 
 **Owner approval required.**
 
-1. Deploy the Worker and the Pages site together. The page version (`site/org/version.js`) must equal the server's `CLIENT_VERSION`.
-2. Pages already open in browsers receive 409 `client_outdated` on their next write and reload. This is expected.
-3. Until R4 runs, every stored value reads `legacy_unverified`:
+1. Before the deployment, check that the Pages project has the secret `ORG_FINGERPRINT_KEY` (`npx wrangler pages secret list --project-name eligiblecalls`; the list shows names only). If it is missing, the owner generates it on their own computer and sets it (`DEPLOY-ORG-INTELLIGENCE.md`, settings table); its value is never written into a chat, a file in the repository or a log. Without it, document and website readings, attestation and the assistant's sources refuse to work (`fingerprint_unavailable`); nothing is admitted.
+2. Deploy the Worker and the Pages site together. The page version (`site/org/version.js`) must equal the server's `CLIENT_VERSION`.
+3. Pages already open in browsers receive 409 `client_outdated` on their next write. Pages of this release reload on that answer; a page loaded before this release (no `site/org/version.js`) shows the write as failed and keeps its old texts until the member reloads it. Nothing is written from such a page.
+4. Until R4 runs, every stored value reads `legacy_unverified`:
    - matching uses no profile values;
    - model prompts carry no profile values;
    - members see Confirm and Replace on every field.

@@ -1149,8 +1149,8 @@
  {
   "id": "M-FIN-F03a",
   "file": "src/org/subject.js",
-  "find": "  if (n === 8 || n === 9) return true;\n",
-  "replace": "  if (n >= 6) return true;\n",
+  "find": "  if (digits === 8 || digits === 9) return true;\n",
+  "replace": "  if (digits >= 6) return true;\n",
   "killers": [
    "FIN-F03-01"
   ],
@@ -1159,8 +1159,8 @@
  {
   "id": "M-FIN-F03b",
   "file": "src/org/subject.js",
-  "find": "  if (!t || !t.num || /\\D/.test(t.raw)) return false;\n",
-  "replace": "  if (!t || !t.num) return false;\n",
+  "find": "  if (/\\D/.test(t.raw)) return false;\n",
+  "replace": "\n",
   "killers": [
    "FIN-F03-01"
   ],
@@ -1179,7 +1179,7 @@
  {
   "id": "M-FIN-F03d",
   "file": "src/org/subject.js",
-  "find": "  return !!prev && COURT_CODES.includes(prev.w) && n >= 3 && n <= 6;\n",
+  "find": "  return !!prev && COURT_CODES.includes(prev.w) && digits >= 3 && digits <= 6;\n",
   "replace": "  return false;\n",
   "killers": [
    "FIN-F03-02"

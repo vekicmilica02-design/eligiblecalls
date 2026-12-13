@@ -219,7 +219,7 @@
   },
   {
    "suite": "org_routing_r12",
-   "about": "PCFA-10: answers that arrive after the member opened another organisation (source and identity decisions, website readings, Fill all, Add to profile, organisation load) change nothing on the open page and send nothing for another organisation (AUD09-N01, N02, N03, N11); final release audit FA-01 and FA-03: a section's own late request, a late profile save, a late reload before 'Add to profile', a late part approval; PCF-06: a reading made before the current checks says it offers nothing to confirm",
+   "about": "PCFA-10: answers that arrive after the member opened another organisation (source and identity decisions, website readings, Fill all, Add to profile, organisation load) change nothing on the open page and send nothing for another organisation (AUD09-N01, N02, N03, N11); final release audit FA-01 and FA-03: a section's own late request, a late profile save, a late reload before 'Add to profile', a late part approval; re-audit RA-01: a late section keeps no state; PCF-06: a reading made before the current checks says it offers nothing to confirm",
    "result": "org_routing_r12.json",
    "required": [
     "SETUP: organisations A and B (website decided) and D (website read, not decided), each with its own decided, attested document",
@@ -259,6 +259,8 @@
     "RT-SECT-documents: A's documents page request is held",
     "RT-SECT-documents: after A's late documents answer the address and the organisation on screen stay B, and A's documents page is not drawn",
     "RT-SECT-documents: B's sources card lists only B's document",
+    "RT-STATE: A's Documents request is held",
+    "RT-STATE: after A's late Documents answer, opening a reading on B's Documents page shows it (the page's list is B's) and raises no error",
     "RT-SAVE: a profile save on A is sent and its answer held",
     "RT-SAVE: after A's late save answer B stays on screen and B's page shows nothing of A's saved text",
     "RT-APPLYW: 'Add to profile' for A's answer on A's page loads A again and that answer is held",

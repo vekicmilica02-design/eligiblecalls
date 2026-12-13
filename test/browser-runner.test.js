@@ -69,8 +69,8 @@ t("BR-15 a suite whose test server answered no request fails, even with every st
 
 const inv = loadInventory();
 // PCFA-10 (AUD09-N05): pinned in review; see BR-INV-05
-const INVENTORY_SHA256 = "ef3386251734c9e1d5f2b15d77f5d5f4857e0f6a5bec4b3802d8b1b1b655daf2";
-const REQUIRED_COUNTS = {"trust_sources_r12":  20, "sources_error_r12":  23, "sources_integrity_r12":  84, "sources_lifecycle_r12":  61, "org_routing_r12":  48};
+const INVENTORY_SHA256 = "95c64262ef4e6048f2d9409329475ea0bd5395c46ab354e2615fbc013bf8c944";
+const REQUIRED_COUNTS = {"trust_sources_r12":  20, "sources_error_r12":  23, "sources_integrity_r12":  84, "sources_lifecycle_r12":  61, "org_routing_r12":  50};
 t("BR-INV-01 every required suite file exists, is not empty and carries the security-suite marker; every marked suite is registered", () => {
   const listed = inv.suites.map((s) => s.suite).sort();
   for (const s of inv.suites) {
@@ -100,6 +100,9 @@ t("BR-INV-03 CI: the browser-security job runs on every pull request, unconditio
   const [head, stepsText] = job.split(/\n    steps:\n/);
   assert.ok(stepsText, "the job has steps");
   assert.doesNotMatch(head, /^\s+(if|continue-on-error|needs):/m, "no condition on the job");
+  // re-audit RA-05: nothing set for the whole job or workflow that changes how the steps run (NODE_OPTIONS, a shell)
+  assert.doesNotMatch(head, /^    (env|defaults|container|services):/m, "no env, defaults, container or services on the job");
+  assert.doesNotMatch(y, /^(env|defaults):/m, "no workflow-level env or defaults");
   const steps = stepsText.replace(/^\s*#.*\n/gm, "").split(/\n(?=      - )/);   // comment lines are not part of a step
   const runs = steps.filter((st) => /npm run test:browser/.test(st));
   assert.equal(runs.length, 1, "exactly one step runs the browser suites");
@@ -118,6 +121,7 @@ t("BR-INV-03 CI: the browser-security job runs on every pull request, unconditio
     const u = x.match(/^      - uses: ([\w-]+\/[\w-]+)@[0-9a-f]{40} # v\d/m); if (u) return "uses " + u[1];
     const r = x.match(/^      (?:- |  )run: (.+)$/m); return r ? "run " + r[1].trim() : "other";
   });
+  assert.doesNotMatch(steps[0], /^        with:/m, "checkout of the pull request itself (no ref or repository)");
   assert.deepEqual(heads, ["uses actions/checkout", "uses actions/setup-node", "uses actions/setup-python", "run pip install -r test/e2e/requirements.txt",
     "run test -x /usr/bin/google-chrome && /usr/bin/google-chrome --version", "run npm run test:browser -- --out browser-security-result", "uses actions/upload-artifact"], "the job's steps");
   assert.match(readFileSync(path.join(ROOT, "test/e2e/requirements.txt"), "utf8"), /^playwright==\d+\.\d+\.\d+$/m);

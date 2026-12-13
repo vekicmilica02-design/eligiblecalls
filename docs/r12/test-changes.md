@@ -272,3 +272,16 @@ The final independent audit (`OUTPUTS/konkursi/r12-final-release/independent-aud
 | `test/browser-runner.test.js` | FA-07: BR-INV-03 also requires `pull_request` without a filter and exactly the seven expected steps of the browser job; the inventory pin follows the new required list |
 | `test/r12/mutants.json` | New M-FIN-PCF01c, M-FIN-F09d, M-FIN-F09e, M-FIN-F03e to g, M-FIN-PC03c, M-BR-26, M-BR-27; M-FIN-PCF01b find text follows the changed line |
 | `docs/r12/test-inventory.json` | New cases registered |
+
+## 14. After the independent re-audit (13 December 2026)
+
+The re-audit (`OUTPUTS/konkursi/r12-final-release/independent-reaudit/final-independent-reaudit.md`, verdict B) found RA-01 and RA-02 (LOW) and RA-03 to RA-07 (INFO). Changes made; no existing assertion was removed or weakened.
+
+| File | Change |
+|---|---|
+| `site/org/app.js` | RA-01: the Documents, Reports and Ideas sections store their lists in `ST` (`runs`, `reportList`, `ideas`, `ideaPick`) only while their organisation is still open (`stillOpen`) |
+| `src/org/subject.js` | RA-02: a labelled identifier needs 7 to 14 digits (not a year or a small amount); a label of five letters or fewer counts only with two or more capitals ("MB", "VAT", "KvK"; not the first name "Iva"). FA-02 residual: labels TVA, NIF, BTW, CVR, "OIB broj", "PIB broj", "Company No." added |
+| `test/org-r12-final.test.js` | FIN-F03-01 and 02 hold the re-audit's cases (MB 2024, VAT 100.000, "Iva 064 123 456"; KvK, "matični broj:", "registration number", TVA, "OIB broj") |
+| `test/e2e/org_routing_r12.py` | New scenario RT-STATE (RA-01); 50 steps |
+| `test/browser-runner.test.js` | RA-05: BR-INV-03 also refuses `env`, `defaults`, `container` and `services` on the browser job, workflow-level `env` and `defaults`, and a `with:` on the checkout step |
+| `test/r12/mutants.json` | New M-FIN-F03h to j, M-BR-28, M-BR-29; M-FIN-F03e and i follow the changed line |

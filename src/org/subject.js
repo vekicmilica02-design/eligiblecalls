@@ -222,19 +222,20 @@ function lineOf(toks, i) { const a = toks[i].ls; let b = a + 1; while (b < toks.
 // A line that opens with a document-type title (TITLES, below) is a heading, never a list entry.
 const titleLineAt = (toks, a) => TITLES.some((ti) => ti.every((x, k) => toks[a + k] && toks[a + k].w === x));
 // Remediation 12 final (F-03, independent audit FA-02): a registration-like number. Two kinds count:
-//   - a number right after a registry or tax label (MB, PIB, OIB, JIB, EMBS, KRS, KBO, SIREN, SIRET, KvK, P.IVA, VAT,
-//     "matični broj", "registration number", ...; also "MB-28999999" and "MB:28999999"): 4 to 14 digits, separators
+//   - a number right after a registry or tax label (MB, PIB, OIB, JIB, EMBS, KRS, KBO, SIREN, SIRET, KvK, IVA, VAT,
+//     "matični broj", "registration number", ...; also "MB-28999999" and "MB:28999999"): 7 to 14 digits, separators
 //     allowed (KBO 0123.456.789, SIREN 123 456 789), so another organisation's identifier from any country is a claim;
 //   - without a label: a plain group of 8 digits (MB) or 9 digits (PIB) that is not joined to letters or to what follows
 //     by "-" or "/" (project codes "...-YOU-000123456"), or 3 to 6 digits after a German court register code (HRB 12345).
 // Amounts ("500.000", "1250000000"), dates ("15.03.2014"), telephone numbers ("021/123-456") and postal codes have no
 // such label and are not. One rule for every place that asks (entryLine, competingClaims, number fields, anchorConflict).
-const REG_LABEL1 = new Set(["mb", "mbr", "pib", "oib", "jib", "embs", "krs", "kbo", "siren", "siret", "kvk", "iva", "vat", "nip", "regon", "ico", "dic", "uid", "cui", "eik", "bulstat", "ondernemingsnummer", "handelsregisternummer", "steuernummer", "regnr"]);
-const REG_LABEL2 = new Set(["maticni broj", "maticna stevilka", "registarski broj", "registracijski broj", "poreski broj", "porezni broj", "poreski identifikacioni", "identifikacioni broj", "identifikacijski broj", "registration number", "company number", "tax number", "vat number", "reg nr", "reg no", "reg br", "mat br"]);
+const REG_LABEL1 = new Set(["mb", "mbr", "pib", "oib", "jib", "embs", "krs", "kbo", "siren", "siret", "kvk", "iva", "vat", "nip", "regon", "ico", "dic", "uid", "cui", "eik", "bulstat", "ondernemingsnummer", "handelsregisternummer", "steuernummer", "regnr", "tva", "nif", "btw", "cvr", "idnr"]);
+const REG_LABEL2 = new Set(["maticni broj", "maticna stevilka", "registarski broj", "registracijski broj", "poreski broj", "porezni broj", "poreski identifikacioni", "identifikacioni broj", "identifikacijski broj", "registration number", "company number", "tax number", "vat number", "reg nr", "reg no", "reg br", "mat br", "oib broj", "pib broj", "company no", "siren no", "siret no"]);
 function regLabelBefore(toks, k) {
   const t = toks[k], p1 = toks[k - 1];
   if (!p1 || p1.num || !/^[\s:.#°-]{0,3}$/.test(t.gap || "")) return false;
-  if (REG_LABEL1.has(p1.w)) return true;
+  // a short label counts with two or more capitals only ("MB", "VAT", "KvK"; not the first name "Iva"); a longer one in any case
+  if (REG_LABEL1.has(p1.w)) return p1.w.length > 5 || (p1.raw.match(/\p{Lu}/gu) || []).length >= 2;
   const p2 = toks[k - 2];
   return !!p2 && !p2.num && /^[\s.]{1,2}$/.test(p1.gap || "") && REG_LABEL2.has(p2.w + " " + p1.w);
 }
@@ -242,7 +243,7 @@ export function regNum(toks, k) {
   const t = toks[k];
   if (!t || !t.num) return false;
   const digits = t.w.length - 1;
-  if (regLabelBefore(toks, k)) return digits >= 4 && digits <= 14;
+  if (regLabelBefore(toks, k)) return digits >= 7 && digits <= 14;   // re-audit RA-02: no year ("MB 2024") or small amount ("VAT 100.000")
   if (/\D/.test(t.raw)) return false;
   const prev = toks[k - 1];
   if (prev && !prev.num && prev.end === t.start - 1 && /^[-/]$/.test(t.gap)) return false;   // part of a code

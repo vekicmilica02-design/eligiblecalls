@@ -894,6 +894,9 @@ async function loadOfficial(id) {
 const aiMap = () => Object.fromEntries(currentChecks(ST.off, ST.org.profile, ST.org.version).map((x) => [x.callId, x.conditions.map((c) => ({ ...c, title: x.source.title, url: x.source.url }))]));
 const assessOpts = () => ({ stats: ST.stats || buildDF(activeCalls()), elig: ST.elig || null, ai: aiMap() });
 // PCFA-10 (AUD09-N01): the organisation in the address bar (#org/<id>/...), or null on other pages.
+// Remediation 12 final (re-audit RA-01): a section keeps what it loaded in ST (lists that exports and handlers read) only
+// while its organisation is still the open one.
+const stillOpen = (id) => routeOrg() === id && !!ST.org && ST.org.id === id;
 const routeOrg = () => { const p = decodeURIComponent(location.hash.slice(1)).split("/"); return p[0] === "org" && p[1] ? p[1] : null; };
 // Loads an organisation. It becomes the organisation on screen (ST.org) only if the address still names it when the answer
 // arrives: an answer for an organisation the member has left (a decision, a reading, a save) never replaces the one open now.
@@ -2048,6 +2051,7 @@ async function secDocuments() {
   const org = ST.org, dis = !canEdit();
   let runs = [];
   try { runs = (await api("GET", `/orgs/${org.id}/extractions`)).extractions; } catch { /* shown empty */ }
+  if (!stillOpen(org.id)) return "";
   ST.runs = runs;
   // A document read in the background for this organisation opens its values when the page is visited.
   if (JOB.cur && JOB.cur.done && JOB.cur.orgId === org.id && !JOB.cur.seen) { ST.openRun = JOB.cur.runId; JOB.cur.seen = true; }
@@ -3227,6 +3231,7 @@ async function secIdeas(arg) {
   try { const a = await api("GET", "/access"); ST.me.access = a; ST.accessSet = a.settings; } catch { /* keeps the access from /me */ }
   const acc = ST.me.access || { active: false, freeLeft: 0, status: "none" };
   const canGen = acc.active || acc.freeLeft > 0;
+  if (!stillOpen(org.id)) return "";
   ST.ideas = ideas;
   try { await loadCriteria(); await loadGuides(ideas.map((x) => x.callId)); } catch { /* the evaluation box says the criteria are unavailable */ }
   await loadFormsIdx();
@@ -3242,6 +3247,7 @@ async function secIdeas(arg) {
   ST.genNotOpen = !!want && !wanted;
   // Keep the member's choice while it still matches the shortlist; otherwise start from the most compatible calls.
   const weak = new Set();
+  if (!stillOpen(org.id)) return "";
   const keep = ST.ideaPick && ST.ideaPickOrg === org.id ? [...ST.ideaPick].filter((id) => cands.some((r) => r.callId === id)) : [];
   ST.ideaPick = new Set(wanted ? [want] : keep.length ? keep : cands.filter((r) => !weak.has(r.callId)).slice(0, IDEA_CALLS).map((r) => r.callId)); ST.ideaPickOrg = org.id;
   ST.ideaCands = cands;
@@ -3499,6 +3505,7 @@ async function secReports(arg) {
   await loadOrg(id, true);   // the comparison with today's assessment needs the latest profile
   if (arg) return await secSavedReport(arg);
   const list = (await api("GET", `/orgs/${id}/reports`)).reports;
+  if (!stillOpen(id)) return "";
   ST.reportList = list;
   return `<h1>${esc(T("reportsTitle"))}</h1><p class="lede">${esc(T("reportsLede"))}</p>
     ${list.length ? `<div class="oi-row rep-tools"><div class="fld grow"><label for="rpSearch">${esc(T("reportsSearch"))}</label><input type="search" id="rpSearch" value="${esc(ST.reportQuery || "")}"></div><button type="button" class="btn quiet" id="rpCsv">${esc(T("repCsv"))}</button></div>

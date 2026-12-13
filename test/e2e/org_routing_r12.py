@@ -11,6 +11,7 @@
 #   RT-ALL    "Fill all" started on A, the member opens B while the first answer is pending (N02)
 #   RT-APPLY  "Add to profile" for an answer of A while B is open (N11)
 #   RT-SECT-* a section's own request (Settings members, Documents readings) answered after the member opened B (FA-01)
+#   RT-STATE  A's Documents list answered after the member opened B's Documents page: B's list stays B's (RA-01)
 #   RT-SAVE   a profile save on A answered after the member opened B (FA-03)
 #   RT-APPLYW 'Add to profile' on A whose reload answers after the member opened B, before the write (FA-03)
 #   RT-PART   approving a held part of A's document, answered after the member opened B's Documents page (FA-03)
@@ -361,6 +362,19 @@ try:
                  st == 200 and w["hash"].startswith(f"#org/{B['id']}/profile") and w["org"] == B["id"] and not any(stray.values()), {"status": st, "where": w, "stray": stray})
             step(f"RT-SECT-{sec}: B's sources card lists only B's document", card_docs() == [mine(B)], card_docs())
             cleanup()
+
+    # ---------------------------------------------------------------- RT-STATE (re-audit RA-01: a late section keeps no state)
+    with scenario("RT-STATE"):
+        fresh(B, "documents")
+        hold(lambda r: r.method == "GET" and r.url.split("?")[0].endswith(f"/orgs/{A['id']}/extractions"))
+        pg.evaluate(f"() => {{ location.hash = '#org/{A['id']}/documents'; }}"); held = wait_ph()
+        step("RT-STATE: A's Documents request is held", held, held)
+        go(B, "documents"); e0 = len(errors); st = release_ph(); pg.wait_for_timeout(2500)
+        opened = click("[data-open]"); pg.wait_for_timeout(1500)
+        review = pg.evaluate("() => (document.getElementById('oiReview') || {}).innerText || ''")
+        step("RT-STATE: after A's late Documents answer, opening a reading on B's Documents page shows it (the page's list is B's) and raises no error",
+             st == 200 and opened and review.strip() != "" and len(errors) == e0, {"status": st, "opened": opened, "review": review[:120], "errors": errors[e0:]})
+        cleanup()
 
     # ---------------------------------------------------------------- RT-SAVE (FA-03: profile save answered after a switch)
     with scenario("RT-SAVE"):

@@ -1310,8 +1310,8 @@
  {
   "id": "M-FIN-F03e",
   "file": "src/org/subject.js",
-  "find": "  if (regLabelBefore(toks, k)) return digits >= 4 && digits <= 14;\n",
-  "replace": "",
+  "find": "  if (regLabelBefore(toks, k)) return digits >= 7 && digits <= 14;   // re-audit RA-02: no year (\"MB 2024\") or small amount (\"VAT 100.000\")\n",
+  "replace": "\n",
   "killers": [
    "FIN-F03-02"
   ],
@@ -1376,5 +1376,55 @@
    "BR-INV-03"
   ],
   "control": "final audit FA-07: a step before the run replaces the runner"
+ },
+ {
+  "id": "M-FIN-F03h",
+  "file": "src/org/subject.js",
+  "find": "  if (REG_LABEL1.has(p1.w)) return p1.w.length > 5 || (p1.raw.match(/\\p{Lu}/gu) || []).length >= 2;",
+  "replace": "  if (REG_LABEL1.has(p1.w)) return true;",
+  "killers": [
+   "FIN-F03-01"
+  ],
+  "control": "re-audit RA-02: a short label counts in any case again (the first name Iva)"
+ },
+ {
+  "id": "M-FIN-F03i",
+  "file": "src/org/subject.js",
+  "find": "  if (regLabelBefore(toks, k)) return digits >= 7 && digits <= 14;",
+  "replace": "  if (regLabelBefore(toks, k)) return digits >= 4 && digits <= 14;",
+  "killers": [
+   "FIN-F03-01"
+  ],
+  "control": "re-audit RA-02: a labelled number of 4 to 6 digits counts again (MB 2024)"
+ },
+ {
+  "id": "M-FIN-F03j",
+  "file": "src/org/subject.js",
+  "find": "  return !!p2 && !p2.num && /^[\\s.]{1,2}$/.test(p1.gap || \"\") && REG_LABEL2.has(p2.w + \" \" + p1.w);",
+  "replace": "  return false;",
+  "killers": [
+   "FIN-F03-02"
+  ],
+  "control": "re-audit RA-06: two-word labels no longer count"
+ },
+ {
+  "id": "M-BR-28",
+  "file": ".github/workflows/test.yml",
+  "find": "  browser-security:\n    runs-on: ubuntu-latest\n",
+  "replace": "  browser-security:\n    runs-on: ubuntu-latest\n    env:\n      NODE_OPTIONS: --require=./x.js\n",
+  "killers": [
+   "BR-INV-03"
+  ],
+  "control": "re-audit RA-05: a job-level NODE_OPTIONS can replace what the runner does"
+ },
+ {
+  "id": "M-BR-29",
+  "file": ".github/workflows/test.yml",
+  "find": "permissions:\n  contents: read\n",
+  "replace": "permissions:\n  contents: read\n\ndefaults:\n  run:\n    shell: bash -c 'exit 0' {0}\n",
+  "killers": [
+   "BR-INV-03"
+  ],
+  "control": "re-audit RA-05: a workflow-level default shell can turn every run step into a no-op"
  }
 ]

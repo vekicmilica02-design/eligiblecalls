@@ -97,7 +97,9 @@ await t("FIN-F03-01 amounts, dates, telephone numbers, postal codes, counts and 
     // final release audit FA-10: without a label only 8 or 9 plain digits count (7 and 10 do not), and a group joined to
     // what follows by "-" or "/" is part of a code
     "Udruženje Plavi Talas je dobio 1234567 dinara.", "Udruženje Plavi Talas je dobio 1250000000 dinara.",
-    "Udruženje Plavi Talas, ugovor 28999999-01, je partner.", "Udruženje Plavi Talas, predmet 28999999/2024, je partner.", "Udruženje Plavi Talas, šifra 28999999-RS, je partner."]) assert.deepEqual(howOf(text), [], text);
+    "Udruženje Plavi Talas, ugovor 28999999-01, je partner.",
+    // re-audit RA-02: a year or a small amount after a label, and a first name that spells a label, are not identifiers
+    "Udruženje Plavi Talas, MB 2024, je partner.", "Udruženje Plavi Talas, VAT 100.000 dinara, je partner.", "Udruženje Plavi Talas, kontakt Iva 064 123 456.", "Udruženje Plavi Talas, predmet 28999999/2024, je partner.", "Udruženje Plavi Talas, šifra 28999999-RS, je partner."]) assert.deepEqual(howOf(text), [], text);
 });
 await t("FIN-F03-02 an 8-digit MB, a 9-digit PIB and a court register number after another organisation's name are its registration number", async () => {
   assert.deepEqual(howOf("Udruženje Plavi Talas, matični broj 28999999, je partner."), ["number"]);
@@ -106,7 +108,9 @@ await t("FIN-F03-02 an 8-digit MB, a 9-digit PIB and a court register number aft
   // to 14 digits and with separators (OIB 11, JIB 13, EMBS 7, SIRET 14, SIREN spaced, KBO dotted, MB-, MB:)
   for (const text of ["Udruga Plavi Val, OIB 12345678901, Split, je partner.", "Udruženje Plavi Talas, JIB 4200000000001, Sarajevo, je partner.",
     "Udruzenje Plavi Talas, EMBS 7123456, Skopje, je partner.", "Association Vague Bleue, SIRET 12345678900012, Paris.", "Association Vague Bleue, SIREN 123 456 789, Paris.",
-    "Vereniging Blauwe Golf vzw, ondernemingsnummer 0123.456.789, Brussel.", "Udruženje Plavi Talas, MB-28999999, je partner.", "Udruženje Plavi Talas, MB:28999999, je partner."])
+    "Vereniging Blauwe Golf vzw, ondernemingsnummer 0123.456.789, Brussel.", "Udruženje Plavi Talas, MB-28999999, je partner.", "Udruženje Plavi Talas, MB:28999999, je partner.", "Stichting Blauwe Golf, KvK 12345678, Utrecht.",
+    "Udruženje Plavi Talas, matični broj: 28999999, je partner.", "Udruženje Plavi Talas, registration number 1234567000, je partner.", "Association Vague Bleue, TVA 12345678901, Paris.",
+    "Udruga Plavi Val, OIB broj 12345678901, Split, je partner."])
     assert.deepEqual(howOf(text), ["number"], text);
   const toks = tokenize("Plavi Talas e.V., Amtsgericht Köln HRB 12345.");
   assert.ok(toks.some((x, k) => x.raw === "12345" && regNum(toks, k)), "HRB 12345");

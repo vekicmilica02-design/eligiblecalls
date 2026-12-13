@@ -117,3 +117,16 @@ Findings of the final independent audit that stay open after the changes of `doc
 | FA-02 residual: "P.IVA" right after a name, "USt-IdNr." | Accepted | The sentence splitter ends the sentence at "P." and "USt-IdNr." is three tokens; both only lose a restriction for foreign registrations. Name attribution (`other_organisation`) still applies. |
 | RA-03 (a late failing section shows the router's error page), RA-04 (during `refresh()` the old page is visible while `ST.org` is the new organisation; the server refuses the mixed requests) | Accepted, INFO | Display only; no write succeeds for the wrong organisation. |
 | RA-06: FA-08 SQL guard still untested | Accepted | As FA-08. |
+
+## Delta audit residuals (13 December 2026)
+
+The independent audit of the re-audit follow-up (`OUTPUTS/konkursi/r12-final-release/independent-delta-audit/final-independent-delta-audit.md`, verdict B) found DA-01 and DA-02 (LOW) and DA-03 to DA-06 (INFO). No code was changed after it; these are the owner's decisions to take with the release.
+
+| Finding | Decision | Reason and evidence |
+|---|---|---|
+| DA-01: the capital rule and the 7-digit minimum (RA-02) drop detections the previous head made ("Siret", "Siren", "Oib:", "Jib", "Kbo", "Embs", "Pib 101-234-567", labelled identifiers of 4 to 6 digits) | Accepted, LOW; follow-up proposed | A lost detection removes a restriction (the own reading can read as an identity "match" instead of "unresolved"). Every value still needs a member's confirmation, and attribution by name (`other_organisation`) still applies. A narrower rule (capitals required only for labels that are also first names) is the proposed follow-up after the release. |
+| DA-02: BR-INV-03 reads job keys only before `steps:`; keys after it, quoted keys, and a `run:` line that writes `$GITHUB_ENV` pass | Accepted, LOW, pre-existing | Each such edit is a visible change to `.github/workflows/test.yml` in review. Making `browser-security` a required status check in the repository settings is the stronger control and needs the owner. |
+| DA-03: other writes after an `await` without the guard (`ST.compare`, `ST.autoGen`, `ST.genNotOpen` in `secIdeas`; `ST.project` in `projects.js`) | Accepted, INFO | No write or export reaches another organisation's data; the server matches project item ids among the open organisation's own items. |
+| DA-04: remaining and new false positives after labels (two own "VAT:", "IVA:", "TVA:" or "BTW:" budget lines of 7 or more digits; dates after "UID", "KRS", "CVR"; "NIF" with a phone number) | Accepted, INFO | Each holds the own document back (identity "unresolved"); none admits a value. |
+| DA-05: untested label entries and bounds | Accepted, INFO | Proposed follow-up tests with the DA-01 follow-up. |
+| DA-06: documentation | Corrected | `test-changes.md` sections 13 and 14; the patches and `refs.txt` are regenerated for every head; `final-remediation-report.md` is in `OUTPUTS/konkursi/r12-final-release/report/`. |

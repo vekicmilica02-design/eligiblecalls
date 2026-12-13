@@ -263,7 +263,7 @@ The final independent audit (`OUTPUTS/konkursi/r12-final-release/independent-aud
 | File | Change |
 |---|---|
 | `site/org/app.js` | FA-01: the router draws a section, and binds its handlers to `ST.org`, only while its organisation and section are still the open ones (`render`, after the section's own requests). A first version compared the whole address and stopped the Matching page with a preset (`matching/all`), which drops its argument from the address while it loads; `eligibility_display` and `horizon_country` failed on it (`OUTPUTS/konkursi/r12-final-release/logs/browser-other-integration3/`) and the check now compares organisation and section. FA-06: deleting a report goes back to the list only while that report is still open |
-| `src/org/subject.js` | FA-02: `regNum` also counts a number right after a registry or tax label (MB, PIB, OIB, JIB, EMBS, KRS, KBO, SIREN, SIRET, KvK, P.IVA, VAT, "matični broj", "registration number", ...), 4 to 14 digits, separators allowed. Without a label the rule is unchanged |
+| `src/org/subject.js` | FA-02: `regNum` also counts a number right after a registry or tax label (MB, PIB, OIB, JIB, EMBS, KRS, KBO, SIREN, SIRET, KvK, IVA, VAT, "matični broj", "registration number", ...), 4 to 14 digits, separators allowed (narrowed in section 14). Without a label the rule is unchanged |
 | `src/org/doctrust.js`, `src/org/memberactions.js`, `src/org/api.js` | FA-04: every reader of a stored reading counts `_apv` keys as SQLite's `json_each` reads them (`apvn`), so an escaped second key is a repeated key everywhere |
 | `src/org/fingerprint.js` | FA-05: the page seal also covers the page address `u` |
 | `test/org-r12-final.test.js` | New FIN-PCF01-03, FIN-F09-02, FIN-F09-03, FIN-PC03-03; FIN-F03-01 to 03 hold more cases (labelled identifiers of other countries, two OIB fields, 7 and 10 plain digits, numbers joined to codes) |
@@ -284,4 +284,4 @@ The re-audit (`OUTPUTS/konkursi/r12-final-release/independent-reaudit/final-inde
 | `test/org-r12-final.test.js` | FIN-F03-01 and 02 hold the re-audit's cases (MB 2024, VAT 100.000, "Iva 064 123 456"; KvK, "matični broj:", "registration number", TVA, "OIB broj") |
 | `test/e2e/org_routing_r12.py` | New scenario RT-STATE (RA-01); 50 steps |
 | `test/browser-runner.test.js` | RA-05: BR-INV-03 also refuses `env`, `defaults`, `container` and `services` on the browser job, workflow-level `env` and `defaults`, and a `with:` on the checkout step |
-| `test/r12/mutants.json` | New M-FIN-F03h to j, M-BR-28, M-BR-29; M-FIN-F03e and i follow the changed line |
+| `test/r12/mutants.json` | New M-FIN-F03h, M-FIN-F03i, M-FIN-F03j, M-BR-28, M-BR-29; M-FIN-F03e follows the changed line |

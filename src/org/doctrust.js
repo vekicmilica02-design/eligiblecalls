@@ -65,7 +65,9 @@ export async function loadRun(db, orgId, id, { withFp = false } = {}) {
 }
 // Every part the run announced was read.
 // The same rule for a row read whole (JSON.parse of the stored text): a repeated _apv key means no policy version.
-export function apvOf(text, parsed) { return (String(text).match(/"_apv"\s*:/g) || []).length > 1 ? null : parsed._apv; }
+// count: the number of _apv keys as SQLite's json_each reads them (escaped spellings such as "\u005fapv" included);
+// the text count is kept as a second check.
+export function apvOf(text, parsed, count) { return (Number(count) > 1 || (String(text).match(/"_apv"\s*:/g) || []).length > 1) ? null : parsed._apv; }
 export function runComplete(fields) {
   // A run stored before parts were recorded (no _of, no _parts): its completeness is unknown; it may be decided and applied
   // as before, but it gives the assistant nothing (no keyed fingerprints).

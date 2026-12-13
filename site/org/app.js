@@ -957,6 +957,9 @@ async function render(h) {
     await loadOrg(id);
     if (routeOrg() !== id || !ST.org || ST.org.id !== id) return;   // PCFA-10: the member went elsewhere meanwhile; that page draws itself
     const body = await ({ overview: secOverview, profile: secProfile, documents: secDocuments, matching: secMatching, match: secReport, ideas: secIdeas, evaluation: secEvaluation, reports: secReports, settings: secSettings }[sec] || secOverview)(arg);
+    // Remediation 12 final (independent audit FA-01): the section's own requests may answer after the member opened another
+    // page or organisation; a section is drawn, and its handlers bound to ST.org, only while its address is still the open one.
+    if (decodeURIComponent(location.hash.slice(1)) !== h || routeOrg() !== id || !ST.org || ST.org.id !== id) return;
     shell(id, sec === "match" ? "matching" : sec === "report" ? "reports" : sec, body);
     afterRender[sec] && afterRender[sec](arg);
   } catch (e) {
@@ -3562,7 +3565,8 @@ function bindSavedReport() {
   if (del) del.addEventListener("click", async () => {
     if (!del.dataset.armed) { del.dataset.armed = "1"; del.textContent = T("repDeleteConfirm"); del.classList.add("danger"); setTimeout(() => { if (del.isConnected) { delete del.dataset.armed; del.textContent = T("repDelete"); del.classList.remove("danger"); } }, 5000); return; }
     del.disabled = true; opState(m, "saving");
-    try { await api("DELETE", `/orgs/${id}/reports/${rep.id}`); location.hash = `#org/${id}/reports`; } catch (e) { say("note err", errText(e)); del.disabled = false; }
+    // Remediation 12 final (independent audit FA-06): back to the list only while this report is still the open page
+    try { await api("DELETE", `/orgs/${id}/reports/${rep.id}`); if (del.isConnected && routeOrg() === id) location.hash = `#org/${id}/reports`; } catch (e) { say("note err", errText(e)); del.disabled = false; }
   });
 }
 

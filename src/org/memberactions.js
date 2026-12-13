@@ -75,10 +75,10 @@ export function memberDecision(profile, key, run) {
 // Everything the server knows about one stored reading, for claims and attestations.
 export async function runContext({ db, env, orgId, profile, runId }) {
   if (!RUN_ID.test(runId || "")) throw new HttpError(404, "not_found");
-  const row = await db.prepare("SELECT id, kind, source_name, source_url, json_remove(fields, '$._fp') AS f FROM extractions WHERE id = ?1 AND org_id = ?2").bind(runId, orgId).first();
+  const row = await db.prepare("SELECT id, kind, source_name, source_url, json_remove(fields, '$._fp') AS f, (SELECT count(*) FROM json_each(fields) WHERE key = '_apv') AS apvn FROM extractions WHERE id = ?1 AND org_id = ?2").bind(runId, orgId).first();
   if (!row) throw new HttpError(404, "not_found");
   let fields; try { fields = JSON.parse(row.f); } catch { fields = {}; }
-  fields._apv = apvOf(row.f, fields);   // Remediation 12 final (PCF-01): a repeated _apv key counts as no policy version
+  fields._apv = apvOf(row.f, fields, row.apvn);   // Remediation 12 final (PCF-01): a repeated _apv key counts as no policy version
   const run = { id: row.id, kind: row.kind, fields };
   const key = runKeyOf(row, fields);
   const complete = runComplete(fields);

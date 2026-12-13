@@ -221,21 +221,35 @@ function labelAt(toks, b, s, labels = NAME_LABELS) {
 function lineOf(toks, i) { const a = toks[i].ls; let b = a + 1; while (b < toks.length && !toks[b].line) b++; return [a, b]; }
 // A line that opens with a document-type title (TITLES, below) is a heading, never a list entry.
 const titleLineAt = (toks, a) => TITLES.some((ti) => ti.every((x, k) => toks[a + k] && toks[a + k].w === x));
-// Remediation 12 final (audit F-03): a number counts as a registration number only in the formats the register parser
-// knows (identity.js parseReg): a plain group of 8 digits (MB) or 9 digits (PIB), or 3 to 6 digits after a German court
-// register code (HRB 12345). A number written with separators (amounts "500.000", dates "15.03.2014", telephone numbers
-// "021/123-456"), a number joined to letters by a hyphen or slash (project codes "...-YOU-000123456"), and other lengths
-// are not. One rule for every place that asks (entryLine, competingClaims, number fields, anchorConflict).
+// Remediation 12 final (F-03, independent audit FA-02): a registration-like number. Two kinds count:
+//   - a number right after a registry or tax label (MB, PIB, OIB, JIB, EMBS, KRS, KBO, SIREN, SIRET, KvK, P.IVA, VAT,
+//     "matični broj", "registration number", ...; also "MB-28999999" and "MB:28999999"): 4 to 14 digits, separators
+//     allowed (KBO 0123.456.789, SIREN 123 456 789), so another organisation's identifier from any country is a claim;
+//   - without a label: a plain group of 8 digits (MB) or 9 digits (PIB) that is not joined to letters or to what follows
+//     by "-" or "/" (project codes "...-YOU-000123456"), or 3 to 6 digits after a German court register code (HRB 12345).
+// Amounts ("500.000", "1250000000"), dates ("15.03.2014"), telephone numbers ("021/123-456") and postal codes have no
+// such label and are not. One rule for every place that asks (entryLine, competingClaims, number fields, anchorConflict).
+const REG_LABEL1 = new Set(["mb", "mbr", "pib", "oib", "jib", "embs", "krs", "kbo", "siren", "siret", "kvk", "iva", "vat", "nip", "regon", "ico", "dic", "uid", "cui", "eik", "bulstat", "ondernemingsnummer", "handelsregisternummer", "steuernummer", "regnr"]);
+const REG_LABEL2 = new Set(["maticni broj", "maticna stevilka", "registarski broj", "registracijski broj", "poreski broj", "porezni broj", "poreski identifikacioni", "identifikacioni broj", "identifikacijski broj", "registration number", "company number", "tax number", "vat number", "reg nr", "reg no", "reg br", "mat br"]);
+function regLabelBefore(toks, k) {
+  const t = toks[k], p1 = toks[k - 1];
+  if (!p1 || p1.num || !/^[\s:.#°-]{0,3}$/.test(t.gap || "")) return false;
+  if (REG_LABEL1.has(p1.w)) return true;
+  const p2 = toks[k - 2];
+  return !!p2 && !p2.num && /^[\s.]{1,2}$/.test(p1.gap || "") && REG_LABEL2.has(p2.w + " " + p1.w);
+}
 export function regNum(toks, k) {
   const t = toks[k];
-  if (!t || !t.num || /\D/.test(t.raw)) return false;
+  if (!t || !t.num) return false;
+  const digits = t.w.length - 1;
+  if (regLabelBefore(toks, k)) return digits >= 4 && digits <= 14;
+  if (/\D/.test(t.raw)) return false;
   const prev = toks[k - 1];
   if (prev && !prev.num && prev.end === t.start - 1 && /^[-/]$/.test(t.gap)) return false;   // part of a code
   const next = toks[k + 1];
   if (next && next.start === t.end + 1 && /^[-/]/.test(next.gap || "")) return false;
-  const n = t.raw.length;
-  if (n === 8 || n === 9) return true;
-  return !!prev && COURT_CODES.includes(prev.w) && n >= 3 && n <= 6;
+  if (digits === 8 || digits === 9) return true;
+  return !!prev && COURT_CODES.includes(prev.w) && digits >= 3 && digits <= 6;
 }
 function entryLine(toks, a, b) { if (titleLineAt(toks, a)) return false; for (let i = a; i < b; i++) if (startsOrg(toks, i) || regNum(toks, i)) return true; return false; }
 function lineList(toks, s) {

@@ -69,8 +69,8 @@ t("BR-15 a suite whose test server answered no request fails, even with every st
 
 const inv = loadInventory();
 // PCFA-10 (AUD09-N05): pinned in review; see BR-INV-05
-const INVENTORY_SHA256 = "4b091d9e72d1ff8055c6a81faa1c921a75cef40ffc3eda9ac7dbc357d44e5cf3";
-const REQUIRED_COUNTS = {"trust_sources_r12":  20, "sources_error_r12":  23, "sources_integrity_r12":  84, "sources_lifecycle_r12":  61, "org_routing_r12":  36};
+const INVENTORY_SHA256 = "ef3386251734c9e1d5f2b15d77f5d5f4857e0f6a5bec4b3802d8b1b1b655daf2";
+const REQUIRED_COUNTS = {"trust_sources_r12":  20, "sources_error_r12":  23, "sources_integrity_r12":  84, "sources_lifecycle_r12":  61, "org_routing_r12":  48};
 t("BR-INV-01 every required suite file exists, is not empty and carries the security-suite marker; every marked suite is registered", () => {
   const listed = inv.suites.map((s) => s.suite).sort();
   for (const s of inv.suites) {
@@ -110,6 +110,16 @@ t("BR-INV-03 CI: the browser-security job runs on every pull request, unconditio
   // the only conditional step is the upload of the results
   for (const x of steps.filter((x) => /^\s+if:/m.test(x))) assert.match(x, /uses: actions\/upload-artifact@[0-9a-f]{40} # v\d/, "a condition only on the artifact upload");
   assert.match(job, /pip install -r test\/e2e\/requirements\.txt/);
+  // Remediation 12 final (independent audit FA-07): pull_request without a filter, and the job's steps are exactly these
+  // (no step that changes the runner or the suites before they run)
+  assert.match(on, /^  pull_request:[ \t]*$/m, "pull_request without settings");
+  assert.doesNotMatch(on, /^    (paths|paths-ignore|branches|branches-ignore|types|tags):/m, "no filter on the pull_request trigger");
+  const heads = steps.map((x) => {
+    const u = x.match(/^      - uses: ([\w-]+\/[\w-]+)@[0-9a-f]{40} # v\d/m); if (u) return "uses " + u[1];
+    const r = x.match(/^      (?:- |  )run: (.+)$/m); return r ? "run " + r[1].trim() : "other";
+  });
+  assert.deepEqual(heads, ["uses actions/checkout", "uses actions/setup-node", "uses actions/setup-python", "run pip install -r test/e2e/requirements.txt",
+    "run test -x /usr/bin/google-chrome && /usr/bin/google-chrome --version", "run npm run test:browser -- --out browser-security-result", "uses actions/upload-artifact"], "the job's steps");
   assert.match(readFileSync(path.join(ROOT, "test/e2e/requirements.txt"), "utf8"), /^playwright==\d+\.\d+\.\d+$/m);
 });
 t("BR-INV-04 isolation: _isolated.py keeps the browser, Playwright's client and the Python process on localhost; the runner probes before every suite and can require a network namespace (AUD09-N06, N07)", () => {

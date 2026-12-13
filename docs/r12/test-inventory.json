@@ -980,6 +980,26 @@
    "id": "T-INV-05",
    "file": "org-r12-inventory.test.js",
    "title": "runbook R1 names the number of commands of the npm test script"
+  },
+  {
+   "id": "FIN-PCF01-03",
+   "file": "org-r12-final.test.js",
+   "title": "a repeated _apv key written with an escape is a repeated key for GET /sources, the assistant and the claim context alike"
+  },
+  {
+   "id": "FIN-F09-02",
+   "file": "org-r12-final.test.js",
+   "title": "the page seal covers the page address: after the address of a sealed page is changed in the database, nothing of that page reaches the model"
+  },
+  {
+   "id": "FIN-PC03-03",
+   "file": "org-r12-final.test.js",
+   "title": "a legacy value whose quote names this organisation and another one is confirmable (the refusal needs a quote about another organisation only)"
+  },
+  {
+   "id": "FIN-F09-03",
+   "file": "org-r12-final.test.js",
+   "title": "after only the own-sentence list of a sealed page is changed in the database, nothing of that page reaches the model"
   }
  ]
 }

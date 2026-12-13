@@ -1,5 +1,5 @@
 {
- "about": "Remediation 12 browser security suites. tools/browser-security.mjs runs every suite listed here and fails unless each one runs to its end, exits 0 and passes every step named under required. The required lists are the step names of the passing runs (2026-12-12; org_routing_r12 2026-12-13); a suite that records a step not listed here fails too; a renamed or removed scenario must be changed here as well (test/browser-runner.test.js checks that every file marked '# r12-security-suite' is listed).",
+ "about": "Remediation 12 browser security suites. tools/browser-security.mjs runs every suite listed here and fails unless each one runs to its end, exits 0 and passes every step named under required. The required lists are the step names of the passing runs (2026-12-12; org_routing_r12 2026-12-13, extended after the final independent audit); a suite that records a step not listed here fails too; a renamed or removed scenario must be changed here as well (test/browser-runner.test.js checks that every file marked '# r12-security-suite' is listed).",
  "suites": [
   {
    "suite": "trust_sources_r12",
@@ -219,7 +219,7 @@
   },
   {
    "suite": "org_routing_r12",
-   "about": "PCFA-10: answers that arrive after the member opened another organisation (source and identity decisions, website readings, Fill all, Add to profile, organisation load) change nothing on the open page and send nothing for another organisation (AUD09-N01, N02, N03, N11); PCF-06: a reading made before the current checks says it offers nothing to confirm",
+   "about": "PCFA-10: answers that arrive after the member opened another organisation (source and identity decisions, website readings, Fill all, Add to profile, organisation load) change nothing on the open page and send nothing for another organisation (AUD09-N01, N02, N03, N11); final release audit FA-01 and FA-03: a section's own late request, a late profile save, a late reload before 'Add to profile', a late part approval; PCF-06: a reading made before the current checks says it offers nothing to confirm",
    "result": "org_routing_r12.json",
    "required": [
     "SETUP: organisations A and B (website decided) and D (website read, not decided), each with its own decided, attested document",
@@ -253,6 +253,18 @@
     "RT-ALL: the address and the organisation on screen stay B",
     "RT-APPLY: A's answer exists (asked on A's page)",
     "RT-APPLY: applying A's answer while B is open is refused with org_changed (no TypeError) and writes nothing",
+    "RT-SECT-settings: A's settings page request is held",
+    "RT-SECT-settings: after A's late settings answer the address and the organisation on screen stay B, and A's settings page is not drawn",
+    "RT-SECT-settings: B's sources card lists only B's document",
+    "RT-SECT-documents: A's documents page request is held",
+    "RT-SECT-documents: after A's late documents answer the address and the organisation on screen stay B, and A's documents page is not drawn",
+    "RT-SECT-documents: B's sources card lists only B's document",
+    "RT-SAVE: a profile save on A is sent and its answer held",
+    "RT-SAVE: after A's late save answer B stays on screen and B's page shows nothing of A's saved text",
+    "RT-APPLYW: 'Add to profile' for A's answer on A's page loads A again and that answer is held",
+    "RT-APPLYW: the member opened B before the write: nothing is written (org_changed), for A or for B",
+    "RT-PART: approving a held part of A's document is sent and its answer held",
+    "RT-PART: B's Documents page is unchanged by A's late approval: same address, same reading panel, same list",
     "RT-NAV: A's organisation request is held while the member opens B again",
     "RT-NAV: after A's late answer the address, the organisation on screen and the sources card stay B",
     "UX-STALE: a document reading made before the current checks says its values cannot be confirmed and to read the source again (EN)",

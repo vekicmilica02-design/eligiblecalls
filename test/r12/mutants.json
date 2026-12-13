@@ -1219,7 +1219,7 @@
  {
   "id": "M-FIN-PCF01b",
   "file": "src/org/memberactions.js",
-  "find": "  fields._apv = apvOf(row.f, fields);   // Remediation 12 final (PCF-01): a repeated _apv key counts as no policy version\n",
+  "find": "  fields._apv = apvOf(row.f, fields, row.apvn);   // Remediation 12 final (PCF-01): a repeated _apv key counts as no policy version\n",
   "replace": "\n",
   "killers": [
    "FIN-PCF01-01",
@@ -1286,5 +1286,95 @@
    "FIN-PC03-02"
   ],
   "control": "PC-03: the confirmed record no longer keeps the quote"
+ },
+ {
+  "id": "M-FIN-PCF01c",
+  "file": "src/org/memberactions.js",
+  "find": "fields._apv = apvOf(row.f, fields, row.apvn);",
+  "replace": "fields._apv = apvOf(row.f, fields);",
+  "killers": [
+   "FIN-PCF01-03"
+  ],
+  "control": "PCF-01 (final audit): the claim context counts _apv keys in the text only, so an escaped second key is missed"
+ },
+ {
+  "id": "M-FIN-F09d",
+  "file": "src/org/fingerprint.js",
+  "find": "JSON.stringify([typeof u === \"string\" ? u : null, s, o])",
+  "replace": "JSON.stringify([s, o])",
+  "killers": [
+   "FIN-F09-02"
+  ],
+  "control": "F-09 (final audit): the page seal no longer covers the page address"
+ },
+ {
+  "id": "M-FIN-F03e",
+  "file": "src/org/subject.js",
+  "find": "  if (regLabelBefore(toks, k)) return digits >= 4 && digits <= 14;\n",
+  "replace": "",
+  "killers": [
+   "FIN-F03-02"
+  ],
+  "control": "F-03 (final audit FA-02): a labelled identifier of another country is no longer a registration number"
+ },
+ {
+  "id": "M-FIN-F03f",
+  "file": "src/org/subject.js",
+  "find": "  if (next && next.start === t.end + 1 && /^[-/]/.test(next.gap || \"\")) return false;\n",
+  "replace": "",
+  "killers": [
+   "FIN-F03-01"
+  ],
+  "control": "F-03 (final audit FM-03): a number joined to what follows by - or / counts again"
+ },
+ {
+  "id": "M-FIN-F03g",
+  "file": "src/org/subject.js",
+  "find": "  if (digits === 8 || digits === 9) return true;",
+  "replace": "  if (digits >= 7) return true;",
+  "killers": [
+   "FIN-F03-01"
+  ],
+  "control": "F-03 (final audit FM-04): plain runs of 7 or more digits count again"
+ },
+ {
+  "id": "M-FIN-F09e",
+  "file": "src/org/fingerprint.js",
+  "find": "JSON.stringify([typeof u === \"string\" ? u : null, s, o])",
+  "replace": "JSON.stringify([typeof u === \"string\" ? u : null, s])",
+  "killers": [
+   "FIN-F09-03"
+  ],
+  "control": "F-09 (final audit FM-01): the seal no longer covers the own-sentence list"
+ },
+ {
+  "id": "M-FIN-PC03c",
+  "file": "src/org/memberactions.js",
+  "find": "    if (ms.some((x) => !x.ours) && !ms.some((x) => x.ours)) throw",
+  "replace": "    if (ms.some((x) => !x.ours)) throw",
+  "killers": [
+   "FIN-PC03-03"
+  ],
+  "control": "PC-03 (final audit FM-05): a quote that names this organisation and another one is refused too"
+ },
+ {
+  "id": "M-BR-26",
+  "file": ".github/workflows/test.yml",
+  "find": "on:\n  pull_request:\n",
+  "replace": "on:\n  pull_request:\n    paths: [\"never-changed/**\"]\n",
+  "killers": [
+   "BR-INV-03"
+  ],
+  "control": "final audit FA-07: the workflow runs only for pull requests that change an unused path"
+ },
+ {
+  "id": "M-BR-27",
+  "file": ".github/workflows/test.yml",
+  "find": "      - run: npm run test:browser -- --out browser-security-result\n",
+  "replace": "      - run: echo 'process.exit(0)' > tools/browser-security.mjs\n\n      - run: npm run test:browser -- --out browser-security-result\n",
+  "killers": [
+   "BR-INV-03"
+  ],
+  "control": "final audit FA-07: a step before the run replaces the runner"
  }
 ]

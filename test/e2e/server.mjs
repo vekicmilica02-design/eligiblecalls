@@ -162,6 +162,7 @@ http.createServer(async (req, res) => {
   }
   if (url.pathname === "/__script" && req.method === "POST") {
     const q = JSON.parse(await new Promise((ok) => { const b = []; req.on("data", (d) => b.push(d)); req.on("end", () => ok(Buffer.concat(b).toString() || "{}")); }));
+    if (q.reset === true) queued.length = 0;   // a scenario that starts with no leftover answers of earlier scenarios
     for (const a of q.answers || []) queued.push(typeof a === "string" ? a : JSON.stringify(a));
     res.writeHead(200, { "content-type": "application/json" }); res.end(JSON.stringify({ queued: queued.length })); return;
   }

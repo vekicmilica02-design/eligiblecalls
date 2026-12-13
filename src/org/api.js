@@ -399,9 +399,9 @@ export async function handleApi({ request, env, now = Date.now(), fetchImpl = fe
         const run = kind === "document" ? await runForKey(db, m.id, key) : await (async () => {
           const id = await latestReading(db, m.id, "web", key);
           if (!id) return null;
-          const row = await db.prepare("SELECT id, kind, fields FROM extractions WHERE id = ? AND org_id = ?").bind(id, m.id).first();
+          const row = await db.prepare("SELECT id, kind, fields, (SELECT count(*) FROM json_each(fields) WHERE key = '_apv') AS apvn FROM extractions WHERE id = ? AND org_id = ?").bind(id, m.id).first();
           if (!row) return null;
-          const fields = JSON.parse(row.fields); fields._apv = apvOf(row.fields, fields);   // PCF-01: a repeated _apv counts as none
+          const fields = JSON.parse(row.fields); fields._apv = apvOf(row.fields, fields, row.apvn);   // PCF-01: a repeated _apv counts as none
           return { id: row.id, kind: "web", fields };
         })();
         if (decision === "same" && !run) throw new HttpError(409, kind === "web" ? "website_not_read" : "document_not_read");

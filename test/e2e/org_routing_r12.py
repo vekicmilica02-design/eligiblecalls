@@ -10,6 +10,10 @@
 #   RT-DOCB   the same reading answered after the member opened B's Documents page (N01)
 #   RT-ALL    "Fill all" started on A, the member opens B while the first answer is pending (N02)
 #   RT-APPLY  "Add to profile" for an answer of A while B is open (N11)
+#   RT-SECT-* a section's own request (Settings members, Documents readings) answered after the member opened B (FA-01)
+#   RT-SAVE   a profile save on A answered after the member opened B (FA-03)
+#   RT-APPLYW 'Add to profile' on A whose reload answers after the member opened B, before the write (FA-03)
+#   RT-PART   approving a held part of A's document, answered after the member opened B's Documents page (FA-03)
 #   RT-NAV    A's organisation request answered after the member already opened B (router)
 #   UX-STALE  PCF-06: a reading made before the current checks says it offers nothing to confirm
 # Each step records its scenario; an exception inside a scenario is recorded as a crash, never as a pass. Scripted model,
@@ -340,6 +344,98 @@ try:
         out = pg.evaluate("""async (id) => { try { const r = await window.ECOrg.profileAssist.apply(id); return { ok: r }; } catch (e) { return { error: e.message }; } }""", res.get("id"))
         step("RT-APPLY: A's answer exists (asked on A's page)", bool(res.get("id")), res)
         step("RT-APPLY: applying A's answer while B is open is refused with org_changed (no TypeError) and writes nothing", out.get("error") == "org_changed" and len(WR["list"]) == w0, {"out": out, "writes": WR["list"][w0:]})
+        cleanup()
+
+    # ---------------------------------------------------------------- RT-SECT (FA-01, router: a section's own request)
+    # A section of A (Settings: its member list; Documents: its readings) answers after the member opened B. The section is
+    # not drawn under B's address, and nothing on B's page acts for A or with A's data (final release independent audit FA-01).
+    for sec, path in (("settings", "/members"), ("documents", "/extractions")):
+        with scenario(f"RT-SECT-{sec}"):
+            fresh(B)
+            hold(lambda r, path=path: r.method == "GET" and r.url.split("?")[0].endswith(f"/orgs/{A['id']}{path}"))
+            pg.evaluate(f"() => {{ location.hash = '#org/{A['id']}/{sec}'; }}"); held = wait_ph()
+            step(f"RT-SECT-{sec}: A's {sec} page request is held", held, held)
+            go(B); st = release_ph(); pg.wait_for_timeout(2500)
+            w = where(); stray = pg.evaluate("() => ({ role: document.querySelectorAll('[data-role]').length, leave: !!document.getElementById('oiLeave'), docsForm: !!document.getElementById('oiWeb'), review: !!document.getElementById('oiReview') })")
+            step(f"RT-SECT-{sec}: after A's late {sec} answer the address and the organisation on screen stay B, and A's {sec} page is not drawn",
+                 st == 200 and w["hash"].startswith(f"#org/{B['id']}/profile") and w["org"] == B["id"] and not any(stray.values()), {"status": st, "where": w, "stray": stray})
+            step(f"RT-SECT-{sec}: B's sources card lists only B's document", card_docs() == [mine(B)], card_docs())
+            cleanup()
+
+    # ---------------------------------------------------------------- RT-SAVE (FA-03: profile save answered after a switch)
+    with scenario("RT-SAVE"):
+        fresh(A)
+        MARK_SAVE = "Misija ALFA-OZNAKA-ROUTING za proveru čuvanja profila posle promene organizacije."
+        ok_field = pg.locator('#oiProfile [data-f="mission"] textarea').count() > 0
+        if ok_field: pg.locator('#oiProfile [data-f="mission"] textarea').first.fill(MARK_SAVE)
+        hold(lambda r: r.method == "PUT" and r.url.endswith(f"/orgs/{A['id']}/profile"))
+        saved_click = click("#oiProfile button[type=submit]") if ok_field else False
+        held = wait_ph()
+        step("RT-SAVE: a profile save on A is sent and its answer held", ok_field and saved_click and held, {"field": ok_field, "click": saved_click, "held": held})
+        go(B); st = release_ph(); pg.wait_for_timeout(2500)
+        w = where(); body = pg.evaluate("() => document.body.innerText")
+        step("RT-SAVE: after A's late save answer B stays on screen and B's page shows nothing of A's saved text",
+             st == 200 and w["hash"].startswith(f"#org/{B['id']}/profile") and w["org"] == B["id"] and "ALFA-OZNAKA" not in body, {"status": st, "where": w})
+        cleanup()
+
+    # ---------------------------------------------------------------- RT-APPLYW (FA-03: asApply's own check before the write)
+    with scenario("RT-APPLYW"):
+        fresh(A)
+        post("/__script", {"answers": ["ENOUGH: yes\nANSWER: The association runs workshops on river protection in schools and employs eight people who prepare the workshops together with teachers and pupils during the school year, mostly in Kraljevo and nearby towns.\nQUOTES:\n- Udruženje Zeleni Most ima 8 zaposlenih i vodi radionice u školama.\nGAPS: none"]})
+        res = pg.evaluate("""async () => { try { const a = await window.ECOrg.profileAssist.ask({ field: 'mission' }); return { id: a.id }; } catch (e) { return { error: e.message }; } }""")
+        hold(lambda r: r.method == "GET" and r.url.split("?")[0].endswith(f"/orgs/{A['id']}"))
+        pg.evaluate("""(id) => { window.__apw = null; window.ECOrg.profileAssist.apply(id).then((r) => (window.__apw = { ok: true }), (e) => (window.__apw = { error: e.message })); }""", res.get("id"))
+        held = wait_ph()
+        step("RT-APPLYW: 'Add to profile' for A's answer on A's page loads A again and that answer is held", bool(res.get("id")) and held, {"res": res, "held": held})
+        go(B); w0 = len(WR["list"]); st = release_ph(); pg.wait_for_timeout(2000)
+        out = pg.evaluate("() => window.__apw")
+        step("RT-APPLYW: the member opened B before the write: nothing is written (org_changed), for A or for B",
+             (out or {}).get("error") == "org_changed" and len(WR["list"]) == w0, {"out": out, "writes": WR["list"][w0:], "status": st})
+        cleanup()
+
+    # ---------------------------------------------------------------- RT-PART (FA-03: approving a held part, answered after a switch)
+    # The three-part document of profile_parts.py: part 1 is A's own, parts 2 and 3 are held after "It is our organisation".
+    with scenario("RT-PART"):
+        H1 = "Udruženje Zeleni Most, matični broj 28123456, sedište Kraljevo, Republika Srbija. Udruženje ima 8 zaposlenih i vodi radionice o zaštiti reka u školama."
+        H2 = "Udruženje Zeleni Most, matični broj 28999999, sedište Čačak. Udruženje Zeleni Most ima 77 volontera koji vode akcije sadnje drveća."
+        H3 = "Plavi Talas, matični broj 28999999, organizuje letnji kamp za 120 dece svake godine na obali Zapadne Morave."
+        def section(head, filler, n=16000):
+            paras = [head]; i = 1
+            while sum(len(x) + 2 for x in paras) < n: paras.append(filler.format(i)); i += 1
+            return "\n\n".join(paras)
+        DOCP = "\n\n".join([section(H1, "Radionica broj {} u Kraljevu okupila je učenike osnovne škole i nastavnike biologije oko čišćenja obale Ibra."),
+                             section(H2, "Volonterska akcija broj {} u Čačku obuhvatila je sadnju drveća u parku i uređenje dečjeg igrališta."),
+                             section(H3, "Smena kampa broj {} na Zapadnoj Moravi trajala je sedam dana uz sportske i kreativne radionice za decu.")])
+        fnp = f"{OUT}/izvestaj-delovi.txt"; open(fnp, "w", encoding="utf-8").write(DOCP)
+        def part_answer(text):
+            if "matični broj 28123456" in text:
+                return {"identity": IDA, "fields": {"employees": {"value": 8, "evidence": "Udruženje ima 8 zaposlenih", "confidence": "high"}}, "missing": []}
+            if "sedište Čačak" in text:
+                return {"identity": {"registrationNumber": q("Matični broj 28999999", "matični broj 28999999"), "registeredOffice": q("Čačak", "sedište Čačak")},
+                        "fields": {"volunteers": {"value": 77, "evidence": "Udruženje Zeleni Most ima 77 volontera", "confidence": "high"}}, "missing": []}
+            return {"identity": {"registrationNumber": q("28999999", "matični broj 28999999")}, "fields": {}, "missing": []}
+        def on_extract(route):
+            body = json.loads(route.request.post_data or "{}")
+            post("/__script", {"answers": [part_answer(body.get("text", ""))]})
+            route.fallback()
+        post("/__script", {"reset": True})   # answers left queued by RT-ALL (its loop stops early) would answer this reading
+        pg.route("**/api/orgs/*/extract", on_extract)
+        fresh(A, "documents"); pg.wait_for_selector("#oiFile", state="attached", timeout=20000)
+        pg.set_input_files("#oiFile", fnp); ready = True
+        try:
+            pg.wait_for_selector('.idn-box [data-iddec="same"], [data-iddec="same"]', timeout=90000); pg.wait_for_timeout(800)
+            pg.locator('[data-iddec="same"]').first.click(); pg.wait_for_selector("[data-approve-part]", timeout=30000); pg.wait_for_timeout(800)
+        except Exception as e: ready = False; PARTDIAG = {"error": str(e)[:200], "page": pg.evaluate("() => (document.getElementById('app') || document.body).innerText.slice(0, 700)")}
+        pg.unroute("**/api/orgs/*/extract", on_extract)
+        hold(lambda r: r.method == "POST" and f"/orgs/{A['id']}/extractions/" in r.url and r.url.endswith("/parts"))
+        clicked = ready and click("[data-approve-part]"); held = wait_ph()
+        step("RT-PART: approving a held part of A's document is sent and its answer held", ready and clicked and held, {"ready": ready, "clicked": clicked, "held": held, "diag": None if ready else PARTDIAG})
+        go(B, "documents")
+        snapp = "() => ({hash: location.hash, review: (document.getElementById('oiReview') || {}).innerHTML || '', opens: [...document.querySelectorAll('[data-open]')].map((b) => b.dataset.open)})"
+        before = pg.evaluate(snapp); st = release_ph(); pg.wait_for_timeout(2500); after = pg.evaluate(snapp)
+        step("RT-PART: B's Documents page is unchanged by A's late approval: same address, same reading panel, same list",
+             st == 200 and after["hash"].startswith(f"#org/{B['id']}/documents") and after == before,
+             {"status": st, "before": {**before, "review": before["review"][:200]}, "after": {**after, "review": after["review"][:200]}})
         cleanup()
 
     # ---------------------------------------------------------------- RT-NAV (router)

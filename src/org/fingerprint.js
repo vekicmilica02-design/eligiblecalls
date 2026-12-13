@@ -167,7 +167,9 @@ export const ownBoundarySealOk = (rh, { after, of, rec }) => !!(rh && rec && typ
 // fragment or a sentence the server did not read never can.
 // Remediation 12 final (audit F-09): a website reading's page record (n, the attestable sentences s and the own sentences
 // o) is sealed with the reading's run key like a document's records, so a page record changed in the database is no record.
-export const pageSeal = (rh, { n, s, o }) => hex(rh.mac(`pg|${n}|` + hex(sha256(JSON.stringify([s, o])))));
+// Remediation 12 final (independent audit): the seal also covers the page address (u), which the assistant names in the
+// model input; a page record whose address was changed in the row is skipped like one whose sentences were changed.
+export const pageSeal = (rh, { n, u, s, o }) => hex(rh.mac(`pg|${n}|` + hex(sha256(JSON.stringify([typeof u === "string" ? u : null, s, o])))));
 export const pageSealOk = (rh, pg) => !!(rh && pg && Number.isInteger(pg.n) && Array.isArray(pg.s) && Array.isArray(pg.o) && typeof pg.m === "string" && constEq(pageSeal(rh, pg), pg.m));
 export const candSeal = (rh, { part, of, h }) => hex(rh.mac(`q|${part}|${of}|${h}`));
 export function candRecord(rh, { part, of, tags }) {

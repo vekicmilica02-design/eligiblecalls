@@ -958,8 +958,10 @@ async function render(h) {
     if (routeOrg() !== id || !ST.org || ST.org.id !== id) return;   // PCFA-10: the member went elsewhere meanwhile; that page draws itself
     const body = await ({ overview: secOverview, profile: secProfile, documents: secDocuments, matching: secMatching, match: secReport, ideas: secIdeas, evaluation: secEvaluation, reports: secReports, settings: secSettings }[sec] || secOverview)(arg);
     // Remediation 12 final (independent audit FA-01): the section's own requests may answer after the member opened another
-    // page or organisation; a section is drawn, and its handlers bound to ST.org, only while its address is still the open one.
-    if (decodeURIComponent(location.hash.slice(1)) !== h || routeOrg() !== id || !ST.org || ST.org.id !== id) return;
+    // page or organisation; a section is drawn, and its handlers bound to ST.org, only while its organisation and section
+    // are still the open ones. (A section may drop its own argument from the address, as matching does with a preset.)
+    const now = decodeURIComponent(location.hash.slice(1)).split("/");
+    if (now[0] !== "org" || now[1] !== id || (now[2] || "overview") !== sec || !ST.org || ST.org.id !== id) return;
     shell(id, sec === "match" ? "matching" : sec === "report" ? "reports" : sec, body);
     afterRender[sec] && afterRender[sec](arg);
   } catch (e) {

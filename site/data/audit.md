@@ -1,7 +1,7 @@
-# Import audit — 2026-12-14T08:17:42.000Z
+# Import audit — 2026-12-14T10:17:27.000Z
 
-- Search results (types grant/cfp/cascade, status Open): 1222 rows, 1147 unique
-- Kept after topic check (topic page exists, status Open or Forthcoming, a deadline after 2026-12-14 09:17 Brussels, deadlines counted at 17:00 Brussels): 447, of which forthcoming: 227
+- Search results (types grant/cfp/cascade, status Open): 1223 rows, 1148 unique
+- Kept after topic check (topic page exists, status Open or Forthcoming, a deadline after 2026-12-14 11:17 Brussels, deadlines counted at 17:00 Brussels): 448, of which forthcoming: 228
 - Not published by design: EU external action calls 22 (the call page needs EU Login and could not be verified)
 
 ## Other sources
@@ -9,30 +9,30 @@
 - interreg.eu calls for projects (Interact / keep.eu), linked to each programme's call page: OK · listed 23, noFutureDeadline 0, linkNotVerified 1, published 22
 - EEA and Norway Grants open calls (eeagrants.org, Financial Mechanism Office): OK · listed 0, noFutureDeadline 0, linkNotVerified 0, published 0
 - ERA-LEARN call calendar (European partnerships' joint calls): OK · listed 32, horizonTopic 9, noFutureDeadline 14, linkNotVerified 0, published 9
-- UKRI Funding Finder (ukri.org): OK · listed 122, inviteOnly 2, noFutureDeadline 56, published 64
+- UKRI Funding Finder (ukri.org): OK · listed 123, inviteOnly 2, noFutureDeadline 56, published 65
 - EIT opportunities (eit.europa.eu, European Institute of Innovation and Technology): OK · listed 19, noFutureDeadline 0, linkNotVerified 0, published 14
 - ESA Business Applications funding (business.esa.int): OK · listed 8, noClosingDate 4, noFutureDeadline 0, published 4
 - Erasmus+ Programme Guide (actions managed by the national agencies): OK · guideYear 2027, rounds 4, noFutureDeadline 0, pageUnavailable 0, published 4
-- Innovation Fund of the Republic of Serbia (Fond za inovacionu delatnost): OK · listed 0, notFundingCall 0, read 0, pageUnavailable 0, closed 0, noDeadline 0, pastDeadline 0, published 0
+- Innovation Fund of the Republic of Serbia (Fond za inovacionu delatnost): OK · listed 13, notFundingCall 0, read 13, pageUnavailable 0, closed 10, noDeadline 2, pastDeadline 0, published 1
 - Ministry of Tourism and Youth of the Republic of Serbia (Ministarstvo turizma i omladine): OK · listed 73, notFundingCall 63, read 10, pageUnavailable 0, closed 0, noDeadline 5, pastDeadline 5, published 0
-- Ministry for Human and Minority Rights and Social Dialogue of the Republic of Serbia: OK · listed 0, notFundingCall 0, read 0, pageUnavailable 0, closed 0, noDeadline 0, pastDeadline 0, published 0
+- Ministry for Human and Minority Rights and Social Dialogue of the Republic of Serbia: OK · listed 20, notFundingCall 15, read 5, pageUnavailable 0, closed 0, noDeadline 1, pastDeadline 4, published 0
 - Development Agency of Serbia (Razvojna agencija Srbije): OK · listed 0, notFundingCall 0, read 0, pageUnavailable 0, closed 0, noDeadline 0, pastDeadline 0, published 0
 - Science Fund of the Republic of Serbia (Fond za nauku): OK · listed 6, notFundingCall 0, read 6, pageUnavailable 0, closed 0, noDeadline 0, pastDeadline 6, published 0
 
 - Dropped at build: 2
 - Duplicates across sources removed: 9 (EIT-seedbed-venture-catalyst-call-startups; FSTP-16961; FSTP-16962; FSTP-17237; FSTP-17238; FSTP-16641; FSTP-17101; FSTP-17044; FSTP-17002)
-- Published: 597
+- Published: 600
 - Calls with an unreviewed participation restriction (non-EU set to 'check'): 0
-- Changes since the previous import: 0 new, 0 changed, 1 closed
+- Changes since the previous import: 3 new, 0 changed, 0 closed
 
 ## Calls by programme
 - HORIZON: 324
-- UKRI: 64
+- UKRI: 65
 - ERASMUS: 56
 - OTHER: 33
 - INTERREG: 22
 - CREA: 22
-- DIGITAL: 19
+- DIGITAL: 20
 - EIT: 13
 - EDF: 9
 - PARTNERSHIPS: 9
@@ -44,13 +44,14 @@
 - EUBA: 2
 - JTM: 2
 - PPPA: 1
+- RS-IFOND: 1
 - SMP: 1
 
 ## Eligibility answers (calls × countries)
 - C: 4654
-- Y: 16560
-- N: 4331
-- P: 723
+- Y: 16589
+- N: 4421
+- P: 736
 
 ## Calls with call-specific country rules
 - HORIZON-EIC-2026-DEFENCE-01

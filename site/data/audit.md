@@ -1,7 +1,7 @@
-# Import audit — 2026-12-14T18:17:30.000Z
+# Import audit — 2026-12-14T20:17:38.000Z
 
 - Search results (types grant/cfp/cascade, status Open): 1223 rows, 1148 unique
-- Kept after topic check (topic page exists, status Open or Forthcoming, a deadline after 2026-12-14 19:17 Brussels, deadlines counted at 17:00 Brussels): 448, of which forthcoming: 228
+- Kept after topic check (topic page exists, status Open or Forthcoming, a deadline after 2026-12-14 21:17 Brussels, deadlines counted at 17:00 Brussels): 448, of which forthcoming: 228
 - Not published by design: EU external action calls 22 (the call page needs EU Login and could not be verified)
 
 ## Other sources
@@ -14,7 +14,7 @@
 - ESA Business Applications funding (business.esa.int): OK · listed 8, noClosingDate 4, noFutureDeadline 0, published 4
 - Erasmus+ Programme Guide (actions managed by the national agencies): OK · guideYear 2027, rounds 4, noFutureDeadline 0, pageUnavailable 0, published 4
 - Innovation Fund of the Republic of Serbia (Fond za inovacionu delatnost): OK · listed 13, notFundingCall 0, read 13, pageUnavailable 0, closed 10, noDeadline 2, pastDeadline 0, published 1
-- Ministry of Tourism and Youth of the Republic of Serbia (Ministarstvo turizma i omladine): OK · listed 73, notFundingCall 63, read 10, pageUnavailable 0, closed 0, noDeadline 5, pastDeadline 5, published 0
+- Ministry of Tourism and Youth of the Republic of Serbia (Ministarstvo turizma i omladine): FAILED (RuntimeError: mto.gov.rs home page unavailable), kept last good data from 2026-12-14T18:18:55.000Z · listed 73, notFundingCall 63, read 10, pageUnavailable 0, closed 0, noDeadline 5, pastDeadline 5, published 0
 - Ministry for Human and Minority Rights and Social Dialogue of the Republic of Serbia: OK · listed 20, notFundingCall 15, read 5, pageUnavailable 0, closed 0, noDeadline 1, pastDeadline 4, published 0
 - Development Agency of Serbia (Razvojna agencija Srbije): OK · listed 0, notFundingCall 0, read 0, pageUnavailable 0, closed 0, noDeadline 0, pastDeadline 0, published 0
 - Science Fund of the Republic of Serbia (Fond za nauku): OK · listed 6, notFundingCall 0, read 6, pageUnavailable 0, closed 0, noDeadline 0, pastDeadline 6, published 0

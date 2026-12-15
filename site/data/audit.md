@@ -1,7 +1,7 @@
-# Import audit — 2026-12-15T20:17:30.000Z
+# Import audit — 2026-12-15T22:17:34.000Z
 
 - Search results (types grant/cfp/cascade, status Open): 1219 rows, 1145 unique
-- Kept after topic check (topic page exists, status Open or Forthcoming, a deadline after 2026-12-15 21:17 Brussels, deadlines counted at 17:00 Brussels): 445, of which forthcoming: 214
+- Kept after topic check (topic page exists, status Open or Forthcoming, a deadline after 2026-12-15 23:17 Brussels, deadlines counted at 17:00 Brussels): 445, of which forthcoming: 214
 - Not published by design: EU external action calls 23 (the call page needs EU Login and could not be verified)
 
 ## Other sources

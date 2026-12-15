@@ -8,6 +8,7 @@ import { requestLink, verifyLink, currentUser, logout, cleanEmail, googleStart, 
 import { sendEmail, mailText } from "./email.js";
 import { cleanProfile, contextFrom, changedFields, completeness, FIELD, cleanSource, RELATIONS, sameValue } from "../../site/org/schema.js";
 import { extractFromText, researchUrl, publicFields } from "./extract.js";
+import { fetchSiteDocument, onboardState } from "./onboard.js";
 import { generateIdeas, listIdeas, updateIdea, explainFit, improveIdea, translateIdea } from "./ideas.js";
 import { listProjects, createProject, getProject, updateProject, developProject, getRevision, deleteProject } from "./projects.js";
 import { requireAccess, accessOf, isAdmin, userAccessRoute, adminRoute } from "./access.js";
@@ -316,7 +317,7 @@ export async function handleApi({ request, env, now = Date.now(), fetchImpl = fe
         const cur = await currentProfile(db, m);
         const tr = await loadTranslations(db, m.id);
         return json({ id: m.id, name: m.name, role: m.role, version: cur.version, profile: cur.profile, updatedAt: cur.updatedAt || null, completeness: completeness(cur.profile),
-          translation: tr ? translationView(cur.profile, tr) : null });
+          translation: tr ? translationView(cur.profile, tr) : null, onboarding: await onboardState({ db, env, orgId: m.id, userId: user.id, now }) });
       }
       if (M === "DELETE") {
         await requireRole(db, orgId, user, "owner");
@@ -501,6 +502,13 @@ export async function handleApi({ request, env, now = Date.now(), fetchImpl = fe
     if (sub === "research" && M === "POST") {
       const m = await requireRole(db, orgId, user, "editor");
       return await researchUrl({ env, db, org: m, user, body, now, fetchImpl, waitUntil, url: request.url });
+    }
+    // Onboarding: one document linked on the organisation's own website, chosen by the member from a stored reading's
+    // list, fetched for the member's browser to read like an uploaded file (src/org/onboard.js). Nothing is stored.
+    if (sub === "website-document" && M === "POST" && !parts[3]) {
+      requireClient(request);
+      await requireRole(db, orgId, user, "editor");
+      return await fetchSiteDocument({ db, orgId, body, fetchImpl });
     }
 
     // ----- Project Generator: the organisation's own projects (src/org/projects.js) -----

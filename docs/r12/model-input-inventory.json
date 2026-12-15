@@ -1,0 +1,129 @@
+{
+  "generated": "rebuilt from code by grep of complete({ in src/ (2026-12-08)",
+  "classes": {
+    "gated": "organisation content, built only from src/org/modelgate.js admission classes",
+    "source_reading": "reads member-supplied source text to produce pending claims; never admitted values",
+    "no_org_content": "public data or a visitor query"
+  },
+  "callSites": [
+    {
+      "file": "src/org/assistant.js",
+      "line": 239,
+      "agent": "assistant",
+      "class": "gated",
+      "inputs": "G2 attested sentences; G1 identity line and name; G3 the member question"
+    },
+    {
+      "file": "src/org/evaluate.js",
+      "line": 434,
+      "agent": "evaluate",
+      "class": "gated",
+      "inputs": "G1; G5 stamped draft (409 stale_artifact otherwise); G4 criteria"
+    },
+    {
+      "file": "src/org/evaluate.js",
+      "line": 468,
+      "agent": "evaluate",
+      "class": "gated",
+      "inputs": "G1; G5 stamped draft (409 stale_artifact otherwise); G4 criteria"
+    },
+    {
+      "file": "src/org/extract.js",
+      "line": 465,
+      "agent": "extract",
+      "class": "source_reading",
+      "inputs": "member-supplied document text; output is pending claims only"
+    },
+    {
+      "file": "src/org/extract.js",
+      "line": 661,
+      "agent": "research",
+      "class": "source_reading",
+      "inputs": "public web pages the member named; output is pending claims and page sentence lists"
+    },
+    {
+      "file": "src/org/ideas.js",
+      "line": 269,
+      "agent": "fit",
+      "class": "gated",
+      "inputs": "G1 profile block; G5 stamped idea; G4 call"
+    },
+    {
+      "file": "src/org/ideas.js",
+      "line": 392,
+      "agent": "ideas",
+      "class": "gated",
+      "inputs": "G1 profile block; G4 call texts; G5 earlier stamped ideas only"
+    },
+    {
+      "file": "src/org/ideas.js",
+      "line": 497,
+      "agent": "improve",
+      "class": "gated",
+      "inputs": "G1; G5 stamped idea; G5 evaluation of it; G4"
+    },
+    {
+      "file": "src/org/official.js",
+      "line": 155,
+      "agent": "official",
+      "class": "gated",
+      "inputs": "G1 (gateProfile); G4 official text"
+    },
+    {
+      "file": "src/org/projects.js",
+      "line": 478,
+      "agent": "project",
+      "class": "gated",
+      "inputs": "G1; G3 member submission and answers; G5 stamped or member items (X5 otherwise); project documents excluded (D15)"
+    },
+    {
+      "file": "src/org/proposal.js",
+      "line": 94,
+      "agent": "proposal",
+      "class": "gated",
+      "inputs": "G1; G5 stamped idea and draft; G3 applicant facts (pre-filled from G1 only, IA-01)"
+    },
+    {
+      "file": "src/org/proposal.js",
+      "line": 223,
+      "agent": "proposal",
+      "class": "gated",
+      "inputs": "G1; G5 stamped idea and draft; G3 applicant facts (pre-filled from G1 only, IA-01)"
+    },
+    {
+      "file": "src/org/proposal.js",
+      "line": 357,
+      "agent": "proposal",
+      "class": "gated",
+      "inputs": "G1; G5 stamped idea and draft; G3 applicant facts (pre-filled from G1 only, IA-01)"
+    },
+    {
+      "file": "src/org/translate.js",
+      "line": 163,
+      "agent": "translate",
+      "class": "gated",
+      "inputs": "G1 fields only (profile translation, D1); G5 stamped idea texts"
+    },
+    {
+      "file": "src/org/translate.js",
+      "line": 235,
+      "agent": "translate",
+      "class": "gated",
+      "inputs": "G1 fields only (profile translation, D1); G5 stamped idea texts"
+    },
+    {
+      "file": "src/queryen.js",
+      "line": 74,
+      "agent": "query",
+      "class": "no_org_content",
+      "inputs": "visitor search words"
+    },
+    {
+      "file": "src/texttr.js",
+      "line": 112,
+      "agent": "text",
+      "class": "no_org_content",
+      "inputs": "public call text"
+    }
+  ]
+}

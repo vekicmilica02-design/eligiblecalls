@@ -5,3 +5,4 @@ __pycache__/
 ingest/raw.json
 ingest/list_versions.md
 ingest.log
+browser-security-result/

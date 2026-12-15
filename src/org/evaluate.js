@@ -12,6 +12,8 @@
 // criterion whose quote is not in the text is dropped, and scores stay on an indicative 0-5 scale.
 // This is an AI-assisted indication for preparing an application, not an assessment by the funder's experts.
 
+import { roleGuard, stillAllowed } from "./roleguard.js";
+import { sealMessages, artifactAdmitted } from "./modelgate.js";
 import { complete, parseJsonObject } from "./ai.js";
 import { HttpError, json } from "./http.js";
 import { profileBlock, ideaForModel } from "./ideas.js";
@@ -373,6 +375,8 @@ export async function evaluateIdea({ env, db, org, user, profile, ideaId, body, 
   const row = await db.prepare("SELECT * FROM project_ideas WHERE id = ? AND org_id = ?").bind(ideaId, org.id).first();
   if (!row) throw new HttpError(404, "not_found");
   let draft = null; try { draft = row.proposal ? JSON.parse(row.proposal) : null; } catch { draft = null; }
+  // Remediation 12 (X5): a draft started before Remediation 12 is not sent to a model again.
+  if (draft && draft.v === 2 && !artifactAdmitted(draft)) throw new HttpError(409, "stale_artifact", { artifact: "draft" });
   // The call's title and programme and the award criteria come with the application (drafts started since the
   // criteria are kept with them); otherwise they are read from the call's own data file (src/org/callfile.js).
   const dc = draft && draft.v === 2 && draft.call && draft.call.programme ? draft.call : null;
@@ -399,7 +403,8 @@ export async function evaluateIdea({ env, db, org, user, profile, ideaId, body, 
   const all = row.evaluations ? JSON.parse(row.evaluations) : {};
   const parts = all._parts || (all._parts = {});
   const appHash = draftHash(draft);
-  const save = () => db.prepare("UPDATE project_ideas SET evaluations = ?, updated_at = ? WHERE id = ? AND org_id = ?").bind(JSON.stringify(all), now, ideaId, org.id).run();
+  const rg = roleGuard(org.id, user.id, "editor");
+  const save = async () => { await db.prepare(`UPDATE project_ideas SET evaluations = ?, updated_at = ? WHERE id = ? AND org_id = ? AND ${rg.sql}`).bind(JSON.stringify(all), now, ideaId, org.id, ...rg.args).run(); await stillAllowed(db, org.id, user.id, "editor"); };
   const finish = async (ev, model, fresh) => {
     // Erasmus+: claims about places and partner countries the application does not make (src/org/evalpoints.js).
     if (rubric.kind === "erasmus") ev = claimFix(ev, { appText: units.map((u) => unitText(draft.sections[u.key])).join("\n"), participants: draft.participants, year: rubric.guideYear, lang });
@@ -428,7 +433,7 @@ export async function evaluateIdea({ env, db, org, user, profile, ideaId, body, 
     const messages = evaluationMessages({ rubric, call, idea: null, proposal: draftDigest(draft, 9000), profile: clip(profileText, 1500), lang, application: true });
     const inputHash = textHash(messages.map((m) => m.content).join("\n"));
     if (!body.force && all[rubric.key] && all[rubric.key].inputHash === inputHash) return json({ evaluation: all[rubric.key], cached: true, done: true });
-    const r = await complete({ env, userId: user.id, messages, agent: "evaluate", maxOut: EVAL_MAX_OUT, now, fetchImpl, waitUntil, prefer: "fast" });
+    const r = await complete({ env, userId: user.id, messages: sealMessages(messages), agent: "evaluate", maxOut: EVAL_MAX_OUT, now, fetchImpl, waitUntil, prefer: "fast" });
     const ev = scoreEvaluation(rubric, parseJsonObject(r.text));
     if (!ev) throw new HttpError(502, "ai_bad_answer");
     const keys = units.map((u) => u.key);
@@ -462,7 +467,7 @@ export async function evaluateIdea({ env, db, org, user, profile, ideaId, body, 
     const charge = !st.charged || st.calls >= rubric.criteria.length * 2 + 2;
     // Erasmus+: a per-minute limit on the main model returns ai_busy (the page waits and asks again) instead of a weaker
     // model scoring the criterion; the page sends fallback: true after two waits.
-    const r = await complete({ env, userId: user.id, messages, agent: "evaluate", maxOut: CRIT_OUT, now, fetchImpl, waitUntil, prefer: "fast", charge,
+    const r = await complete({ env, userId: user.id, messages: sealMessages(messages), agent: "evaluate", maxOut: CRIT_OUT, now, fetchImpl, waitUntil, prefer: "fast", charge,
       stopOnBusy: rubric.kind === "erasmus" && body.fallback !== true });
     st.charged = st.charged || charge; st.calls++; st.fresh = true;
     item = scoreCriterion(rubric, cr, parseJsonObject(r.text), keys, partsUsed);

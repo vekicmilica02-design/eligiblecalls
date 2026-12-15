@@ -26,7 +26,10 @@
 
 import { complete, parseJsonObject } from "./ai.js";
 import { HttpError, json, randomId, utcDay } from "./http.js";
-import { profileBlock } from "./ideas.js";
+import { profileBlock, ideaForModel } from "./ideas.js";
+import { sealMessages, GATE_POLICY } from "./modelgate.js";
+import { quotaCommitStatements, ownCommit, quotaCommitted } from "./quota.js";
+import { derivedFrom } from "./derived.js";
 import { srRule } from "../core.js";
 import { pastDates, todayLine } from "./dates.js";
 import { fixPlaceNames, namedInstitution } from "./textfix.js";
@@ -173,17 +176,21 @@ const SR_MONTHS = ["januar", "februar", "mart", "april", "maj", "jun", "jul", "a
 const todayShort = (now, lang) => { const d = new Date(now); return lang === "sr" ? `${d.getUTCDate()}. ${SR_MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}.` : todayLine(now).replace(/ \(.*$/, ""); };
 
 // ---------- model ----------
+export const PROJECT_DOCS_TO_MODEL = false;
 // questions: answered follow-up questions. For the model, each answer comes with its question; for the source check
 // (answersOnly) only the member's own words count, since the question was written by the model.
 export function inputBlock(inp, questions, answersOnly = false) {
   const lines = [];
   const lab = { title: "Title", description: "Description", problem: "Problem it addresses", targetGroups: "Target groups", outcome: "Expected outcome", extra: "Other information" };
   for (const k of Object.keys(INPUT_LIMITS)) if (inp[k]) lines.push(`${lab[k]}: ${inp[k]}`);
-  for (const d of inp.docs || []) lines.push(`Document "${d.name}" (excerpt): ${clip(d.text, 2500)}`);
+  // Remediation 12 (A-06, owner decision D15, default): documents attached to a project are kept and shown, but are not
+  // model input and do not count as the member's own text: no member attested their sentences. Reversible: set
+  // PROJECT_DOCS_TO_MODEL when the owner decides otherwise (and add the attestation path for project documents).
+  if (PROJECT_DOCS_TO_MODEL) for (const d of inp.docs || []) lines.push(`Document "${d.name}" (excerpt): ${clip(d.text, 2500)}`);
   for (const q of questions || []) if (q.answer) lines.push(answersOnly ? `Answer: ${q.answer}` : `Question${q.field ? ` (about ${q.field})` : ""}: ${q.q}\nAnswer: ${q.answer}`);
   return lines.join("\n");
 }
-export const userTextOf = (inp, questions, fields) => [inputBlock(inp, questions, true), ...editedTexts(fields)].join("\n");
+export const userTextOf = (inp, questions, fields) => [inputBlock(inp, questions, true), ...editedTexts(admittedFields(fields))].join("\n");
 // Values members wrote or edited themselves count as their own text.
 function editedTexts(fields) {
   const out = [];
@@ -223,6 +230,43 @@ export function developMessages({ profile, input, questions, current, lang, now 
     "Return the JSON object.",
   ].filter(Boolean).join("\n\n");
   return [{ role: "system", content: system }, { role: "user", content: user }];
+}
+
+// Remediation 12 (IA-02, A-05): every item of a project has an id and an origin. An item is model input again only when
+// it was written by a member (origin member, or a pre-Remediation 12 member edit that no confirmation produced) or was
+// generated under the current gate policy (gp). Generated text from before Remediation 12, and text that the removed
+// "confirm" action turned into the member's, is shown but never sent to a model (X5).
+const itemId = () => randomId().slice(0, 12);
+export const itemAdmitted = (x) => !!x && typeof x === "object" && typeof x.t === "string" && (x.gp === GATE_POLICY || (x.origin === undefined && x.src === "user" && x.edited === true && !x.confirmedBy));
+export function admittedFields(fields) {
+  if (!fields) return null;
+  const out = {};
+  for (const k of ALL_FIELDS) {
+    const v = fields[k];
+    if (Array.isArray(v)) { const a = v.filter(itemAdmitted); if (a.length) out[k] = a; }
+    else if (v && itemAdmitted(v)) out[k] = v;
+  }
+  return out;
+}
+// Items made now: an id, the current stamp and their origin. Items already stamped are left as they are.
+function stampNew(fields, origin) {
+  for (const k of ALL_FIELDS) {
+    const v = fields && fields[k];
+    for (const it of Array.isArray(v) ? v : v ? [v] : []) {
+      if (!it.id) it.id = itemId();
+      if (!it.gp) { it.gp = GATE_POLICY; it.origin = origin === "member" || (it.src === "user" && it.edited) ? "member" : "generated"; }
+    }
+  }
+  return fields;
+}
+const memberItem = (t) => ({ id: itemId(), t, src: "user", edited: true, origin: "member", gp: GATE_POLICY });
+// Remediation 12 (review F-08): an edit of an item that was not the member's (generated, an assumption, or text from
+// before Remediation 12) keeps that item's origin and stamp unless the new text is a rewrite (src/org/derived.js). The
+// edited text replaces the old one; it is marked edited, but its source does not become the member's.
+const notMembers = (o) => !!o && !(o.origin === "member" || (o.origin === undefined && o.src === "user" && o.edited === true && !o.confirmedBy));
+function editOf(old, t) {
+  if (notMembers(old) && derivedFrom(t, old.t)) return { ...old, t, edited: true, derivedFrom: old.id || null };
+  return memberItem(t);
 }
 
 // The draft as the model reads it again: values and their sources, short.
@@ -328,6 +372,7 @@ export async function createProject({ db, org, user, version, body, now }) {
     const src = await db.prepare("SELECT * FROM project_ideas WHERE id = ? AND org_id = ? AND call_id <> ''").bind(String(body.from), org.id).first();
     if (!src) throw new HttpError(404, "not_found");
     const it = JSON.parse(src.idea);
+    ideaForModel(it);   // Remediation 12 (X5): a project is started only from an idea made under the current gate policy
     const ai = (t, n) => { t = clip(t, n); return t ? { t, src: checkSource(t, "ai", { userText: "", profileText: "" }) } : null; };
     const list = (v, k) => (Array.isArray(v) ? v : []).map((x) => ai(x, ITEM_MAX)).filter(Boolean).slice(0, LIST_MAX[k]);
     const fields = {
@@ -337,7 +382,8 @@ export async function createProject({ db, org, user, version, body, now }) {
     };
     for (const k of Object.keys(fields)) if (!fields[k] || (Array.isArray(fields[k]) && !fields[k].length)) delete fields[k];
     checkFields(fields, { now });
-    p = { kind: "own", stage: "developing", origin: "generated", from: src.id, input: { title: clip(it.title, INPUT_LIMITS.title), description: clip(it.concept, INPUT_LIMITS.description) },
+    stampNew(fields, "generated");
+    p = { kind: "own", stage: "developing", origin: "generated", gp: GATE_POLICY, from: src.id, input: { title: clip(it.title, INPUT_LIMITS.title), description: clip(it.concept, INPUT_LIMITS.description) },
       fields, questions: [], revisions: [], target: src.call_id, developedAt: src.created_at };
     addRevision(p, "copied", user.id, now, src.model);
   } else {
@@ -384,22 +430,29 @@ export async function updateProject({ db, org, user, pid, body, now }) {
         const items = (Array.isArray(v) ? v : []).slice(0, LIST_MAX[k]).map((x) => {
           const t = clip(typeof x === "string" ? x : x && x.t, ITEM_MAX);
           if (!t) return null;
-          return old.find((o) => o.t === t) || { t, src: "user", edited: true };   // unchanged items keep their source
+          // Remediation 12 (IA-02): an item named by its id keeps its record while its text is unchanged; changed or new
+          // text is the member's own. An item sent without an id (an older page) keeps the record of a stored item with the
+          // same text, so a re-sent generated item is never turned into the member's.
+          const byId = x && typeof x === "object" && typeof x.id === "string" ? old.find((o) => o.id === x.id) : null;
+          if (byId) return byId.t === t ? byId : editOf(byId, t);
+          const same = old.find((o) => o.t === t);
+          if (same) return same;
+          // text sent without an id: derived from a stored item that was not the member's keeps that item's origin
+          const src = old.find((o) => notMembers(o) && derivedFrom(t, o.t));
+          return src ? editOf(src, t) : memberItem(t);
         }).filter(Boolean);
         if (items.length) p.fields[k] = items; else delete p.fields[k];
       } else {
         const t = clip(typeof v === "string" ? v : v && v.t, TEXT_MAX[k]);
         if (!t) delete p.fields[k];
-        else if (!p.fields[k] || p.fields[k].t !== t) p.fields[k] = { t, src: "user", edited: true };
+        else if (!p.fields[k] || p.fields[k].t !== t) p.fields[k] = p.fields[k] ? editOf(p.fields[k], t) : memberItem(t);
       }
     }
   }
-  // A member confirms an assumption: it becomes the organisation's own statement. "field" or "field:index".
-  for (const c of Array.isArray(body.confirm) ? body.confirm.slice(0, 40) : []) {
-    const [k, j] = String(c).split(":"), v = p.fields && p.fields[k];
-    const it = Array.isArray(v) ? v[+j] : v;
-    if (it && it.src === "confirm") { it.src = "user"; it.edited = true; it.confirmedBy = user.id; }
-  }
+  // Remediation 12 (A-05): confirming an assumption is removed. It turned generated text into the member's own without
+  // the member writing it; a member who agrees with an assumption edits it (then it is their text) or leaves it as an
+  // assumption, which is never model input as the organisation's statement.
+  if (body.confirm !== undefined) throw new HttpError(410, "confirm_removed");
   if (JSON.stringify(p.fields || null) !== before) {
     addRevision(p, kind, user.id, now);
     if (p.stage === "idea") p.stage = "developing";
@@ -419,27 +472,33 @@ async function orgDailyLimit(env, db, orgId, now) {
 }
 
 // One model request: the submission (and answers, and the current draft) into a structured concept.
-export async function developProject({ env, db, org, user, profile, version, pid, body, now, fetchImpl, waitUntil }) {
+export async function developProject({ env, db, org, user, profile, version, pid, body, now, fetchImpl, waitUntil, quota = null }) {
   const r = await loadRow(db, org.id, pid), p = JSON.parse(r.idea);
   const lang = body.lang === "sr" ? "sr" : body.lang === "en" ? "en" : r.lang;
-  const markUsed = await orgDailyLimit(env, db, org.id, now);
+  const markUsed = quota ? async () => {} : await orgDailyLimit(env, db, org.id, now);
   const pb = profileBlock(profile || {});
-  const answered = (p.questions || []).filter((q) => q.answer);
+  // Remediation 12 (review F-04): a question the model wrote before Remediation 12 is not sent back; its answer (the
+  // member's own text) is, under a neutral label.
+  const answeredStored = (p.questions || []).filter((q) => q.answer);
+  const answered = answeredStored.map((q) => (q.gp === GATE_POLICY ? q : { ...q, q: "Earlier question (not shown)", field: undefined }));
   // A project started from a generated idea: its title and concept are the AI's text, not the member's.
   const generated = p.origin === "generated";
-  const messages = developMessages({ profile: pb, input: p.input || {}, questions: answered, current: draftBlock(p.fields), lang, now, generated });
+  // Remediation 12 (X5): the submission of a project started from a generated idea is that idea's text; it is model
+  // input only when the project was started under the current gate policy.
+  if (generated && p.gp !== GATE_POLICY) throw new HttpError(409, "stale_artifact", { artifact: "project" });
+  const messages = developMessages({ profile: pb, input: p.input || {}, questions: answered, current: draftBlock(admittedFields(p.fields)), lang, now, generated });
   const ctx = generated
     ? { userText: userTextOf({}, answered, p.fields), profileText: pb, aiText: inputBlock(p.input || {}, []) }
     : { userText: userTextOf(p.input || {}, answered, p.fields), profileText: pb };
   let got = null;
-  const res = await complete({ env, userId: user.id, messages, agent: "project", maxOut: DEVELOP_MAX_OUT, now, fetchImpl, waitUntil, cacheOrg: org.id,
+  const res = await complete({ env, userId: user.id, messages: sealMessages(messages), agent: "project", maxOut: DEVELOP_MAX_OUT, now, fetchImpl, waitUntil, cacheOrg: org.id,
     accept: (t) => !!(got = verifyDevelopment(parseJsonObject(t), ctx)) });
   if (!got) got = verifyDevelopment(parseJsonObject(res.text), ctx);
   if (!got) throw new HttpError(502, "ai_bad_answer");
   await res.keep();
   if (!res.cached) await markUsed();
   // Values a member wrote or confirmed stay as they are, whatever the model returned for that part.
-  const fields = got.fields;
+  const fields = stampNew(got.fields, "generated");
   for (const k of ALL_FIELDS) {
     const cur = p.fields && p.fields[k];
     if (!cur) continue;
@@ -451,18 +510,24 @@ export async function developProject({ env, db, org, user, profile, version, pid
   checkFields(fields, { now, userText: ctx.userText, profileText: pb });
   keepBudget(fields, ctx.userText, lang);
   p.fields = fields;
-  const newQ = newQuestions(got.questions.length ? got.questions : fallbackQuestions(p.input || {}, answered, lang), answered);
+  const newQ = newQuestions(got.questions.length ? got.questions : fallbackQuestions(p.input || {}, answeredStored, lang), answeredStored);
   // A date the member wrote that is already past: asked about, unless a question about it was answered already.
   const ownPast = generated ? [] : pastDates(inputBlock(p.input || {}, answered, true), now);
   if (ownPast.length) {
     const q = { q: PAST_Q[lang === "sr" ? "sr" : "en"](ownPast[0], todayShort(now, lang)), field: "duration", key: "past_date" };
-    if (!answered.some((a) => a.key === "past_date" || sameQuestion(a.q, q.q))) newQ.unshift(q);
+    if (!answeredStored.some((a) => a.key === "past_date" || sameQuestion(a.q, q.q))) newQ.unshift(q);
   }
-  p.questions = [...answered, ...newQ].slice(0, answered.length + MAX_QUESTIONS);
+  p.questions = [...answeredStored, ...newQ.map((q) => (q.gp ? q : { ...q, gp: GATE_POLICY }))].slice(0, answeredStored.length + MAX_QUESTIONS);
   p.developedAt = now;
   if (p.stage === "idea") p.stage = "developing";
   addRevision(p, "develop", user.id, now, res.model);
-  await saveRow(db, org.id, r, p, now, { lang, model: res.model || null, profile_version: version || 0 });
+  if (quota) {
+    // Remediation 12: the quota request is committed in the batch that stores the result, and the result only with it.
+    const own = ownCommit(quota.id, quota.token);
+    await db.batch([...quotaCommitStatements(db, { id: quota.id, token: quota.token, orgId: org.id, userId: user.id, now, countRun: false }),
+      db.prepare(`UPDATE project_ideas SET idea = ?, updated_at = ?, lang = ?, model = ?, profile_version = ? WHERE id = ? AND org_id = ? AND ${own.sql}`).bind(JSON.stringify(p), now, lang, res.model || null, version || 0, r.id, org.id, ...own.args)]);
+    if (!(await quotaCommitted(db, quota.id, quota.token))) throw new HttpError(409, "reservation_expired");
+  } else await saveRow(db, org.id, r, p, now, { lang, model: res.model || null, profile_version: version || 0 });
   return json({ project: projectOut(await loadRow(db, org.id, pid)), cached: !!res.cached });
 }
 

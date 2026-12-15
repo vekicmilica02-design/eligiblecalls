@@ -5,8 +5,15 @@
 // into "met": restrictions, control and security rules, rules for one role, consortium composition, activities and
 // ambiguous wording stay "to verify" or keep their own result. Every other condition still counts. Synthetic data only.
 import assert from "node:assert/strict";
-import { assess, countryReading, reconcileAiCountry, withDocument, listEntry } from "../site/org/rules.js";
+import { assess as assess0, countryReading, reconcileAiCountry, withDocument, listEntry } from "../site/org/rules.js";
+import { memberInput } from "../site/org/schema.js";
 import { verifyConditions } from "../src/org/official.js";
+
+// Remediation 12 (review F-11): a profile without provenance records is no longer read as the member's own. These test
+// profiles stand for values a member entered, so a profile given here without _meta is marked as member input
+// (memberInput). Profiles that carry _meta are passed unchanged, so the trust-filter cases still test the records.
+const asInput = (p) => (p && typeof p === "object" && !p._meta && !p._trusted ? memberInput({ ...p }) : p);
+const assess = (p, ...a) => assess0(asInput(p), ...a);
 
 const NOW = Date.parse("2026-12-01T12:00:00Z");
 let pass = 0;

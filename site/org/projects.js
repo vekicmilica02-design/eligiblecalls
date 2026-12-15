@@ -9,6 +9,8 @@
 //
 // The page code (app.js) passes its helpers in `D`, so this file draws with the same badges, scores and texts.
 
+import { projectMatchInput } from "./schema.js";
+
 const S = {
   en: {
     modeGen: "Generate project ideas", modeOwn: "Develop my idea",
@@ -25,7 +27,7 @@ const S = {
     flag: { past_date: "date already past: check it", unverified: "named institution not verified: check it" },
     develop: "Develop with AI", redevelop: "Develop again", developBusy: "The AI is developing the concept… about 20 seconds.", developed: (t) => `Developed ${t}`, cachedNote: "Nothing changed since the last development, so the stored result is shown.",
     legend: "Where each part comes from", src: { user: "Your input", profile: "From profile", ai: "AI suggestion", confirm: "To confirm" },
-    srcHelp: { user: "written or confirmed by a member", profile: "taken from the saved organisation profile", ai: "suggested by AI: check before using it", confirm: "an assumption about your organisation: confirm or change it" },
+    srcHelp: { user: "written or confirmed by a member", profile: "taken from the saved organisation profile", ai: "suggested by AI: check before using it", confirm: "an assumption about your organisation: change it to make it your own statement" },
     confirmBtn: "This is correct", conceptT: "Project concept", noConcept: "Not developed yet. Press “Develop with AI”.",
     F: { title: "Title", problem: "Problem", objectives: "Objectives", targetGroups: "Target groups", solution: "Proposed solution", activities: "Main activities", results: "Expected results", indicators: "Indicators", impact: "Impact", partners: "Possible partners and roles", duration: "Suggested duration", budget: "Budget categories" },
     edit: "Edit", editSave: "Save changes", editCancel: "Cancel", listHint: "One item per line.", saved: "Saved.",
@@ -53,7 +55,7 @@ const S = {
     flag: { past_date: "datum je već prošao: proverite ga", unverified: "imenovana institucija nije proverena: proverite je" },
     develop: "Razradi uz AI", redevelop: "Razradi ponovo", developBusy: "AI razrađuje koncept… oko 20 sekundi.", developed: (t) => `Razrađeno ${t}`, cachedNote: "Od poslednje razrade ništa se nije promenilo, pa je prikazan sačuvani rezultat.",
     legend: "Odakle potiče svaki deo", src: { user: "Vaš unos", profile: "Iz profila", ai: "Predlog AI", confirm: "Za potvrdu" },
-    srcHelp: { user: "napisao ili potvrdio član organizacije", profile: "preuzeto iz sačuvanog profila organizacije", ai: "predlog AI: proverite pre upotrebe", confirm: "pretpostavka o vašoj organizaciji: potvrdite je ili izmenite" },
+    srcHelp: { user: "napisao ili potvrdio član organizacije", profile: "preuzeto iz sačuvanog profila organizacije", ai: "predlog AI: proverite pre upotrebe", confirm: "pretpostavka o vašoj organizaciji: izmenite je da bi postala vaša izjava" },
     confirmBtn: "Ovo je tačno", conceptT: "Koncept projekta", noConcept: "Još nije razrađen. Pritisnite „Razradi uz AI“.",
     F: { title: "Naziv", problem: "Problem", objectives: "Ciljevi", targetGroups: "Ciljne grupe", solution: "Predloženo rešenje", activities: "Glavne aktivnosti", results: "Očekivani rezultati", indicators: "Pokazatelji", impact: "Uticaj", partners: "Mogući partneri i uloge", duration: "Predloženo trajanje", budget: "Kategorije budžeta" },
     edit: "Izmeni", editSave: "Sačuvaj izmene", editCancel: "Otkaži", listHint: "Svaka stavka u novom redu.", saved: "Sačuvano.",
@@ -147,10 +149,9 @@ export function makeProjects(D) {
   function matches(x) {
     const text = projectText(x);
     if (!text) return { ok: [], no: [] };
-    // The profile without its own free text (and without its English copies): the project's text decides the theme.
-    const { textEn, mission, objectives, expertise, ...rest } = matchProfile();
-    void textEn; void mission; void objectives; void expertise;
-    const prof = { ...rest, description: text };
+    // Organisation facts (trusted values only) plus this project's text as the theme (site/org/schema.js
+    // projectMatchInput). The project text is input for this match, not a profile value.
+    const prof = projectMatchInput(matchProfile(), text);
     const opts = assessOpts();
     const all = activeCalls().map((c) => ({ c, r: assess(prof, c, opts) })).map((y) => ({ ...y, th: y.r.dims.objectives.text ?? y.r.dims.objectives.s, words: y.r.dims.objectives.words || [] }))
       // At least two shared distinctive words: one common word alone is not a thematic match.
@@ -174,7 +175,8 @@ export function makeProjects(D) {
   // ---------- workspace ----------
   const valueHTML = (k, v) => {
     if (!v) return `<p class="fine">–</p>`;
-    const conf = (it, j) => (it.src === "confirm" && canEdit() ? ` <button type="button" class="linkbtn" data-confirm="${esc(k)}${j === null ? "" : ":" + j}">${esc(P("confirmBtn"))}</button>` : "");
+    // Remediation 12 (A-05): an assumption is not confirmed with a button; the member edits it to make it their own text.
+    const conf = () => "";
     // Checks made by the server (src/org/projects.js checkFields): a date already past, an institution nobody named.
     const flags = (it) => (it.flags || []).filter((f) => f === "past_date" || f === "unverified").map((f) => ` <span class="pg-flag">${esc(P("flag." + f))}</span>`).join("");
     if (Array.isArray(v)) return `<ul class="pg-list">${v.map((it, j) => `<li>${chip(it.src)} ${esc(it.t)}${flags(it)}${conf(it, j)}</li>`).join("")}</ul>`;
@@ -232,7 +234,10 @@ export function makeProjects(D) {
     const dev = document.getElementById("pgDev");
     if (dev) dev.addEventListener("click", async () => {
       const m = document.getElementById("pgDevMsg"); dev.disabled = true; opState(m, "generating", P("developBusy"));
-      try { const r = await api("POST", url + "/develop", { lang: L() }); ST.project = r.project; if (r.cached) ST.pgNote = { text: P("cachedNote") }; refresh(); }
+      // Remediation 12 (review F-13): one key per development until a definite answer (a retry reuses it).
+      const sig = url + "|" + L();
+      if (!ST.devKey || ST.devKey.sig !== sig) ST.devKey = { sig, key: "dev" + Math.random().toString(36).slice(2, 14) };
+      try { const r = await api("POST", url + "/develop", { lang: L(), requestKey: ST.devKey.key }).catch((e) => { if (e.status && e.status < 500) ST.devKey = null; throw e; }); ST.devKey = null; ST.project = r.project; if (r.cached) ST.pgNote = { text: P("cachedNote") }; refresh(); }
       catch (e) { opState(m, "failed", err(e)); dev.disabled = false; }
     });
     const ed = document.getElementById("pgEdit"), form = document.getElementById("pgEditForm");
@@ -242,11 +247,18 @@ export function makeProjects(D) {
       form.addEventListener("submit", (ev) => {
         ev.preventDefault();
         const fields = {};
-        for (const k of FIELDS) { const v = document.getElementById("pge-" + k).value; fields[k] = LISTS.has(k) ? v.split("\n").map((s) => s.trim()).filter(Boolean) : v.trim(); }
+        // Remediation 12 (IA-02): an unchanged line is sent with its item id; a changed or new line is the member's text.
+        const cur = (ST.project && ST.project.fields) || {};
+        for (const k of FIELDS) {
+          const v = document.getElementById("pge-" + k).value;
+          if (!LISTS.has(k)) { fields[k] = v.trim(); continue; }
+          const old = Array.isArray(cur[k]) ? cur[k] : [];
+          fields[k] = v.split("\n").map((s) => s.trim()).filter(Boolean).map((t, i) => (old[i] && old[i].id && old[i].t === t ? { id: old[i].id, t } : t));
+        }
         patch({ fields }, document.getElementById("pgEditMsg"));
       });
     }
-    document.querySelectorAll("[data-confirm]").forEach((b) => b.addEventListener("click", () => { b.disabled = true; patch({ confirm: [b.dataset.confirm] }); }));
+
     const q = document.getElementById("pgQ");
     if (q) q.addEventListener("submit", (ev) => {
       ev.preventDefault();

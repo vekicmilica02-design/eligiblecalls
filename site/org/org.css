@@ -78,6 +78,12 @@
 .prov { font-size: 11.5px; font-weight: 500; padding: 1px 7px; border-radius: 999px; background: var(--sunk); color: var(--muted); }
 .prov.doc, .prov.web { background: var(--part-soft); color: var(--part); }
 .prov.unver { background: var(--orange-soft); color: var(--orange); }
+.prov.ok { background: var(--green-soft, rgba(46,125,100,.15)); color: var(--ink-2); }
+.prov.auto { background: var(--sunk); color: var(--ink-2); }   /* automatic match: neutral, never styled as a member confirmation */
+.idn-box { border-left: 3px solid var(--orange); }
+.idn-box ul.idn-r { margin: .4em 0 .8em 1.1em; padding: 0; }
+.idn-box .oi-row .btn { white-space: normal; text-align: left; max-width: 100%; }
+.as-src-st { font-size: 12px; margin-left: 4px; }
 .savebar { position: sticky; bottom: 0; background: var(--bg); border-top: 1px solid var(--line); padding: 12px 0; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; z-index: 5; }
 .note { font-size: 13.5px; padding: 10px 14px; border-radius: var(--r); background: var(--sunk); color: var(--ink-2); }
 .note.ok { background: var(--yes-soft); color: var(--yes); }
@@ -88,6 +94,11 @@ table.oi-t th { text-align: left; font-size: 12.5px; color: var(--muted); font-w
 table.oi-t td { padding: 10px 10px 10px 0; border-bottom: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
 .tw { overflow-x: auto; }
 .quote { font-size: 13px; color: var(--ink-2); border-left: 3px solid var(--line); padding-left: 10px; margin: 4px 0 0; font-style: italic; }
+/* "Confirm all" review: every unverified value with its source and quote before anything is confirmed */
+.st-review { margin: 8px 0 14px; }
+.st-list { list-style: none; padding: 0; margin: 8px 0 12px; display: grid; gap: 10px; }
+.st-list li { border-top: 1px solid var(--line); padding-top: 8px; overflow-wrap: anywhere; }
+.st-list label { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
 .res { font-weight: 600; font-size: 12.5px; white-space: nowrap; }
 .res.pass { color: var(--yes); } .res.fail { color: var(--ink); text-decoration: underline; } .res.warn { color: var(--orange); } .res.unknown, .res.missing { color: var(--part); }
 .auth { max-width: 520px; padding-block: 48px 72px; display: grid; gap: 18px; }

@@ -7,12 +7,15 @@
 // Profile text and call text are data for the model: instructions inside them are not followed.
 // Ideas are AI-generated proposals and are labelled as such; only the profile and the call data are verified.
 
+import { roleGuard, stillAllowed } from "./roleguard.js";
+import { gateProfile, sealMessages, artifactAdmitted, stamp } from "./modelgate.js";
+import { quotaCommitStatements, ownCommit, quotaCommitted } from "./quota.js";
 import { tplOf, unitsOf, draftHash, tbcCount } from "../../site/org/templates.js";
 import { prepare, nextDeadline, eligibilityFor, srRule, ELIGIBILITY_WORDS } from "../core.js";
 const countryLabel = (index, cc) => (index && index.countryNames && index.countryNames[cc] ? index.countryNames[cc][0] + " (" + cc + ")" : cc);
 import { complete, parseJsonObject } from "./ai.js";
 import { HttpError, json, randomId, utcDay } from "./http.js";
-import { FIELD } from "../../site/org/schema.js";
+import { FIELD, statusOf } from "../../site/org/schema.js";
 import { rubricFor } from "../../site/org/rubric.js";
 import { loadGuidesFor } from "./evaluate.js";
 import { callData } from "./callfile.js";
@@ -24,7 +27,12 @@ import { fixPlaceNames, namedInstitution } from "./textfix.js";
 import { callRegion, mentionsRegion } from "../../site/org/geo.js";
 
 // The idea as the model may read it again (evaluation, proposal, revision): without stored translations and history.
-export const ideaForModel = (idea) => { const { tr, previous, revisions, ...rest } = idea || {}; return rest; };
+// Remediation 12 (X5): only an idea stored with the current gate-policy stamp (gp) is model input again; an idea written
+// before Remediation 12 may hold values nobody confirmed, so it is refused (409 stale_artifact) until regenerated.
+export const ideaForModel = (idea) => {
+  if (!artifactAdmitted(idea)) throw new HttpError(409, "stale_artifact", { artifact: "idea" });
+  const { tr, previous, revisions, gp, origin, ...rest } = idea || {}; void gp; void origin; return rest;
+};
 
 // The model sometimes answers in English when Serbian was asked for (or the other way round). Such an idea is
 // translated once before it is stored, so the page never mixes languages.
@@ -73,7 +81,12 @@ const money = (v) => (v ? Math.round(v).toLocaleString("en-GB") : null);
 // What the model may use about the organisation: the saved profile only (every field there was entered or approved by a member).
 const PROFILE_FIELDS = ["name", "orgType", "country", "city", "yearEstablished", "description", "mission", "objectives", "activityAreas", "targetGroups", "geoScope",
   "previousProjects", "euFunding", "erasmus", "fundingDetails", "employees", "volunteers", "expertise", "infrastructure", "capacity", "partnerCountries", "partnerships"];
-export function profileBlock(p) {
+// The profile as text for a model. A value nobody has accepted yet (taken from a document, a website or the assistant)
+// is marked, so generated text treats it as unknown and writes "(to be confirmed)" instead of stating it as a fact.
+// Remediation 12: the block is built from the gated profile only (src/org/modelgate.js G1): a value nobody confirmed
+// never reaches it, so no marker is needed.
+export function profileBlock(p0) {
+  const p = gateProfile(p0);
   const lines = [];
   for (const id of PROFILE_FIELDS) {
     const v = p[id];
@@ -254,14 +267,16 @@ export async function explainFit({ env, db, org, user, profile, ideaId, body, no
   const call = c ? callBlock(index, c, profile.country, now, { score: (JSON.parse(row.match || "{}").score) || 0, status: (JSON.parse(row.match || "{}").status) || "potential" }) : `Title: ${row.call_title || row.call_id}`;
   // Written in the idea's own language, so the stored idea is in one language; the page shows its copy in the other.
   const lang = row.lang === "en" ? "en" : "sr";
-  const r = await complete({ env, userId: user.id, messages: explanationMessages({ idea: ideaForModel(idea), call, profile: profileBlock(profile), lang }), agent: "fit", maxOut: 900, now, fetchImpl, waitUntil });
+  const r = await complete({ env, userId: user.id, messages: sealMessages(explanationMessages({ idea: ideaForModel(idea), call, profile: profileBlock(profile), lang })), agent: "fit", maxOut: 900, now, fetchImpl, waitUntil });
   const ex = cleanExplanation(parseJsonObject(r.text), idea);
   if (!ex) throw new HttpError(502, "ai_bad_answer");
   idea.fit = { ...(idea.fit || {}), explanation: { ...ex, at: now } };
   const fixed = await inLanguage({ env, user, idea, lang, now, fetchImpl, waitUntil }).catch(() => idea);
   Object.assign(idea, fixed);
   delete idea.tr;   // the copies in the other language do not have the new explanation; the page asks for a new one
-  await db.prepare("UPDATE project_ideas SET idea = ?, updated_at = ? WHERE id = ? AND org_id = ?").bind(JSON.stringify(idea), now, ideaId, org.id).run();
+  { const rg = roleGuard(org.id, user.id, "editor");
+    await db.prepare(`UPDATE project_ideas SET idea = ?, updated_at = ? WHERE id = ? AND org_id = ? AND ${rg.sql}`).bind(JSON.stringify(idea), now, ideaId, org.id, ...rg.args).run();
+    await stillAllowed(db, org.id, user.id, "editor"); }
   return json({ explanation: idea.fit.explanation, idea: rowOut(await db.prepare("SELECT * FROM project_ideas WHERE id = ?").bind(ideaId).first()) });
 }
 
@@ -303,7 +318,7 @@ export async function listIdeas(db, orgId) {
   return rows.map(rowOut);
 }
 
-export async function generateIdeas({ env, db, org, user, profile, version, body, now, fetchImpl, waitUntil, url }) {
+export async function generateIdeas({ env, db, org, user, profile, version, body, now, fetchImpl, waitUntil, url, quota = null }) {
   const missing = profileReady(profile);
   if (missing.length) throw new HttpError(400, "profile_incomplete", { fields: missing });
   const lang = body.lang === "sr" ? "sr" : "en";
@@ -336,7 +351,8 @@ export async function generateIdeas({ env, db, org, user, profile, version, body
     valid.push({ c, cand, index });
   }
   if (!valid.length) throw new HttpError(400, "no_calls");
-  const markUsed = await orgDailyLimit(env, db, org.id, now);
+  // Remediation 12: with a quota request (src/org/api.js) the organisation's daily limit is that request's record.
+  const markUsed = quota ? async () => {} : await orgDailyLimit(env, db, org.id, now);
 
   const ids = valid.map((v) => v.c.id);
   const pb = profileBlock(profile);
@@ -352,6 +368,9 @@ export async function generateIdeas({ env, db, org, user, profile, version, body
   const latest = new Map();
   for (const p of past) {
     let evs = {}, idea = null; try { evs = JSON.parse(p.evaluations || "{}"); idea = JSON.parse(p.idea); } catch { continue; }
+    // Remediation 12 (X5): an earlier idea and its evaluation are model input only when the idea carries the current
+    // gate-policy stamp; an idea from before Remediation 12 may hold values nobody confirmed.
+    if (!artifactAdmitted(idea)) continue;
     const rb = rubrics.get(p.call_id);
     const all = Object.values(evs).filter((e) => e && typeof e === "object");
     if (!all.length) continue;
@@ -376,7 +395,7 @@ export async function generateIdeas({ env, db, org, user, profile, version, body
     const messages = ideaMessages({ profile: pb, blocks: [[callBlock(v.index, v.c, profile.country, now, v.cand), ...extra].join("\n\n")], lang, ids: [id], now });
     for (let attempt = 0; ; attempt++) {
       try {
-        const r = await complete({ env, userId: user.id, messages, agent: "ideas", maxOut: IDEA_MAX_OUT, now, fetchImpl, waitUntil, accept: readable(id) });
+        const r = await complete({ env, userId: user.id, messages: sealMessages(messages), agent: "ideas", maxOut: IDEA_MAX_OUT, now, fetchImpl, waitUntil, accept: readable(id) });
         if (!used) { used = true; await markUsed(); }
         if (r.model && !models.includes(r.model)) models.push(r.model);
         const answer = parseJsonObject(r.text);
@@ -410,13 +429,20 @@ export async function generateIdeas({ env, db, org, user, profile, version, body
   }).sort((a, b) => b.rank - a.rank);
 
   const batch = randomId();
-  const stmts = [db.prepare("DELETE FROM project_ideas WHERE org_id = ? AND status = 'suggested'").bind(org.id)];
+  // Remediation 12: the quota request is committed in this batch, and every stored row depends on that commit, so a
+  // request whose reservation expired or whose member was removed stores nothing.
+  if (quota && !ranked.length) return json({ batchId: null, ideas: await listIdeas(db, org.id), generated: 0, requested: ids.length, complete: false, dropped, missing: noIdea, retried, callsUsed: ids, model: models.join(", ") || null });
+  const own = quota ? ownCommit(quota.id, quota.token) : null;
+  const stmts = [
+    ...(quota ? quotaCommitStatements(db, { id: quota.id, token: quota.token, orgId: org.id, userId: user.id, now, countRun: quota.countRun }) : []),
+    own ? db.prepare(`DELETE FROM project_ideas WHERE org_id = ? AND status = 'suggested' AND ${own.sql}`).bind(org.id, ...own.args) : db.prepare("DELETE FROM project_ideas WHERE org_id = ? AND status = 'suggested'").bind(org.id)];
   ranked.forEach((x, i) => {
     const match = { score: x.v.cand.score, status: x.v.cand.status, band: x.v.cand.band, conceptFit: x.fit, rankScore: x.rank };
-    stmts.push(db.prepare("INSERT INTO project_ideas (id, org_id, batch_id, call_id, rank, status, idea, match, notes, lang, profile_version, call_title, call_deadline, model, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'suggested', ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?)")
-      .bind(randomId(), org.id, batch, x.idea.callId, i + 1, JSON.stringify(x.idea), JSON.stringify(match), lang, version, x.v.c.t, (nextDeadline(x.v.c, now) || "").split("|")[0], x.model, user.id, now, now));
+    stmts.push(db.prepare(`INSERT INTO project_ideas (id, org_id, batch_id, call_id, rank, status, idea, match, notes, lang, profile_version, call_title, call_deadline, model, created_by, created_at, updated_at) SELECT ?, ?, ?, ?, ?, 'suggested', ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?${own ? " WHERE " + own.sql : ""}`)
+      .bind(randomId(), org.id, batch, x.idea.callId, i + 1, JSON.stringify(stamp(x.idea)), JSON.stringify(match), lang, version, x.v.c.t, (nextDeadline(x.v.c, now) || "").split("|")[0], x.model, user.id, now, now, ...(own ? own.args : [])));
   });
   await db.batch(stmts);
+  if (quota && !(await quotaCommitted(db, quota.id, quota.token))) throw new HttpError(409, "reservation_expired");
   const order = new Map(cands.map((c, i) => [c.id, i]));
   noIdea.sort((a, b) => (order.get(a.callId) ?? 99) - (order.get(b.callId) ?? 99));
   // Every selected call is accounted for: an idea, or a reason in missing. complete is false when a call got no idea.
@@ -474,7 +500,7 @@ export async function improveIdea({ env, db, org, user, profile, version, ideaId
   const match = row.match ? JSON.parse(row.match) : { score: 0, status: "potential" };
   const call = { id: row.call_id, block: callBlock(index, c, profile.country, now, match) };
   const messages = improveMessages({ idea: ideaForModel(idea), ev, call, criteria: criteriaBlock(rubric), profile: profileBlock(profile), lang, now });
-  const r = await complete({ env, userId: user.id, messages, agent: "improve", maxOut: IDEA_MAX_OUT, now, fetchImpl, waitUntil });
+  const r = await complete({ env, userId: user.id, messages: sealMessages(messages), agent: "improve", maxOut: IDEA_MAX_OUT, now, fetchImpl, waitUntil });
   const got = verifyIdeas(parseJsonObject(r.text), new Set([row.call_id]));
   if (!got.ideas.length) throw new HttpError(502, "ai_bad_answer");
   const next = checkIdea(await inLanguage({ env, user, idea: got.ideas[0], lang, now, fetchImpl, waitUntil }), { profileText: profileBlock(profile), now, lang, call: c });
@@ -483,8 +509,10 @@ export async function improveIdea({ env, db, org, user, profile, version, ideaId
   const fit = conceptFit(next.fit);
   const m = { ...match, conceptFit: fit, rankScore: rankScore(match.score || 0, fit) };
   // The earlier evaluations and proposal belong to the earlier text: the revised concept is evaluated again.
-  await db.prepare("UPDATE project_ideas SET idea = ?, match = ?, evaluations = NULL, proposal = NULL, lang = ?, profile_version = ?, model = ?, updated_at = ? WHERE id = ? AND org_id = ?")
-    .bind(JSON.stringify(next), JSON.stringify(m), lang, version, r.model || null, now, ideaId, org.id).run();
+  { const rg = roleGuard(org.id, user.id, "editor");
+    await db.prepare(`UPDATE project_ideas SET idea = ?, match = ?, evaluations = NULL, proposal = NULL, lang = ?, profile_version = ?, model = ?, updated_at = ? WHERE id = ? AND org_id = ? AND ${rg.sql}`)
+      .bind(JSON.stringify(stamp(next)), JSON.stringify(m), lang, version, r.model || null, now, ideaId, org.id, ...rg.args).run();
+    await stillAllowed(db, org.id, user.id, "editor"); }
   return json({ idea: rowOut(await db.prepare("SELECT * FROM project_ideas WHERE id = ?").bind(ideaId).first()) });
 }
 
@@ -494,6 +522,7 @@ export async function translateIdea({ env, db, org, user, ideaId, body, now, fet
   if (!row) throw new HttpError(404, "not_found");
   const lang = body.lang === "en" ? "en" : "sr";
   const idea = JSON.parse(row.idea), evs = row.evaluations ? JSON.parse(row.evaluations) : {};
+  ideaForModel(idea);   // Remediation 12 (X5): an idea without the current stamp is not sent to the translation model
   const texts = {};
   const fixSr = (t) => lang === "sr" && needsSerbianFix(Object.values(t).flat());
   // In place: a Serbian original with Croatian words or ijekavian forms is rewritten in standard Serbian.
@@ -517,7 +546,9 @@ export async function translateIdea({ env, db, org, user, ideaId, body, now, fet
     }
     if (Object.keys(it).length) { if (ideaFix) Object.assign(idea, applyIdeaTexts(idea, it)); else idea.tr = { ...(idea.tr || {}), [lang]: it }; }
     for (const [key, t] of Object.entries(et)) { if (evFix.has(key)) evs[key] = applyEvalTexts(evs[key], t); else evs[key].tr = { ...(evs[key].tr || {}), [lang]: t }; }
-    await db.prepare("UPDATE project_ideas SET idea = ?, evaluations = ? WHERE id = ? AND org_id = ?").bind(JSON.stringify(idea), JSON.stringify(evs), ideaId, org.id).run();
+    const rg = roleGuard(org.id, user.id, "viewer");
+    await db.prepare(`UPDATE project_ideas SET idea = ?, evaluations = ? WHERE id = ? AND org_id = ? AND ${rg.sql}`).bind(JSON.stringify(idea), JSON.stringify(evs), ideaId, org.id, ...rg.args).run();
+    await stillAllowed(db, org.id, user.id, "viewer");
   }
   return json({ idea: rowOut(await db.prepare("SELECT * FROM project_ideas WHERE id = ?").bind(ideaId).first()) });
 }

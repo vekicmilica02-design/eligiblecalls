@@ -1,4 +1,5 @@
 // node test/projects.test.js  (Project Generator API; no network: D1 on node:sqlite, a test double for the model)
+import { CLIENT_VERSION, GATE_POLICY } from "../src/org/policy.js";   // Remediation 12: the page version header (IA-09)
 import assert from "node:assert/strict";
 import { handleApi } from "../src/org/api.js";
 import { checkSource, support, verifyDevelopment, fallbackQuestions, cleanInput, userTextOf } from "../src/org/projects.js";
@@ -16,7 +17,7 @@ const env = {
   AI: { run: async (model, input) => { aiSeen.push(input); return sseStream([{ response: typeof aiAnswer === "function" ? aiAnswer(input) : aiAnswer }, { response: "", usage: { prompt_tokens: 2500, completion_tokens: 600 } }]); } },
 };
 async function call(method, path, { body, cookie } = {}) {
-  const h = { "content-type": "application/json", "cf-connecting-ip": "203.0.113.9", "x-requested-with": "eligiblecalls" };
+  const h = { "content-type": "application/json", "cf-connecting-ip": "203.0.113.9", "x-requested-with": "eligiblecalls", "x-ec-client": CLIENT_VERSION };
   if (cookie) h.cookie = cookie;
   const r = await handleApi({ request: new Request(BASE + path, { method, headers: h, body: body ? JSON.stringify(body) : undefined }), env, now: NOW, fetchImpl: async () => new Response("", { status: 404 }) });
   const text = await r.text();
@@ -138,11 +139,15 @@ await t("develop: structured concept, sources checked, questions, revision kept,
 });
 
 await t("edit, confirm, answer: members' values are theirs, every change is a revision, the submission is untouched", async () => {
-  let r = await call("PATCH", `/api/orgs/${o}/projects/${pid}`, { cookie: ana, body: { fields: { title: "Clean Ibar 2027" }, confirm: ["partners:1"], answers: { 0: "Yes, the city utility company collects bags on clean-up days." } } });
+  // Remediation 12 (A-05): confirming an assumption is removed (410 confirm_removed, nothing changed); the member edits an
+  // assumption to make it their own text. Changed expectation, recorded in docs/r12/test-changes.md.
+  let r = await call("PATCH", `/api/orgs/${o}/projects/${pid}`, { cookie: ana, body: { fields: { title: "Clean Ibar 2027" }, confirm: ["partners:1"], answers: { 0: "x" } } });
+  assert.equal(r.status, 410); assert.equal(r.j.error, "confirm_removed");
+  r = await call("PATCH", `/api/orgs/${o}/projects/${pid}`, { cookie: ana, body: { fields: { title: "Clean Ibar 2027" }, answers: { 0: "Yes, the city utility company collects bags on clean-up days." } } });
   assert.equal(r.status, 200, JSON.stringify(r.j));
   const p = r.j.project;
   assert.equal(p.fields.title.t, "Clean Ibar 2027"); assert.equal(p.fields.title.src, "user");
-  assert.equal(p.fields.partners[1].src, "user", "confirmed by a member");
+  assert.equal(p.fields.partners[1].src, "confirm", "an assumption stays an assumption until a member edits it");
   assert.equal(p.questions[0].answer, "Yes, the city utility company collects bags on clean-up days.");
   assert.equal(p.revisions.length, 2);
   assert.equal(p.input.title, "Clean Ibar", "the original submission stays as it was");
@@ -172,7 +177,7 @@ await t("develop again: answers go to the model as the member's words; members' 
 
 await t("from a generated idea: a copy marked as AI suggestions, the idea itself unchanged", async () => {
   const uid = env.DB._db.prepare("SELECT id FROM users WHERE email = 'ana@example.org'").get().id;
-  const idea = { callId: "CALL-X", title: "River school", concept: "Schools adopt a river stretch", problem: "Waste", objectives: ["Adopt 3 km", "Train 20 teachers"], expectedResults: ["Guide"], potentialPartners: ["School (RS)"] };
+  const idea = { callId: "CALL-X", title: "River school", concept: "Schools adopt a river stretch", problem: "Waste", objectives: ["Adopt 3 km", "Train 20 teachers"], expectedResults: ["Guide"], potentialPartners: ["School (RS)"], gp: GATE_POLICY };   // Remediation 12: made by current code (gate stamp)
   env.DB._db.prepare("INSERT INTO project_ideas (id, org_id, batch_id, call_id, rank, status, idea, match, lang, profile_version, call_title, created_by, created_at, updated_at) VALUES ('aaaaaaaaaaaaaaaaaaaaaaaa', ?, 'b', 'CALL-X', 1, 'suggested', ?, '{}', 'en', 2, 'Call X', ?, ?, ?)").run(o, JSON.stringify(idea), uid, NOW, NOW);
   const r = await call("POST", `/api/orgs/${o}/projects`, { cookie: ana, body: { from: "aaaaaaaaaaaaaaaaaaaaaaaa" } });
   assert.equal(r.status, 201, JSON.stringify(r.j));

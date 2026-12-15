@@ -1,0 +1,1005 @@
+{
+ "rule": "each id must be defined as a test case t(\"ID ...\") (or a parametrised t(`ID ...`) inside its loop) in the named file (test/org-r12-inventory.test.js T-INV-01)",
+ "tests": [
+  {
+   "id": "T-MI-01",
+   "file": "org-r12-data.test.js",
+   "title": "R4 a member save with a manual record is member_declared; the created name too"
+  },
+  {
+   "id": "T-MI-02",
+   "file": "org-r12-data.test.js",
+   "title": "R5 automatic fill, review flow, assistant and unlisted saves stay legacy with their class"
+  },
+  {
+   "id": "T-MI-03",
+   "file": "org-r12-data.test.js",
+   "title": "A-03 a whitespace-only member save after an automatic fill does not introduce the value"
+  },
+  {
+   "id": "T-MI-04",
+   "file": "org-r12-data.test.js",
+   "title": "R2 R3 malformed values and history gaps stay legacy"
+  },
+  {
+   "id": "T-MI-05",
+   "file": "org-r12-data.test.js",
+   "title": "IA-05 roll-forward: A -> B -> A gets A's record back; a value changed during the rollback is classified on its own history"
+  },
+  {
+   "id": "T-MI-06",
+   "file": "org-r12-data.test.js",
+   "title": "R1 records that carry trust are kept; non-field keys are never values"
+  },
+  {
+   "id": "T-MI-07",
+   "file": "org-r12-data.test.js",
+   "title": "dry run writes nothing and reports classes"
+  },
+  {
+   "id": "T-MI-08",
+   "file": "org-r12-data.test.js",
+   "title": "keyset paging, resumption and the query budget (IA-10)"
+  },
+  {
+   "id": "T-MI-09",
+   "file": "org-r12-data.test.js",
+   "title": "a version written by older code after the migration is rolled forward"
+  },
+  {
+   "id": "T-CB-01",
+   "file": "org-r12-data.test.js",
+   "title": "IA-14 the outcome is read back by token: a conflicting write is 409, an uncertain error is read back"
+  },
+  {
+   "id": "T-QT-01",
+   "file": "org-r12-data.test.js",
+   "title": "reserve, retry of the same key, commit, then the key returns the completed request"
+  },
+  {
+   "id": "T-QT-02",
+   "file": "org-r12-data.test.js",
+   "title": "the free run is used: a new key is 402; a released request frees nothing that was committed"
+  },
+  {
+   "id": "T-QT-03",
+   "file": "org-r12-data.test.js",
+   "title": "IA-15 idempotency per organisation: the same page key in another organisation is another request"
+  },
+  {
+   "id": "T-QT-04",
+   "file": "org-r12-data.test.js",
+   "title": "the organisation's daily limit counts reserved and committed requests; stale reservations are recovered"
+  },
+  {
+   "id": "T-QT-05",
+   "file": "org-r12-data.test.js",
+   "title": "R-D8 a member removed before the commit commits nothing"
+  },
+  {
+   "id": "T-QT-06",
+   "file": "org-r12-data.test.js",
+   "title": "a malformed page key is refused"
+  },
+  {
+   "id": "T-PJ-01",
+   "file": "org-r12-data.test.js",
+   "title": "A-05 IA-02 project confirm is removed; items are matched by id; changed text is the member's"
+  },
+  {
+   "id": "T-MG-10",
+   "file": "org-r12-inventory.test.js",
+   "title": "every model call names a known agent; every gated call is sealed by the gate"
+  },
+  {
+   "id": "T-MG-11",
+   "file": "org-r12-inventory.test.js",
+   "title": "the documented inventory equals the call sites in the code"
+  },
+  {
+   "id": "T-MG-12",
+   "file": "org-r12-inventory.test.js",
+   "title": "no gated module builds a profile block from an ungated profile"
+  },
+  {
+   "id": "T-MG-13",
+   "file": "org-r12-inventory.test.js",
+   "title": "the page's gate policy equals the server's"
+  },
+  {
+   "id": "T-INV-01",
+   "file": "org-r12-inventory.test.js",
+   "title": "every test id in the inventory is defined as a test case"
+  },
+  {
+   "id": "T-INV-02",
+   "file": "org-r12-inventory.test.js",
+   "title": "a mention is not a definition (the checker's own control)"
+  },
+  {
+   "id": "T-INV-03",
+   "file": "org-r12-inventory.test.js",
+   "title": "every mutant names killers that are defined tests"
+  },
+  {
+   "id": "T-PF-01",
+   "file": "org-r12.test.js",
+   "title": "organisation set-up: the name is member_declared"
+  },
+  {
+   "id": "T-PF-02",
+   "file": "org-r12.test.js",
+   "title": "IA-09 a write without the current page version is refused (409 client_outdated)"
+  },
+  {
+   "id": "T-PF-03",
+   "file": "org-r12.test.js",
+   "title": "a partial save changes only the named fields; a changed value is member_declared; request trust is ignored"
+  },
+  {
+   "id": "T-PF-04",
+   "file": "org-r12.test.js",
+   "title": "A-02 spacing or list order only: no change, the record stays (a legacy value stays legacy)"
+  },
+  {
+   "id": "T-PF-05",
+   "file": "org-r12.test.js",
+   "title": "IA-06 an empty value clears only when named in clear"
+  },
+  {
+   "id": "T-PF-06",
+   "file": "org-r12.test.js",
+   "title": "D3 a legacy value changes only with replace"
+  },
+  {
+   "id": "T-PF-07",
+   "file": "org-r12.test.js",
+   "title": "a stale base version is refused and nothing is written"
+  },
+  {
+   "id": "T-CL-01",
+   "file": "org-r12.test.js",
+   "title": "a reading applies nothing; a decision applies nothing; values are pending claims"
+  },
+  {
+   "id": "T-CL-02",
+   "file": "org-r12.test.js",
+   "title": "removed bulk routes: apply, Confirm all, the R11 sentence list, project confirm"
+  },
+  {
+   "id": "T-CL-03",
+   "file": "org-r12.test.js",
+   "title": "R-D6 without a member same decision a claim is not confirmable"
+  },
+  {
+   "id": "T-CL-04",
+   "file": "org-r12.test.js",
+   "title": "R-01 one claim confirmed: member_confirmed, a claim record, idempotent retry"
+  },
+  {
+   "id": "T-CL-05",
+   "file": "org-r12.test.js",
+   "title": "P2 P14 P15 body types, value hash and base version"
+  },
+  {
+   "id": "T-CL-06",
+   "file": "org-r12.test.js",
+   "title": "P0 P3 viewer, stranger and another organisation's run"
+  },
+  {
+   "id": "T-CL-07",
+   "file": "org-r12.test.js",
+   "title": "P10 another organisation's value is not confirmable"
+  },
+  {
+   "id": "T-CL-08",
+   "file": "org-r12.test.js",
+   "title": "P5 a newer reading makes the older reading's claims stale; its decision is not inherited"
+  },
+  {
+   "id": "T-CL-09",
+   "file": "org-r12.test.js",
+   "title": "P6 a reading without the current APV is stale"
+  },
+  {
+   "id": "T-CL-10",
+   "file": "org-r12.test.js",
+   "title": "P12 an altered attribution fails its seal"
+  },
+  {
+   "id": "T-CL-11",
+   "file": "org-r12.test.js",
+   "title": "a different value is replaced only with replace: true"
+  },
+  {
+   "id": "T-CL-12",
+   "file": "org-r12.test.js",
+   "title": "IA-04 a website decision without its reading does not count"
+  },
+  {
+   "id": "T-CL-13",
+   "file": "org-r12.test.js",
+   "title": "R-D6 an automatic (matched) decision is not a member decision"
+  },
+  {
+   "id": "T-LG-01",
+   "file": "org-r12.test.js",
+   "title": "R-02 one legacy value confirmed as typed becomes member_declared with its legacy class"
+  },
+  {
+   "id": "T-LG-02",
+   "file": "org-r12.test.js",
+   "title": "IA-07 legacy confirmation: empty, not legacy and malformed values are refused"
+  },
+  {
+   "id": "T-MG-01",
+   "file": "org-r12.test.js",
+   "title": "G1 profileBlock carries admitted values only (no legacy value, no marker)"
+  },
+  {
+   "id": "T-MG-02",
+   "file": "org-r12.test.js",
+   "title": "a gated agent's prompt not built by the gate is refused before any provider"
+  },
+  {
+   "id": "T-MG-03",
+   "file": "org-r12.test.js",
+   "title": "X5 an idea without the current stamp is not model input"
+  },
+  {
+   "id": "T-AS-01",
+   "file": "org-r12.test.js",
+   "title": "G2 without an attested sentence no source text reaches a model"
+  },
+  {
+   "id": "T-AS-02",
+   "file": "org-r12.test.js",
+   "title": "R-03 one attested sentence reaches the model, nothing else of the passage; the answer is one pending claim with its basis"
+  },
+  {
+   "id": "T-AS-03",
+   "file": "org-r12.test.js",
+   "title": "A-09 an answer whose basis is withdrawn or rebound is stale; R-04 withdrawal"
+  },
+  {
+   "id": "T-AS-04",
+   "file": "org-r12.test.js",
+   "title": "an identity change voids attestations (no re-binding)"
+  },
+  {
+   "id": "T-AS-05",
+   "file": "org-r12.test.js",
+   "title": "R-08 dismiss one assistant answer"
+  },
+  {
+   "id": "T-AS-06",
+   "file": "org-r12.test.js",
+   "title": "R-D6 a sentence of an undecided reading cannot be attested"
+  },
+  {
+   "id": "T-PF-08",
+   "file": "org-r12.test.js",
+   "title": "IA-01 the proposal facts pre-fill uses admitted values only"
+  },
+  {
+   "id": "T-PF-09",
+   "file": "org-r12.test.js",
+   "title": "review F-02 every organisation write needs the page version (claims, projects, proposals, assistant)"
+  },
+  {
+   "id": "T-PF-10",
+   "file": "org-r12.test.js",
+   "title": "review F-05 a legacy value is cleared only with replace"
+  },
+  {
+   "id": "T-MG-04",
+   "file": "org-r12.test.js",
+   "title": "X5 a draft without the current stamp is not written further (stale_artifact)"
+  },
+  {
+   "id": "T-ID-01",
+   "file": "org-r12.test.js",
+   "title": "IA-05 the identity revision never falls below the organisation's high-water mark"
+  },
+  {
+   "id": "T-SA-01",
+   "file": "org-r12.test.js",
+   "title": "R-05 R-06 SA1 changes no status and admits nothing"
+  },
+  {
+   "id": "T-DEL-01",
+   "file": "org-r12.test.js",
+   "title": "deleting a reading deletes its attestations; deleting the organisation deletes every Remediation 12 row"
+  },
+  {
+   "id": "C-F07-02",
+   "file": "org-r12-closure.test.js",
+   "title": "mixed identities: our sentence in another organisation's document stays tier E and names the competing organisation"
+  },
+  {
+   "id": "C-F07-03",
+   "file": "org-r12-closure.test.js",
+   "title": "appended content: a third party's text appended to our statute does not become confirmable"
+  },
+  {
+   "id": "C-F07-04",
+   "file": "org-r12-closure.test.js",
+   "title": "negative control: our own statute keeps its claims and its sentences stay attestable (no competing organisation)"
+  },
+  {
+   "id": "C-F07-05",
+   "file": "org-r12-closure.test.js",
+   "title": "an unclear sentence (no subject) is not attestable, in our own source (D13: the x record) or in a competing one"
+  },
+  {
+   "id": "C-F10-01",
+   "file": "org-r12-closure.test.js",
+   "title": "a website decision is bound to the latest reading of the host (new reading, old reading, replay)"
+  },
+  {
+   "id": "C-F10-02",
+   "file": "org-r12-closure.test.js",
+   "title": "RV-05 deciding an older website reading through the reading's own route is refused (newer_reading)"
+  },
+  {
+   "id": "C-F10-03",
+   "file": "org-r12-closure.test.js",
+   "title": "RV-05 deciding an older document reading is refused (newer_reading)"
+  },
+  {
+   "id": "C-F10-04",
+   "file": "org-r12-closure.test.js",
+   "title": "domain and redirect: a decision names the host that was read; a redirect to another domain is that domain's reading"
+  },
+  {
+   "id": "C-F10-05",
+   "file": "org-r12-closure.test.js",
+   "title": "identity and fingerprint: a reading of another organisation's site is not ours after a 'same'; an altered reading fails its seal"
+  },
+  {
+   "id": "C-F10-06",
+   "file": "org-r12-closure.test.js",
+   "title": "RV-04 the assistant sends only the attested sentences of a website reading"
+  },
+  {
+   "id": "C-F07-06",
+   "file": "org-r12-closure.test.js",
+   "title": "a website reading that states another organisation's identity: only sentences naming this organisation are attestable"
+  },
+  {
+   "id": "C-F11-01",
+   "file": "org-r12-closure.test.js",
+   "title": "a profile with missing, empty, malformed or partial _meta is read as legacy (fail-closed)"
+  },
+  {
+   "id": "C-F11-02",
+   "file": "org-r12-closure.test.js",
+   "title": "a stored version is read with _meta (GET /versions/:v)"
+  },
+  {
+   "id": "C-F15-02",
+   "file": "org-r12-closure.test.js",
+   "title": "negative control: a supported answer is confirmable as member_confirmed"
+  },
+  {
+   "id": "C-RV03-01",
+   "file": "org-r12-closure.test.js",
+   "title": "an empty basis never holds (basisHolds, the second check behind the table's CHECK constraint)"
+  },
+  {
+   "id": "C-RV12-01",
+   "file": "org-r12-closure.test.js",
+   "title": "a sentence whose wording also stands with another verdict (x record) is not attestable"
+  },
+  {
+   "id": "C-RV14-01",
+   "file": "org-r12-closure.test.js",
+   "title": "a claim from a held part is rejected (held_part) before any later check"
+  },
+  {
+   "id": "C-RV15-01",
+   "file": "org-r12-closure.test.js",
+   "title": "a sealed value that is malformed under the current rules is rejected (malformed)"
+  },
+  {
+   "id": "C-F01-01",
+   "file": "org-r12-closure.test.js",
+   "title": "idea generation: a pre-Remediation 12 idea and its evaluation are not model input; a stamped one is (control)"
+  },
+  {
+   "id": "C-F01-02",
+   "file": "org-r12-closure.test.js",
+   "title": "indirect helpers: fit explanation, improvement, translation, proposal and evaluation refuse an unstamped idea before any model call"
+  },
+  {
+   "id": "C-F01-03",
+   "file": "org-r12-closure.test.js",
+   "title": "RV-18 an answer cached under another gate policy's key is not reused; the current key is (control)"
+  },
+  {
+   "id": "C-F02-01",
+   "file": "org-r12-closure.test.js",
+   "title": "every write route refuses a page without the current version (missing, older, newer); nothing changes"
+  },
+  {
+   "id": "C-F02-02",
+   "file": "org-r12-closure.test.js",
+   "title": "replay: a repeated claim confirmation writes one version; a confirmation naming an old version after another write is refused"
+  },
+  {
+   "id": "C-F02-03",
+   "file": "org-r12-closure.test.js",
+   "title": "concurrent policy: the page's gate policy equals the server's; the page version equals the server's"
+  },
+  {
+   "id": "C-F02-04",
+   "file": "org-r12-closure.test.js",
+   "title": "RV-19 the claim confirmation route refuses an old page (route check and the organisation-wide check)"
+  },
+  {
+   "id": "C-F03-01",
+   "file": "org-r12-closure.test.js",
+   "title": "RV-08 an evaluation of a draft without the current stamp is refused before any model call"
+  },
+  {
+   "id": "C-F04-01",
+   "file": "org-r12-closure.test.js",
+   "title": "RV-06 developing a project: pre-Remediation 12 generated, 'confirmed' and question text is not sent; the member's own edit and answer are"
+  },
+  {
+   "id": "C-F04-02",
+   "file": "org-r12-closure.test.js",
+   "title": "RV-09 a project started from a generated idea and not stamped under the current policy is not developed"
+  },
+  {
+   "id": "C-F05-01",
+   "file": "org-r12-closure.test.js",
+   "title": "legacy values on save: unchanged, unrelated, partial, malformed, missing metadata, concurrent, explicit replace, explicit removal"
+  },
+  {
+   "id": "C-RV01-01",
+   "file": "org-r12-closure.test.js",
+   "title": "a member decision of another reading counts as other_run, whatever format its record has"
+  },
+  {
+   "id": "C-RV02-01",
+   "file": "org-r12-closure.test.js",
+   "title": "English copies are admitted only for admitted fields"
+  },
+  {
+   "id": "C-RV10-01",
+   "file": "org-r12-closure.test.js",
+   "title": "the translation route sends admitted fields only"
+  },
+  {
+   "id": "C-RV11-01",
+   "file": "org-r12-closure.test.js",
+   "title": "the official check uses admitted values only (prompt and verification)"
+  },
+  {
+   "id": "C-F14-02",
+   "file": "org-r12-closure.test.js",
+   "title": "RV-22 control: without a role change the same generation replaces the suggestions"
+  },
+  {
+   "id": "C-F14-03",
+   "file": "org-r12-closure.test.js",
+   "title": "fit explanation, project development, assistant, official check and translation write nothing after a role change during the call"
+  },
+  {
+   "id": "C-F08-11",
+   "file": "org-r12-closure.test.js",
+   "title": "project items: one-character, spacing, punctuation, case, order, partial and mixed edits keep the generated origin; new text is the member's"
+  },
+  {
+   "id": "C-F08-12",
+   "file": "org-r12-closure.test.js",
+   "title": "profile save: assistant text with small edits is refused (assistant_text); the member's own text is saved"
+  },
+  {
+   "id": "C-F09-11",
+   "file": "org-r12-closure.test.js",
+   "title": "a sentence with a Serbian ordinal date is attested whole (Latin and Cyrillic) and reaches the assistant whole"
+  },
+  {
+   "id": "C-F07-01",
+   "file": "org-r12-closure.test.js",
+   "title": "(parametrised) ${name}: after a member's \"same\", sentences naming no one are not confirmable and not attestable"
+  },
+  {
+   "id": "C-F15-01",
+   "file": "org-r12-closure.test.js",
+   "title": "(parametrised) an answer with ${label} is stored as unsupported and is not confirmable"
+  },
+  {
+   "id": "C-RV17-01",
+   "file": "org-r12-closure.test.js",
+   "title": "(parametrised) an assistant claim made under ${label} is not confirmable (stale_claim policy)"
+  },
+  {
+   "id": "C-F14-01",
+   "file": "org-r12-closure.test.js",
+   "title": "(parametrised) RV-22 idea generation by an editor ${label} during the model call stores nothing and keeps the earlier suggestions"
+  },
+  {
+   "id": "C-F08-02",
+   "file": "org-r12-closure-units.test.js",
+   "title": "negative: a rewrite in the member's own words is not derived; empty texts are not derived"
+  },
+  {
+   "id": "C-F08-03",
+   "file": "org-r12-closure-units.test.js",
+   "title": "the thresholds are the documented ones (jaccard 0.5, containment 0.8)"
+  },
+  {
+   "id": "C-F09-01",
+   "file": "org-r12-closure-units.test.js",
+   "title": "an ordinal date followed by a lower-case word or a month name does not end a sentence (Latin, Cyrillic, other languages)"
+  },
+  {
+   "id": "C-F09-02",
+   "file": "org-r12-closure-units.test.js",
+   "title": "negative: a year that ends a sentence still ends it (English and Serbian)"
+  },
+  {
+   "id": "C-F09-03",
+   "file": "org-r12-closure-units.test.js",
+   "title": "segmentation does not change attribution: the date sentence keeps its status, another organisation's sentence stays other"
+  },
+  {
+   "id": "C-F12-01",
+   "file": "org-r12-closure-units.test.js",
+   "title": "pagination and partial batches: done only after the pass reaches the end and the reconciliation count is 0"
+  },
+  {
+   "id": "C-F12-02",
+   "file": "org-r12-closure-units.test.js",
+   "title": "an organisation created or rolled back below the cursor during a pass: the pass ends, done is false, a new pass handles it"
+  },
+  {
+   "id": "C-F12-03",
+   "file": "org-r12-closure-units.test.js",
+   "title": "an organisation already written by Remediation 12 code is marked only: no empty version"
+  },
+  {
+   "id": "C-F12-04",
+   "file": "org-r12-closure-units.test.js",
+   "title": "skipped (current version row missing) and invalid (unreadable JSON) organisations keep done false"
+  },
+  {
+   "id": "C-F12-05",
+   "file": "org-r12-closure-units.test.js",
+   "title": "a failed write stops the run with done false; a retry from the cursor completes it (interrupted, failed, retry)"
+  },
+  {
+   "id": "C-F12-06",
+   "file": "org-r12-closure-units.test.js",
+   "title": "a concurrent change between classification and write: the write is refused, nothing is marked, the next run handles it"
+  },
+  {
+   "id": "C-F12-07",
+   "file": "org-r12-closure-units.test.js",
+   "title": "repeated runs: no duplicate versions, a dry run never reports done, the query budget holds"
+  },
+  {
+   "id": "C-F13-01",
+   "file": "org-r12-closure-units.test.js",
+   "title": "the uniqueness and lookup key is (user, operation, organisation:target:page key)"
+  },
+  {
+   "id": "C-F13-02",
+   "file": "org-r12-closure-units.test.js",
+   "title": "the same key for another organisation, project or operation is another request; the same key for the same request is the same"
+  },
+  {
+   "id": "C-F13-03",
+   "file": "org-r12-closure-units.test.js",
+   "title": "a key reused with another request body is refused (idempotency_key_reused) and never returns other work"
+  },
+  {
+   "id": "C-F13-04",
+   "file": "org-r12-closure-units.test.js",
+   "title": "the pages keep their key until a definite answer (no new key per click)"
+  },
+  {
+   "id": "C-F08-01",
+   "file": "org-r12-closure-units.test.js",
+   "title": "(parametrised) a ${label} edit of generated text is derived from it (keeps the generated origin)"
+  },
+  {
+   "id": "C-CC-01",
+   "file": "org-r12-closure.test.js",
+   "title": "an attestation reads each sentence record with its sealed digest checked: altered tag strings attest nothing"
+  },
+  {
+   "id": "C-CC-02",
+   "file": "org-r12-closure.test.js",
+   "title": "an own sentence across a released part boundary is attested under the part it starts in; held parts, other parts and altered boundary records refuse"
+  },
+  {
+   "id": "C-CC-04",
+   "file": "org-r12-closure.test.js",
+   "title": "the documents list states what each source says about its identity and why it is not identified as the organisation; it decides and changes nothing"
+  },
+  {
+   "id": "C-CC-03",
+   "file": "org-r12-closure-units.test.js",
+   "title": "every claim reason the server can give has an English and a Serbian page text"
+  },
+  {
+   "id": "C-CC-05",
+   "file": "org-r12-closure-units.test.js",
+   "title": "the status migration keeps the legacy list rule"
+  },
+  {
+   "id": "C-CC-06",
+   "file": "org-r12-closure-units.test.js",
+   "title": "the migration chain 0001..0010 and 0012 builds the Remediation 12 tables as schema.sql does; 0009 and 0010 are the delivered text"
+  },
+  {
+   "id": "C-PC-D1",
+   "file": "org-r12-phase-c.test.js",
+   "title": "control: another organisation's statute decided 'same' gives nothing (no legacy data, no decision)"
+  },
+  {
+   "id": "C-PC-A2",
+   "file": "org-r12-phase-c.test.js",
+   "title": "a legacy display name (name) without a record is no attribution name"
+  },
+  {
+   "id": "C-PC-A3",
+   "file": "org-r12-phase-c.test.js",
+   "title": "website: with a legacy legal name, the other organisation's page sentence is not among the page's own sentences and is not attestable"
+  },
+  {
+   "id": "C-PC-B2",
+   "file": "org-r12-phase-c.test.js",
+   "title": "a 'matched' decision bound to the current reading, revision and anchors still counts nowhere (claims, attestation, page state)"
+  },
+  {
+   "id": "C-PC-C1",
+   "file": "org-r12-phase-c.test.js",
+   "title": "a member's 'same' on another organisation's statute adds no name; a later document of that organisation stays third party"
+  },
+  {
+   "id": "C-PC-C2",
+   "file": "org-r12-phase-c.test.js",
+   "title": "a decision admits its own reading only: the same document read again needs a decision again"
+  },
+  {
+   "id": "C-PC-E1",
+   "file": "org-r12-phase-c.test.js",
+   "title": "a name the member declared (the name field, its own record) is an attribution name; it confirms nothing by itself and is scoped to its organisation"
+  },
+  {
+   "id": "C-PC-F1",
+   "file": "org-r12-phase-c.test.js",
+   "title": "a reading made under APV 12 is stale: no claim, no attestation, no confirmation"
+  },
+  {
+   "id": "C-PC-F2",
+   "file": "org-r12-phase-c.test.js",
+   "title": "an attestation stored under APV 12 counts for nothing: nothing reaches the model"
+  },
+  {
+   "id": "C-PC-F3",
+   "file": "org-r12-phase-c.test.js",
+   "title": "an assistant claim stored under APV 12 is not confirmable"
+  },
+  {
+   "id": "C-PC-F4",
+   "file": "org-r12-phase-c.test.js",
+   "title": "a value confirmed under APV 12 is not trusted: not admitted, not in a prompt, kept, and confirmable again as one legacy value"
+  },
+  {
+   "id": "C-PC-F5",
+   "file": "org-r12-phase-c.test.js",
+   "title": "control and edge records: APV 13 confirmed is admitted; no apv, a string apv and a lower apv are not"
+  },
+  {
+   "id": "C-PC-G1",
+   "file": "org-r12-phase-c.test.js",
+   "title": "an admitted name added: the names digest changes; the old attestation and the claims under the old names are void; an unchanged document cannot reuse a stale decision"
+  },
+  {
+   "id": "C-PC-G2",
+   "file": "org-r12-phase-c.test.js",
+   "title": "the names digest binds the admitted names only: a legacy legal name, a decision and a matched decision leave it unchanged"
+  },
+  {
+   "id": "C-PC-H1",
+   "file": "org-r12-phase-c.test.js",
+   "title": "two organisations with similar names: a decision or a legacy name in one changes nothing for the other; no claim crosses"
+  },
+  {
+   "id": "C-PC-I1",
+   "file": "org-r12-phase-c.test.js",
+   "title": "identity values count only with an admitted record: missing, malformed, partial, unknown, JSON _trusted and pre-Phase-C records fail closed"
+  },
+  {
+   "id": "C-PC-I2",
+   "file": "org-r12-phase-c.test.js",
+   "title": "a stored profile with a _trusted key and another organisation's legal name: the sentence is not own (through the API)"
+  },
+  {
+   "id": "C-PC-I3",
+   "file": "org-r12-phase-c.test.js",
+   "title": "an organisation without any admitted name: nothing of a reading is confirmable or attestable (no_admitted_name)"
+  },
+  {
+   "id": "C-PC-J1",
+   "file": "org-r12-phase-c.test.js",
+   "title": "sourceAnchors is removed: another number or seat in the source's identity block contradicts instead of widening the anchors"
+  },
+  {
+   "id": "C-PC-A1",
+   "file": "org-r12-phase-c.test.js",
+   "title": "a legacy, unrecorded or unknown-trust legal name is no attribution name: the other organisation sentence is not own, not attestable, not confirmable, not admitted (four record variants)"
+  },
+  {
+   "id": "C-PC-B1",
+   "file": "org-r12-phase-c.test.js",
+   "title": "a historical matched decision (title or label evidence, with or without revision) adds no name or anchor and makes nothing own"
+  },
+  {
+   "id": "PC01-01",
+   "file": "org-r12-pc01-pc02.test.js",
+   "title": "(brief A) the profile without _trusted: only the admitted name and country are trusted; the partner and legacy values are not used for matching or facts"
+  },
+  {
+   "id": "PC01-02",
+   "file": "org-r12-pc01-pc02.test.js",
+   "title": "(brief B to F) a stored _trusted set to"
+  },
+  {
+   "id": "PC01-03",
+   "file": "org-r12-pc01-pc02.test.js",
+   "title": "(brief E, F) the audit's score comparison: with the key the call was eligible (66) instead of insufficient (51); now both are the control result"
+  },
+  {
+   "id": "PC01-04",
+   "file": "org-r12-pc01-pc02.test.js",
+   "title": "(brief G) an ordinary save after loading a stored row with _trusted: the key is not sent to the page and the next stored version has no key; trust is unchanged"
+  },
+  {
+   "id": "PC01-05",
+   "file": "org-r12-pc01-pc02.test.js",
+   "title": "(brief G) a legacy confirmation after loading a row with _trusted stores no key and admits only the confirmed value"
+  },
+  {
+   "id": "PC01-06",
+   "file": "org-r12-pc01-pc02.test.js",
+   "title": "(brief H) API serialization: the current profile, a stored version and the save response carry no _trusted key"
+  },
+  {
+   "id": "PC01-07",
+   "file": "org-r12-pc01-pc02.test.js",
+   "title": "(brief I) proposal facts pre-fill with _trusted present: only admitted values; partner and legacy figures are not offered"
+  },
+  {
+   "id": "PC01-08",
+   "file": "org-r12-pc01-pc02.test.js",
+   "title": "(brief J) legitimate admitted values and in-memory markers still work"
+  },
+  {
+   "id": "PC01-09",
+   "file": "org-r12-pc01-pc02.test.js",
+   "title": "requests cannot create the key: create, save with the key inside and outside the profile, forged _meta"
+  },
+  {
+   "id": "PC02-01",
+   "file": "org-r12-pc01-pc02.test.js",
+   "title": "(brief A, F) a reading made under the current APV and decided by a member is usable (control)"
+  },
+  {
+   "id": "PC02-02",
+   "file": "org-r12-pc01-pc02.test.js",
+   "title": "(brief"
+  },
+  {
+   "id": "PC02-03",
+   "file": "org-r12-pc01-pc02.test.js",
+   "title": "the website: usable only when a member decided its latest reading under the current APV; otherwise the server's state"
+  },
+  {
+   "id": "PCF02-01",
+   "file": "org-r12-pcf.test.js",
+   "title": "control: a website reading under the current APV, decided by the member, is usable and the server would use it"
+  },
+  {
+   "id": "PCF02-02",
+   "file": "org-r12-pcf.test.js",
+   "title": "(A, D) a decided website reading with APV <value> (one case per stored value): needs_reread on the page, and the server refuses it for the same reason"
+  },
+  {
+   "id": "PCF02-03",
+   "file": "org-r12-pcf.test.js",
+   "title": "(B, E) a decided website whose reading was deleted: not_read on the page, no decision; the server refuses it"
+  },
+  {
+   "id": "PCF02-04",
+   "file": "org-r12-pcf.test.js",
+   "title": "a decision bound to an older website reading is not carried to a newer reading: undecided; the server refuses the newer reading"
+  },
+  {
+   "id": "BR-01",
+   "file": "browser-runner.test.js",
+   "title": "a missing suite file is MISSING, not a pass"
+  },
+  {
+   "id": "BR-02",
+   "file": "browser-runner.test.js",
+   "title": "an empty suite file is EMPTY, not a pass"
+  },
+  {
+   "id": "BR-03",
+   "file": "browser-runner.test.js",
+   "title": "a hollow suite that prints one 'ok' line and exits 0 without a result is a CRASH, not a pass"
+  },
+  {
+   "id": "BR-04",
+   "file": "browser-runner.test.js",
+   "title": "a run that leaves out a required scenario is INCOMPLETE and names it"
+  },
+  {
+   "id": "BR-05",
+   "file": "browser-runner.test.js",
+   "title": "a failed step is FAIL and is named, even with exit 0"
+  },
+  {
+   "id": "BR-06",
+   "file": "browser-runner.test.js",
+   "title": "a traceback in the output is a CRASH even when every recorded step passed"
+  },
+  {
+   "id": "BR-07",
+   "file": "browser-runner.test.js",
+   "title": "a result that did not reach its end, or recorded a crash in a scenario, is a CRASH (not FAIL, not PASS)"
+  },
+  {
+   "id": "BR-08",
+   "file": "browser-runner.test.js",
+   "title": "a non-zero exit with every step passed is FAIL"
+  },
+  {
+   "id": "BR-09",
+   "file": "browser-runner.test.js",
+   "title": "a run stopped at the time limit is a CRASH"
+  },
+  {
+   "id": "BR-10",
+   "file": "browser-runner.test.js",
+   "title": "every required scenario passed, run complete, exit 0: PASS"
+  },
+  {
+   "id": "BR-11",
+   "file": "browser-runner.test.js",
+   "title": "the older result form (a plain list of steps) is read the same way; without a result file it is a CRASH"
+  },
+  {
+   "id": "BR-12",
+   "file": "browser-runner.test.js",
+   "title": "a step counts as passed only when ok is exactly true"
+  },
+  {
+   "id": "BR-13",
+   "file": "browser-runner.test.js",
+   "title": "an inventory entry without required scenarios is refused"
+  },
+  {
+   "id": "BR-INV-01",
+   "file": "browser-runner.test.js",
+   "title": "every required suite file exists, is not empty and carries the security-suite marker; every marked suite is registered"
+  },
+  {
+   "id": "BR-INV-02",
+   "file": "browser-runner.test.js",
+   "title": "npm: test:browser runs the runner, and validate runs the node tests, the browser suites and the mutants"
+  },
+  {
+   "id": "BR-INV-03",
+   "file": "browser-runner.test.js",
+   "title": "CI: the browser-security job runs on every pull request, unconditionally, in a network namespace, and its result decides the job (AUD09-N05)"
+  },
+  {
+   "id": "BR-INV-04",
+   "file": "browser-runner.test.js",
+   "title": "isolation: _isolated.py keeps the browser, Playwright's client and the Python process on localhost; the runner probes before every suite and can require a network namespace (AUD09-N06, N07)"
+  },
+  {
+   "id": "BR-14",
+   "file": "browser-runner.test.js",
+   "title": "a step the inventory does not name makes the run fail (INVENTORY): the inventory is exactly the suite's scenarios (AUD09-N05)"
+  },
+  {
+   "id": "BR-15",
+   "file": "browser-runner.test.js",
+   "title": "a suite whose test server answered no request fails, even with every step passed (AUD09-N04)"
+  },
+  {
+   "id": "BR-INV-05",
+   "file": "browser-runner.test.js",
+   "title": "the required scenario lists are pinned: any change to test/e2e/security-suites.json must update this digest in review (AUD09-N05)"
+  },
+  {
+   "id": "T-INV-04",
+   "file": "org-r12-inventory.test.js",
+   "title": "every test file of the inventory is run by the npm test script"
+  },
+  {
+   "id": "FIN-F03-01",
+   "file": "org-r12-final.test.js",
+   "title": "amounts, dates, telephone numbers, postal codes, counts and project codes after another organisation's name are not registration numbers"
+  },
+  {
+   "id": "FIN-F03-02",
+   "file": "org-r12-final.test.js",
+   "title": "an 8-digit MB, a 9-digit PIB and a court register number after another organisation's name are its registration number"
+  },
+  {
+   "id": "FIN-F03-03",
+   "file": "org-r12-final.test.js",
+   "title": "a labelled field: two different MBs are another identity claim; two amounts are not"
+  },
+  {
+   "id": "FIN-F05-01",
+   "file": "org-r12-final.test.js",
+   "title": "the last owner cannot demote themselves through POST /members; with a second owner the change is allowed"
+  },
+  {
+   "id": "FIN-PCF01-01",
+   "file": "org-r12-final.test.js",
+   "title": "a website reading with _apv twice (13 then 12, and 12 then 13) is not current: GET /sources and the server's own use agree"
+  },
+  {
+   "id": "FIN-PCF01-02",
+   "file": "org-r12-final.test.js",
+   "title": "every reader of a stored reading (loadRun with and without fingerprints, the claim context) gives no policy version for a repeated _apv"
+  },
+  {
+   "id": "FIN-PC05-01",
+   "file": "org-r12-final.test.js",
+   "title": "attestable: without an admitted name no sentence is the organisation's own, also one the reading listed as own"
+  },
+  {
+   "id": "FIN-F09-01",
+   "file": "org-r12-final.test.js",
+   "title": "a website reading's page records are sealed: an own sentence attests; after a page record is changed in the database (a sentence added to its lists) nothing on that page attests and the assistant uses none of it"
+  },
+  {
+   "id": "FIN-PC03-01",
+   "file": "org-r12-final.test.js",
+   "title": "a legacy value whose quote names another organisation (and not this one) cannot be confirmed with one click; the member replaces it"
+  },
+  {
+   "id": "FIN-PC03-02",
+   "file": "org-r12-final.test.js",
+   "title": "a legacy value whose quote names this organisation is confirmed; the confirmed record keeps the quote"
+  },
+  {
+   "id": "T-INV-05",
+   "file": "org-r12-inventory.test.js",
+   "title": "runbook R1 names the number of commands of the npm test script"
+  },
+  {
+   "id": "FIN-PCF01-03",
+   "file": "org-r12-final.test.js",
+   "title": "a repeated _apv key written with an escape is a repeated key for GET /sources, the assistant and the claim context alike"
+  },
+  {
+   "id": "FIN-F09-02",
+   "file": "org-r12-final.test.js",
+   "title": "the page seal covers the page address: after the address of a sealed page is changed in the database, nothing of that page reaches the model"
+  },
+  {
+   "id": "FIN-PC03-03",
+   "file": "org-r12-final.test.js",
+   "title": "a legacy value whose quote names this organisation and another one is confirmable (the refusal needs a quote about another organisation only)"
+  },
+  {
+   "id": "FIN-F09-03",
+   "file": "org-r12-final.test.js",
+   "title": "after only the own-sentence list of a sealed page is changed in the database, nothing of that page reaches the model"
+  }
+ ]
+}

@@ -1,5 +1,7 @@
 // node test/project-fixes.test.js  (Project Generator and ideation fixes after the Groq test of 30 Nov 2026; no network:
 // D1 on node:sqlite, test doubles for the models)
+import { GATE_POLICY } from "../src/org/policy.js";
+import { CLIENT_VERSION } from "../src/org/policy.js";   // Remediation 12: the page version header (IA-09)
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { handleApi } from "../src/org/api.js";
@@ -125,7 +127,7 @@ const env = {
 };
 let fetchImpl = async () => new Response("", { status: 404 });
 async function call(method, path, { body, cookie } = {}) {
-  const h = { "content-type": "application/json", "cf-connecting-ip": "203.0.113.77", "x-requested-with": "eligiblecalls" };
+  const h = { "content-type": "application/json", "cf-connecting-ip": "203.0.113.77", "x-requested-with": "eligiblecalls", "x-ec-client": CLIENT_VERSION };
   if (cookie) h.cookie = cookie;
   const r = await handleApi({ request: new Request(BASE + path, { method, headers: h, body: body ? JSON.stringify(body) : undefined }), env, now: NOW, fetchImpl });
   const text = await r.text();
@@ -188,7 +190,7 @@ await t("second round: answers reach the model with their topic; repeats and set
 await t("from a generated idea: title and concept stay AI text in the copy and after developing; flags carried", async () => {
   const uid = env.DB._db.prepare("SELECT id FROM users WHERE email = 'maja@example.org'").get().id;
   const idea = { callId: "CALL-Y", title: "Inovativni edukativni paket za vodu", concept: "Edukativni modul o vodnom ciklusu za škole u Čačku",
-    objectives: ["Do kraja 2025. godine pilotirati modul u 4 škole", "Do meseca 18 platforma sa 200 korisnika"], potentialPartners: ["univerzitet u Čačku – odeljenje za hidrologiju", "regionalna vodna kompanija"] };
+    objectives: ["Do kraja 2025. godine pilotirati modul u 4 škole", "Do meseca 18 platforma sa 200 korisnika"], potentialPartners: ["univerzitet u Čačku – odeljenje za hidrologiju", "regionalna vodna kompanija"], gp: GATE_POLICY };   // Remediation 12: an idea made by current code carries the gate stamp
   env.DB._db.prepare("INSERT INTO project_ideas (id, org_id, batch_id, call_id, rank, status, idea, match, lang, profile_version, call_title, created_by, created_at, updated_at) VALUES ('bbbbbbbbbbbbbbbbbbbbbbbb', ?, 'b', 'CALL-Y', 1, 'suggested', ?, '{}', 'sr', 2, 'Call Y', ?, ?, ?)").run(o, JSON.stringify(idea), uid, NOW, NOW);
   let r = await call("POST", `/api/orgs/${o}/projects`, { cookie: maja, body: { from: "bbbbbbbbbbbbbbbbbbbbbbbb" } });
   assert.equal(r.status, 201, JSON.stringify(r.j));

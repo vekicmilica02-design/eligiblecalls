@@ -1,13 +1,20 @@
 // node test/geo-text.test.js: a call's geographic focus in matching and ideas (site/org/geo.js), and text cleaners that
 // must stay fast on any model answer (site/org/templates.js tidyText, src/texttr.js parseNumbered).
 import assert from "node:assert/strict";
-import { assess } from "../site/org/rules.js";
+import { assess as assess0 } from "../site/org/rules.js";
+import { memberInput } from "../site/org/schema.js";
 import { callRegion, profileInRegion, mentionsRegion, REGION } from "../site/org/geo.js";
 import { tidyText } from "../site/org/templates.js";
 import { parseNumbered } from "../src/texttr.js";
 import { checkIdea, callBlock } from "../src/org/ideas.js";
 import { prepare } from "../src/core.js";
 import { readFileSync } from "node:fs";
+
+// Remediation 12 (review F-11): a profile without provenance records is no longer read as the member's own. These test
+// profiles stand for values a member entered, so a profile given here without _meta is marked as member input
+// (memberInput). Profiles that carry _meta are passed unchanged, so the trust-filter cases still test the records.
+const asInput = (p) => (p && typeof p === "object" && !p._meta && !p._trusted ? memberInput({ ...p }) : p);
+const assess = (p, ...a) => assess0(asInput(p), ...a);
 
 const NOW = Date.parse("2026-12-01T00:00:00Z");
 let pass = 0;

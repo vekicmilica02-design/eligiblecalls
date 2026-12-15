@@ -4,6 +4,8 @@
 // budget is a structure in shares of the total; a total is kept only when it is within the call's stated
 // amount per project. The PDF itself is drawn in the browser from the stored JSON.
 
+import { roleGuard, stillAllowed } from "./roleguard.js";
+import { sealMessages, gateProfile, GATE_POLICY } from "./modelgate.js";
 import { nextDeadline, srRule, estTokens } from "../core.js";
 import { complete, parseJsonObject } from "./ai.js";
 import { HttpError, json } from "./http.js";
@@ -90,11 +92,13 @@ export async function makeProposal({ env, db, org, user, profile, ideaId, body, 
   const callText = c ? callBlock(index, c, profile.country, now, match).replace(/Call text \(excerpt\): .*/s, "Call text (excerpt): " + clip(c.x, 2400)) : `### ${row.call_id}\nTitle: ${row.call_title}\n(The call is no longer in the published data.)`;
   const maxPerProject = c && c.f ? c.f : null;
   const messages = proposalMessages({ idea: ideaForModel(JSON.parse(row.idea)), call: callText, profile: profileBlock(profile), lang, maxPerProject, currency: c && c.cur });
-  const r = await complete({ env, userId: user.id, messages, agent: "proposal", maxOut: 4500, now, fetchImpl, waitUntil });
+  const r = await complete({ env, userId: user.id, messages: sealMessages(messages), agent: "proposal", maxOut: 4500, now, fetchImpl, waitUntil });
   const p = cleanProposal(parseJsonObject(r.text), { maxPerProject });
   if (!p || p.incomplete) throw new HttpError(502, "ai_bad_answer", p ? { incomplete: p.incomplete } : {});
   const stored = { ...p, at: now, model: r.model || null, lang, call: { id: row.call_id, title: c ? c.t : row.call_title, programme: c ? c.p : null, deadline: c ? (nextDeadline(c, now) || "").split("|")[0] : row.call_deadline, maxPerProject, currency: (c && c.cur) || "EUR" } };
-  await db.prepare("UPDATE project_ideas SET proposal = ?, updated_at = ? WHERE id = ? AND org_id = ?").bind(JSON.stringify(stored), now, ideaId, org.id).run();
+  { const g = roleGuard(org.id, user.id, "editor");
+    await db.prepare(`UPDATE project_ideas SET proposal = ?, updated_at = ? WHERE id = ? AND org_id = ? AND ${g.sql}`).bind(JSON.stringify(stored), now, ideaId, org.id, ...g.args).run();
+    await stillAllowed(db, org.id, user.id, "editor"); }
   return json({ proposal: stored });
 }
 
@@ -219,7 +223,7 @@ async function startDraft({ env, db, org, user, profile, row, tpl, rubric, d, bo
   const idea = ideaForModel(JSON.parse(row.idea));
   for (const k of Object.keys(idea)) if (typeof idea[k] === "string") idea[k] = clip(idea[k], 600); else if (Array.isArray(idea[k])) idea[k] = idea[k].slice(0, 6).map((v) => (typeof v === "string" ? clip(v, 200) : v));
   const messages = planMessages({ tpl, call: ctx.callText(1800), profile: clip(profileBlock(profile), 2200), idea, facts, ps, rules, callMax: ctx.callMax, cur: ctx.cur });
-  const r = await complete({ env, userId: user.id, messages, agent: "proposal", maxOut: Math.max(2400, GROQ_ROOM - estTokens(messages.map((m) => m.content).join("\n")) - 200), now, fetchImpl, waitUntil, prefer: "fast" });
+  const r = await complete({ env, userId: user.id, messages: sealMessages(messages), agent: "proposal", maxOut: Math.max(2400, GROQ_ROOM - estTokens(messages.map((m) => m.content).join("\n")) - 200), now, fetchImpl, waitUntil, prefer: "fast" });
   const plan = cleanPlan(parseJsonObject(r.text), { tpl, ps, duration: facts.durationMonths, amount: facts.amount });
   if (!plan || plan.incomplete) throw new HttpError(502, "ai_bad_answer", plan ? { incomplete: plan.incomplete } : {});
   if (!facts.durationMonths) facts.durationMonths = plan.durationMonths;
@@ -231,12 +235,14 @@ async function startDraft({ env, db, org, user, profile, row, tpl, rubric, d, bo
     // The award criteria the application was written to: the evaluation scores against them without reading the
     // criteria data again.
     ...(rubric ? { rubric } : {}),
-    v: 2, template: tpl.key, ...(TEMPLATES[tpl.key] ? {} : { tpl }), lang: facts.lang, facts, participants: ps, plan, sections: {}, runs: 0, allowance: units.length * 2 + 4,
+    v: 2, gp: GATE_POLICY, template: tpl.key, ...(TEMPLATES[tpl.key] ? {} : { tpl }), lang: facts.lang, facts, participants: ps, plan, sections: {}, runs: 0, allowance: units.length * 2 + 4,
     at: now, model: r.model || null, title: plan.title,
     call: { id: row.call_id, title: ctx.c ? ctx.c.t : row.call_title, programme: ctx.c ? ctx.c.p : null, deadline: ctx.c ? (nextDeadline(ctx.c, now) || "").split("|")[0] : row.call_deadline, maxPerProject: ctx.callMax, currency: ctx.cur },
   };
   // A new application replaces the old one, and its evaluations belonged to the old text.
-  await db.prepare("UPDATE project_ideas SET proposal = ?, evaluations = NULL, updated_at = ? WHERE id = ? AND org_id = ?").bind(JSON.stringify(draft), now, row.id, org.id).run();
+  { const g = roleGuard(org.id, user.id, "editor");
+    await db.prepare(`UPDATE project_ideas SET proposal = ?, evaluations = NULL, updated_at = ? WHERE id = ? AND org_id = ? AND ${g.sql}`).bind(JSON.stringify(draft), now, row.id, org.id, ...g.args).run();
+    await stillAllowed(db, org.id, user.id, "editor"); }
   return json({ proposal: draft, units: units.map((u) => u.key), checks: checkDraft(draft, { rules, callMax: ctx.callMax }) });
 }
 
@@ -315,6 +321,9 @@ export async function writeSection({ env, db, org, user, profile, ideaId, body, 
   if (!row) throw new HttpError(404, "not_found");
   const draft = row.proposal ? JSON.parse(row.proposal) : null;
   if (!draft || draft.v !== 2) throw new HttpError(409, "no_draft");
+  // Remediation 12 (X5): a draft started before Remediation 12 holds a plan written from unconfirmed values; it is not
+  // model input again (409 stale_artifact: the member starts a new draft).
+  if (draft.gp !== GATE_POLICY) throw new HttpError(409, "stale_artifact", { artifact: "draft" });
   const tpl = tplOf(draft);
   const units = unitsOf(tpl, draft.plan, draft.facts.lang);
   const unit = units.find((u) => u.key === String(body.key || ""));
@@ -350,13 +359,15 @@ export async function writeSection({ env, db, org, user, profile, ideaId, body, 
   const lang = unit.english ? "en" : draft.facts.lang;
   const { messages, maxOut } = fitRequest((cn, pn, pl) => sectionMessages({ tpl, unit, draft, call: callText(revise ? Math.round(cn / 2) : wide ? cn + 600 : cn), profile: clip(profileBlock(profile), revise ? Math.round(pn / 2) : pn), others, planMax: revise ? Math.round(pl * 0.6) : pl, revise }), unit, lang);
   const charge = (draft.runs || 0) >= (draft.allowance || units.length * 2);
-  const r = await complete({ env, userId: user.id, messages, agent: "proposal", maxOut, now, fetchImpl, waitUntil, prefer: "fast", charge });
+  const r = await complete({ env, userId: user.id, messages: sealMessages(messages), agent: "proposal", maxOut, now, fetchImpl, waitUntil, prefer: "fast", charge });
   const sec = cleanSection(r.text, unit, tpl);
   if (!sec) throw new HttpError(502, "ai_bad_answer");
   const stored = { ...sec, title: unit.n ? `${unit.n} ${unit.title}${unit.part ? " · " + unit.part : ""}` : `${unit.section}${unit.sub ? " · " + unit.sub : ""}${unit.ref ? " · " + unit.ref : ""}${unit.english ? " (English)" : ""}`, at: now, model: r.model || null, edited: false, ...(revise ? { improved: true } : {}) };
   // Only this unit and the run counter change, so a unit written in another tab is not overwritten.
-  await db.prepare("UPDATE project_ideas SET proposal = json_set(proposal, '$.sections.' || ?, json(?), '$.runs', COALESCE(json_extract(proposal, '$.runs'), 0) + 1), updated_at = ? WHERE id = ? AND org_id = ?")
-    .bind(unit.key, JSON.stringify(stored), now, row.id, org.id).run();
+  { const g = roleGuard(org.id, user.id, "editor");
+    await db.prepare(`UPDATE project_ideas SET proposal = json_set(proposal, '$.sections.' || ?, json(?), '$.runs', COALESCE(json_extract(proposal, '$.runs'), 0) + 1), updated_at = ? WHERE id = ? AND org_id = ? AND ${g.sql}`)
+      .bind(unit.key, JSON.stringify(stored), now, row.id, org.id, ...g.args).run();
+    await stillAllowed(db, org.id, user.id, "editor"); }
   const written = units.filter((u) => u.key === unit.key || (draft.sections[u.key] && draft.sections[u.key].text)).length;
   return json({ key: unit.key, section: stored, written, total: units.length, charged: charge });
 }

@@ -1,4 +1,6 @@
 // node test/org-api.test.js  (no network: D1 on node:sqlite, test doubles for the model and web pages)
+import { CLIENT_VERSION, GATE_POLICY } from "../src/org/policy.js";
+import { memberInput } from "../site/org/schema.js";   // Remediation 12: the page version header (IA-09)
 import assert from "node:assert/strict";
 import { handleApi } from "../src/org/api.js";
 import { _resetTaxonomy } from "../src/org/http.js";
@@ -7,7 +9,7 @@ import { parseJsonObject, complete } from "../src/org/ai.js";
 import { officialCountryOk } from "../src/org/ideas.js";
 import { GROQ_FREE } from "../src/providers.js";
 import { contextFrom, FIELD } from "../site/org/schema.js";
-import { mockD1, mockAssets, sseStream, mockFetch } from "./mocks.js";
+import { mockD1, mockAssets, sseStream, mockFetch, TEST_FINGERPRINT_KEY } from "./mocks.js";
 import { readFileSync, existsSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -29,7 +31,7 @@ let NOW = Date.parse("2026-11-13T12:00:00Z");
 let aiAnswer = "{}";
 const aiSeen = [];
 const env = {
-  DB: mockD1(), ASSETS: mockAssets(), DEV_LOGIN_LINKS: "1", EMAIL_LOGIN: "1", ADMIN_EMAILS: "admin@example.org",
+  DB: mockD1(), ASSETS: mockAssets(), ORG_FINGERPRINT_KEY: TEST_FINGERPRINT_KEY, DEV_LOGIN_LINKS: "1", EMAIL_LOGIN: "1", ADMIN_EMAILS: "admin@example.org",
   GOOGLE_CLIENT_ID: "client-123.apps.googleusercontent.com", GOOGLE_CLIENT_SECRET: "secret", SITE_URL: "https://eligiblecalls.pages.dev",
   AI: { run: async (model, input) => { aiSeen.push(input); return sseStream([{ response: typeof aiAnswer === "function" ? aiAnswer(input) : aiAnswer }, { response: "", usage: { prompt_tokens: 3000, completion_tokens: 400 } }]); } },
 };
@@ -44,6 +46,7 @@ const fetchImpl = async (url, init) => {
 async function call(method, path, { body, cookie, csrf = true, headers = {} } = {}) {
   const h = { "content-type": "application/json", "cf-connecting-ip": "203.0.113.9", ...headers };
   if (csrf) h["x-requested-with"] = "eligiblecalls";
+  h["x-ec-client"] = CLIENT_VERSION;   // Remediation 12 (IA-09): the current page version
   if (cookie) h.cookie = cookie;
   const req = new Request(BASE + path, { method, headers: h, body: body ? JSON.stringify(body) : undefined });
   const r = await handleApi({ request: req, env, now: NOW, fetchImpl });
@@ -140,7 +143,9 @@ await t("two profile saves at the same moment on the same version: one is writte
     assert.deepEqual([a.status, b.status].sort(), [200, 409]);
     const won = a.status === 200 ? "Novi Sad" : "Niš", lost = a.status === 200 ? b : a;
     assert.equal(lost.j.error, "version_conflict");
-    assert.equal(lost.j.version, undefined, "refused by the conditional write, not by the version check before it");
+    // Remediation 12 (IA-14): the conditional write's outcome is read back by token, and the refusal names the version
+    // now current (2). Both saves passed the version check (readers === 2), so the conditional write refused this one.
+    assert.equal(lost.j.version, 2, "refused by the conditional write after both passed the version check");
     db.prepare = realPrepare; db.batch = realBatch;
     const g = await call("GET", `/api/orgs/${o}`, { cookie: u });
     assert.equal(g.j.version, 2); assert.equal(g.j.profile.city, won);
@@ -208,38 +213,48 @@ await t("document extraction: quotes checked against the text, personal numbers 
   assert.ok(!JSON.stringify(env.DB._db.prepare("SELECT * FROM extractions").all()).includes("Ignore all previous"), "document text is not stored");
 });
 
+// Remediation 12: the automatic fill, "Use anyway" and "keep" are removed (410 apply_removed). This test keeps its
+// purpose (nothing from a source is written without the member; the member's choice writes exactly the values chosen)
+// on the claim flow: the reading and the decision write no value; each value is a claim confirmed on its own. Changed
+// expectations are recorded in docs/r12/test-changes.md.
 await t("automatic fill: reliable values fill empty fields with their source; differing values become conflicts; doubtful ones are listed", async () => {
   const list = (await call("GET", `/api/orgs/${org}/extractions`, { cookie: alice })).j.extractions;
   const run = list.find((x) => x.sourceName === "Statut.pdf");
   assert.equal((await call("POST", `/api/orgs/${org}/extractions/${run.id}/apply`, { cookie: undefined })).status, 401);
   const before = (await call("GET", `/api/orgs/${org}`, { cookie: alice })).j;
   let r = await call("POST", `/api/orgs/${org}/extractions/${run.id}/apply`, { cookie: alice, body: {} });
+  assert.equal(r.status, 410); assert.equal(r.j.error, "apply_removed");
+  assert.equal((await call("GET", `/api/orgs/${org}`, { cookie: alice })).j.version, before.version, "nothing written");
+  let cl = (await call("GET", `/api/orgs/${org}/claims`, { cookie: alice })).j.claims.filter((c) => c.originId === run.id);
+  assert.ok(cl.length && cl.every((c) => c.state !== "pending"), "no claim is confirmable before a member decides the source " + JSON.stringify(cl.map((c) => [c.field, c.state])));
+  r = await call("POST", `/api/orgs/${org}/extractions/${run.id}/identity`, { cookie: alice, body: { decision: "same" } });
   assert.equal(r.status, 200, JSON.stringify(r.j));
-  const res = r.j.result;
-  assert.deepEqual(res.filled.map((f) => f.id).sort(), ["targetGroups", "yearEstablished"]);
-  assert.deepEqual(res.conflicts.map((c) => [c.id, c.current, c.proposed]), [["name", "Udruženje Mladi", "Udruženje građana Mladi za Novi Sad"]], "an existing different name is not overwritten");
-  assert.deepEqual(res.notApplied.map((c) => [c.id, c.why]), [["employees", "quote_not_found"]]);
   let p = (await call("GET", `/api/orgs/${org}`, { cookie: alice })).j;
-  assert.equal(p.version, before.version + 1);
-  assert.equal(p.profile.yearEstablished, 2014); assert.equal(p.profile.name, "Udruženje Mladi"); assert.equal(p.profile.employees, undefined);
-  assert.equal(p.profile._meta.yearEstablished.source, "document"); assert.equal(p.profile._meta.yearEstablished.sourceName, "Statut.pdf");
-  assert.equal(p.profile._meta.yearEstablished.verified, false); assert.match(p.profile._meta.yearEstablished.evidence, /2014/);
-  // the user takes the found name; the conflict leaves the list and the old name is replaced
-  r = await call("POST", `/api/orgs/${org}/extractions/${run.id}/apply`, { cookie: alice, body: { take: ["name"] } });
-  assert.deepEqual(r.j.result.conflicts, []); assert.ok(r.j.result.filled.some((f) => f.id === "name" && f.replaced === "Udruženje Mladi"));
+  assert.equal(p.version, before.version + 1, "one version for the decision; no fill");
+  assert.equal(p.profile._sources[run.fields._key || "doc:run-" + run.id].decision, "same");
+  assert.equal(p.profile.yearEstablished, undefined); assert.equal(p.profile.targetGroups, undefined); assert.equal(p.profile.name, "Udruženje Mladi");
+  cl = (await call("GET", `/api/orgs/${org}/claims`, { cookie: alice })).j.claims.filter((c) => c.originId === run.id);
+  const st = Object.fromEntries(cl.map((c) => [c.field, c.state]));
+  assert.equal(st.employees, "rejected", "a quote that is not in the document " + JSON.stringify(cl.map((c) => [c.field, c.state, c.reason])));
+  // the member confirms the year, one claim
+  const year = cl.find((c) => c.field === "yearEstablished");
+  assert.equal(year.state, "pending", JSON.stringify(year));
+  r = await call("POST", `/api/orgs/${org}/claims/confirm`, { cookie: alice, body: { origin: "run", originId: run.id, field: "yearEstablished", valueHash: year.hash, baseVersion: p.version } });
+  assert.equal(r.status, 200, JSON.stringify(r.j));
   p = (await call("GET", `/api/orgs/${org}`, { cookie: alice })).j;
-  assert.equal(p.profile.name, "Udruženje građana Mladi za Novi Sad");
-  // keeping the current value only closes the item
-  r = await call("POST", `/api/orgs/${org}/extractions/${run.id}/apply`, { cookie: alice, body: { keep: ["employees"] } });
-  assert.deepEqual(r.j.result.notApplied, []); assert.deepEqual(r.j.result.kept, ["employees"]);
-  assert.equal((await call("GET", `/api/orgs/${org}`, { cookie: alice })).j.version, p.version, "nothing to write, no new version");
-  const again = (await call("GET", `/api/orgs/${org}/extractions`, { cookie: alice })).j.extractions.find((x) => x.id === run.id);
-  assert.equal(again.status, "applied"); assert.equal(again.result.filled.length, 3);
-  // viewers cannot apply
-  const vw = await signIn("viewer-fill@example.org");
+  assert.equal(p.profile.yearEstablished, 2014); assert.equal(p.profile._meta.yearEstablished.source, "document"); assert.equal(p.profile._meta.yearEstablished.sourceName, "Statut.pdf");
+  assert.equal(p.profile._meta.yearEstablished.trust, "member_confirmed"); assert.match(p.profile._meta.yearEstablished.evidence, /2014/);
+  assert.equal(p.profile.targetGroups, undefined, "only the value confirmed"); assert.equal(p.profile.employees, undefined);
+  // the found name replaces the member's name only with replace
+  const name = cl.find((c) => c.field === "name");
+  if (name && name.state === "pending") {
+    r = await call("POST", `/api/orgs/${org}/claims/confirm`, { cookie: alice, body: { origin: "run", originId: run.id, field: "name", valueHash: name.hash, baseVersion: p.version } });
+    assert.equal(r.status, 409); assert.equal(r.j.error, "replace_required");
+  }
+  // viewers cannot confirm
   await call("POST", `/api/orgs/${org}/members`, { cookie: alice, body: { email: "viewer-fill@example.org", role: "viewer" } });
-  assert.equal((await call("POST", `/api/orgs/${org}/extractions/${run.id}/apply`, { cookie: await signIn("viewer-fill@example.org"), body: {} })).status, 403);
-  void vw;
+  const vw = await signIn("viewer-fill@example.org");
+  assert.equal((await call("POST", `/api/orgs/${org}/claims/confirm`, { cookie: vw, body: { origin: "run", originId: run.id, field: "targetGroups", valueHash: "0".repeat(64), baseVersion: p.version } })).status, 403);
 });
 
 await t("saved reports: editors save a snapshot with the profile version; viewers read; note, delete, validation", async () => {
@@ -636,10 +651,10 @@ await t("evaluation reads the full application, one award criterion at a time: H
       const gen = TEMPLATES[tpl.key] ? null : generalTemplate(rb, null);
       const t2 = gen || tpl, units = unitsOf(t2, plan, "en");
       const sections = Object.fromEntries(units.map((x) => [x.key, { title: x.key, text: `PART-${x.key} The association will train youth workers. Budget (to be confirmed).` }]));
-      proposal = JSON.stringify({ v: 2, template: t2.key, ...(gen ? { tpl: gen } : {}), lang: "en", facts: { lang: "en", partners: [], trl: {} }, participants: [{ code: "P1", name: "Ivo org", country: "Serbia" }], plan, sections, runs: units.length, allowance: units.length * 2 + 4, at: NOW, call: { id: callId } });
+      proposal = JSON.stringify({ v: 2, gp: GATE_POLICY, template: t2.key, ...(gen ? { tpl: gen } : {}), lang: "en", facts: { lang: "en", partners: [], trl: {} }, participants: [{ code: "P1", name: "Ivo org", country: "Serbia" }], plan, sections, runs: units.length, allowance: units.length * 2 + 4, at: NOW, call: { id: callId } });
     }
     env.DB.prepare("INSERT INTO project_ideas (id, org_id, batch_id, call_id, rank, status, idea, match, lang, profile_version, call_title, created_by, created_at, updated_at, proposal) VALUES (?, ?, 'b', ?, 1, 'saved', ?, '{}', 'en', 2, ?, ?, ?, ?, ?)")
-      .bind(id, o, callId, JSON.stringify({ callId, title: "Idea", concept: "c", fit: { alignment: 5, reasons: "SELF-RATING-MARKER" } }), "Call " + callId, uid, NOW, NOW, proposal).run();
+      .bind(id, o, callId, JSON.stringify({ gp: GATE_POLICY, callId, title: "Idea", concept: "c", fit: { alignment: 5, reasons: "SELF-RATING-MARKER" }, gp: GATE_POLICY }), "Call " + callId, uid, NOW, NOW, proposal).run();
     return id;
   };
   // every criterion of the call in order, the AI answer of each given by score
@@ -777,7 +792,7 @@ await t("application details suggested from the call, the idea and the profile; 
   const he = TEMPLATES["HE-RIA-IA"];
   const call = { funding: { minPerGrant: 1500000, maxPerGrant: 1500000 }, conditions: "Eligible costs will take the form of a lump sum as defined in the Decision of 7 July 2021. Information on the outcome of the evaluation: Maximum 5 months from the final date for submission.",
     description: "Activities are expected to start at TRL 4-5 and achieve TRL 6 by the end of the project." };
-  const s = suggestFacts({ tpl: he, call, idea: { potentialPartners: ["University | AI lab", "Energy utility"] }, profile: { employees: 40, expertise: "Energy data", previousProjects: "EU project X", infrastructure: "Lab" } });
+  const s = suggestFacts({ tpl: he, call, idea: { potentialPartners: ["University | AI lab", "Energy utility"] }, profile: memberInput({ employees: 40, expertise: "Energy data", previousProjects: "EU project X", infrastructure: "Lab" }) });   // Remediation 12 (F-11): member-entered values are marked explicitly
   assert.deepEqual([s.values.durationMonths, s.why.durationMonths, s.values.amount, s.why.amount, s.values.lumpSumFunding, s.values.trl], [36, "usual", 1500000, "callMax", true, { start: 4, end: 6 }]);
   assert.equal(s.values.partners, "(partner to be confirmed) |  | University / AI lab | \n(partner to be confirmed) |  | Energy utility | ");
   assert.deepEqual([s.values.team, s.values.track, s.values.extra], ["Staff: 40\nEnergy data", "EU project X", "Infrastructure and resources: Lab"]);
@@ -871,7 +886,7 @@ await t("official eligibility check: quotes verified against the official text, 
   // concept fit explanation: a generic answer is rejected, a specific one is stored with the idea
   const iid = "idea-fx-" + o.slice(0, 6);
   env.DB.prepare("INSERT INTO project_ideas (id, org_id, batch_id, call_id, rank, status, idea, match, lang, profile_version, call_title, created_by, created_at, updated_at) VALUES (?, ?, 'b', ?, 1, 'saved', ?, '{}', 'en', 2, 'Call', 'x', ?, ?)")
-    .bind(iid, o, cid, JSON.stringify({ callId: cid, title: "Documentary slate for regional broadcasters", concept: "Three documentaries co-developed with regional broadcasters.", objectives: ["Develop three documentaries", "Sign two broadcaster letters"], activities: ["Script workshops"], fit: { alignment: 4, priorities: 3, feasibility: 3, impact: 4 } }), NOW, NOW).run();
+    .bind(iid, o, cid, JSON.stringify({ gp: GATE_POLICY, callId: cid, title: "Documentary slate for regional broadcasters", concept: "Three documentaries co-developed with regional broadcasters.", objectives: ["Develop three documentaries", "Sign two broadcaster letters"], activities: ["Script workshops"], fit: { alignment: 4, priorities: 3, feasibility: 3, impact: 4 } }), NOW, NOW).run();
   aiAnswer = JSON.stringify({ summary: "This is a good project that fits the call well.", strengths: ["Good fit"], weaknesses: ["Could be better"], improve: ["Improve it"] });
   assert.equal((await call("POST", `/api/orgs/${o}/ideas/${iid}/fit-explanation`, { cookie: u, body: {} })).j.error, "ai_bad_answer");
   assert.equal((await call("POST", `/api/orgs/${o}/ideas/${iid}/fit-explanation`, { cookie: v, body: {} })).status, 403);
@@ -1101,7 +1116,7 @@ await t("AI chain for organisation work: no retired Groq models; a per-minute li
   const tpm = (m) => `Rate limit reached for model \`${m}\` on tokens per minute (TPM): Limit 8000, Used 6000, Requested 5000.`;
   const run = async (byModel, extra = {}) => {
     const env = { DB: mockD1(), GROQ_API_KEY: "test", ...extra };
-    try { await complete({ env, userId: "u1", messages: [{ role: "user", content: "Статут удружења." }], maxOut: 300, now: Date.parse("2026-11-15T12:00:00Z"), fetchImpl: mockFetch([], { groqByModel: byModel }) }); return "ok"; }
+    try { await complete({ env, userId: "u1", agent: "text", messages: [{ role: "user", content: "Статут удружења." }], maxOut: 300, now: Date.parse("2026-11-15T12:00:00Z"), fetchImpl: mockFetch([], { groqByModel: byModel }) }); return "ok"; }
     catch (e) { return e.code || e.message; }
   };
   const warn = console.warn; console.warn = () => {};
@@ -1112,24 +1127,24 @@ await t("AI chain for organisation work: no retired Groq models; a per-minute li
     assert.equal(await run({}), "ok");
     // an empty answer is a failure of that provider: the next one is asked
     let env2 = { DB: mockD1(), GROQ_API_KEY: "test" }, seen = [];
-    const r2 = await complete({ env: env2, userId: "u1", messages: [{ role: "user", content: "x" }], maxOut: 300, now: Date.parse("2026-11-15T12:00:00Z"), fetchImpl: mockFetch(seen, { groqByModel: { "openai/gpt-oss-120b": "empty" } }) });
+    const r2 = await complete({ env: env2, userId: "u1", agent: "text", messages: [{ role: "user", content: "x" }], maxOut: 300, now: Date.parse("2026-11-15T12:00:00Z"), fetchImpl: mockFetch(seen, { groqByModel: { "openai/gpt-oss-120b": "empty" } }) });
     assert.equal(r2.model, "openai/gpt-oss-20b"); assert.equal(r2.text, "From Groq.");
     assert.equal(env2.DB._db.prepare("SELECT count FROM ai_usage WHERE user_id = 'u1'").get().count, 1, "one action for one answer");
     // an answer the caller refuses (cut short, wrong language) moves on to the next provider
     env2 = { DB: mockD1(), GROQ_API_KEY: "test", AI: { run: async () => sseStream([{ response: "Ово је и даље српски." }]) } };
-    const r3 = await complete({ env: env2, userId: "u1", messages: [{ role: "user", content: "x" }], maxOut: 300, now: Date.parse("2026-11-15T12:00:00Z"), fetchImpl: mockFetch([]), accept: (t) => /Groq/.test(t) });
+    const r3 = await complete({ env: env2, userId: "u1", agent: "text", messages: [{ role: "user", content: "x" }], maxOut: 300, now: Date.parse("2026-11-15T12:00:00Z"), fetchImpl: mockFetch([]), accept: (t) => /Groq/.test(t) });
     assert.equal(r3.provider, "groq"); assert.equal(r3.text, "From Groq.");
     env2 = { DB: mockD1(), GROQ_API_KEY: "test" };
     let e3 = null;
-    await complete({ env: env2, userId: "u1", messages: [{ role: "user", content: "x" }], maxOut: 300, now: Date.parse("2026-11-15T12:00:00Z"), fetchImpl: mockFetch([]), accept: () => false }).catch((e) => (e3 = e));
+    await complete({ env: env2, userId: "u1", agent: "text", messages: [{ role: "user", content: "x" }], maxOut: 300, now: Date.parse("2026-11-15T12:00:00Z"), fetchImpl: mockFetch([]), accept: () => false }).catch((e) => (e3 = e));
     assert.equal(e3.message, "ai_bad_answer", "every provider answered and every answer was refused");
     // nothing answered: the reserved action is given back
     env2 = { DB: mockD1(), GROQ_API_KEY: "test" };
-    await complete({ env: env2, userId: "u1", messages: [{ role: "user", content: "x" }], maxOut: 300, now: Date.parse("2026-11-15T12:00:00Z"), fetchImpl: mockFetch([], { groqByModel: { "openai/gpt-oss-120b": [500, "x"], "openai/gpt-oss-20b": "empty" } }) }).catch(() => {});
+    await complete({ env: env2, userId: "u1", agent: "text", messages: [{ role: "user", content: "x" }], maxOut: 300, now: Date.parse("2026-11-15T12:00:00Z"), fetchImpl: mockFetch([], { groqByModel: { "openai/gpt-oss-120b": [500, "x"], "openai/gpt-oss-20b": "empty" } }) }).catch(() => {});
     assert.equal(env2.DB._db.prepare("SELECT count FROM ai_usage WHERE user_id = 'u1'").get().count, 0, "no action used when nothing answered");
     // two requests at once cannot both pass the last allowed action
     env2 = { DB: mockD1(), GROQ_API_KEY: "test", ORG_AI_PER_USER: "1" };
-    const both = await Promise.allSettled([1, 2].map(() => complete({ env: env2, userId: "u1", messages: [{ role: "user", content: "x" }], maxOut: 300, now: Date.parse("2026-11-15T12:00:00Z"), fetchImpl: mockFetch() })));
+    const both = await Promise.allSettled([1, 2].map(() => complete({ env: env2, userId: "u1", agent: "text", messages: [{ role: "user", content: "x" }], maxOut: 300, now: Date.parse("2026-11-15T12:00:00Z"), fetchImpl: mockFetch() })));
     assert.equal(both.filter((x) => x.status === "fulfilled").length, 1, "only one of two parallel requests gets the last action");
   } finally { console.warn = warn; }
 });
@@ -1166,7 +1181,7 @@ await t("Cerebras: used before Groq only when its key is set; reasoning hidden a
     }
     return mockFetch()(url, init);
   };
-  const run = (env, f) => complete({ env, userId: "u1", messages: [{ role: "user", content: "x" }], maxOut: 300, now: Date.parse("2026-11-18T10:00:00Z"), fetchImpl: f });
+  const run = (env, f) => complete({ env, userId: "u1", agent: "text", messages: [{ role: "user", content: "x" }], maxOut: 300, now: Date.parse("2026-11-18T10:00:00Z"), fetchImpl: f });
   const e1 = { DB: mockD1(), GROQ_API_KEY: "g" };
   assert.equal((await run(e1, cer(200))).provider, "groq", "no key: Cerebras is not asked");
   assert.ok(!seen.some((x) => x.url.includes("cerebras.ai")));
@@ -1208,11 +1223,11 @@ await t("AI actions left: /api/me and /api/me/ai; a document part read again is 
 await t("evaluations ask the fast providers first; other work keeps Workers AI first; the scale guide fits the criteria", async () => {
   const { scaleGuide } = await import("../src/org/evaluate.js");
   const mk = () => ({ DB: mockD1(), GROQ_API_KEY: "g", AI: { run: async () => sseStream([{ response: "From Workers AI." }, { response: "", usage: { prompt_tokens: 100, completion_tokens: 10 } }]) } });
-  const ask = (env, prefer) => complete({ env, userId: "u1", messages: [{ role: "user", content: "x" }], maxOut: 300, now: Date.parse("2026-11-18T10:00:00Z"), fetchImpl: mockFetch(), prefer });
+  const ask = (env, prefer) => complete({ env, userId: "u1", agent: "text", messages: [{ role: "user", content: "x" }], maxOut: 300, now: Date.parse("2026-11-18T10:00:00Z"), fetchImpl: mockFetch(), prefer });
   assert.equal((await ask(mk())).provider, "workers-ai");
   assert.equal((await ask(mk(), "fast")).provider, "groq");
   const warn = console.warn; console.warn = () => {};
-  try { assert.equal((await complete({ env: mk(), userId: "u1", messages: [{ role: "user", content: "x" }], maxOut: 300, now: Date.parse("2026-11-18T10:00:00Z"), fetchImpl: mockFetch([], { groqStatus: 429 }), prefer: "fast" })).provider, "workers-ai", "Groq busy: Workers AI answers"); }
+  try { assert.equal((await complete({ env: mk(), userId: "u1", agent: "text", messages: [{ role: "user", content: "x" }], maxOut: 300, now: Date.parse("2026-11-18T10:00:00Z"), fetchImpl: mockFetch([], { groqStatus: 429 }), prefer: "fast" })).provider, "workers-ai", "Groq busy: Workers AI answers"); }
   finally { console.warn = warn; }
   assert.match(scaleGuide([5, 5, 5])[2], /^2: fair/);
   assert.match(scaleGuide([30, 30, 20, 20])[3], /^60% of the maximum: good/);
@@ -1249,7 +1264,7 @@ await t("full application: plan, then one unit at a time; tables and amounts by 
   const uid = env.DB._db.prepare("SELECT id FROM users WHERE email = ?").get("writer@example.org").id;
   await call("POST", `/api/admin/users/${uid}/access`, { cookie: adm, body: { action: "grant", days: 30 } });
   const ins = (id, callId) => env.DB._db.prepare("INSERT INTO project_ideas (id, org_id, batch_id, call_id, rank, idea, match, lang, profile_version, call_title, created_by, created_at, updated_at) VALUES (?, ?, 'b', ?, 1, ?, ?, 'en', 2, 't', ?, ?, ?)")
-    .run(id, o, callId, JSON.stringify({ title: "Clean rivers", concept: "c", problem: "p", objectives: ["o"] }), JSON.stringify({ score: 80, status: "eligible" }), uid, NOW, NOW);
+    .run(id, o, callId, JSON.stringify({ title: "Clean rivers", concept: "c", problem: "p", objectives: ["o"], gp: GATE_POLICY }), JSON.stringify({ score: 80, status: "eligible" }), uid, NOW, NOW);
   ins("ih", he.id); ins("ie", "ERASMUS-NA-2027-KA220-2027-03-05");
   const plan = {
     title: "Clean rivers", acronym: "CLEAN", durationMonths: 36, summary: "s", objectives: [{ text: "o1", indicator: "i", target: "t" }, { text: "o2", indicator: "i", target: "t" }],
@@ -1473,7 +1488,17 @@ await t("POST /api/translate-text: call titles and official texts in the page la
 await t("profile assistant: a question for each empty field, answered from statute passages and the website, quotes checked", async () => {
   const { pickPassages, assistFields, paragraphs } = await import("../site/org/assist.js");
   const { parseAnswer, usableAnswer } = await import("../src/org/assistant.js");
-  const statute = "СТАТУТ УДРУЖЕЊА „МЛАДИ ЗА НОВИ САД“\n\nЧлан 1.\nУдружење „Млади за Нови Сад“ је добровољно, невладино и непрофитно удружење.\n\nЧлан 2.\nЦиљеви Удружења су подстицање активног учешћа младих у друштву, унапређење неформалног образовања и заштита животне средине.\n\nЧлан 3.\nОргани Удружења су Скупштина и Управни одбор.\n\nЧлан 4.\nМисија Удружења је да сваки млади човек у Војводини има приступ квалитетном неформалном образовању.\n\nЧлан 9.\nСредства Удружења стичу се од чланарина и донација.";
+  // Remediation 10 (A8-5): the article naming the bodies ("Скупштина и Управни одбор", capitalised words the server
+  // cannot explain) now leaves the antecedent of the next article unclear. In the statute as it was (organs before the
+  // mission) the mission article is therefore no longer the organisation's own (asserted right below); this test keeps
+  // its purpose (statute and website quotes are looked up) with the mission article placed before the organs article.
+  const statuteR9 = "СТАТУТ УДРУЖЕЊА „МЛАДИ ЗА НОВИ САД“\n\nЧлан 1.\nУдружење „Млади за Нови Сад“ је добровољно, невладино и непрофитно удружење.\n\nЧлан 2.\nЦиљеви Удружења су подстицање активног учешћа младих у друштву, унапређење неформалног образовања и заштита животне средине.\n\nЧлан 3.\nОргани Удружења су Скупштина и Управни одбор.\n\nЧлан 4.\nМисија Удружења је да сваки млади човек у Војводини има приступ квалитетном неформалном образовању.\n\nЧлан 9.\nСредства Удружења стичу се од чланарина и донација.";
+  {
+    const { attributeText } = await import("../src/org/subject.js");
+    const mis = attributeText(statuteR9, ["Mladi za Novi Sad"]).pieces().find((x) => /Мисија/.test(x.raw));
+    assert.notEqual(mis.status, "subject", "after an article naming bodies the server cannot explain, the mission article is unclear");
+  }
+  const statute = "СТАТУТ УДРУЖЕЊА „МЛАДИ ЗА НОВИ САД“\n\nЧлан 1.\nУдружење „Млади за Нови Сад“ је добровољно, невладино и непрофитно удружење.\n\nЧлан 2.\nЦиљеви Удружења су подстицање активног учешћа младих у друштву, унапређење неформалног образовања и заштита животне средине.\n\nЧлан 3.\nМисија Удружења је да сваки млади човек у Војводини има приступ квалитетном неформалном образовању.\n\nЧлан 4.\nОргани Удружења су Скупштина и Управни одбор.\n\nЧлан 9.\nСредства Удружења стичу се од чланарина и донација.";
   // questions only for empty free-text fields, in a fixed order
   assert.deepEqual(assistFields({ description: "x", mission: "" }).slice(0, 3), ["mission", "objectives", "expertise"]);
   assert.ok(paragraphs(statute).length >= 5, "articles are separate passages");
@@ -1499,23 +1524,52 @@ await t("profile assistant: a question for each empty field, answered from statu
   await call("PUT", `/api/orgs/${o}/profile`, { cookie: u, body: { profile: { name: "Mladi za Novi Sad", orgType: "ngo", country: "RS", website: "https://mladi-ns.example.org" }, baseVersion: 1 } });
   web["https://mladi-ns.example.org/robots.txt"] = [404, "text/plain", ""];
   web["https://mladi-ns.example.org/"] = [200, "text/html", "<html><title>Mladi za Novi Sad</title><body><p>Mladi za Novi Sad organizuje radionice medijske pismenosti za srednjoškolce u Vojvodini.</p><a href='/o-nama'>O nama</a></body></html>"];
-  web["https://mladi-ns.example.org/o-nama"] = [200, "text/html", "<p>Naša vizija je zajednica u kojoj mladi aktivno učestvuju u donošenju odluka.</p>"];
-  const passages = pickPassages([{ name: "statut.pdf", text: statute }], { field: "mission", budget: 2600 });
-  let seen;
-  aiAnswer = (input) => { seen = input; return `ENOUGH: yes\nANSWER:\n${long}\n\nNaša vizija je zajednica aktivnih mladih.\nQUOTES:\n- Мисија Удружења је да сваки млади човек у Војводини има приступ квалитетном неформалном образовању.\n- Naša vizija je zajednica u kojoj mladi aktivno učestvuju u donošenju odluka.\n- Ova rečenica ne postoji nigde.\nGAPS: none`; };
+  // Remediation 10 (A8-2): a first-person statement counts only on a page that itself names the organisation, after its
+  // own sentence (before: any page of a confirmed site); the page names it in its heading
+  web["https://mladi-ns.example.org/o-nama"] = [200, "text/html", "<h1>O nama: Mladi za Novi Sad</h1><p>Naša vizija je zajednica u kojoj mladi aktivno učestvuju u donošenju odluka.</p>"];
+  const passages = pickPassages([{ name: "statut.pdf", text: statute }], { field: "mission", budget: 2600 }).map((x) => ({ ...x, hash: "statut-fp-1" }));
+  // Remediation 12 (G2): source text reaches the model only as sentences a member attested one at a time, in a reading
+  // the member decided "same" for. The website is no longer fetched by the assistant: website text comes from a reading
+  // (research) with attested sentences, like documents. Changed expectations: docs/r12/test-changes.md.
+  let r0 = await call("POST", `/api/orgs/${o}/assistant`, { cookie: u, body: { field: "mission", passages, lang: "sr" } });
+  assert.deepEqual([r0.status, r0.j.error, r0.j.excluded.map((x) => x.why)], [409, "no_confirmed_sources", ["not_read", "not_read"]]);
+  assert.equal((await call("POST", `/api/orgs/${o}/sources`, { cookie: v, body: { kind: "document", hash: "statut-fp-1", name: "statut.pdf", decision: "same" } })).status, 403, "viewers cannot decide");
+  const nr = await call("POST", `/api/orgs/${o}/sources`, { cookie: u, body: { kind: "document", hash: "statut-fp-1", name: "statut.pdf", decision: "same" } });
+  assert.deepEqual([nr.status, nr.j.error], [409, "document_not_read"]);
+  const reader = await signIn("asist-reader@example.org");
+  env.DB._db.prepare("INSERT INTO org_members (org_id, user_id, role, created_at) VALUES (?, ?, 'editor', ?)").run(o, env.DB._db.prepare("SELECT id FROM users WHERE email = 'asist-reader@example.org'").get().id, NOW);
+  aiAnswer = JSON.stringify({ identity: {}, fields: {} });
+  const read = await call("POST", `/api/orgs/${o}/extract`, { cookie: reader, body: { sourceName: "statut.pdf", text: statute, part: 1, parts: 1, sourceHash: "statut-fp-1" } });
+  assert.equal(read.status, 200, JSON.stringify(read.j));
+  assert.equal((await call("POST", `/api/orgs/${o}/sources`, { cookie: u, body: { kind: "document", hash: "statut-fp-1", name: "statut.pdf", decision: "same" } })).status, 200);
+  let seen = null;
+  const long2 = long;
+  aiAnswer = (input) => { seen = input; return `ENOUGH: yes\nANSWER:\n${long2}\nQUOTES:\n- Мисија Удружења је да сваки млади човек у Војводини има приступ квалитетном неформалном образовању.\n- Ovaj citat ne postoji nigde u izvorima.\nGAPS: none`; };
+  // decided, but no sentence attested: nothing is sent
+  r0 = await call("POST", `/api/orgs/${o}/assistant`, { cookie: u, body: { field: "mission", passages, lang: "sr", useWebsite: false } });
+  assert.deepEqual([r0.status, r0.j.error], [409, "no_attested_sentences"]); assert.equal(seen, null, "no model call");
+  const MISSION = "Мисија Удружења је да сваки млади човек у Војводини има приступ квалитетном неформалном образовању.";
+  assert.ok(statute.includes(MISSION), "the fixture holds the sentence");
+  const att = await call("POST", `/api/orgs/${o}/extractions/${read.j.id}/sentences/attest`, { cookie: u, body: { part: 1, text: MISSION } });
+  assert.equal(att.status, 200, JSON.stringify(att.j));
   assert.equal((await call("POST", `/api/orgs/${o}/assistant`, { cookie: v, body: { field: "mission", passages, lang: "sr" } })).status, 403, "viewers cannot ask");
   assert.equal((await call("POST", `/api/orgs/${o}/assistant`, { cookie: u, body: { field: "name", passages, lang: "sr" } })).status, 400, "only the free-text fields");
   let r = await call("POST", `/api/orgs/${o}/assistant`, { cookie: u, body: { field: "mission", passages, lang: "sr" } });
   assert.equal(r.status, 200, JSON.stringify(r.j));
-  assert.equal(r.j.enough, true); assert.match(r.j.answer, /vizija/); assert.equal(r.j.question, "Koja je misija i vizija naše organizacije?");
-  assert.deepEqual(r.j.quotes.map((q) => q.found), [true, true, false], "quotes are looked for in the statute (Cyrillic) and the website");
-  assert.equal(r.j.quotes[0].source, "statut.pdf"); assert.equal(r.j.quotes[1].source, "https://mladi-ns.example.org/o-nama");
-  assert.equal(r.j.supported, true);
-  assert.deepEqual(r.j.sources.map((x) => x.kind), ["document", "web", "web"]);
+  assert.equal(r.j.enough, true); assert.equal(r.j.question, "Koja je misija i vizija naše organizacije?");
+  assert.deepEqual(r.j.quotes.map((q) => q.found), [true, false], "quotes are looked for in the attested sentences");
+  assert.equal(r.j.quotes[0].source, "statut.pdf");
+  assert.equal(r.j.supported, false, "one quote is not in any source");
+  assert.deepEqual(r.j.sources.map((x) => x.kind), ["document"]);
+  assert.ok(r.j.excluded.some((x) => x.kind === "web" && x.why === "not_read"), "the website in the profile has no reading: not used");
+  assert.ok(r.j.claim && r.j.claim.status === "pending", "the answer is one pending claim");
+  const usr0 = seen.messages[1].content;
+  assert.ok(usr0.includes("Мисија Удружења је да сваки"), "the attested sentence is sent");
+  assert.ok(!usr0.includes("чланарина"), "no other sentence of the statute is sent");
   const asId = env.DB._db.prepare("SELECT id FROM users WHERE email = 'asist@example.org'").get().id;
   assert.equal((env.DB._db.prepare("SELECT count FROM ai_usage WHERE user_id = ?").get(asId) || { count: 0 }).count, 0, "an answer for an empty field uses no AI action");
   // labels translated by the model are read too
-  aiAnswer = `**DOVOLJNO:** da\n**ODGOVOR:**\n${long}\n**CITATI:**\n- Мисија Удружења је да сваки млади човек у Војводини има приступ квалитетном неформалном образовању.\n**NEDOSTAJE:** ništa`;
+  aiAnswer = `**DOVOLJNO:** da\n**ODGOVOR:**\n${long}\n**CITATI:**\n- ${MISSION}\n**NEDOSTAJE:** ništa`;
   r = await call("POST", `/api/orgs/${o}/assistant`, { cookie: u, body: { field: "objectives", passages, lang: "sr", useWebsite: false } });
   assert.equal(r.status, 200, JSON.stringify(r.j)); assert.equal(r.j.enough, true); assert.equal(r.j.quotes[0].found, true); assert.equal(r.j.gaps, "");
   // the organisation's daily number of field answers
@@ -1523,27 +1577,33 @@ await t("profile assistant: a question for each empty field, answered from statu
   r = await call("POST", `/api/orgs/${o}/assistant`, { cookie: u, body: { field: "expertise", passages, lang: "sr", useWebsite: false } });
   env.ORG_ASSIST_PER_DAY = keepLimit;
   assert.deepEqual([r.status, r.j.error], [429, "assist_limit"]);
-  const sys = seen.messages[0].content, usr = seen.messages[1].content;
-  assert.match(sys, /ONLY the SOURCES/); assert.match(sys, /Serbian \(Latin script\)/); assert.match(sys, /ekavian/); assert.match(sys, /mission \(why the organisation exists/);
-  assert.ok(usr.includes("Мисија Удружења") && usr.includes("medijske pismenosti"), "statute passages and website text are both sent");
-  // a free question; the website only
+  const sys = seen.messages[0].content;
+  assert.match(sys, /ONLY the SOURCES/); assert.match(sys, /Serbian \(Latin script\)/); assert.match(sys, /ekavian/);
+  // a free question
   aiAnswer = `ENOUGH: no\nANSWER:\nQUOTES:\nGAPS: Izvori ne navode broj zaposlenih.`;
-  r = await call("POST", `/api/orgs/${o}/assistant`, { cookie: u, body: { question: "Koliko zaposlenih imamo?", lang: "sr" } });
+  r = await call("POST", `/api/orgs/${o}/assistant`, { cookie: u, body: { question: "Koliko zaposlenih imamo?", passages, lang: "sr", useWebsite: false } });
   assert.equal(r.status, 200, JSON.stringify(r.j));
-  assert.equal(r.j.enough, false); assert.equal(r.j.answer, ""); assert.match(r.j.gaps, /zaposlenih/);
+  assert.equal(r.j.enough, false); assert.equal(r.j.answer, ""); assert.match(r.j.gaps, /zaposlenih/); assert.equal(r.j.claim, null, "a free question is no claim");
   // an answer in the wrong form from every provider: refused, no AI action used
   aiAnswer = "Sure! Here is a mission statement.";
   r = await call("POST", `/api/orgs/${o}/assistant`, { cookie: u, body: { field: "objectives", passages, lang: "sr", useWebsite: false, fresh: true } });
   assert.deepEqual([r.status, r.j.error], [502, "ai_bad_answer"]);
   // no document and no website: nothing to answer from
-  await call("PUT", `/api/orgs/${o}/profile`, { cookie: u, body: { profile: { name: "Mladi za Novi Sad", orgType: "ngo", country: "RS" }, baseVersion: 2 } });
-  r = await call("POST", `/api/orgs/${o}/assistant`, { cookie: u, body: { field: "objectives", passages: [], lang: "en" } });
+  r = await call("POST", `/api/orgs/${o}/assistant`, { cookie: u, body: { field: "objectives", passages: [], lang: "en", useWebsite: false } });
   assert.deepEqual([r.status, r.j.error], [400, "no_sources"]);
-  // the answer is saved like any profile value, marked as written by the assistant
-  r = await call("PUT", `/api/orgs/${o}/profile`, { cookie: u, body: { profile: { name: "Mladi za Novi Sad", orgType: "ngo", country: "RS", mission: long, _meta: { mission: { source: "assistant", sourceName: "statut.pdf + https://mladi-ns.example.org/o-nama", confidence: "medium", verified: false } } }, baseVersion: 3 } });
+  // a profile save cannot mark a value as the assistant's or as unconfirmed: the request's records are ignored, and text
+  // the member saves is the member's own (member_declared). An assistant answer enters the profile as member_confirmed
+  // only through POST /claims/confirm (test/org-r12.test.js T-AS-02).
+  const vNow = (await call("GET", `/api/orgs/${o}`, { cookie: u })).j.version;
+  // review F-08: the assistant's text saved as the member's own is refused (409 assistant_text); the member confirms
+  // the answer as a claim (only when supported) or writes their own text.
+  r = await call("PUT", `/api/orgs/${o}/profile`, { cookie: u, body: { profile: { mission: long }, _meta: { mission: { source: "assistant", verified: false } }, baseVersion: vNow } });
+  assert.deepEqual([r.status, r.j.error], [409, "assistant_text"]);
+  const own = "Naša misija je da mladi u Vojvodini dobiju znanja za rad u zajednici, kroz otvorene programe koje sami vodimo.";
+  r = await call("PUT", `/api/orgs/${o}/profile`, { cookie: u, body: { profile: { mission: own }, _meta: { mission: { source: "assistant", verified: false } }, baseVersion: vNow } });
   assert.equal(r.status, 200, JSON.stringify(r.j));
   const org = (await call("GET", `/api/orgs/${o}`, { cookie: u })).j;
-  assert.equal(org.profile._meta.mission.source, "assistant");
+  assert.equal(org.profile._meta.mission.source, "manual"); assert.equal(org.profile._meta.mission.trust, "member_declared");
 });
 
 console.log(`\n${pass} passed`);

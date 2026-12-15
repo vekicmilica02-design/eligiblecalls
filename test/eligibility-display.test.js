@@ -6,7 +6,15 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { ROOT } from "./mocks.js";
-import { assess, assessAll, isHigh, HIGH, applicantBasis, applicantRestriction, restrictionInText, individualRestriction } from "../site/org/rules.js";
+import { assess as assess0, assessAll as assessAll0, isHigh, HIGH, applicantBasis, applicantRestriction, restrictionInText, individualRestriction } from "../site/org/rules.js";
+import { memberInput } from "../site/org/schema.js";
+
+// Remediation 12 (review F-11): a profile without provenance records is no longer read as the member's own. These test
+// profiles stand for values a member entered, so a profile given here without _meta is marked as member input
+// (memberInput). Profiles that carry _meta are passed unchanged, so the trust-filter cases still test the records.
+const asInput = (p) => (p && typeof p === "object" && !p._meta && !p._trusted ? memberInput({ ...p }) : p);
+const assess = (p, ...a) => assess0(asInput(p), ...a);
+const assessAll = (p, ...a) => assessAll0(asInput(p), ...a);
 
 const NOW = Date.parse("2026-12-01T12:00:00Z");
 let pass = 0;

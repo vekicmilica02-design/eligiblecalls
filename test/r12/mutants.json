@@ -1,0 +1,1430 @@
+[
+ {
+  "id": "M-R12-01",
+  "file": "src/org/trust.js",
+  "find": "    if (equivalent(f, p, n, ctx)) {",
+  "replace": "    if (false) {",
+  "killers": [
+   "T-PF-04"
+  ],
+  "control": "A-02 an equivalent value keeps its record"
+ },
+ {
+  "id": "M-R12-02",
+  "file": "src/org/trust.js",
+  "find": "    if (hasValue(f, p) && trustOf(prev, k) === \"legacy_unverified\" && !replace.has(k)) throw new HttpError(409, \"legacy_field_locked\", { field: k });\n    next[k] = r.value;",
+  "replace": "    next[k] = r.value;",
+  "killers": [
+   "T-PF-06"
+  ],
+  "control": "D3 legacy lock"
+ },
+ {
+  "id": "M-R12-03",
+  "file": "src/org/trust.js",
+  "find": "      if (!clear.has(k)) { errors[k] = \"clear_not_explicit\"; continue; }",
+  "replace": "      if (false) { errors[k] = \"clear_not_explicit\"; continue; }",
+  "killers": [
+   "T-PF-05"
+  ],
+  "control": "IA-06 clearing is explicit"
+ },
+ {
+  "id": "M-R12-04",
+  "file": "site/org/schema.js",
+  "find": "  if (!m || typeof m !== \"object\" || !TRUST_LEVELS.includes(m.trust)) return \"legacy_unverified\";",
+  "replace": "  if (!m || typeof m !== \"object\" || !TRUST_LEVELS.includes(m.trust)) return \"member_declared\";",
+  "killers": [
+   "T-PF-04",
+   "T-MG-01"
+  ],
+  "control": "fail-closed reading of records without trust",
+  "note": "closure: find widened by its own line prefix (review F-11 added a second reader ending the same way); same line, same edit; Phase C (2026-12-11): trustOfRecord rewritten with the apv rule; same line role, same edit"
+ },
+ {
+  "id": "M-R12-05",
+  "file": "src/org/modelgate.js",
+  "find": "    if (ADMITTED.has(trustOfRecord(meta[f.id]))) out[f.id] = v;",
+  "replace": "    out[f.id] = v;",
+  "killers": [
+   "T-MG-01",
+   "T-PF-04"
+  ],
+  "control": "G1 admits trusted values only"
+ },
+ {
+  "id": "M-R12-06",
+  "file": "src/org/memberactions.js",
+  "find": "  if (e.own === \"other\") return { state: \"rejected\", reason: \"other_organisation\" };",
+  "replace": "",
+  "killers": [
+   "T-CL-01",
+   "T-CL-07"
+  ],
+  "control": "P10 another organisation's value"
+ },
+ {
+  "id": "M-R12-07",
+  "file": "src/org/memberactions.js",
+  "find": "  if (!rc.decision.ok) return { state: \"decision_required\"",
+  "replace": "  if (false) return { state: \"decision_required\"",
+  "killers": [
+   "T-CL-03",
+   "T-CL-13"
+  ],
+  "control": "P7 decision required"
+ },
+ {
+  "id": "M-R12-08",
+  "file": "src/org/memberactions.js",
+  "find": "  if (rec.decision !== \"same\") return",
+  "replace": "  if (![\"same\", \"matched\"].includes(rec.decision)) return",
+  "killers": [
+   "T-CL-13",
+   "C-PC-B2"
+  ],
+  "control": "R-D6 matched is not a member decision",
+  "note": "Phase C (2026-12-11): documentDecision now refuses matched as well (a second guard), so under this mutant every claim and attestation is still refused; the mutant stays observable through the reason code (matched_not_member, asserted by C-PC-B2) and is security-equivalent"
+ },
+ {
+  "id": "M-R12-09",
+  "file": "src/org/memberactions.js",
+  "find": "  if (!rc.isLatest) return { state: \"stale\", reason: \"newer_reading\" };",
+  "replace": "",
+  "killers": [
+   "T-CL-08"
+  ],
+  "control": "P5 latest reading"
+ },
+ {
+  "id": "M-R12-10",
+  "file": "src/org/memberactions.js",
+  "find": "  if (!rc.apvOk) return { state: \"stale\", reason: \"stale_reading\" };",
+  "replace": "",
+  "killers": [
+   "T-CL-09"
+  ],
+  "control": "P6 current APV"
+ },
+ {
+  "id": "M-R12-11",
+  "file": "src/org/memberactions.js",
+  "find": "  if (!rc.fh || !fieldOwnSealOk(rc.fh, field, e)) return { state: \"stale\", reason: \"seal\" };",
+  "replace": "",
+  "killers": [
+   "T-CL-10"
+  ],
+  "control": "P12 attribution seal"
+ },
+ {
+  "id": "M-R12-12",
+  "file": "src/org/memberactions.js",
+  "find": "    throw new HttpError(409, \"already_confirmed\");\n  }\n  if (hash !== body.valueHash) throw new HttpError(409, \"value_changed\", { valueHash: hash });",
+  "replace": "    throw new HttpError(409, \"already_confirmed\");\n  }",
+  "killers": [
+   "T-CL-05"
+  ],
+  "control": "P14 value hash"
+ },
+ {
+  "id": "M-R12-13",
+  "file": "src/org/memberactions.js",
+  "find": "&& body.replace !== true) throw new HttpError(409, \"replace_required\"",
+  "replace": "&& false) throw new HttpError(409, \"replace_required\"",
+  "killers": [
+   "T-CL-11"
+  ],
+  "control": "replace required"
+ },
+ {
+  "id": "M-R12-14",
+  "file": "src/org/memberactions.js",
+  "find": "  if (c.state === \"empty\") throw new HttpError(409, \"not_confirmable\", { reason: \"empty\" });",
+  "replace": "",
+  "killers": [
+   "T-LG-02"
+  ],
+  "control": "IA-07 null-safe legacy guard"
+ },
+ {
+  "id": "M-R12-15",
+  "file": "src/org/memberactions.js",
+  "find": "  if (!rc.decision.ok) throw new HttpError(409, \"decision_required\", { state: rc.decision.state });\n  if (!(await attestable(",
+  "replace": "  if (false) throw new HttpError(409, \"decision_required\", { state: rc.decision.state });\n  if (!(await attestable(",
+  "killers": [
+   "T-CL-13",
+   "T-AS-06"
+  ],
+  "control": "R-D6 attestation needs a member decision"
+ },
+ {
+  "id": "M-R12-16",
+  "file": "src/org/assistant.js",
+  "find": "      if (part === null) { dropped++; continue; }",
+  "replace": "      if (false) { dropped++; continue; }",
+  "killers": [
+   "T-AS-02"
+  ],
+  "control": "G2 only attested sentences"
+ },
+ {
+  "id": "M-R12-17",
+  "file": "src/org/memberactions.js",
+  "find": "    if (!(await basisHolds(db, env, m.id, prof, safeJson(a.basis, null)))) throw",
+  "replace": "    if (false) throw",
+  "killers": [
+   "T-AS-03"
+  ],
+  "control": "A-09 basis rechecked"
+ },
+ {
+  "id": "M-R12-18",
+  "file": "src/org/ai.js",
+  "find": "  try { assertGated(agent, messages); } catch (e) { throw new HttpError(500, e.code || \"gate_bypass\"); }",
+  "replace": "",
+  "killers": [
+   "T-MG-02"
+  ],
+  "control": "gate check before any provider"
+ },
+ {
+  "id": "M-R12-19",
+  "file": "src/org/ideas.js",
+  "find": "  if (!artifactAdmitted(idea)) throw new HttpError(409, \"stale_artifact\", { artifact: \"idea\" });",
+  "replace": "",
+  "killers": [
+   "T-MG-03"
+  ],
+  "control": "X5 unstamped ideas"
+ },
+ {
+  "id": "M-R12-20",
+  "file": "src/org/projects.js",
+  "find": "  if (body.confirm !== undefined) throw new HttpError(410, \"confirm_removed\");",
+  "replace": "",
+  "killers": [
+   "T-PJ-01"
+  ],
+  "control": "A-05 project confirm removed"
+ },
+ {
+  "id": "M-R12-21",
+  "file": "src/org/projects.js",
+  "find": "          if (byId) return byId.t === t ? byId : editOf(byId, t);",
+  "replace": "          if (byId) return byId;",
+  "killers": [
+   "T-PJ-01"
+  ],
+  "control": "IA-02 item ids",
+  "note": "closure: the line now records an edit with editOf (review F-08); the mutant still drops the edit of an item named by id"
+ },
+ {
+  "id": "M-R12-22",
+  "file": "src/org/quota.js",
+  "find": "  return orgId + \":\" + (targetId",
+  "replace": "  return \"\" + (targetId",
+  "killers": [
+   "T-QT-03"
+  ],
+  "control": "IA-15 idempotency per organisation",
+  "note": "closure: the key now holds the target too (review F-13); the mutant still removes the organisation from the key"
+ },
+ {
+  "id": "M-R12-23",
+  "file": "src/org/quota.js",
+  "find": "AND EXISTS (SELECT 1 FROM org_members WHERE org_id = ?4 AND user_id = ?5 AND role IN ('editor', 'owner'))`",
+  "replace": "AND (?5 IS NOT NULL OR EXISTS (SELECT 1 FROM org_members WHERE org_id = ?4 AND user_id = ?5 AND role IN ('editor', 'owner')))`",
+  "killers": [
+   "T-QT-05"
+  ],
+  "control": "R-D8 membership recheck at commit",
+  "note": "closure: the recheck now names the role too (review F-14); the mutant still disables the recheck"
+ },
+ {
+  "id": "M-R12-24",
+  "file": "src/org/migrate.js",
+  "find": "equivalent(f, versions[i - 1].profile[k], val, ctx) && versions[i - 1].version",
+  "replace": "JSON.stringify(versions[i - 1].profile[k]) === JSON.stringify(val) && versions[i - 1].version",
+  "killers": [
+   "T-MI-03"
+  ],
+  "control": "A-03 whitespace-only saves"
+ },
+ {
+  "id": "M-R12-25",
+  "file": "src/org/migrate.js",
+  "find": "    if (lastR12) {",
+  "replace": "    if (false) {",
+  "killers": [
+   "T-MI-05",
+   "T-MI-09"
+  ],
+  "control": "IA-05 roll-forward"
+ },
+ {
+  "id": "M-R12-26",
+  "file": "src/org/api.js",
+  "find": "  if (request.headers.get(\"x-ec-client\") !== CLIENT_VERSION) throw",
+  "replace": "  if (false) throw",
+  "killers": [
+   "T-PF-02"
+  ],
+  "control": "IA-09 page version"
+ },
+ {
+  "id": "M-R12-27",
+  "file": "site/org/templates.js",
+  "find": "  const profile = profile0 ? trustedProfile(profile0) : profile0;",
+  "replace": "  const profile = profile0;",
+  "killers": [
+   "T-PF-08"
+  ],
+  "control": "IA-01 facts pre-fill"
+ },
+ {
+  "id": "M-R12-28",
+  "file": "src/org/trust.js",
+  "find": "  if (row.t === token && row.pv >= v) return \"ours\";",
+  "replace": "  if (row.pv >= v) return \"ours\";",
+  "killers": [
+   "T-CB-01"
+  ],
+  "control": "IA-14 read-back by token"
+ },
+ {
+  "id": "M-R12-29",
+  "file": "src/org/api.js",
+  "find": "db.prepare(\"DELETE FROM extractions WHERE id = ? AND org_id = ?\").bind(eid, orgId), ...runDependents(db, orgId, eid)]",
+  "replace": "db.prepare(\"DELETE FROM extractions WHERE id = ? AND org_id = ?\").bind(eid, orgId)]",
+  "killers": [
+   "T-DEL-01"
+  ],
+  "control": "attestations go with their reading"
+ },
+ {
+  "id": "M-R12-30",
+  "file": "src/org/memberactions.js",
+  "find": "  if (body.baseVersion !== cur.version) throw new HttpError(409, \"version_conflict\", { version: cur.version });\n  const f = FIELD[field];",
+  "replace": "  const f = FIELD[field];",
+  "killers": [
+   "T-CL-05"
+  ],
+  "control": "P15 base version"
+ },
+ {
+  "id": "M-R12-31",
+  "file": "src/org/trust.js",
+  "find": "      if (hasValue(f, p) && trustOf(prev, k) === \"legacy_unverified\" && !replace.has(k)) throw new HttpError(409, \"legacy_field_locked\", { field: k });\n",
+  "replace": "",
+  "killers": [
+   "T-PF-10"
+  ],
+  "control": "review F-05 clearing a legacy value needs replace"
+ },
+ {
+  "id": "M-R12-32",
+  "file": "src/org/api.js",
+  "find": "    if (M !== \"GET\") requireClient(request);",
+  "replace": "",
+  "killers": [
+   "T-PF-09"
+  ],
+  "control": "review F-02 page version on every organisation write"
+ },
+ {
+  "id": "M-R12-33",
+  "file": "src/org/proposal.js",
+  "find": "  if (draft.gp !== GATE_POLICY) throw new HttpError(409, \"stale_artifact\", { artifact: \"draft\" });",
+  "replace": "",
+  "killers": [
+   "T-MG-04"
+  ],
+  "control": "X5 unstamped drafts"
+ },
+ {
+  "id": "M-R12-34",
+  "file": "src/org/trust.js",
+  "find": "  const base = Math.max(identityRev(prev), Number.isInteger(highWater) ? highWater : 0);",
+  "replace": "  const base = identityRev(prev);",
+  "killers": [
+   "T-ID-01"
+  ],
+  "control": "IA-05 identity high-water mark"
+ },
+ {
+  "id": "M-R12-35",
+  "file": "src/org/ideas.js",
+  "find": "    if (!artifactAdmitted(idea)) continue;",
+  "replace": "    void 0;",
+  "killers": [
+   "C-F01-01"
+  ],
+  "control": "F-01 X5 an earlier idea without the current stamp is not model input (previous evaluation)"
+ },
+ {
+  "id": "M-R12-36",
+  "file": "src/org/memberactions.js",
+  "find": "  if (rc.competing && e.own !== \"subject\") return { state: \"rejected\", reason: \"competing_organisation\", competing: rc.competing };",
+  "replace": "",
+  "killers": [
+   "C-F07-01"
+  ],
+  "control": "F-07 a claim naming no one in a source of another organisation is rejected"
+ },
+ {
+  "id": "M-R12-37",
+  "file": "src/org/memberactions.js",
+  "find": "sc.claims > 0 && !(ln && ln.subject === true))) return",
+  "replace": "sc.claims > 0 && false)) return",
+  "killers": [
+   "C-F07-01"
+  ],
+  "control": "F-07 another organisation's identity statement in the document makes it competing"
+ },
+ {
+  "id": "M-R12-39",
+  "file": "src/org/projects.js",
+  "find": "  if (notMembers(old) && derivedFrom(t, old.t)) return",
+  "replace": "  if (false) return",
+  "killers": [
+   "C-F08-11",
+   "T-PJ-01"
+  ],
+  "control": "F-08 an edit derived from generated text keeps its origin"
+ },
+ {
+  "id": "M-R12-40",
+  "file": "src/org/api.js",
+  "find": "        if (rows.some((x) => derivedFrom(v, x.value))) throw",
+  "replace": "        if (false) throw",
+  "killers": [
+   "C-F08-12"
+  ],
+  "control": "F-08 assistant text with small edits is not saved as the member's"
+ },
+ {
+  "id": "M-R12-41",
+  "file": "src/org/derived.js",
+  "find": "  return s.jaccard >= 0.5 || s.containment >= 0.8;",
+  "replace": "  return s.jaccard >= 0.99;",
+  "killers": [
+   "C-F08-01"
+  ],
+  "control": "F-08 the derivation thresholds"
+ },
+ {
+  "id": "M-R12-42",
+  "file": "src/org/subject.js",
+  "find": "    const ordinal = !!(prev && prev.num",
+  "replace": "    const ordinal = false && !!(prev && prev.num",
+  "killers": [
+   "C-F09-01",
+   "C-F09-11"
+  ],
+  "control": "F-09 an ordinal date does not end a sentence"
+ },
+ {
+  "id": "M-R12-43",
+  "file": "src/org/api.js",
+  "find": "        if (decision === \"same\" && !run) throw new HttpError(409, kind === \"web\" ? \"website_not_read\" : \"document_not_read\");",
+  "replace": "",
+  "killers": [
+   "C-F10-01"
+  ],
+  "control": "F-10 a website decision needs a reading"
+ },
+ {
+  "id": "M-R12-44",
+  "file": "src/org/api.js",
+  "find": "        if (body.run !== undefined && (!run || body.run !== run.id)) throw new HttpError(409, \"newer_reading\", { latest: run ? run.id : null });",
+  "replace": "",
+  "killers": [
+   "C-F10-01"
+  ],
+  "control": "F-10 a decision naming an older reading (replay) is refused"
+ },
+ {
+  "id": "M-R12-45",
+  "file": "site/org/schema.js",
+  "find": "  const meta = p._meta && typeof p._meta === \"object\" && !Array.isArray(p._meta) ? p._meta : {};\n  return metaStatus(meta[id], id);",
+  "replace": "  const meta = p._meta && typeof p._meta === \"object\" && !Array.isArray(p._meta) ? p._meta : {};\n  if (!Object.keys(meta).length) return \"user_confirmed\";\n  return metaStatus(meta[id], id);",
+  "killers": [
+   "C-F11-01"
+  ],
+  "control": "F-11 a profile without records is not trusted (statusOf)"
+ },
+ {
+  "id": "M-R12-46",
+  "file": "site/org/schema.js",
+  "find": "  return trustOfRecord(m);\n}\nexport function trustedFieldIds",
+  "replace": "  return m ? trustOfRecord(m) : !meta ? \"member_declared\" : \"legacy_unverified\";\n}\nexport function trustedFieldIds",
+  "killers": [
+   "C-F11-01"
+  ],
+  "control": "F-11 a profile without _meta is not trusted (trustOf)",
+  "note": "Phase C (2026-12-11): trustOf now calls trustOfRecord; same mutation (a missing _meta reads as member_declared)"
+ },
+ {
+  "id": "M-R12-47",
+  "file": "src/org/api.js",
+  "find": "        return json({ version: v.version, profile: readProfile(v.profile),",
+  "replace": "        return json({ version: v.version, profile: JSON.parse(v.profile),",
+  "killers": [
+   "C-F11-02"
+  ],
+  "control": "F-11 a stored version is read with readProfile"
+ },
+ {
+  "id": "M-R12-48",
+  "file": "src/org/migrate.js",
+  "find": "done: !dryRun && passComplete && remaining === 0,",
+  "replace": "done: !dryRun && passComplete,",
+  "killers": [
+   "C-F12-02"
+  ],
+  "control": "F-12 done needs the reconciliation count"
+ },
+ {
+  "id": "M-R12-49",
+  "file": "src/org/migrate.js",
+  "find": "    if (!built.write) {",
+  "replace": "    if (false) {",
+  "killers": [
+   "C-F12-03"
+  ],
+  "control": "F-12 an organisation without changes is marked only (no empty version)"
+ },
+ {
+  "id": "M-R12-50",
+  "file": "src/org/migrate.js",
+  "find": "    if (!isObj(parsed(rows[rows.length - 1].profile))) {",
+  "replace": "    if (false) {",
+  "killers": [
+   "C-F12-04"
+  ],
+  "control": "F-12 an unreadable current version is not replaced"
+ },
+ {
+  "id": "M-R12-51",
+  "file": "src/org/quota.js",
+  "find": "(targetId ? String(targetId) : \"-\")",
+  "replace": "\"-\"",
+  "killers": [
+   "C-F13-01",
+   "C-F13-02"
+  ],
+  "control": "F-13 the target is part of the idempotency key"
+ },
+ {
+  "id": "M-R12-52",
+  "file": "src/org/quota.js",
+  "find": " || back.request_hash !== String(requestHash || \"\")) throw",
+  "replace": ") throw",
+  "killers": [
+   "C-F13-03"
+  ],
+  "control": "F-13 a reused key must name the same request"
+ },
+ {
+  "id": "M-R12-53",
+  "file": "src/org/roleguard.js",
+  "find": "  if (!r) throw new HttpError(403, \"role_changed\");",
+  "replace": "  void r;",
+  "killers": [
+   "C-F14-03"
+  ],
+  "control": "F-14 a member who lost the role is told nothing was stored"
+ },
+ {
+  "id": "M-R12-54",
+  "file": "src/org/roleguard.js",
+  "find": "  sql: `EXISTS (SELECT 1 FROM org_members WHERE org_id = ? AND user_id = ? AND role IN ${ROLES_AT_LEAST[min]})`,",
+  "replace": "  sql: `(1 = 1 OR ? = ?)`,",
+  "killers": [
+   "C-F14-03"
+  ],
+  "control": "F-14 each result write carries the role check in its own statement"
+ },
+ {
+  "id": "M-R12-55",
+  "file": "src/org/memberactions.js",
+  "find": "    if (a.supported !== 1) throw new HttpError(409, \"unsupported_answer\", { support: safeJson(a.support, {}) });",
+  "replace": "",
+  "killers": [
+   "C-F15-01"
+  ],
+  "control": "F-15 only a supported answer is confirmable"
+ },
+ {
+  "id": "M-R12-56",
+  "file": "src/org/assistant.js",
+  "find": " && !check.unsupported.length && !missingNumbers.length;",
+  "replace": " && !check.unsupported.length;",
+  "killers": [
+   "C-F15-01"
+  ],
+  "control": "F-15 a number missing from the source makes an answer unsupported"
+ },
+ {
+  "id": "M-R12-57",
+  "file": "src/org/memberactions.js",
+  "find": "    if (rc.competing && !namesOrganisation(hit, profile)) return false;",
+  "replace": "",
+  "killers": [
+   "C-F07-06"
+  ],
+  "control": "F-07 a website reading of another organisation: only sentences naming this organisation are attestable"
+ },
+ {
+  "id": "M-R12-58",
+  "file": "src/org/memberactions.js",
+  "find": "    const own = Array.isArray(pg.o) ? pg.o.includes(hit) : namesOrganisation(hit, profile);",
+  "replace": "    const own = true;",
+  "killers": [
+   "C-F07-07"
+  ],
+  "control": "F-07 D13 only a page's own sentences are attestable on a website"
+ },
+ {
+  "id": "M-R12-59",
+  "file": "src/org/doctrust.js",
+  "find": "rec && typeof rec.h === \"string\" && (await tagsMatchDigest(raw, rec.h)) ? raw : null",
+  "replace": "rec && typeof rec.h === \"string\" ? raw : null",
+  "killers": [
+   "C-CC-01"
+  ],
+  "control": "closure 2026-12-09: an attestation reads sentence records with their sealed digest checked (verifiedTags)"
+ },
+ {
+  "id": "M-R12-60",
+  "file": "src/org/memberactions.js",
+  "find": "  if (!inOwn && Array.isArray(ev.ownBoundaries) && ev.ownBoundaries.includes(part)) {",
+  "replace": "  if (false) {",
+  "killers": [
+   "C-CC-02",
+   "A5-12"
+  ],
+  "control": "closure 2026-12-09 (legacy A5-12): an own sentence across a released boundary is attestable"
+ },
+ {
+  "id": "M-R12-61",
+  "file": "src/org/memberactions.js",
+  "find": "  if (!inOwn && Array.isArray(ev.ownBoundaries) && ev.ownBoundaries.includes(part)) {",
+  "replace": "  if (!inOwn) {",
+  "killers": [
+   "C-CC-02"
+  ],
+  "control": "closure 2026-12-09: a crossing sentence is attestable only across a released, sealed boundary (held part refused)"
+ },
+ {
+  "id": "M-R12-62",
+  "file": "src/org/api.js",
+  "find": "result: r.result ? JSON.parse(r.result) : null, identity: identityOf(r, f) };",
+  "replace": "result: r.result ? JSON.parse(r.result) : null };",
+  "killers": [
+   "C-CC-04"
+  ],
+  "control": "closure 2026-12-09 (browser journey profile_identity): the documents list states each source's identity comparison",
+  "note": "find updated 2026-12-09 (identityOf takes the row for the decision state); edit unchanged"
+ },
+ {
+  "id": "M-R12-63",
+  "file": "site/org/app.js",
+  "find": "names_changed: \"your organisation's names changed\", competing_organisation: \"the source states another organisation's identity; only sentences that name your organisation count\",",
+  "replace": "names_changed: \"your organisation's names changed\",",
+  "killers": [
+   "C-CC-03"
+  ],
+  "control": "closure 2026-12-09: every claim reason has a page text (no raw key on the page)"
+ },
+ {
+  "id": "M-R12-64",
+  "file": "src/org/migrate.js",
+  "find": "    const manualRec = !!rec && !earlierFormList && ((rec.source",
+  "replace": "    const manualRec = !!rec && ((rec.source",
+  "killers": [
+   "C-CC-05"
+  ],
+  "control": "closure 2026-12-09: the status migration keeps the legacy list rule"
+ },
+ {
+  "id": "M-R12-65",
+  "file": "src/org/api.js",
+  "find": "            decision: md.ok ? \"ok\" : md.state };",
+  "replace": "            decision: \"ok\" };",
+  "killers": [
+   "C-CC-04"
+  ],
+  "control": "closure 2026-12-09 (browser journey profile_trust6 A5-11): the documents list says when the member's decision no longer applies"
+ },
+ {
+  "id": "M-R12-66",
+  "file": "migrations/0012_r12_closure_columns.sql",
+  "find": "ALTER TABLE quota_requests ADD COLUMN request_hash TEXT NOT NULL DEFAULT '';",
+  "replace": "",
+  "killers": [
+   "C-CC-06",
+   "C-F13-01"
+  ],
+  "control": "closure 2026-12-09: the forward migration adds the F-13 column to a database that ran the delivered 0010"
+ },
+ {
+  "id": "M-TR-21",
+  "file": "src/org/extract.js",
+  "find": "  return { names: ownNamesOf(p), anchors: attributionAnchors(p) };",
+  "replace": "  return { names: [...new Set([...ownNamesOf(p), p.legalName, p.name].filter((x) => typeof x === \"string\" && x.trim()))], anchors: attributionAnchors(p) };",
+  "also": [
+   {
+    "file": "src/org/doctrust.js",
+    "find": "  return namesDigestOf(ownNamesOf(profile || {}));",
+    "replace": "  return namesDigestOf([...ownNamesOf(profile || {}), (profile || {}).legalName, (profile || {}).name]);"
+   }
+  ],
+  "killers": [
+   "C-PC-A1",
+   "C-PC-A2"
+  ],
+  "control": "Phase C (audit F-01, plan phase C, review X21): untrusted legal name and name back in the attribution names and the names digest (the code before Phase C)"
+ },
+ {
+  "id": "M-PC-01",
+  "file": "src/org/identity.js",
+  "find": "  id.names = [...new Set(id.names)];",
+  "replace": "  for (const s of Object.values(p._sources || {})) if (s && (s.decision === \"same\" || (s.decision === \"matched\" && [\"title\", \"label\"].includes(s.evidence))) && s.identity) { const x = s.identity; if (x.legalName) { id.names.push(x.legalName); id.strongNames.push(x.legalName); } if (x.registrationNumber && !id.registrationNumber) id.registrationNumber = x.registrationNumber; if (x.registeredOffice && !id.registeredOffice) id.registeredOffice = x.registeredOffice; }\n  id.names = [...new Set(id.names)];",
+  "killers": [
+   "C-PC-D1",
+   "C-PC-B1",
+   "C-PC-C1"
+  ],
+  "control": "Phase C (audit F-01, F-02): source decisions add their identity block to the organisation's names and anchors again"
+ },
+ {
+  "id": "M-PC-02",
+  "file": "src/org/identity.js",
+  "find": "  if (rec.decision === \"matched\") return { state: \"needs_review\" };\n  if (rec.decision !== \"same\") return { state: rec.decision };",
+  "replace": "  if (rec.decision !== \"same\" && rec.decision !== \"matched\") return { state: rec.decision };",
+  "killers": [
+   "C-PC-B1",
+   "C-PC-B2"
+  ],
+  "control": "R-D6, Phase C: a stored matched decision is evaluated like a member's decision"
+ },
+ {
+  "id": "M-PC-03",
+  "file": "src/org/doctrust.js",
+  "find": "  return namesDigestOf(ownNamesOf(profile || {}));",
+  "replace": "  return namesDigestOf([...ownNamesOf(profile || {}), (profile || {}).legalName, (profile || {}).name]);",
+  "killers": [
+   "C-PC-G2",
+   "C-PC-A1"
+  ],
+  "control": "Phase C: the names digest binds untrusted names again (the digest and the attribution no longer agree)"
+ },
+ {
+  "id": "M-PC-04",
+  "file": "site/org/schema.js",
+  "find": "  if (m.trust === \"member_confirmed\" && !(Number.isInteger(m.apv) && m.apv >= MIN_CLAIM_APV)) return \"legacy_unverified\";",
+  "replace": "",
+  "killers": [
+   "C-PC-F4",
+   "C-PC-F5"
+  ],
+  "control": "Phase C invalidation: a confirmation made under APV 12 is trusted again"
+ },
+ {
+  "id": "M-PC-05",
+  "file": "src/org/identity.js",
+  "find": "  if (p[GATED] === true || markedInput(p)) return true;",
+  "replace": "  if (p[GATED] === true || p._trusted === true) return true;",
+  "killers": [
+   "C-PC-I1",
+   "C-PC-I2"
+  ],
+  "control": "Phase C: a _trusted key stored in parsed JSON makes every identity value count"
+ },
+ {
+  "id": "M-PC-06",
+  "file": "src/org/memberactions.js",
+  "find": "  if (!rc.names || !rc.names.length) return { state: \"rejected\", reason: \"no_admitted_name\" };",
+  "replace": "",
+  "killers": [
+   "C-PC-I3"
+  ],
+  "control": "Phase C: claims of an organisation without an admitted name are confirmable"
+ },
+ {
+  "id": "M-PC-07",
+  "file": "src/org/extract.js",
+  "find": "speakerPrior: own.speakerPrior, anchors: own.anchors });",
+  "replace": "speakerPrior: own.speakerPrior, anchors: { regs: [...own.anchors.regs, ...[v.identity.registrationNumber && v.identity.registrationNumber.value].filter((x) => typeof x === \"string\").map((x) => x.replace(/\\D/g, \"\")).filter((x) => x.length >= 6)], places: own.anchors.places } });",
+  "killers": [
+   "C-PC-J1"
+  ],
+  "control": "RC4, A10-6: the identity block's number widens the anchors again (sourceAnchors)"
+ },
+ {
+  "id": "M-PC01-01",
+  "file": "site/org/schema.js",
+  "find": "  if (markedTrusted(p)) return \"user_confirmed\";   // explicit member input (memberInput, projectMatchInput, gateProfile); PC-01",
+  "replace": "  if (p._trusted === true) return \"user_confirmed\";",
+  "also": [
+   {
+    "file": "site/org/schema.js",
+    "find": "  if (markedTrusted(profile)) return \"member_declared\";   // PC-01: in-memory marker only",
+    "replace": "  if ((profile || {})._trusted === true) return \"member_declared\";"
+   },
+   {
+    "file": "site/org/schema.js",
+    "find": "  if (markedTrusted(p)) return p;   // PC-01: a stored _trusted key returns nothing more than the trusted fields",
+    "replace": "  if (p._trusted) return p;"
+   },
+   {
+    "file": "src/org/trust.js",
+    "find": "  if (Object.prototype.hasOwnProperty.call(p, \"_trusted\")) delete p._trusted;",
+    "replace": ""
+   }
+  ],
+  "killers": [
+   "PC01-02",
+   "PC01-03",
+   "PC01-04"
+  ],
+  "control": "PC-01: the Phase C code (stored _trusted read by statusOf, trustOf and trustedProfile; kept by readProfile)"
+ },
+ {
+  "id": "M-PC01-02",
+  "file": "src/org/trust.js",
+  "find": "  if (Object.prototype.hasOwnProperty.call(p, \"_trusted\")) delete p._trusted;",
+  "replace": "",
+  "killers": [
+   "PC01-04",
+   "PC01-06"
+  ],
+  "control": "PC-01: readProfile keeps a stored _trusted key (sent to the page, kept by every write)"
+ },
+ {
+  "id": "M-PC01-03",
+  "file": "site/org/schema.js",
+  "find": "  if (markedTrusted(p)) return \"user_confirmed\";   // explicit member input (memberInput, projectMatchInput, gateProfile); PC-01",
+  "replace": "  if (p._trusted === true) return \"user_confirmed\";",
+  "killers": [
+   "PC01-02"
+  ],
+  "control": "PC-01: statusOf reads a stored _trusted key as trust"
+ },
+ {
+  "id": "M-PC01-04",
+  "file": "site/org/schema.js",
+  "find": "  if (markedTrusted(p)) return p;   // PC-01: a stored _trusted key returns nothing more than the trusted fields",
+  "replace": "  if (p._trusted) return p;",
+  "killers": [
+   "PC01-02"
+  ],
+  "control": "PC-01: trustedProfile returns any object carrying a truthy _trusted key"
+ },
+ {
+  "id": "M-PC02-01",
+  "file": "src/org/doctrust.js",
+  "find": "  if (run.fields._apv !== APV) return { ok: false, why: \"needs_reread\" };",
+  "replace": "",
+  "killers": [
+   "PC02-02"
+  ],
+  "control": "PC-02: a document reading under another APV is shown as usable (the Phase C state)"
+ },
+ {
+  "id": "M-PC02-02",
+  "file": "src/org/doctrust.js",
+  "find": "  if (!run || run.fields._apv !== APV) return { state: \"needs_reread\", ...base };",
+  "replace": "  if (!run) return { state: \"needs_reread\", ...base };",
+  "killers": [
+   "PC02-03"
+  ],
+  "control": "PC-02: a website reading under another APV is reported usable"
+ },
+ {
+  "id": "M-PCF-01",
+  "file": "src/org/doctrust.js",
+  "find": "  if (!run || run.fields._apv !== APV) return { state: \"needs_reread\", ...base };",
+  "replace": "  if (!run || run.fields._apv != APV) return { state: \"needs_reread\", ...base };",
+  "killers": [
+   "PCF02-02"
+  ],
+  "control": "PCF-02 (audit PCF-M10): loose comparison of the website reading's APV; a reading stored with \"13\" is shown as usable"
+ },
+ {
+  "id": "M-PCF-02",
+  "file": "src/org/doctrust.js",
+  "find": "  if (!latest) return { state: \"not_read\" };",
+  "replace": "  if (!latest) return rec && rec.decision === \"same\" ? { state: \"usable\", decision: \"same\" } : { state: \"not_read\" };",
+  "killers": [
+   "PCF02-03"
+  ],
+  "control": "PCF-02 (audit PCF-M12): a decided website without a reading is shown as usable"
+ },
+ {
+  "id": "M-PCF-03",
+  "file": "src/org/doctrust.js",
+  "find": "  if (rec.run !== latest.id) return { state: \"undecided\", ...base };",
+  "replace": "",
+  "killers": [
+   "PCF02-04"
+  ],
+  "control": "PCF-02 (audit PCF-M11): the check that a website decision belongs to the latest reading is removed; the page then shows the older decision's reading as needs_reread (identity.js refuses it), not usable (description corrected in the final release, PCFA-05)"
+ },
+ {
+  "id": "M-PCF-04",
+  "file": "src/org/doctrust.js",
+  "find": "  if (!run || run.fields._apv !== APV) return { state: \"needs_reread\", ...base };",
+  "replace": "  if (!run || run.fields._apv < APV) return { state: \"needs_reread\", ...base };",
+  "killers": [
+   "PCF02-02"
+  ],
+  "control": "PCF-02: only older APV values are refused; a future, string or missing APV is shown as usable"
+ },
+ {
+  "id": "M-BR-01",
+  "file": "test/e2e/security-suites.json",
+  "find": "   \"suite\": \"sources_lifecycle_r12\",\n",
+  "replace": "   \"suite\": \"sources_integrity_r12\",\n",
+  "killers": [
+   "BR-INV-01"
+  ],
+  "control": "PCFA-09 mutant 8 (AUD-PCFA-05): the PCFA-09 suite loses its registration (its inventory entry names another suite), so the runner never runs it"
+ },
+ {
+  "id": "M-BR-02",
+  "file": ".github/workflows/test.yml",
+  "find": "      - run: npm run test:browser -- --out browser-security-result\n",
+  "replace": "      - run: echo browser suites not run\n",
+  "killers": [
+   "BR-INV-03"
+  ],
+  "control": "PCFA-09 mutant 8 (AUD-PCFA-05): the CI job no longer runs the browser suites"
+ },
+ {
+  "id": "M-BR-03",
+  "file": "package.json",
+  "find": "\"test:browser\": \"node tools/browser-security.mjs\"",
+  "replace": "\"test:browser\": \"echo ok\"",
+  "killers": [
+   "BR-INV-02"
+  ],
+  "control": "PCFA-09 mutant 8 (AUD-PCFA-05): npm run test:browser no longer runs the runner"
+ },
+ {
+  "id": "M-BR-04",
+  "file": "tools/browser-security.mjs",
+  "find": "  if (!r.size) return { ...out, status: \"EMPTY\", notes: [\"suite file empty\"] };",
+  "replace": "  if (!r.size) return { ...out, status: \"PASS\", notes: [\"suite file empty\"] };",
+  "killers": [
+   "BR-02"
+  ],
+  "control": "PCFA-09 mutant 9: an empty suite file passes"
+ },
+ {
+  "id": "M-BR-05",
+  "file": "tools/browser-security.mjs",
+  "find": "    for (const n of r.required) if (!seen.has(n)) out.missing.push(n); else",
+  "replace": "    for (const n of r.required) if (false) out.missing.push(n); else",
+  "killers": [
+   "BR-04"
+  ],
+  "control": "PCFA-09 mutant 10: required scenarios are not checked, so a trivial suite with one 'ok' step passes"
+ },
+ {
+  "id": "M-BR-06",
+  "file": "tools/browser-security.mjs",
+  "find": " || r.result === null || steps === null\n",
+  "replace": "\n",
+  "killers": [
+   "BR-03"
+  ],
+  "control": "PCFA-09 mutant 10: a suite that writes no result (one 'ok' line on stdout, exit 0) is not a crash"
+ },
+ {
+  "id": "M-BR-07",
+  "file": "tools/browser-security.mjs",
+  "find": "  if (crashed) return { ...out, status: \"CRASH\" };",
+  "replace": "  if (false) return { ...out, status: \"CRASH\" };",
+  "killers": [
+   "BR-03",
+   "BR-06",
+   "BR-07",
+   "BR-09"
+  ],
+  "control": "PCFA-09 mutant 11: browser crashes are ignored (a traceback, an unfinished run or a time-out is read as an ordinary result)"
+ },
+ {
+  "id": "M-BR-08",
+  "file": "tools/browser-security.mjs",
+  "find": " || (Array.isArray(r.result.crashes) && r.result.crashes.length)",
+  "replace": "",
+  "killers": [
+   "BR-07"
+  ],
+  "control": "PCFA-09 mutant 11: a crash recorded inside a scenario (result.crashes) is ignored"
+ },
+ {
+  "id": "M-BR-09",
+  "file": "test/e2e/_isolated.py",
+  "find": "    kw[\"proxy\"] = dict(PROXY)\n    return _launch(self, *a, **kw)\n",
+  "replace": "    kw[\"args\"] = list(kw.get(\"args\") or []) + [f\"--proxy-server={DENY}\"]\n    return _launch(self, *a, **kw)\n",
+  "killers": [
+   "BR-INV-04"
+  ],
+  "control": "PCFA-09 isolation: only Chrome is sent through the proxy (a --proxy-server argument); Playwright's own client (route.fetch, page.request) connects directly"
+ },
+ {
+  "id": "M-BR-10",
+  "file": "test/e2e/_isolated.py",
+  "find": "Route.fetch = _rfetch\n",
+  "replace": "\n",
+  "killers": [
+   "BR-INV-04"
+  ],
+  "control": "PCFA-09 isolation: route.fetch to an external URL is no longer refused before it reaches Playwright"
+ },
+ {
+  "id": "M-BR-11",
+  "file": "test/e2e/_isolated.py",
+  "find": "_socket.socket = _socket.SocketType = GuardedSocket   # objects made from _socket directly\n",
+  "replace": "\n",
+  "killers": [
+   "BR-INV-04"
+  ],
+  "control": "PCFA-10 isolation (AUD09-N07): sockets made from _socket directly are not checked"
+ },
+ {
+  "id": "M-BR-12",
+  "file": "tools/browser-security.mjs",
+  "find": "    rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true });   // no result of an earlier run is read\n",
+  "replace": "    mkdirSync(dir, { recursive: true });\n",
+  "killers": [
+   "BR-INV-04"
+  ],
+  "control": "PCFA-10 (AUD09-N04): a result file left by an earlier run is read as this run's result"
+ },
+ {
+  "id": "M-BR-13",
+  "file": "tools/browser-security.mjs",
+  "find": "  if (out.unlisted && out.unlisted.length) return { ...out, status: \"INVENTORY\",",
+  "replace": "  if (false) return { ...out, status: \"INVENTORY\",",
+  "killers": [
+   "BR-14"
+  ],
+  "control": "PCFA-10 (AUD09-N05): steps the inventory does not name are accepted, so a cut required list still passes"
+ },
+ {
+  "id": "M-BR-14",
+  "file": "tools/browser-security.mjs",
+  "find": "  if (r.localhost === 0) return { ...out, status: \"FAIL\",",
+  "replace": "  if (false) return { ...out, status: \"FAIL\",",
+  "killers": [
+   "BR-15"
+  ],
+  "control": "PCFA-10 (AUD09-N04): a suite that reached no test server (a fabricated result) passes"
+ },
+ {
+  "id": "M-BR-15",
+  "file": ".github/workflows/test.yml",
+  "find": "      - run: npm run test:browser -- --out browser-security-result\n",
+  "replace": "      - run: npm run test:browser -- --out browser-security-result || true\n",
+  "killers": [
+   "BR-INV-03"
+  ],
+  "control": "PCFA-10 (AUD09-N05): the CI step ignores the runner's exit code"
+ },
+ {
+  "id": "M-BR-16",
+  "file": ".github/workflows/test.yml",
+  "find": "      - run: npm run test:browser -- --out browser-security-result\n",
+  "replace": "      - if: false\n        run: npm run test:browser -- --out browser-security-result\n",
+  "killers": [
+   "BR-INV-03"
+  ],
+  "control": "PCFA-10 (AUD09-N05): the CI step is switched off with a condition"
+ },
+ {
+  "id": "M-BR-17",
+  "file": ".github/workflows/test.yml",
+  "find": "          E2E_NETNS: required\n",
+  "replace": "          E2E_NETNS: auto\n",
+  "killers": [
+   "BR-INV-03"
+  ],
+  "control": "PCFA-10 (AUD09-N06): CI no longer requires the network namespace"
+ },
+ {
+  "id": "M-BR-18",
+  "file": ".github/workflows/test.yml",
+  "find": "on:\n  pull_request:\n",
+  "replace": "on:\n",
+  "killers": [
+   "BR-INV-03"
+  ],
+  "control": "PCFA-10 (AUD09-N05): the workflow no longer runs on pull requests"
+ },
+ {
+  "id": "M-BR-19",
+  "file": ".github/workflows/test.yml",
+  "find": "      - run: npm run test:browser -- --out browser-security-result\n",
+  "replace": "      - run: npm run test:browser -- --out browser-security-result --suites trust_sources_r12\n",
+  "killers": [
+   "BR-INV-03"
+  ],
+  "control": "PCFA-10 (AUD09-N05): CI runs only one suite"
+ },
+ {
+  "id": "M-BR-20",
+  "file": "test/e2e/_isolated.py",
+  "find": "    kw[\"max_redirects\"] = 0\n    return _route_fetch(self, *a, **kw)\n",
+  "replace": "    return _route_fetch(self, *a, **kw)\n",
+  "killers": [
+   "BR-INV-04"
+  ],
+  "control": "PCFA-10 (AUD09-N06): route.fetch follows redirects (a localhost redirect leads elsewhere)"
+ },
+ {
+  "id": "M-BR-21",
+  "file": "test/e2e/_isolated.py",
+  "find": "        if str(x).split(\"=\")[0] not in CHROME_ARGS: refuse(\"chrome-argument\", str(x)[:80])\n",
+  "replace": "        pass\n",
+  "killers": [
+   "BR-INV-04"
+  ],
+  "control": "PCFA-10 (AUD09-N07): any Chrome argument is accepted (--proxy-auto-detect, --host-resolver-rules)"
+ },
+ {
+  "id": "M-BR-22",
+  "file": "test/e2e/_isolated.py",
+  "find": "subprocess.Popen.__init__ = _popen\n",
+  "replace": "\n",
+  "killers": [
+   "BR-INV-04"
+  ],
+  "control": "PCFA-10 (AUD09-N07): the suite's process may start other programs"
+ },
+ {
+  "id": "M-BR-23",
+  "file": "test/e2e/server.mjs",
+  "find": "globalThis.fetch = (u, o) => {\n",
+  "replace": "globalThis.fetchGuard = (u, o) => {\n",
+  "killers": [
+   "BR-INV-04"
+  ],
+  "control": "PCFA-10 (AUD09-N06): the test server fetches unregistered addresses from the network"
+ },
+ {
+  "id": "M-BR-24",
+  "file": "tools/browser-security.mjs",
+  "find": "      pr = await probe(env, `http://localhost:${port}`, dir, proxy);\n",
+  "replace": "      pr = { ok: true, failed: [], netns: false, refused_hosts: [] };\n",
+  "killers": [
+   "BR-INV-04"
+  ],
+  "control": "PCFA-10: the isolation probe no longer runs before each suite"
+ },
+ {
+  "id": "M-BR-25",
+  "file": "test/e2e/security-suites.json",
+  "find": "   \"suite\": \"org_routing_r12\",\n",
+  "replace": "   \"suite\": \"sources_lifecycle_r12\",\n",
+  "killers": [
+   "BR-INV-01",
+   "BR-INV-05"
+  ],
+  "control": "PCFA-10: the routing suite loses its registration"
+ },
+ {
+  "id": "M-PC04",
+  "file": "package.json",
+  "find": "node test/org-r12-pcf.test.js && ",
+  "replace": "",
+  "killers": [
+   "T-INV-04"
+  ],
+  "control": "Remediation 12 final (PC-04): a Remediation 12 suite is dropped from the npm test script"
+ },
+ {
+  "id": "M-FIN-F03a",
+  "file": "src/org/subject.js",
+  "find": "  if (digits === 8 || digits === 9) return true;\n",
+  "replace": "  if (digits >= 6) return true;\n",
+  "killers": [
+   "FIN-F03-01"
+  ],
+  "control": "F-03: any number of six or more digits counts as a registration number again"
+ },
+ {
+  "id": "M-FIN-F03b",
+  "file": "src/org/subject.js",
+  "find": "  if (/\\D/.test(t.raw)) return false;\n",
+  "replace": "\n",
+  "killers": [
+   "FIN-F03-01"
+  ],
+  "control": "F-03: numbers written with separators count again"
+ },
+ {
+  "id": "M-FIN-F03c",
+  "file": "src/org/subject.js",
+  "find": "  if (prev && !prev.num && prev.end === t.start - 1 && /^[-/]$/.test(t.gap)) return false;   // part of a code\n",
+  "replace": "\n",
+  "killers": [
+   "FIN-F03-01"
+  ],
+  "control": "F-03: a number joined to letters by a hyphen (a project code) counts"
+ },
+ {
+  "id": "M-FIN-F03d",
+  "file": "src/org/subject.js",
+  "find": "  return !!prev && COURT_CODES.includes(prev.w) && digits >= 3 && digits <= 6;\n",
+  "replace": "  return false;\n",
+  "killers": [
+   "FIN-F03-02"
+  ],
+  "control": "F-03: German court register numbers no longer count"
+ },
+ {
+  "id": "M-FIN-F05",
+  "file": "src/org/api.js",
+  "find": "            if (others.n === 0) throw new HttpError(409, \"last_owner\");\n          }\n        }\n",
+  "replace": "          }\n        }\n",
+  "killers": [
+   "FIN-F05-01"
+  ],
+  "control": "F-05: the last-owner check of POST /members removed (the SQL condition remains)"
+ },
+ {
+  "id": "M-FIN-F05b",
+  "file": "src/org/api.js",
+  "find": " ON CONFLICT(org_id, user_id) DO UPDATE SET role = excluded.role WHERE org_members.role != 'owner' OR excluded.role = 'owner' OR EXISTS (SELECT 1 FROM org_members o2 WHERE o2.org_id = org_members.org_id AND o2.role = 'owner' AND o2.user_id != org_members.user_id)\")",
+  "replace": " ON CONFLICT(org_id, user_id) DO UPDATE SET role = excluded.role WHERE 0\")",
+  "killers": [
+   "FIN-F05-01"
+  ],
+  "control": "F-05: the role update of POST /members never applies (a second owner cannot be added this way)"
+ },
+ {
+  "id": "M-FIN-PCF01a",
+  "file": "src/org/doctrust.js",
+  "find": "  if (row.apvn > 1) f._apv = null;\n",
+  "replace": "\n",
+  "killers": [
+   "FIN-PCF01-01"
+  ],
+  "control": "PCF-01: loadRun reads a repeated _apv key as one of its values again"
+ },
+ {
+  "id": "M-FIN-PCF01b",
+  "file": "src/org/memberactions.js",
+  "find": "  fields._apv = apvOf(row.f, fields, row.apvn);   // Remediation 12 final (PCF-01): a repeated _apv key counts as no policy version\n",
+  "replace": "\n",
+  "killers": [
+   "FIN-PCF01-01",
+   "FIN-PCF01-02"
+  ],
+  "control": "PCF-01: the claim context reads a repeated _apv key as its last value again"
+ },
+ {
+  "id": "M-FIN-PC05",
+  "file": "src/org/memberactions.js",
+  "find": "  if (!rc.names || !rc.names.length) return false;   // Phase C: no admitted name, no own sentence\n",
+  "replace": "\n",
+  "killers": [
+   "FIN-PC05-01"
+  ],
+  "control": "PC-05 (auditor's AM-07): the no-admitted-name guard of attestable removed"
+ },
+ {
+  "id": "M-FIN-F09a",
+  "file": "src/org/memberactions.js",
+  "find": " || !pageSealOk(rc.fh, pg)) return false;",
+  "replace": " ) return false;",
+  "killers": [
+   "FIN-F09-01"
+  ],
+  "control": "F-09: attestation reads a website page record without checking its seal"
+ },
+ {
+  "id": "M-FIN-F09b",
+  "file": "src/org/assistant.js",
+  "find": " || !pageSealOk(src.rh, pg)) continue;",
+  "replace": " ) continue;",
+  "killers": [
+   "FIN-F09-01"
+  ],
+  "control": "F-09: the assistant reads a website page record without checking its seal"
+ },
+ {
+  "id": "M-FIN-F09c",
+  "file": "src/org/extract.js",
+  "find": "  if (wrh) for (const pg of _pages) pg.m = pageSeal(wrh, pg);\n",
+  "replace": "\n",
+  "killers": [
+   "FIN-F09-01"
+  ],
+  "control": "F-09: website page records are stored without a seal"
+ },
+ {
+  "id": "M-FIN-PC03a",
+  "file": "src/org/memberactions.js",
+  "find": "    if (ms.some((x) => !x.ours) && !ms.some((x) => x.ours)) throw new HttpError(409, \"not_confirmable\", { reason: \"evidence_other_organisation\" });\n",
+  "replace": "\n",
+  "killers": [
+   "FIN-PC03-01"
+  ],
+  "control": "PC-03: a legacy value whose quote names another organisation is confirmed with one click again"
+ },
+ {
+  "id": "M-FIN-PC03b",
+  "file": "src/org/memberactions.js",
+  "find": ", ...(quote ? { evidence: quote.slice(0, 500) } : {}),",
+  "replace": ",",
+  "killers": [
+   "FIN-PC03-02"
+  ],
+  "control": "PC-03: the confirmed record no longer keeps the quote"
+ },
+ {
+  "id": "M-FIN-PCF01c",
+  "file": "src/org/memberactions.js",
+  "find": "fields._apv = apvOf(row.f, fields, row.apvn);",
+  "replace": "fields._apv = apvOf(row.f, fields);",
+  "killers": [
+   "FIN-PCF01-03"
+  ],
+  "control": "PCF-01 (final audit): the claim context counts _apv keys in the text only, so an escaped second key is missed"
+ },
+ {
+  "id": "M-FIN-F09d",
+  "file": "src/org/fingerprint.js",
+  "find": "JSON.stringify([typeof u === \"string\" ? u : null, s, o])",
+  "replace": "JSON.stringify([s, o])",
+  "killers": [
+   "FIN-F09-02"
+  ],
+  "control": "F-09 (final audit): the page seal no longer covers the page address"
+ },
+ {
+  "id": "M-FIN-F03e",
+  "file": "src/org/subject.js",
+  "find": "  if (regLabelBefore(toks, k)) return digits >= 7 && digits <= 14;   // re-audit RA-02: no year (\"MB 2024\") or small amount (\"VAT 100.000\")\n",
+  "replace": "\n",
+  "killers": [
+   "FIN-F03-02"
+  ],
+  "control": "F-03 (final audit FA-02): a labelled identifier of another country is no longer a registration number"
+ },
+ {
+  "id": "M-FIN-F03f",
+  "file": "src/org/subject.js",
+  "find": "  if (next && next.start === t.end + 1 && /^[-/]/.test(next.gap || \"\")) return false;\n",
+  "replace": "",
+  "killers": [
+   "FIN-F03-01"
+  ],
+  "control": "F-03 (final audit FM-03): a number joined to what follows by - or / counts again"
+ },
+ {
+  "id": "M-FIN-F03g",
+  "file": "src/org/subject.js",
+  "find": "  if (digits === 8 || digits === 9) return true;",
+  "replace": "  if (digits >= 7) return true;",
+  "killers": [
+   "FIN-F03-01"
+  ],
+  "control": "F-03 (final audit FM-04): plain runs of 7 or more digits count again"
+ },
+ {
+  "id": "M-FIN-F09e",
+  "file": "src/org/fingerprint.js",
+  "find": "JSON.stringify([typeof u === \"string\" ? u : null, s, o])",
+  "replace": "JSON.stringify([typeof u === \"string\" ? u : null, s])",
+  "killers": [
+   "FIN-F09-03"
+  ],
+  "control": "F-09 (final audit FM-01): the seal no longer covers the own-sentence list"
+ },
+ {
+  "id": "M-FIN-PC03c",
+  "file": "src/org/memberactions.js",
+  "find": "    if (ms.some((x) => !x.ours) && !ms.some((x) => x.ours)) throw",
+  "replace": "    if (ms.some((x) => !x.ours)) throw",
+  "killers": [
+   "FIN-PC03-03"
+  ],
+  "control": "PC-03 (final audit FM-05): a quote that names this organisation and another one is refused too"
+ },
+ {
+  "id": "M-BR-26",
+  "file": ".github/workflows/test.yml",
+  "find": "on:\n  pull_request:\n",
+  "replace": "on:\n  pull_request:\n    paths: [\"never-changed/**\"]\n",
+  "killers": [
+   "BR-INV-03"
+  ],
+  "control": "final audit FA-07: the workflow runs only for pull requests that change an unused path"
+ },
+ {
+  "id": "M-BR-27",
+  "file": ".github/workflows/test.yml",
+  "find": "      - run: npm run test:browser -- --out browser-security-result\n",
+  "replace": "      - run: echo 'process.exit(0)' > tools/browser-security.mjs\n\n      - run: npm run test:browser -- --out browser-security-result\n",
+  "killers": [
+   "BR-INV-03"
+  ],
+  "control": "final audit FA-07: a step before the run replaces the runner"
+ },
+ {
+  "id": "M-FIN-F03h",
+  "file": "src/org/subject.js",
+  "find": "  if (REG_LABEL1.has(p1.w)) return p1.w.length > 5 || (p1.raw.match(/\\p{Lu}/gu) || []).length >= 2;",
+  "replace": "  if (REG_LABEL1.has(p1.w)) return true;",
+  "killers": [
+   "FIN-F03-01"
+  ],
+  "control": "re-audit RA-02: a short label counts in any case again (the first name Iva)"
+ },
+ {
+  "id": "M-FIN-F03i",
+  "file": "src/org/subject.js",
+  "find": "  if (regLabelBefore(toks, k)) return digits >= 7 && digits <= 14;",
+  "replace": "  if (regLabelBefore(toks, k)) return digits >= 4 && digits <= 14;",
+  "killers": [
+   "FIN-F03-01"
+  ],
+  "control": "re-audit RA-02: a labelled number of 4 to 6 digits counts again (MB 2024)"
+ },
+ {
+  "id": "M-FIN-F03j",
+  "file": "src/org/subject.js",
+  "find": "  return !!p2 && !p2.num && /^[\\s.]{1,2}$/.test(p1.gap || \"\") && REG_LABEL2.has(p2.w + \" \" + p1.w);",
+  "replace": "  return false;",
+  "killers": [
+   "FIN-F03-02"
+  ],
+  "control": "re-audit RA-06: two-word labels no longer count"
+ },
+ {
+  "id": "M-BR-28",
+  "file": ".github/workflows/test.yml",
+  "find": "  browser-security:\n    runs-on: ubuntu-latest\n",
+  "replace": "  browser-security:\n    runs-on: ubuntu-latest\n    env:\n      NODE_OPTIONS: --require=./x.js\n",
+  "killers": [
+   "BR-INV-03"
+  ],
+  "control": "re-audit RA-05: a job-level NODE_OPTIONS can replace what the runner does"
+ },
+ {
+  "id": "M-BR-29",
+  "file": ".github/workflows/test.yml",
+  "find": "permissions:\n  contents: read\n",
+  "replace": "permissions:\n  contents: read\n\ndefaults:\n  run:\n    shell: bash -c 'exit 0' {0}\n",
+  "killers": [
+   "BR-INV-03"
+  ],
+  "control": "re-audit RA-05: a workflow-level default shell can turn every run step into a no-op"
+ }
+]

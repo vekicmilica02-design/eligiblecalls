@@ -1,0 +1,247 @@
+[
+ {
+  "id": "RV-01",
+  "file": "src/org/memberactions.js",
+  "find": "  if (rec.run !== run.id) return { ok: false, state: rec.run ? \"other_run\" : \"legacy\" };\n",
+  "replace": "",
+  "killers": [
+   "C-RV01-01"
+  ],
+  "control": "IA-04 a decision is bound to its reading (memberDecision run check)",
+  "source": "OUTPUTS/konkursi/remediation-12-implementation/independent-review/scripts/rev-mutants.mjs (verbatim id, file, find, replace, control)"
+ },
+ {
+  "id": "RV-02",
+  "file": "src/org/modelgate.js",
+  "find": "if (out[k] !== undefined && FIELD[k]) te[k] = v;",
+  "replace": "if (FIELD[k]) te[k] = v;",
+  "killers": [
+   "C-RV02-01"
+  ],
+  "control": "X7 English copies only for admitted fields (gateProfile textEn)",
+  "source": "OUTPUTS/konkursi/remediation-12-implementation/independent-review/scripts/rev-mutants.mjs (verbatim id, file, find, replace, control)"
+ },
+ {
+  "id": "RV-03",
+  "file": "src/org/memberactions.js",
+  "find": "  if (!Array.isArray(basis) || !basis.length) return false;",
+  "replace": "  if (!Array.isArray(basis)) return false; if (!basis.length) return true;",
+  "killers": [
+   "C-RV03-01"
+  ],
+  "control": "A-09 an empty basis never holds",
+  "source": "OUTPUTS/konkursi/remediation-12-implementation/independent-review/scripts/rev-mutants.mjs (verbatim id, file, find, replace, control)"
+ },
+ {
+  "id": "RV-04",
+  "file": "src/org/assistant.js",
+  "find": "          if (t.has(tag)) { keep.push(sen);",
+  "replace": "          if (true) { keep.push(sen);",
+  "killers": [
+   "C-F10-06"
+  ],
+  "control": "G2 website: only attested sentences of a page",
+  "source": "OUTPUTS/konkursi/remediation-12-implementation/independent-review/scripts/rev-mutants.mjs (verbatim id, file, find, replace, control)"
+ },
+ {
+  "id": "RV-05",
+  "file": "src/org/api.js",
+  "find": "  if (latest && latest !== run.id) throw new HttpError(409, \"newer_reading\", { latest });",
+  "replace": "",
+  "killers": [
+   "C-F10-02",
+   "C-F10-03"
+  ],
+  "control": "IA-04 only the latest reading of a host is decided",
+  "source": "OUTPUTS/konkursi/remediation-12-implementation/independent-review/scripts/rev-mutants.mjs (verbatim id, file, find, replace, control)"
+ },
+ {
+  "id": "RV-06",
+  "file": "src/org/projects.js",
+  "find": "x.edited === true && !x.confirmedBy));",
+  "replace": "x.edited === true));",
+  "killers": [
+   "C-F04-01"
+  ],
+  "control": "X5 pre-R12 'confirmed' project items are not admitted",
+  "source": "OUTPUTS/konkursi/remediation-12-implementation/independent-review/scripts/rev-mutants.mjs (verbatim id, file, find, replace, control)"
+ },
+ {
+  "id": "RV-07",
+  "file": "src/org/proposal.js",
+  "find": "  if (draft.gp !== GATE_POLICY) throw new HttpError(409, \"stale_artifact\", { artifact: \"draft\" });",
+  "replace": "",
+  "killers": [
+   "T-MG-04"
+  ],
+  "control": "X5 a draft without the current stamp is not written further",
+  "source": "OUTPUTS/konkursi/remediation-12-implementation/independent-review/scripts/rev-mutants.mjs (verbatim id, file, find, replace, control)"
+ },
+ {
+  "id": "RV-08",
+  "file": "src/org/evaluate.js",
+  "find": "  if (draft && draft.v === 2 && !artifactAdmitted(draft)) throw new HttpError(409, \"stale_artifact\", { artifact: \"draft\" });",
+  "replace": "",
+  "killers": [
+   "C-F03-01"
+  ],
+  "control": "X5 a draft without the current stamp is not evaluated",
+  "source": "OUTPUTS/konkursi/remediation-12-implementation/independent-review/scripts/rev-mutants.mjs (verbatim id, file, find, replace, control)"
+ },
+ {
+  "id": "RV-09",
+  "file": "src/org/projects.js",
+  "find": "  if (generated && p.gp !== GATE_POLICY) throw new HttpError(409, \"stale_artifact\", { artifact: \"project\" });",
+  "replace": "",
+  "killers": [
+   "C-F04-02"
+  ],
+  "control": "X5 a generated project without the current stamp is not developed",
+  "source": "OUTPUTS/konkursi/remediation-12-implementation/independent-review/scripts/rev-mutants.mjs (verbatim id, file, find, replace, control)"
+ },
+ {
+  "id": "RV-10",
+  "file": "src/org/translate.js",
+  "find": "    const gated = gateProfile(profile);",
+  "replace": "    const gated = profile;",
+  "killers": [
+   "C-RV10-01"
+  ],
+  "control": "D1 translation sends admitted fields only",
+  "source": "OUTPUTS/konkursi/remediation-12-implementation/independent-review/scripts/rev-mutants.mjs (verbatim id, file, find, replace, control)"
+ },
+ {
+  "id": "RV-11",
+  "file": "src/org/official.js",
+  "find": "  const profile = gateProfile(fullProfile || {});",
+  "replace": "  const profile = fullProfile || {};",
+  "killers": [
+   "C-RV11-01"
+  ],
+  "control": "G1 official check sends admitted fields only",
+  "source": "OUTPUTS/konkursi/remediation-12-implementation/independent-review/scripts/rev-mutants.mjs (verbatim id, file, find, replace, control)"
+ },
+ {
+  "id": "RV-12",
+  "file": "src/org/memberactions.js",
+  "find": "    if (!x || typeof x.x !== \"string\" || hasTag(x.x, tag)) return false;   // a missing record fails closed",
+  "replace": "    void x;",
+  "killers": [
+   "C-RV12-01",
+   "C-F07-05"
+  ],
+  "control": "D13 a sentence held elsewhere with another verdict is not attestable",
+  "source": "OUTPUTS/konkursi/remediation-12-implementation/independent-review/scripts/rev-mutants.mjs (verbatim id, file, find, replace, control)"
+ },
+ {
+  "id": "RV-13",
+  "file": "src/org/migrate.js",
+  "find": "if (!cls && listed && manualRec)",
+  "replace": "if (!cls && manualRec)",
+  "killers": [
+   "T-MI-02"
+  ],
+  "control": "R4 member_declared only when the field is in the save's changed list",
+  "source": "OUTPUTS/konkursi/remediation-12-implementation/independent-review/scripts/rev-mutants.mjs (verbatim id, file, find, replace, control)"
+ },
+ {
+  "id": "RV-14",
+  "file": "src/org/memberactions.js",
+  "find": "  if (rc.released && !(Array.isArray(e.parts) && e.parts.length && e.parts.every((n) => rc.released.has(n)))) return { state: \"rejected\", reason: \"held_part\" };",
+  "replace": "",
+  "killers": [
+   "C-RV14-01"
+  ],
+  "control": "P11 held parts",
+  "source": "OUTPUTS/konkursi/remediation-12-implementation/independent-review/scripts/rev-mutants.mjs (verbatim id, file, find, replace, control)"
+ },
+ {
+  "id": "RV-15",
+  "file": "src/org/memberactions.js",
+  "find": "  if (!r.ok || r.value === null || canon(f, r.value, ctx).state !== \"value\") return { state: \"rejected\", reason: \"malformed\" };",
+  "replace": "",
+  "killers": [
+   "C-RV15-01"
+  ],
+  "control": "P13 malformed value of a claim",
+  "source": "OUTPUTS/konkursi/remediation-12-implementation/independent-review/scripts/rev-mutants.mjs (verbatim id, file, find, replace, control)"
+ },
+ {
+  "id": "RV-16",
+  "file": "src/org/memberactions.js",
+  "find": "  if (trustOfRecord(prof._meta[f.id]) !== \"legacy_unverified\") throw new HttpError(409, \"not_legacy\");",
+  "replace": "",
+  "killers": [
+   "T-LG-02"
+  ],
+  "control": "legacy confirmation only of a legacy value",
+  "source": "OUTPUTS/konkursi/remediation-12-implementation/independent-review/scripts/rev-mutants.mjs (verbatim id, file, find, replace, control)"
+ },
+ {
+  "id": "RV-17",
+  "file": "src/org/memberactions.js",
+  "find": "    if (a.gp !== GATE_POLICY || a.apv !== APV) throw new HttpError(409, \"stale_claim\", { reason: \"policy\" });",
+  "replace": "",
+  "killers": [
+   "C-RV17-01"
+  ],
+  "control": "assistant claim gate policy and APV",
+  "source": "OUTPUTS/konkursi/remediation-12-implementation/independent-review/scripts/rev-mutants.mjs (verbatim id, file, find, replace, control)"
+ },
+ {
+  "id": "RV-18",
+  "file": "src/org/ai.js",
+  "find": "JSON.stringify([GATE_POLICY, agent, maxOut,",
+  "replace": "JSON.stringify([agent, maxOut,",
+  "killers": [
+   "C-F01-03"
+  ],
+  "control": "X8 answer cache keyed by gate policy",
+  "source": "OUTPUTS/konkursi/remediation-12-implementation/independent-review/scripts/rev-mutants.mjs (verbatim id, file, find, replace, control)"
+ },
+ {
+  "id": "RV-19",
+  "file": "src/org/api.js",
+  "find": "  if (sub === \"claims\" && parts[3] === \"confirm\" && M === \"POST\" && !parts[4]) {\n      requireClient(request);",
+  "replace": "  if (sub === \"claims\" && parts[3] === \"confirm\" && M === \"POST\" && !parts[4]) {",
+  "killers": [
+   "C-F02-04",
+   "T-PF-09"
+  ],
+  "control": "IA-09 page version on claim confirmation",
+  "source": "OUTPUTS/konkursi/remediation-12-implementation/independent-review/scripts/rev-mutants.mjs (verbatim id, file, find, replace, control)"
+ },
+ {
+  "id": "RV-20",
+  "file": "src/org/trust.js",
+  "find": "  const base = Math.max(identityRev(prev), Number.isInteger(highWater) ? highWater : 0);",
+  "replace": "  const base = identityRev(prev);",
+  "killers": [
+   "T-ID-01"
+  ],
+  "control": "IA-05 identity revision high-water mark",
+  "source": "OUTPUTS/konkursi/remediation-12-implementation/independent-review/scripts/rev-mutants.mjs (verbatim id, file, find, replace, control)"
+ },
+ {
+  "id": "RV-21",
+  "file": "src/org/quota.js",
+  "find": "AND (?7 = 0 OR COALESCE((SELECT idea_runs FROM users WHERE id = ?4), 0) + (SELECT count(*) FROM quota_requests WHERE user_id = ?4 AND uses_idea_run = 1 AND status = 'reserved') < ?11)",
+  "replace": "AND (1 = 1)",
+  "killers": [
+   "T-QT-02"
+  ],
+  "control": "quota: committed rows count once (free run count)",
+  "source": "OUTPUTS/konkursi/remediation-12-implementation/independent-review/scripts/rev-mutants.mjs (verbatim id, file, find, replace, control)"
+ },
+ {
+  "id": "RV-22",
+  "file": "src/org/ideas.js",
+  "find": "own ? db.prepare(`DELETE FROM project_ideas WHERE org_id = ? AND status = 'suggested' AND ${own.sql}`).bind(org.id, ...own.args) : ",
+  "replace": "",
+  "killers": [
+   "C-F14-01"
+  ],
+  "control": "generation rows stored only with this execution's commit",
+  "source": "OUTPUTS/konkursi/remediation-12-implementation/independent-review/scripts/rev-mutants.mjs (verbatim id, file, find, replace, control)"
+ }
+]

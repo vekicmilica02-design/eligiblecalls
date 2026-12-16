@@ -651,6 +651,8 @@ export async function handleApi({ request, env, now = Date.now(), fetchImpl = fe
           const sid = sourceIdentity(f), idr = resolveIdentity(pid, sid), md = memberDecision(prof, runKeyOf(r, f), { id: r.id, fields: f });
           return { status: idr.status, reasons: (idr.reasons || []).map((x) => ({ code: x.code, profile: x.profile == null ? null : String(x.profile), source: x.source == null ? null : String(x.source) })),
             source: { legalName: sid.legalName, registrationNumber: sid.registrationNumber, registeredOffice: sid.registeredOffice, country: sid.country }, otherEntities: sid.otherEntities,
+            // abbreviations the source defines for the organisation (src/org/subject.js definedAbbreviations): offered as other names
+            abbreviations: Array.isArray(f._abbr) ? f._abbr.filter((x) => typeof x === "string").slice(0, 3) : [],
             decision: md.ok ? "ok" : md.state };
         };
         return json({ extractions: rows.map((r) => { const f = JSON.parse(r.fields); return { id: r.id, kind: r.kind, sourceName: r.source_name, sourceUrl: r.source_url, fields: publicFields(f), status: r.status, at: r.created_at, result: r.result ? JSON.parse(r.result) : null, identity: identityOf(r, f) }; }) });

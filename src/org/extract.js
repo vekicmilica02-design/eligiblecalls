@@ -13,7 +13,7 @@ import { wordForm, alsoOf, identityConflicts, nameQuotedAsOther, ownNamesOf } fr
 import { readProfile } from "./trust.js";
 import { reserveOnboarding } from "./onboard.js";
 import { masterKey, runHmac, partRecordAsync, boundaryRecord, keyCheck, FP_VERSION, passageWords, sentenceTag, ownRecord, ownBoundaryRecord, candRecord, otherRecord, sealFieldOwn, fieldOwnSealOk, namesDigestOf, pageSeal } from "./fingerprint.js";
-import { tokenize, subjectName, subjectNumber, placeQuote, orgMentions, competingClaims, quoteOwnership, ownSentences, attributeText, joinBreaks, attributionAnchors } from "./subject.js";
+import { tokenize, subjectName, subjectNumber, placeQuote, orgMentions, competingClaims, quoteOwnership, ownSentences, attributeText, joinBreaks, attributionAnchors, definedAbbreviations } from "./subject.js";
 
 export const CHUNK_CHARS = 14000;   // one model request; fits every provider of the chain
 export const MAX_PARTS = 6;         // per document (about 84,000 characters)
@@ -721,6 +721,9 @@ export async function researchUrl({ env, db, org, user, body, now, fetchImpl, wa
   const { names, anchors } = await ownIdentity(db, org);
   const wid = verifyIdentity(answer, text, ctx, { ours: names });
   factOwnership(v.fields, text, attributionNames(names), { anchors });
+  // abbreviations the pages define for the organisation ("… centar (NSHC)"): offered to a member as other names, never
+  // used as names until a member saved them
+  const abbr = [...new Set(sources.flatMap((p) => definedAbbreviations(p.text, attributionNames(names))))].slice(0, 3);
   for (const e of Object.values(v.fields)) if (!e.sourceUrl) e.sourceUrl = sources[0].url;
   // the page title as text (entities decoded: "Beogradska otvorena &scaron;kola" is "Beogradska otvorena škola")
   const title = htmlToText((first.html.match(/<title[^>]*>([^<]{1,160})/i) || [])[1] || "").replace(/\s+/g, " ").trim();
@@ -735,7 +738,7 @@ export async function researchUrl({ env, db, org, user, body, now, fetchImpl, wa
     // Remediation 12 (review F-07, D13): the sentences of the page the attribution found to be the organisation's own
     // (status subject); only these are attestable (src/org/memberactions.js attestable)
     o: [...new Set(pageSents[i].filter((x) => x.st === "subject" && !otherW.has(x.w.join(" ")) && x.raw.length <= 600).map((x) => x.raw.trim()))].slice(0, 120) }));
-  const fields = { ...v.fields, _identity: wid, _key: "web:" + first.url.hostname.toLowerCase().replace(/^www\./, ""), _apv: APV, _pages, ...(docs.length ? { _docs: docs } : {}) };
+  const fields = { ...v.fields, _identity: wid, _key: "web:" + first.url.hostname.toLowerCase().replace(/^www\./, ""), _apv: APV, _pages, ...(docs.length ? { _docs: docs } : {}), ...(abbr.length ? { _abbr: abbr } : {}) };
   // Remediation 10 (A8-7): each value's attribution sealed with the run key of this reading
   const wid0 = randomId(), master = masterKey(env), wrh = master ? runHmac(master, { org: org.id, key: fields._key, run: wid0 }) : null;
   sealOwnership(fields, wrh, namesDigestOf(names));

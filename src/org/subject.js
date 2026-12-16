@@ -596,6 +596,16 @@ export function looseOrgNames(toks, mentions) {
   }
   return out;
 }
+// The abbreviations a text defines for the organisation (as orgMentions reads them: in brackets right after one of its own
+// name occurrences, letters in order), as written ("NSHC"). A website reading records them so the page can offer them
+// to a member as other names; they count on other pages only after a member saved them.
+export function definedAbbreviations(text, names) {
+  if (!names || !names.length) return [];
+  const toks = tokenize(joinBreaks(String(text || "")));
+  const ms = orgMentions(toks, names), out = new Set();
+  for (const m of ms) if (m.ours && m.e - m.s === 1 && ABBREV_DEF.test(toks[m.s].raw || "") && toks[m.s - 1] && /\(\s*$/.test(toks[m.s].gap)) out.add(toks[m.s].raw);
+  return [...out].slice(0, 3);
+}
 // The mentions used to attribute sentences: the organisation mentions and the loose names, in order.
 // names: the organisation's names. The organisation's name in a grammatical case right after the capitalised word that
 // opens the sentence ("Misija Novosadskog humanitarnog centra je …", "Cilj Udruženja Zeleni Most je …") is not counted

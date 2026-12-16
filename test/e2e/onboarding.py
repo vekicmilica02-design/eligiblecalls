@@ -171,7 +171,12 @@ with sync_playwright() as p:
     runs2 = api("GET", f"/orgs/{o2}/extractions")["j"]["extractions"]
     step("the name is saved as the member's own; nothing else applied; the website read again", prof2.get("otherNames") == SR and prof2["_meta"]["otherNames"].get("trust") == "member_declared" and prof2.get("volunteers") is None and len(runs2) == 2, [prof2.get("otherNames"), len(runs2)])
     c2 = [c for c in api("GET", f"/orgs/{o2}/claims")["j"]["claims"] if c["originId"] == runs2[0]["id"]]
-    step("after: the value waits for the source decision, then for its own confirmation", any(c["field"] == "volunteers" and c["state"] == "decision_required" for c in c2) and pg.locator("[data-addname]").count() == 0, [(c["field"], c["state"], c.get("reason")) for c in c2])
+    step("after: the value waits for the source decision, then for its own confirmation", any(c["field"] == "volunteers" and c["state"] == "decision_required" for c in c2), [(c["field"], c["state"], c.get("reason")) for c in c2])
+    ab = pg.locator("[data-addname]")
+    step("the abbreviation the website defines is offered as another name, not added", ab.count() == 1 and "NSHCE" in ab.inner_text() and prof2.get("otherNames") == SR, [ab.count(), prof2.get("otherNames")])
+    ab.click(); pg.wait_for_timeout(2500)
+    prof2 = api("GET", f"/orgs/{o2}")["j"]["profile"]
+    step("both names saved as the member's own; nothing more is offered", prof2.get("otherNames") == SR + "; NSHCE" and prof2["_meta"]["otherNames"].get("trust") == "member_declared" and pg.locator("[data-addname]").count() == 0, prof2.get("otherNames"))
     step("another member's organisation is not reachable", "Volunteers" not in t2 and pg2.locator("[data-item]").count() == 0, t2[:200])
     r2 = pg2.evaluate(API, ["POST", f"/orgs/{oid}/website-document", {"run": runs[0]["id"], "url": SITE + "/dokumenta/statut.pdf"}])
     step("another member cannot fetch this organisation's website document", r2["s"] == 404, r2)

@@ -2301,8 +2301,12 @@ function decideHTML(r) {
   // else changes, and the source's values still wait for the decision and for confirmation one by one).
   const known = new Set([tp.name, ...splitNames(tp.otherNames || "")].filter(Boolean).map((x) => String(x).trim().toLowerCase()));
   const differs = ((r.identity && r.identity.reasons) || []).some((x) => x.code === "name_differs" || x.code === "name_similar_only");
-  const addName = differs && typeof s.legalName === "string" && otherNameOk(s.legalName.trim()) && !known.has(s.legalName.trim().toLowerCase()) && splitNames(tp.otherNames || "").length < 4 ? s.legalName.trim() : null;
-  const addBox = addName ? `<div class="ob-addname"><button type="button" class="btn ghost" data-addname="${esc(addName)}" data-kind="${esc(r.kind)}" data-url="${esc(r.kind === "web" ? r.sourceUrl || "" : "")}">${esc(OT("addName", addName))}</button><p class="fine">${esc(OT("addNameNote"))}</p></div>` : "";
+  const addName = differs && typeof s.legalName === "string" && otherNameOk(s.legalName.trim()) && !known.has(s.legalName.trim().toLowerCase()) ? s.legalName.trim() : null;
+  // abbreviations the source defines right after the organisation's name ("… centar (NSHC)"): offered the same way
+  const room = 4 - splitNames(tp.otherNames || "").length;
+  const abbrs = ((r.identity && r.identity.abbreviations) || []).filter((a) => otherNameOk(a) && !known.has(a.toLowerCase()));
+  const offers = [...(addName ? [[addName, OT("addName", addName)]] : []), ...abbrs.map((a) => [a, OT("addAbbr", a)])].slice(0, Math.max(0, room));
+  const addBox = offers.length ? `<div class="ob-addname">${offers.map(([v, label]) => `<button type="button" class="btn ghost" data-addname="${esc(v)}" data-kind="${esc(r.kind)}" data-url="${esc(r.kind === "web" ? r.sourceUrl || "" : "")}">${esc(label)}</button>`).join(" ")}<p class="fine">${esc(OT("addNameNote"))}</p></div>` : "";
   return `<div class="oi-card ob-decide" data-decide="${r.id}"><h3>${esc(OT("src." + (r.kind === "web" ? "web" : "document")))}: ${esc(r.sourceName)}</h3>
     <ul class="idn-r">${((r.identity && r.identity.reasons) || []).map((x) => `<li>${esc(T("idn.r." + x.code, x.profile || "", x.source || ""))}</li>`).join("")}</ul>
     <div class="tw"><table class="oi-t"><thead><tr><th></th><th>${esc(OT("inSource"))}</th><th>${esc(OT("inProfile"))}</th></tr></thead><tbody>${rows}</tbody></table></div>${addBox}

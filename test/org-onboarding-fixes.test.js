@@ -13,7 +13,7 @@ import assert from "node:assert/strict";
 import { handleApi } from "../src/org/api.js";
 import { complete, readJsonAnswer, readingAnswerProblem } from "../src/org/ai.js";
 import { CLIENT_VERSION } from "../src/org/policy.js";
-import { attributeText } from "../src/org/subject.js";
+import { attributeText, definedAbbreviations } from "../src/org/subject.js";
 import { profileIdentity, resolveIdentity, declinedName } from "../src/org/identity.js";
 import { FIELD, cleanValue, trustOfRecord, memberInput } from "../site/org/schema.js";
 import { TEXT } from "../site/org/onboard.js";
@@ -119,6 +119,14 @@ await t("Serbian cases: the name declined after the sentence's first word is unc
   assert.deepEqual(st("Novosadski humanitarni centar ima 5 zaposlenih. U radu Novosadskog humanitarnog centra učestvuje 20 volontera.", ["Novosadski humanitarni centar"]), ["subject", "subject"]);
 });
 
+await t("abbreviations a page defines are recorded for the member; on another page they count only after a member saved them", () => {
+  assert.deepEqual(definedAbbreviations("Novosadski humanitarni centar (NSHC) je organizacija. NSHC radi.", ["Novosadski humanitarni centar"]), ["NSHC"]);
+  assert.deepEqual(definedAbbreviations("Crveni krst (CKNS) radi.", ["Novosadski humanitarni centar"]), []);
+  const missionPage = "Misija Novosadskog humanitarnog centra – NSHC\nNSHC doprinosi stvaranju humanog društva kroz podršku ugroženima.";
+  assert.deepEqual(st(missionPage, ["Novosadski humanitarni centar"]), ["ambiguous", "other"], "undefined on this page: another organisation's");
+  assert.notEqual(st(missionPage, ["Novosadski humanitarni centar", "NSHC"])[1], "other", "after the member saved NSHC");
+});
+
 // ---------- 5. through the API: other names, readings, confirmation ----------
 const BASE = "https://eligiblecalls.pages.dev";
 let NOW = Date.parse("2026-12-16T09:00:00Z");
@@ -176,6 +184,7 @@ await t("English profile name, Serbian website: values are rejected until the me
   let r = await call("POST", `/api/orgs/${s.org}/research`, { cookie: owner, body: { url: s.url } });
   assert.equal(r.status, 200, JSON.stringify(r.j));
   assert.equal((await call("GET", `/api/orgs/${s.org}/extractions`, { cookie: owner })).j.extractions[0].sourceName, "Novosadski humanitarni centar – NSHC", "the title's entities decoded");
+  assert.deepEqual((await call("GET", `/api/orgs/${s.org}/extractions`, { cookie: owner })).j.extractions[0].identity.abbreviations, [], "no abbreviation recorded under the English name alone");
   let c = await claims(s.org, r.j.id);
   // under the English name alone the abbreviation is undefined: its sentence is another organisation's
   assert.equal(c.find((x) => x.field === "targetGroups").state, "rejected", JSON.stringify(c.map((x) => [x.field, x.state, x.reason])));
@@ -195,6 +204,9 @@ await t("English profile name, Serbian website: values are rejected until the me
   aiSeen = [];
   r = await call("POST", `/api/orgs/${s.org}/research`, { cookie: owner, body: { url: s.url } });
   assert.equal(r.status, 200); assert.equal(r.j.cached, true); assert.equal(aiSeen.length, 0);
+  const ex = (await call("GET", `/api/orgs/${s.org}/extractions`, { cookie: owner })).j.extractions.find((x) => x.id === r.j.id);
+  assert.deepEqual(ex.identity.abbreviations, ["NSHC"], "the abbreviation the page defines is offered");
+  assert.equal((await profileOf(s.org)).profile.otherNames, SR, "offered only: not added by the reading");
   c = await claims(s.org, r.j.id);
   const by = Object.fromEntries(c.map((x) => [x.field, x]));
   assert.equal(by.description.state, "decision_required", JSON.stringify(by.description));
@@ -242,7 +254,7 @@ await t("document part: a cut answer is asked again with the larger limit and st
 });
 
 await t("texts: every new quick-setup string exists in English and Serbian", () => {
-  for (const k of ["docDone", "docFailed", "docRetry", "readDocAgain", "addName", "addNameNote", "nameAdded", "nameAddedDoc", "leftOutHint"]) {
+  for (const k of ["docDone", "docFailed", "docRetry", "readDocAgain", "addName", "addAbbr", "addNameNote", "nameAdded", "nameAddedDoc", "leftOutHint"]) {
     assert.ok(TEXT.en[k] && TEXT.sr[k], k);
   }
   void memberInput;

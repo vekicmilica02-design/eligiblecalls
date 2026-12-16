@@ -168,6 +168,21 @@ await t("civil society is no company; the declined name followed by another capi
   assert.deepEqual(st("Plavi Talas ima 77 volontera.", n), ["other"]);
 });
 
+await t("website reading: a quote is never found in a page marker's address, and PAGE is no organisation", async () => {
+  const { factOwnership, pageMarkersBlank } = await import("../src/org/extract.js");
+  const text = "### PAGE https://nshc.org.rs/\nNovosadski humanitarni centar pomaže.\n\n### PAGE https://nshc.org.rs/o-nama/misija-novosadskog-humanitarnog-centra/\nMisija Novosadskog humanitarnog centra – NSHC\nNovosadski humanitarni centar doprinosi razvoju civilnog društva.";
+  assert.equal(pageMarkersBlank(text).length, text.length, "positions kept");
+  assert.ok(!/PAGE|misija-novosadskog/.test(pageMarkersBlank(text)));
+  const f = { mission: { evidence: "Misija Novosadskog humanitarnog centra" }, description: { evidence: "Novosadski humanitarni centar doprinosi razvoju civilnog društva" }, website: { evidence: "https://nshc.org.rs/" } };
+  factOwnership(f, pageMarkersBlank(text), ["Novosadski humanitarni centar", "NSHC"]);
+  assert.equal(f.mission.own, "ambiguous", "the title line names the organisation in a case: the member decides");
+  assert.equal(f.description.own, "subject");
+  assert.notEqual(f.website.own, "other");
+  const g = { mission: { evidence: "Misija Novosadskog humanitarnog centra" } };
+  factOwnership(g, text, ["Novosadski humanitarni centar", "NSHC"]);
+  assert.equal(g.mission.own, "other", "without blanking the marker the quote lands in the address (the fault this fixes)");
+});
+
 // ---------- 5. through the API: other names, readings, confirmation ----------
 const BASE = "https://eligiblecalls.pages.dev";
 let NOW = Date.parse("2026-12-16T09:00:00Z");

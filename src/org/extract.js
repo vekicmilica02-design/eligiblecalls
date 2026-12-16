@@ -240,6 +240,7 @@ export async function ownIdentity(db, org) {
 // Remediation 8 (A7-1, A7-4), Phase C: the names a sentence must name to count as the organisation's own: the admitted
 // profile names, and nothing else. A legal name the model read from the source is never added, and a profile without an
 // admitted name has no own sentences (the source's own subject is not the organisation: RC4).
+export const pageMarkersBlank = (text) => String(text || "").replace(/^### PAGE [^\n]*$/gm, (m) => " ".repeat(m.length));
 export function attributionNames(profileNames) {
   return [...new Set((profileNames || []).filter((x) => typeof x === "string" && x.trim()))];
 }
@@ -720,7 +721,10 @@ export async function researchUrl({ env, db, org, user, body, now, fetchImpl, wa
   // Remediation 8: the same subject evidence and fact ownership as for documents (A7-1 to A7-4).
   const { names, anchors } = await ownIdentity(db, org);
   const wid = verifyIdentity(answer, text, ctx, { ours: names });
-  factOwnership(v.fields, text, attributionNames(names), { anchors });
+  // the page markers are this reading's own lines, not page text: blanked for the attribution (same length, so every
+  // other position stays), so a quote is never found in a page address ("/misija-novosadskog-humanitarnog-centra/")
+  // and "PAGE" is never read as a name
+  factOwnership(v.fields, pageMarkersBlank(text), attributionNames(names), { anchors });
   // abbreviations the pages define for the organisation ("… centar (NSHC)"): offered to a member as other names, never
   // used as names until a member saved them
   const abbr = [...new Set(sources.flatMap((p) => definedAbbreviations(p.text, attributionNames(names))))].slice(0, 3);

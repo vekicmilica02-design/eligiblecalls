@@ -31,10 +31,19 @@ await t("readJsonAnswer: encoding repaired (line breaks in strings, stray backsl
   assert.deepEqual(a.value.missing, ["oid"]);
   assert.equal(readJsonAnswer('{"a": "x, }"}').value.a, "x, }", "a comma and bracket inside a string stay");
 });
+await t("readJsonAnswer: straight quotes inside a quote and a missing comma (real Workers AI faults) are repaired, characters kept", () => {
+  const a = readJsonAnswer('{"fields": {"previousProjects": {"value": "Projekat "Jače veze, jača zajednica" povezuje", "evidence": "Projekat NSHC-a "Jače veze" se bavi", "confidence": "high"} "volunteers": {"value": 40, "evidence": "40 volontera"}}, "missing": ["oid" "pic"]}');
+  assert.equal(a.why, null);
+  assert.equal(a.value.fields.previousProjects.value, 'Projekat "Jače veze, jača zajednica" povezuje');
+  assert.equal(a.value.fields.previousProjects.evidence, 'Projekat NSHC-a "Jače veze" se bavi');
+  assert.equal(a.value.fields.volunteers.value, 40);
+  assert.deepEqual(a.value.missing, ["oid", "pic"]);
+});
 await t("readJsonAnswer: a cut, missing or wrong-shaped answer is refused with a reason and no answer text", () => {
   assert.equal(readJsonAnswer('{"fields": {"mission": {"value": "Pomoć ugrože').why, "incomplete");
   assert.equal(readJsonAnswer("No JSON here.").why, "no_object");
-  assert.equal(readJsonAnswer('{"a": 1 "b": 2}').why, "syntax");
+  assert.match(readJsonAnswer('{"fields": {"a": {"value": "x", "confidence": high}}}').why, /^syntax/);
+  assert.ok(!/high/.test(readJsonAnswer('{"fields": {"a": {"value": "x", "confidence": high}}}').why), "the reason carries no answer text");
   assert.equal(readingAnswerProblem('{"name": {"value": "X"}}'), "no_fields", "another shape: its values would be dropped silently");
   assert.equal(readingAnswerProblem('{"fields": []}'), "fields_not_object");
   assert.equal(readingAnswerProblem("{}"), null, "an empty object: the source states nothing");

@@ -160,6 +160,19 @@ export async function complete({ env, userId, messages, agent = "other", maxOut 
 // comma before a closing bracket is dropped. An answer whose object never closes (cut at the output limit) is
 // "incomplete" and is refused, as is any other answer JSON cannot read. why names the failure without answer text, for
 // the provider failure log.
+// Two more encoding faults of real answers (Workers AI, 16 December 2026: complete answers that JSON could not read) are
+// repaired: a straight double quote inside a string (a name in quotation marks copied from a document) is escaped when
+// the next character after it is not one that can follow a closing quote (, } ] :), and a missing comma between two
+// members ("..." "next": ...) is inserted. The characters of the answer are kept; every quote is still checked against
+// the source text afterwards (src/org/extract.js verifyFields), so a wrong repair can only drop a value, never admit one.
+const AFTER_STRING = /^\s*([,}\]:]|$)/;
+// JSON's own error, without any text of the answer (quoted snippets removed; the position stays).
+const jsonErrorKind = (e) => {
+  const m = String((e && e.message) || "");
+  const kind = (m.match(/^(Unexpected token|Unexpected end of JSON input|Unexpected non-whitespace character after JSON|Unterminated string|Bad control character|Bad escaped character|Expected [a-z ',}\]:]{1,40}?(?= after| in|$)|Expected [a-z ]{1,30})/i) || [])[1] || "error";
+  const pos = (m.match(/position (\d+)/) || [])[1];
+  return kind + (pos ? " at " + pos : "");
+};
 export function readJsonAnswer(text) {
   const s = String(text || "");
   const start = s.indexOf("{");
@@ -170,12 +183,21 @@ export function readJsonAnswer(text) {
     if (inStr) {
       if (esc) { esc = false; out += /["\\/bfnrtu]/.test(ch) ? ch : "\\" + ch; continue; }
       if (ch === "\\") { esc = true; out += ch; continue; }
-      if (ch === '"') { inStr = false; out += ch; continue; }
+      if (ch === '"') {
+        const next = s.slice(i + 1, i + 40);
+        if (!AFTER_STRING.test(next) && !/^\s*"/.test(next)) { out += '\\"'; continue; }
+        inStr = false; out += ch; continue;
+      }
       const c = ch.charCodeAt(0);
       out += c >= 0x20 ? ch : c === 10 ? "\\n" : c === 13 ? "\\r" : c === 9 ? "\\t" : "\\u" + c.toString(16).padStart(4, "0");
       continue;
     }
-    if (ch === '"') { inStr = true; out += ch; continue; }
+    if (ch === '"') {
+      // a string right after a closed string, object, list, number or literal (only white space between): the comma
+      // between the two is missing
+      if (/["}\]\d]\s*$|(true|false|null)\s*$/.test(out)) out = out.replace(/\s*$/, (w) => "," + w);
+      inStr = true; out += ch; continue;
+    }
     if (ch === "{" || ch === "[") depth++;
     else if (ch === "}" || ch === "]") {
       // a comma right before the closing bracket (outside strings): dropped
@@ -183,7 +205,7 @@ export function readJsonAnswer(text) {
       if (--depth === 0) {
         if (ch !== "}") return { value: null, why: "syntax" };
         let v;
-        try { v = JSON.parse(out + ch); } catch { return { value: null, why: "syntax" }; }
+        try { v = JSON.parse(out + ch); } catch (e) { return { value: null, why: "syntax: " + jsonErrorKind(e) }; }
         return v && typeof v === "object" && !Array.isArray(v) ? { value: v, why: null } : { value: null, why: "not_object" };
       }
       if (depth < 0) return { value: null, why: "syntax" };

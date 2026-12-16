@@ -1,7 +1,7 @@
-# Import audit — 2026-12-16T16:17:28.000Z
+# Import audit — 2026-12-16T18:17:40.000Z
 
 - Search results (types grant/cfp/cascade, status Open): 1222 rows, 1149 unique
-- Kept after topic check (topic page exists, status Open or Forthcoming, a deadline after 2026-12-16 17:17 Brussels, deadlines counted at 17:00 Brussels): 449, of which forthcoming: 212
+- Kept after topic check (topic page exists, status Open or Forthcoming, a deadline after 2026-12-16 19:17 Brussels, deadlines counted at 17:00 Brussels): 449, of which forthcoming: 212
 - Not published by design: EU external action calls 24 (the call page needs EU Login and could not be verified)
 
 ## Other sources
@@ -10,12 +10,12 @@
 - EEA and Norway Grants open calls (eeagrants.org, Financial Mechanism Office): OK · listed 0, noFutureDeadline 0, linkNotVerified 0, published 0
 - ERA-LEARN call calendar (European partnerships' joint calls): OK · listed 32, horizonTopic 9, noFutureDeadline 14, linkNotVerified 0, published 9
 - UKRI Funding Finder (ukri.org): OK · listed 123, inviteOnly 1, noFutureDeadline 56, published 66
-- EIT opportunities (eit.europa.eu, European Institute of Innovation and Technology): OK · listed 20, noFutureDeadline 0, linkNotVerified 1, published 14
+- EIT opportunities (eit.europa.eu, European Institute of Innovation and Technology): OK · listed 20, noFutureDeadline 0, linkNotVerified 0, published 15
 - ESA Business Applications funding (business.esa.int): OK · listed 8, noClosingDate 4, noFutureDeadline 0, published 4
 - Erasmus+ Programme Guide (actions managed by the national agencies): OK · guideYear 2027, rounds 4, noFutureDeadline 0, pageUnavailable 0, published 4
-- Innovation Fund of the Republic of Serbia (Fond za inovacionu delatnost): OK · listed 13, notFundingCall 0, read 13, pageUnavailable 0, closed 10, noDeadline 2, pastDeadline 0, published 1
-- Ministry of Tourism and Youth of the Republic of Serbia (Ministarstvo turizma i omladine): OK · listed 73, notFundingCall 63, read 10, pageUnavailable 0, closed 0, noDeadline 5, pastDeadline 5, published 0
-- Ministry for Human and Minority Rights and Social Dialogue of the Republic of Serbia: OK · listed 20, notFundingCall 15, read 5, pageUnavailable 0, closed 0, noDeadline 1, pastDeadline 4, published 0
+- Innovation Fund of the Republic of Serbia (Fond za inovacionu delatnost): OK · listed 0, notFundingCall 0, read 0, pageUnavailable 0, closed 0, noDeadline 0, pastDeadline 0, published 0
+- Ministry of Tourism and Youth of the Republic of Serbia (Ministarstvo turizma i omladine): FAILED (RuntimeError: mto.gov.rs home page unavailable), kept last good data from 2026-12-16T16:18:27.000Z · listed 73, notFundingCall 63, read 10, pageUnavailable 0, closed 0, noDeadline 5, pastDeadline 5, published 0
+- Ministry for Human and Minority Rights and Social Dialogue of the Republic of Serbia: OK · listed 0, notFundingCall 0, read 0, pageUnavailable 0, closed 0, noDeadline 0, pastDeadline 0, published 0
 - Development Agency of Serbia (Razvojna agencija Srbije): OK · listed 0, notFundingCall 0, read 0, pageUnavailable 0, closed 0, noDeadline 0, pastDeadline 0, published 0
 - Science Fund of the Republic of Serbia (Fond za nauku): OK · listed 6, notFundingCall 0, read 6, pageUnavailable 0, closed 0, noDeadline 0, pastDeadline 6, published 0
 
@@ -23,7 +23,7 @@
 - Duplicates across sources removed: 9 (EIT-seedbed-venture-catalyst-call-startups; FSTP-16961; FSTP-16962; FSTP-17237; FSTP-17238; FSTP-16641; FSTP-17101; FSTP-17044; FSTP-17002)
 - Published: 601
 - Calls with an unreviewed participation restriction (non-EU set to 'check'): 0
-- Changes since the previous import: 0 new, 0 changed, 0 closed
+- Changes since the previous import: 1 new, 0 changed, 1 closed
 
 ## Calls by programme
 - HORIZON: 323
@@ -33,7 +33,7 @@
 - INTERREG: 22
 - CREA: 22
 - DIGITAL: 20
-- EIT: 13
+- EIT: 14
 - PARTNERSHIPS: 9
 - EDF: 8
 - CERV: 7
@@ -43,14 +43,13 @@
 - EUBA: 2
 - JTM: 2
 - PPPA: 1
-- RS-IFOND: 1
 - SMP: 1
 
 ## Eligibility answers (calls × countries)
-- N: 4491
+- N: 4448
 - P: 763
-- C: 4522
-- Y: 16668
+- C: 4566
+- Y: 16667
 
 ## Calls with call-specific country rules
 - HORIZON-EIC-2026-DEFENCE-01

@@ -635,7 +635,7 @@ function declinedAfterOpener(toks, mentions, names) {
       if (core.every((w, k) => toks[i + k].w === w)) continue;   // the name as written (nominative): the existing rules apply
       if (glued(toks, e) && nameWordAt(toks[e])) continue;         // the name goes on: another name
       for (let k = o; k < e; k++) taken[k] = 1;
-      out.push({ s: o, e, ours: false, key: core.join(" "), loose: true, weak: true });
+      out.push({ s: o, e, ours: false, key: core.join(" "), loose: true, weak: true, declined: true });
     }
   }
   return out;
@@ -1311,7 +1311,9 @@ export function quoteOwnership(toks, sentences, quote, mentions = null) {
       let st = s.status;
       if (st === "mixed" && mentions) {
         const a = Math.max(s.a, q.s), b = Math.min(s.b, q.e);
-        const inQ = mentions.filter((m) => m.s >= a && m.s < b);
+        // the organisation's own name declined after a sentence's opening word (declinedAfterOpener) names no other
+        // organisation: unclear, not another organisation's
+        const inQ = mentions.filter((m) => m.s >= a && m.s < b && !m.declined);
         st = inQ.some((m) => m.ours) || (s.bareAt !== undefined && s.bareAt >= a && s.bareAt < b) ? "mixed" : inQ.length ? "other" : "ambiguous";
       }
       if (worst === null || RANK_OWN[st] > RANK_OWN[worst]) worst = st;

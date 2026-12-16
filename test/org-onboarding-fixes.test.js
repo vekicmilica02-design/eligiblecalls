@@ -13,7 +13,7 @@ import assert from "node:assert/strict";
 import { handleApi } from "../src/org/api.js";
 import { complete, readJsonAnswer, readingAnswerProblem } from "../src/org/ai.js";
 import { CLIENT_VERSION } from "../src/org/policy.js";
-import { attributeText, definedAbbreviations } from "../src/org/subject.js";
+import { attributeText, definedAbbreviations, quoteOwnership } from "../src/org/subject.js";
 import { profileIdentity, resolveIdentity, declinedName } from "../src/org/identity.js";
 import { FIELD, cleanValue, trustOfRecord, memberInput } from "../site/org/schema.js";
 import { TEXT } from "../site/org/onboard.js";
@@ -125,6 +125,15 @@ await t("abbreviations a page defines are recorded for the member; on another pa
   const missionPage = "Misija Novosadskog humanitarnog centra – NSHC\nNSHC doprinosi stvaranju humanog društva kroz podršku ugroženima.";
   assert.deepEqual(st(missionPage, ["Novosadski humanitarni centar"]), ["ambiguous", "other"], "undefined on this page: another organisation's");
   assert.notEqual(st(missionPage, ["Novosadski humanitarni centar", "NSHC"])[1], "other", "after the member saved NSHC");
+});
+
+await t("a heading or breadcrumb with the declined name: the quote is unclear (member decides), never another organisation's", () => {
+  const names = ["Novosadski humanitarni centar", "NSHC"];
+  const page = "Misija Novosadskog humanitarnog centra – NSHC\nHome / O nama / Misija Novosadskog humanitarnog centra\nMisija Novosadskog humanitarnog centra\nDoprinos stvaranju humanog društva kroz stručan rad.";
+  const a = attributeText(page, names);
+  assert.notEqual(quoteOwnership(a.toks, a.sentences, "Misija Novosadskog humanitarnog centra", a.mentions), "other");
+  const b = attributeText("Partner Plavi Talas i NSHC rade zajedno. Plavi Talas ima 77 volontera.", names);
+  assert.equal(quoteOwnership(b.toks, b.sentences, "Plavi Talas ima 77 volontera", b.mentions), "other", "another organisation's quote is unchanged");
 });
 
 // ---------- 5. through the API: other names, readings, confirmation ----------

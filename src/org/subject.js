@@ -633,7 +633,9 @@ function declinedAfterOpener(toks, mentions, names) {
       if (o < 0 || !toks[i].cap || !toks[o].sent || !toks[o].cap || toks[o].num || !glued(toks, i)) continue;
       if (toks.slice(o, e).some((_, k) => taken[o + k]) || toks.slice(i + 1, e).some((t) => t.line || t.sent)) continue;
       if (core.every((w, k) => toks[i + k].w === w)) continue;   // the name as written (nominative): the existing rules apply
-      if (glued(toks, e) && nameWordAt(toks[e])) continue;         // the name goes on: another name
+      // a capitalised word after the name ("Misija Novosadskog humanitarnog centra Igor 2020-11-07", a page heading
+      // with its author; or "Prijatelji Novosadskog humanitarnog centra Novi Sad", another name): unclear all the same,
+      // never the organisation's, and never read as another organisation's name either
       for (let k = o; k < e; k++) taken[k] = 1;
       out.push({ s: o, e, ours: false, key: core.join(" "), loose: true, weak: true, declined: true });
     }
@@ -774,11 +776,18 @@ const VERB_FORM = /(ao|io|eo|la|lo|li|le|ed|et)$/;
 // drugim udruženjima", "podrška jedne fondacije"). A predicate after a copula ("je dobrovoljno udruženje", "je nevladina
 // organizacija") describes the subject and is not counted. attributeSentences treats such a sentence like one naming a
 // party: never the organisation's alone, and the antecedent of the next sentence is broken.
+// "društvo" with an adjective of society in front ("građansko društvo", "izgradnji humanog građanskog društva", "civilnog
+// društva", "otvoreno društvo") is society, not a company: no organisation brought in. Closed list; any other adjective
+// keeps the noun counted as another organisation.
+const SOCIETY_FORMS = new Set(["drustvo", "drustva", "drustvu", "drustvom"]);
+const SOCIETY_ADJ = /^(gradjansk|civiln|demokratsk|otvoren|inkluzivn|multikultur|savremen|ljudsk)/;
+const societyNoun = (toks, i) => SOCIETY_FORMS.has(toks[i].w) && i > 0 && !toks[i].sent && !toks[i].line && SOCIETY_ADJ.test(toks[i - 1].w);
 export function introRefs(toks, generic) {
   const out = new Set();
   for (let i = 0; i < toks.length; i++) {
     const c = REF_CLASS.get(toks[i].w);
     if (!c) continue;
+    if (societyNoun(toks, i)) continue;
     // Remediation 10 (A8-1): the organisation's own generic noun is a reference back only when nothing qualifies it,
     // before or after (qualified); a qualified one brings in another organisation
     if (c !== "plural" && generic && generic.has(toks[i].w) && !qualified(toks, i)) continue;

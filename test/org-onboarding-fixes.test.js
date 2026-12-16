@@ -152,6 +152,22 @@ await t("a heading or breadcrumb with the declined name: the quote is unclear (m
   assert.equal(quoteOwnership(b.toks, b.sentences, "Plavi Talas ima 77 volontera", b.mentions), "other", "another organisation's quote is unchanged");
 });
 
+await t("the real NSHC mission page (breadcrumb, heading with its author and date): the heading is unclear, the mission sentence the organisation's", () => {
+  const names = ["Novosadski humanitarni centar", "NSHC"];
+  const page = "O NAMA MISIJA OBLASTI RADA KONTAKT\nHome / O nama / Misija Novosadskog humanitarnog centra\nMisija Novosadskog humanitarnog centra Igor 2020-11-07T22:15:09+01:00\nNovosadski humanitarni centar stručnim radom i organizovanim delovanjem doprinosi izgradnji humanog građanskog društva, kroz pružanje pomoći i podrške socijalno ugroženim grupama.\nNSHC okuplja posvećene ljude.";
+  const a = attributeText(page, names);
+  assert.equal(quoteOwnership(a.toks, a.sentences, "Misija Novosadskog humanitarnog centra", a.mentions), "ambiguous");
+  assert.equal(quoteOwnership(a.toks, a.sentences, "Novosadski humanitarni centar stručnim radom i organizovanim delovanjem doprinosi izgradnji humanog građanskog društva", a.mentions), "subject");
+});
+await t("civil society is no company; the declined name followed by another capitalised word stays unclear, never the organisation's", () => {
+  const n = ["Novosadski humanitarni centar"];
+  assert.deepEqual(st("Novosadski humanitarni centar doprinosi razvoju civilnog društva.", n), ["subject"]);
+  assert.deepEqual(st("Novosadski humanitarni centar doprinosi izgradnji humanog društva.", n), ["mixed"], "any other adjective: still another party possible");
+  assert.deepEqual(st("Novosadski humanitarni centar sarađuje sa jednim društvom.", n), ["mixed"]);
+  assert.deepEqual(st("Prijatelji Novosadskog humanitarnog centra Novi Sad imaju 50 volontera.", n), ["ambiguous"], "possibly another group: the member decides, never automatic");
+  assert.deepEqual(st("Plavi Talas ima 77 volontera.", n), ["other"]);
+});
+
 // ---------- 5. through the API: other names, readings, confirmation ----------
 const BASE = "https://eligiblecalls.pages.dev";
 let NOW = Date.parse("2026-12-16T09:00:00Z");

@@ -1,6 +1,6 @@
 // Organization Intelligence: the organisation dashboard of Eligible Calls.
 // Uses the page's loaded data through window.EC (index.html) and the API under /api/.
-import { trustOfRecord, FIELDS, FIELD, ORG_TYPES, TARGET_GROUPS, SCOPES, EXPERIENCE, completeness, metaStatus, untrustedFields, trustedProfile, statusOf, legacyReview, legacyReviewFields, checkState, currentChecks } from "./schema.js";
+import { trustOfRecord, FIELDS, FIELD, ORG_TYPES, TARGET_GROUPS, SCOPES, EXPERIENCE, completeness, metaStatus, untrustedFields, trustedProfile, statusOf, legacyReview, legacyReviewFields, checkState, currentChecks, splitNames, otherNameOk } from "./schema.js";
 import { assessAll, assess, buildDF, band, scoreTier, STATUS_ORDER, DEFAULT_WEIGHTS, HIGH, isHigh, mandatorySummary, setGlossary, glossaryVersion, reconcileAiCountry, listEntry, isEU } from "./rules.js";
 import { TEXT_FIELDS, textHash, estTokens, nonStandardSerbian, serbianLexFix } from "./lang.js";
 import { rubricFor, rubricStatus, erasmusYear } from "./rubric.js";
@@ -45,7 +45,7 @@ const S = {
     prov: { manual: "entered by hand", document: "from document", web: "from website", assistant: "written by the assistant" }, unverified: "auto-filled: please check", verifiedBy: "approved",
     yes: "Yes", no: "No", unknown: "Not stated",
     docsTitle: "Documents and sources", docsLede: "Upload a statute, registration certificate, annual report or project document (also scanned, in Cyrillic or Latin script), or name your website. The text is read in your browser, with OCR for scans, and sent once to the AI model; the file itself is not stored. Values found with clear evidence fill empty profile fields only when the source is about your organisation: the same registration number, the same registered name and seat, or your confirmation. They are marked with their source and count in matching after you confirm them. Values that differ from the profile are shown for you to decide.",
-    upload: "Choose a document or scan", reading: "Reading the document…", sending: (i, n) => `Analysing part ${i} of ${n}…`, jobOpen: "Review the values found", jobDocs: "Documents and sources", jobClose: "Close", jobBusy: "A document is still being read. Wait until it is finished, then upload the next one.", aiWait: (i, n, s) => `Part ${i} of ${n}: the AI service's per-minute limit is reached, trying again in ${s} s…`, scanned: "No text could be read from this file. Type the facts in the profile, or try another copy of the document.",
+    upload: "Choose a document or scan", reading: "Reading the document…", sending: (i, n) => `Analysing part ${i} of ${n}…`, jobOpen: "Review the values found", jobDocs: "Documents and sources", jobClose: "Close", namesErr: "Separate names with semicolons. Each name needs two words or more, or an abbreviation of 3 to 8 capital letters (for example NSHC). At most 4 names.", namesHint: "For example the name in English, a translation or an abbreviation, separated by semicolons", jobBusy: "A document is still being read. Wait until it is finished, then upload the next one.", aiWait: (i, n, s) => `Part ${i} of ${n}: the AI service's per-minute limit is reached, trying again in ${s} s…`, scanned: "No text could be read from this file. Type the facts in the profile, or try another copy of the document.",
     tooLong: (n, max) => `The document is long: only the first ${max} parts (${n} characters) are analysed.`,
     aiLeft: (l, n, t) => `AI actions left today: ${l} of ${n} (renewed at ${t})`, partCached: (i, n) => `Part ${i} of ${n} was read before: no AI action used.`,
     docNeeds: (n, l) => `This document has ${n} parts and needs up to ${n} AI actions; you have ${l} left today. Parts read before need none.`,
@@ -347,7 +347,7 @@ const S = {
     prov: { manual: "uneto ručno", document: "iz dokumenta", web: "sa sajta", assistant: "napisao asistent" }, unverified: "automatski popunjeno: proverite", verifiedBy: "odobreno",
     yes: "Da", no: "Ne", unknown: "Nije navedeno",
     docsTitle: "Dokumenti i izvori", docsLede: "Otpremite statut, rešenje o registraciji, godišnji izveštaj ili projektni dokument (i skeniran, na ćirilici ili latinici), ili navedite svoj sajt. Tekst se čita u vašem pregledaču, sa OCR-om za skenirane dokumente, i jednom šalje AI modelu; sama datoteka se ne čuva. Vrednosti sa jasnim dokazom popunjavaju prazna polja profila samo kada se izvor odnosi na vašu organizaciju: isti matični broj, isti registrovani naziv i sedište, ili vaša potvrda. Označene su izvorom i računaju se u usklađenost kada ih potvrdite. Vrednosti koje se razlikuju od profila prikazuju se da vi odlučite.",
-    upload: "Izaberite dokument ili sken", reading: "Čitanje dokumenta…", sending: (i, n) => `Analiza dela ${i} od ${n}…`, jobOpen: "Pregledajte pronađene podatke", jobDocs: "Dokumenti i izvori", jobClose: "Zatvori", jobBusy: "Dokument se još čita. Sačekajte da se završi, pa otpremite sledeći.", aiWait: (i, n, s) => `Deo ${i} od ${n}: dostignuto je ograničenje AI servisa po minutu, novi pokušaj za ${s} s…`, scanned: "Iz ove datoteke nije moguće pročitati tekst. Unesite podatke u profil ili pokušajte sa drugom kopijom dokumenta.",
+    upload: "Izaberite dokument ili sken", reading: "Čitanje dokumenta…", sending: (i, n) => `Analiza dela ${i} od ${n}…`, jobOpen: "Pregledajte pronađene podatke", jobDocs: "Dokumenti i izvori", jobClose: "Zatvori", namesErr: "Nazive razdvojite tačkom i zarezom. Svaki naziv treba da ima bar dve reči ili da bude skraćenica od 3 do 8 velikih slova (na primer NSHC). Najviše 4 naziva.", namesHint: "Na primer naziv na engleskom, prevod ili skraćenica, razdvojeni tačkom i zarezom", jobBusy: "Dokument se još čita. Sačekajte da se završi, pa otpremite sledeći.", aiWait: (i, n, s) => `Deo ${i} od ${n}: dostignuto je ograničenje AI servisa po minutu, novi pokušaj za ${s} s…`, scanned: "Iz ove datoteke nije moguće pročitati tekst. Unesite podatke u profil ili pokušajte sa drugom kopijom dokumenta.",
     tooLong: (n, max) => `Dokument je dugačak: analizira se samo prvih ${max} delova (${n} znakova).`,
     aiLeft: (l, n, t) => `Preostale AI akcije danas: ${l} od ${n} (obnavljaju se u ${t})`, partCached: (i, n) => `Deo ${i} od ${n} je već pročitan: AI akcija nije potrošena.`,
     docNeeds: (n, l) => `Dokument ima ${n} delova i treba mu najviše ${n} AI akcija; danas vam je ostalo ${l}. Delovi koji su već pročitani ne troše akcije.`,
@@ -1301,7 +1301,7 @@ function secMatching(arg) {
 afterRender.matching = () => bindMatching();
 
 /* ---------- profile ---------- */
-const GROUPS = { identity: ["name", "legalName", "orgType", "country", "city", "registeredOffice", "registrationNumber", "oid", "yearEstablished", "website"], about: ["description", "mission", "objectives", "activityAreas", "targetGroups", "geoScope"],
+const GROUPS = { identity: ["name", "otherNames", "legalName", "orgType", "country", "city", "registeredOffice", "registrationNumber", "oid", "yearEstablished", "website"], about: ["description", "mission", "objectives", "activityAreas", "targetGroups", "geoScope"],
   experience: ["previousProjects", "euFunding", "erasmus", "fundingDetails", "eche"], capacity: ["employees", "volunteers", "infrastructure", "capacity", "expertise"], partners: ["partnerCountries", "partnerships"] };
 // Source and trust status of a profile value. An unverified value (from a document, a website or the assistant) is not
 // used for matching or eligibility until a member confirms it here (site/org/schema.js trustedProfile).
@@ -1347,6 +1347,7 @@ function input(f, v, dis) {
     case "country": return `<select id="${id}"${d}><option value=""></option>${EC.TAX.countries.map((c) => `<option value="${c.id}"${v === c.id ? " selected" : ""}>${esc(nm(c))}</option>`).join("")}</select>`;
     case "multi": return `<div class="chips" id="${id}">${opts(f.source === "sectors" ? EC.TAX.sectors : f.options, true)}</div>`;
     case "countries": return `<div class="chips" id="${id}">${opts(EC.TAX.countries, true)}</div>`;
+    case "names": return `<input type="text" id="${id}" maxlength="${f.max}" value="${esc(v || "")}" placeholder="${esc(T("namesHint"))}"${d}>`;
     default: return `<input type="text" id="${id}" maxlength="${f.max}" value="${esc(v || "")}"${d}>`;
   }
 }
@@ -1870,7 +1871,7 @@ afterRender.profile = (arg) => {
       redrawTr(); ensureEnglish(document.getElementById("oiTrMsg"));
     } catch (e) {
       if (e.message === "invalid" && e.data && e.data.fields) {
-        for (const [k, code] of Object.entries(e.data.fields)) { const box = form.querySelector(`[data-f="${k}"] .err`); if (box) { box.hidden = false; box.textContent = code; } }
+        for (const [k, code] of Object.entries(e.data.fields)) { const box = form.querySelector(`[data-f="${k}"] .err`); if (box) { box.hidden = false; box.textContent = code === "names" ? T("namesErr") : code; } }
         msg.textContent = T("invalid");
       } else if (e.message === "version_conflict") msg.textContent = T("conflictBusy");
       else msg.textContent = errText(e);
@@ -2119,6 +2120,8 @@ function jobDraw() {
 }
 window.addEventListener("hashchange", () => setTimeout(jobDraw, 0));
 // f: a File chosen by the member, or {name, text} of a document already kept in this browser (read again, no file needed).
+// Returns the job ({done} or {err, text}), so a caller (the quick setup's website documents) can show the outcome next to
+// its own button and offer a retry.
 async function runDocJob(f) {
   const org = ST.org, orgId = org.id;
   const j = JOB.cur = { orgId, orgName: (org.profile && org.profile.name) || org.name || "", name: f.name, state: "reading", text: f.name, pct: null };
@@ -2128,7 +2131,7 @@ async function runDocJob(f) {
   try {
     const doc = typeof f.text === "string" && !(f instanceof Blob) ? { text: f.text, ocrPages: 0, lowConf: 0 } : await readDocument(f, say);
     const text = doc.text.replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
-    if (text.replace(/\s/g, "").length < 80) { j.err = true; say(T(doc.ocrPages ? "ocrEmpty" : "scanned"), "failed"); return; }
+    if (text.replace(/\s/g, "").length < 80) { j.err = true; say(T(doc.ocrPages ? "ocrEmpty" : "scanned"), "failed"); return j; }
     ldocPut(orgId, f.name, text);   // kept in this browser for the profile assistant (never sent for storage)
     const parts = splitText(text);
     let last = null, runId = null, cached = 0;
@@ -2168,6 +2171,7 @@ async function runDocJob(f) {
     window.removeEventListener("beforeunload", jobGuard);
     jobDraw();
   }
+  return j;
 }
 afterRender.documents = () => {
   const org = ST.org;
@@ -2292,9 +2296,16 @@ function decideHTML(r) {
   const prof = { legalName: tp.legalName || tp.name, registrationNumber: tp.registrationNumber, registeredOffice: tp.registeredOffice || tp.city, country: tp.country };
   const val = (k, v) => (v ? (k === "country" ? ccName(v) : v) : OT("nothingStated"));
   const rows = ["legalName", "registrationNumber", "registeredOffice", "country"].map((k) => `<tr><td>${esc(T("idn." + k))}</td><td>${esc(val(k, s[k]))}</td><td>${esc(val(k, prof[k]))}</td></tr>`).join("");
+  // The source writes the organisation's name differently and the profile has no registered legal name it contradicts:
+  // the member may add that name as another name of the organisation (a member_declared save of Other names; nothing
+  // else changes, and the source's values still wait for the decision and for confirmation one by one).
+  const known = new Set([tp.name, ...splitNames(tp.otherNames || "")].filter(Boolean).map((x) => String(x).trim().toLowerCase()));
+  const differs = ((r.identity && r.identity.reasons) || []).some((x) => x.code === "name_differs" || x.code === "name_similar_only");
+  const addName = differs && typeof s.legalName === "string" && otherNameOk(s.legalName.trim()) && !known.has(s.legalName.trim().toLowerCase()) && splitNames(tp.otherNames || "").length < 4 ? s.legalName.trim() : null;
+  const addBox = addName ? `<div class="ob-addname"><button type="button" class="btn ghost" data-addname="${esc(addName)}" data-kind="${esc(r.kind)}" data-url="${esc(r.kind === "web" ? r.sourceUrl || "" : "")}">${esc(OT("addName", addName))}</button><p class="fine">${esc(OT("addNameNote"))}</p></div>` : "";
   return `<div class="oi-card ob-decide" data-decide="${r.id}"><h3>${esc(OT("src." + (r.kind === "web" ? "web" : "document")))}: ${esc(r.sourceName)}</h3>
     <ul class="idn-r">${((r.identity && r.identity.reasons) || []).map((x) => `<li>${esc(T("idn.r." + x.code, x.profile || "", x.source || ""))}</li>`).join("")}</ul>
-    <div class="tw"><table class="oi-t"><thead><tr><th></th><th>${esc(OT("inSource"))}</th><th>${esc(OT("inProfile"))}</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="tw"><table class="oi-t"><thead><tr><th></th><th>${esc(OT("inSource"))}</th><th>${esc(OT("inProfile"))}</th></tr></thead><tbody>${rows}</tbody></table></div>${addBox}
     <div class="oi-row"><button type="button" class="btn" data-obdec="same" data-run="${r.id}">${esc(OT("same"))}</button><button type="button" class="btn ghost" data-obdec="related" data-run="${r.id}">${esc(OT("related"))}</button><button type="button" class="btn ghost" data-obdec="different" data-run="${r.id}">${esc(OT("different"))}</button></div><p class="fine" data-dmsg></p></div>`;
 }
 function optionHTML(it, o, ed) {
@@ -2319,7 +2330,7 @@ function reviewHTML(d, ed) {
   const m = d.model, org = ST.org;
   const head = `<div class="oi-card"><h2>${esc(OT("reviewTitle"))}</h2><p>${esc(OT("reviewLede"))}</p>
     <p data-progress><b>${esc(OT("progress", m.essentials.done, m.essentials.total))}</b></p>${meter(100 * m.essentials.done / Math.max(1, m.essentials.total))}
-    <p class="note ${m.ready ? "ok" : "warn"}" data-ready="${m.ready ? 1 : 0}">${esc(m.ready ? OT("readyNote") : OT("notReadyNote"))}</p></div>`;
+    <p class="note ${m.ready ? "ok" : "warn"}" data-ready="${m.ready ? 1 : 0}">${esc(m.ready ? OT("readyNote") : OT("notReadyNote"))}</p>${Object.values(m.items).some((i) => i.rejected && i.rejected.length) ? `<p class="fine" data-lefthint>${esc(OT("leftOutHint"))}</p>` : ""}</div>`;
   const dec = ed && d.decide.length ? `<div class="oi-card"><h2>${esc(OT("decideTitle"))}</h2><p class="fine">${esc(OT("decideLede"))}</p>${d.decide.map(decideHTML).join("")}</div>` : "";
   const secs = m.sections.map((s) => {
     const open = s.items.filter((i) => i.status !== "done"), done = s.items.filter((i) => i.status === "done");
@@ -2365,17 +2376,23 @@ afterRender.setup = (arg) => {
     if (arg === "research" && !auto && org.profile.website && !document.querySelector("[data-read]")) { try { sessionStorage.setItem("konkursi.autoread." + org.id, "started"); } catch {} read(); }
   }
   // a document linked on the website: fetched for this browser (POST /website-document), then read like an upload
+  // The button is free again when the reading ends, whatever its outcome: after a failure the reason is shown and the
+  // button reads "Try again" (the same document is fetched and read again; nothing of the failed reading was stored).
   document.querySelectorAll("[data-sitedoc]").forEach((b) => b.addEventListener("click", async () => {
     const msg = b.parentElement.querySelector("[data-dmsg]");
+    const end = (text, label, failed) => { b.disabled = false; b.textContent = label; msg.textContent = " " + text; msg.classList.toggle("err", !!failed); };
     if (docJobBusy()) { msg.textContent = " " + T("jobBusy"); return; }
-    b.disabled = true; msg.textContent = " " + OT("docReading");
+    b.disabled = true; msg.classList.remove("err"); msg.textContent = " " + OT("docReading");
+    let job = null;
     try {
       const r = await fetch(`/api/orgs/${org.id}/website-document`, { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json", "x-requested-with": "eligiblecalls", "x-ec-client": CLIENT_VERSION }, body: JSON.stringify({ run: b.dataset.run, url: b.dataset.sitedoc }) });
       if (!r.ok) { let j = null; try { j = await r.json(); } catch {} throw Object.assign(new Error((j && j.error) || "document_unavailable"), { status: r.status }); }
       const name = decodeURIComponent(r.headers.get("x-ec-doc-name") || "document.pdf"), blob = await r.blob();
-      runDocJob(new File([blob], name, { type: blob.type }));
       msg.textContent = " " + OT("docQueued");
-    } catch (e) { b.disabled = false; msg.textContent = " " + obErr(e); }
+      job = await runDocJob(new File([blob], name, { type: blob.type }));
+    } catch (e) { end(OT("docFailed", obErr(e)), OT("docRetry"), true); return; }
+    if (job && job.done) end(OT("docDone"), OT("readDocAgain"), false);
+    else end(OT("docFailed", (job && job.text) || OT("docFail")), OT("docRetry"), true);
   }));
   // upload (the existing document reading)
   const file = document.getElementById("oiFile");
@@ -2385,6 +2402,20 @@ afterRender.setup = (arg) => {
     runDocJob(f);
   });
   jobDraw();
+  // another name of the organisation, from a source's identity box: saved as the member's own value (Other names), then
+  // a website is read again (the stored answer of the same pages: no AI action) so its values are checked with the name
+  document.querySelectorAll("[data-addname]").forEach((b) => b.addEventListener("click", async () => {
+    const box = b.closest("[data-decide]"), msg = box.querySelector("[data-dmsg]");
+    box.querySelectorAll("button").forEach((x) => { x.disabled = true; });
+    try {
+      const cur = splitNames(ST.org.profile.otherNames || "");
+      await api("PUT", `/orgs/${org.id}/profile`, { profile: { otherNames: [...cur, b.dataset.addname].join("; ") }, baseVersion: ST.org.version });
+      await loadOrg(org.id, true); if (!here()) return;
+      msg.textContent = OT(b.dataset.kind === "web" && b.dataset.url ? "nameAdded" : "nameAddedDoc");
+      if (b.dataset.kind === "web" && b.dataset.url) { await api("POST", `/orgs/${org.id}/research`, { url: b.dataset.url }); await loadOrg(org.id, true); }
+      if (here()) refresh();
+    } catch (e) { box.querySelectorAll("button").forEach((x) => { x.disabled = false; }); msg.textContent = obErr(e); }
+  }));
   // source decisions, one source per action
   document.querySelectorAll("[data-obdec]").forEach((b) => b.addEventListener("click", async () => {
     const box = b.closest("[data-decide]"), msg = box.querySelector("[data-dmsg]");

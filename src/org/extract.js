@@ -5,7 +5,7 @@
 // Documents are not stored. Their text and any web page are untrusted data for the model.
 
 import { FIELDS, FIELD, ORG_TYPES, TARGET_GROUPS, SCOPES, EXPERIENCE, cleanValue, contextFrom } from "../../site/org/schema.js";
-import { complete, parseJsonObject } from "./ai.js";
+import { complete, readJsonAnswer, readingAnswerProblem } from "./ai.js";
 import { APV } from "./policy.js";
 import { HttpError, json, randomId, taxonomy } from "./http.js";
 import { toLatin } from "../../site/org/templates.js";
@@ -17,7 +17,7 @@ import { tokenize, subjectName, subjectNumber, placeQuote, orgMentions, competin
 
 export const CHUNK_CHARS = 14000;   // one model request; fits every provider of the chain
 export const MAX_PARTS = 6;         // per document (about 84,000 characters)
-const EXTRACTABLE = FIELDS.map((f) => f.id);
+const EXTRACTABLE = FIELDS.filter((f) => !f.noExtract).map((f) => f.id);   // otherNames is the member's own declaration
 
 export function normText(s) {
   return String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "dj")
@@ -33,7 +33,7 @@ export const scrub = (s) => String(s).replace(/\b\d{13}\b/g, "[removed]").replac
 
 function fieldGuide(tax) {
   const opts = (list) => list.map((o) => o.id).join(", ");
-  return FIELDS.map((f) => {
+  return FIELDS.filter((f) => !f.noExtract).map((f) => {
     let t = `- ${f.id} (${f.en})`;
     if (f.kind === "enum") t += `: one of [${opts(f.options)}]`;
     if (f.kind === "multi") t += `: list of [${f.source === "sectors" ? tax.sectors.map((s) => s.id).join(", ") : opts(f.options)}]`;
@@ -466,10 +466,12 @@ export async function extractFromText({ env, db, org, user, body, now, fetchImpl
     // The same part of the same document read before for this organisation: the stored answer, no AI action
     // (body.fresh asks the model again).
     ob = await reserveOnboarding({ db, env, orgId: org.id, userId: user.id, now });
-    r = await complete({ env, userId: user.id, messages: extractionMessages(tax, label, text), agent: "extract", maxOut: 1800, now, fetchImpl, waitUntil, cacheOrg: org.id, fresh: body.fresh === true, charge: ob.charge });
+    // An answer cut at the output limit, or one that is not a whole JSON object with its fields, is refused and the next
+    // provider is asked (Workers AI first once more with a larger limit); never read in part (src/org/ai.js readJsonAnswer).
+    r = await complete({ env, userId: user.id, messages: extractionMessages(tax, label, text), agent: "extract", maxOut: 1800, maxOutLong: 4000, whole: true, check: readingAnswerProblem, now, fetchImpl, waitUntil, cacheOrg: org.id, fresh: body.fresh === true, charge: ob.charge });
     if (r.cached) await ob.release();
-    answer = parseJsonObject(r.text);
-    if (!answer) throw new HttpError(502, "ai_bad_answer");
+    answer = readJsonAnswer(r.text).value;
+    if (!answer || readingAnswerProblem(r.text)) { r = null; throw new HttpError(502, "ai_bad_answer"); }
     v = verifyFields(answer, text, ctx);
     v.identity = verifyIdentity(answer, text, ctx, { part, ours: own.names });
     // Remediation 9: one attribution of the part, used for the facts and for the own-sentence records below. Phase C: the
@@ -707,11 +709,12 @@ export async function researchUrl({ env, db, org, user, body, now, fetchImpl, wa
   const ctx = contextFrom(tax, new Date(now).getUTCFullYear());
   const ob = await reserveOnboarding({ db, env, orgId: org.id, userId: user.id, now });
   let r;
-  try { r = await complete({ env, userId: user.id, messages: extractionMessages(tax, `public web pages of the organisation (${sources.map((s) => s.url).join(", ")})`, text), agent: "research", maxOut: 1500, now, fetchImpl, waitUntil, cacheOrg: org.id, fresh: body.fresh === true, charge: ob.charge }); }
+  try { r = await complete({ env, userId: user.id, messages: extractionMessages(tax, `public web pages of the organisation (${sources.map((s) => s.url).join(", ")})`, text), agent: "research", maxOut: 1500, maxOutLong: 3500, whole: true, check: readingAnswerProblem, now, fetchImpl, waitUntil, cacheOrg: org.id, fresh: body.fresh === true, charge: ob.charge }); }
   catch (e) { await ob.release(); throw e; }
   if (r.cached) await ob.release();
-  const answer = parseJsonObject(r.text);
-  if (!answer) throw new HttpError(502, "ai_bad_answer");
+  const answer = readJsonAnswer(r.text).value;
+  // a stored answer from before this check that cannot be read whole: refused, the allowance given back
+  if (!answer || readingAnswerProblem(r.text)) { await ob.release(); throw new HttpError(502, "ai_bad_answer"); }
   const v = verifyFields(answer, text, ctx, sources);
   await r.keep();
   // Remediation 8: the same subject evidence and fact ownership as for documents (A7-1 to A7-4).
@@ -719,7 +722,8 @@ export async function researchUrl({ env, db, org, user, body, now, fetchImpl, wa
   const wid = verifyIdentity(answer, text, ctx, { ours: names });
   factOwnership(v.fields, text, attributionNames(names), { anchors });
   for (const e of Object.values(v.fields)) if (!e.sourceUrl) e.sourceUrl = sources[0].url;
-  const title = (first.html.match(/<title[^>]*>([^<]{1,160})/i) || [])[1];
+  // the page title as text (entities decoded: "Beogradska otvorena &scaron;kola" is "Beogradska otvorena škola")
+  const title = htmlToText((first.html.match(/<title[^>]*>([^<]{1,160})/i) || [])[1] || "").replace(/\s+/g, " ").trim();
   // Remediation 12 (A-04): the sentences of each page a member may attest one at a time (src/org/memberactions.js):
   // sentences the attribution did not give to another organisation (status subject or ambiguous) and whose wording does
   // not also stand on a page with another verdict. Kept as text (public website text) per page; the attestation binds

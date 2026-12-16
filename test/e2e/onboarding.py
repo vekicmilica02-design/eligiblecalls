@@ -69,6 +69,13 @@ with sync_playwright() as p:
     pg.click("[data-sitedoc]"); pg.wait_for_timeout(1500)
     docreq = [r for r in reqs if r["url"].endswith("/website-document")]
     step("a linked document is fetched through the website-document route, for this organisation's reading", len(docreq) == 1 and json.loads(docreq[0]["body"])["run"] == runs[0]["id"], docreq[:1])
+    # the reading fails here (the PDF reader is not loaded offline): the button is free again, with the reason and a retry
+    pg.wait_for_function("() => { const b = document.querySelector('[data-sitedoc]'); return b && !b.disabled; }", timeout=20000)
+    sd = pg.locator("[data-sitedoc]"); dm = pg.locator("[data-sitedoc] ~ [data-dmsg]")
+    step("a failed document reading frees its button, shows the reason and offers Try again (no reload)", sd.is_enabled() and sd.inner_text() == "Try again" and "Reading failed" in dm.inner_text() and "err" in (dm.get_attribute("class") or ""), [sd.inner_text(), dm.inner_text()])
+    reqs.clear(); sd.click(); pg.wait_for_timeout(1500)
+    step("Try again fetches and reads the same document once more", len([r for r in reqs if r["url"].endswith("/website-document")]) == 1)
+    pg.wait_for_function("() => { const b = document.querySelector('[data-sitedoc]'); return b && !b.disabled; }", timeout=20000)
     # ---- review: decide the source, then confirm one value
     pg.goto(f"{BASE}/?lang=en#org/{oid}/setup/review"); pg.wait_for_selector("[data-decide]", timeout=20000); pg.wait_for_timeout(500)
     step("before the decision no value can be confirmed", pg.locator("[data-obconfirm]").count() == 0 and pg.locator('[data-item="volunteers"] .ob-st').inner_text() == "waiting for your decision on the source")
@@ -144,6 +151,27 @@ with sync_playwright() as p:
     signin(pg2, "onboarding-e2e-other@example.org")
     pg2.goto(f"{BASE}/?lang=en#org/{oid}/setup/review"); pg2.wait_for_timeout(3000)
     t2 = pg2.locator("#app").inner_text()
+    # ---- another name of the organisation (English name, Serbian website), from the source's identity box
+    SR = "Novosadski humanitarni centar E2E"; SITE2 = "https://nshc-e2e.example.org"
+    post("/__site", {"url": SITE2 + "/", "html": f"<html><head><title>{SR}</title></head><body><p>{SR} (NSHCE) je neprofitna organizacija iz Novog Sada.</p><p>NSHCE ima 40 volontera.</p></body></html>"})
+    SR_ANSWER = {"identity": {"legalName": {"value": SR, "evidence": f"{SR} (NSHCE) je neprofitna"}, "country": {"value": "RS", "evidence": "Novog Sada"}}, "fields": {"volunteers": q(40, "NSHCE ima 40 volontera")}}
+    post("/__script", {"answers": [SR_ANSWER]})
+    o2 = api("POST", "/orgs", {"name": "Novi Sad Humanitarian Centre E2E"})["j"]["id"]
+    v2 = api("GET", f"/orgs/{o2}")["j"]["version"]
+    api("PUT", f"/orgs/{o2}/profile", {"profile": {"orgType": "ngo", "country": "RS", "website": SITE2}, "baseVersion": v2})
+    r = api("POST", f"/orgs/{o2}/research", {"url": SITE2})
+    pg.set_viewport_size({"width": 1280, "height": 900})
+    pg.goto(f"{BASE}/?lang=en#org/{o2}/setup/review"); pg.wait_for_selector("[data-decide]", timeout=20000); pg.wait_for_timeout(500)
+    add = pg.locator("[data-addname]")
+    step("the identity box offers to add the source's name as another name", r["s"] == 200 and add.count() == 1 and SR in add.inner_text(), [r["s"], add.count()])
+    vol2 = api("GET", f"/orgs/{o2}/claims")["j"]["claims"]
+    step("before: the value stated with the abbreviation is another organisation's", any(c["field"] == "volunteers" and c["state"] == "rejected" for c in vol2), [(c["field"], c["state"], c.get("reason")) for c in vol2])
+    add.click(); pg.wait_for_timeout(2500)
+    prof2 = api("GET", f"/orgs/{o2}")["j"]["profile"]
+    runs2 = api("GET", f"/orgs/{o2}/extractions")["j"]["extractions"]
+    step("the name is saved as the member's own; nothing else applied; the website read again", prof2.get("otherNames") == SR and prof2["_meta"]["otherNames"].get("trust") == "member_declared" and prof2.get("volunteers") is None and len(runs2) == 2, [prof2.get("otherNames"), len(runs2)])
+    c2 = [c for c in api("GET", f"/orgs/{o2}/claims")["j"]["claims"] if c["originId"] == runs2[0]["id"]]
+    step("after: the value waits for the source decision, then for its own confirmation", any(c["field"] == "volunteers" and c["state"] == "decision_required" for c in c2) and pg.locator("[data-addname]").count() == 0, [(c["field"], c["state"], c.get("reason")) for c in c2])
     step("another member's organisation is not reachable", "Volunteers" not in t2 and pg2.locator("[data-item]").count() == 0, t2[:200])
     r2 = pg2.evaluate(API, ["POST", f"/orgs/{oid}/website-document", {"run": runs[0]["id"], "url": SITE + "/dokumenta/statut.pdf"}])
     step("another member cannot fetch this organisation's website document", r2["s"] == 404, r2)

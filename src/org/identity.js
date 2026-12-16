@@ -34,7 +34,7 @@
 // a merger partner) are reported but never prove identity or succession.
 // Anything other than "match" keeps every value of the source out of the profile until a member decides.
 
-import { FIELD, statusOf, TRUSTED, ADMITTED, trustOfRecord } from "../../site/org/schema.js";
+import { FIELD, statusOf, TRUSTED, ADMITTED, trustOfRecord, splitNames, otherNameOk } from "../../site/org/schema.js";
 import { sha256 } from "./hmac.js";
 import { toLatin } from "../../site/org/templates.js";
 
@@ -254,6 +254,14 @@ function sameName(a, b) {
   if (!x || !y) return fold(a).trim() === fold(b).trim();
   return x === y;
 }
+// The same name in another grammatical case ("Novosadskog humanitarnog centra" for "Novosadski humanitarni centar",
+// "Udruženja Zeleni Most" in a title): the same number of core words, each the other's word with a Serbian case ending
+// (wordForm, either way). A possible match the member decides, never proof and never an automatic match.
+export function declinedName(a, b) {
+  const x = coreName(a).split(" ").filter(Boolean), y = coreName(b).split(" ").filter(Boolean);
+  if (!x.length || x.length !== y.length || x.join(" ") === y.join(" ")) return false;
+  return x.every((w, i) => w.length >= 3 && y[i].length >= 3 && (wordForm(w, y[i]) || wordForm(y[i], w)));
+}
 // Similar but not equal names (one contained in the other, or half the words shared): a possible match, never proof.
 export function similarName(a, b) {
   const x = new Set(coreName(a).split(" ").filter(Boolean)), y = new Set(coreName(b).split(" ").filter(Boolean));
@@ -360,6 +368,12 @@ export function profileIdentity(profile) {
   const id = { names: [], strongNames: [], legalName: null, registrationNumber: null, country: null, registeredOffice: null, city: null };
   if (trusted(p, "legalName")) { id.legalName = p.legalName.trim(); id.names.push(id.legalName); id.strongNames.push(id.legalName); }
   if (trusted(p, "name")) id.names.push(p.name.trim());
+  // Other names a member declared (the name in another language, an abbreviation): names for attribution and for the
+  // comparison of a source's legal name, never a legal name (strongNames). Each must still be specific on its own: an
+  // abbreviation of 3 to 8 capitals or a name whose core (without its legal form) has two words or more.
+  if (trusted(p, "otherNames")) for (const n of splitNames(p.otherNames)) {
+    if (otherNameOk(n) && (/^[\p{Lu}][\p{Lu}\p{N}]{2,7}$/u.test(n) || coreName(n).split(" ").filter(Boolean).length >= 2)) id.names.push(n);
+  }
   if (trusted(p, "registrationNumber")) id.registrationNumber = p.registrationNumber;
   if (trusted(p, "country")) id.country = p.country;
   if (trusted(p, "registeredOffice")) id.registeredOffice = p.registeredOffice;
@@ -404,7 +418,7 @@ export function resolveIdentity(pid, source) {
   }
   const nameEq = s.legalName && pid.names.length ? pid.names.some((n) => sameName(n, s.legalName)) : null;
   if (nameEq === true && !fb.has("legalName")) agree.push("name");
-  const possible = nameEq === false && pid.names.some((n) => similarName(n, s.legalName));
+  const possible = nameEq === false && pid.names.some((n) => similarName(n, s.legalName) || declinedName(n, s.legalName));
   const strongDiffers = nameEq === false && (pid.strongNames || []).length > 0;
   if (nameEq === false && !agree.includes("registration")) reasons.push({ code: possible ? "name_similar_only" : strongDiffers ? "legal_name_differs" : "name_differs", profile: pid.names.join(" / "), source: s.legalName });
   // Legal form, compared apart from the name: an explicit difference is a different legal entity; a form missing on

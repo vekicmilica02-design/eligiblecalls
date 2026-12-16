@@ -166,49 +166,80 @@ export async function complete({ env, userId, messages, agent = "other", maxOut 
 // members ("..." "next": ...) is inserted. The characters of the answer are kept; every quote is still checked against
 // the source text afterwards (src/org/extract.js verifyFields), so a wrong repair can only drop a value, never admit one.
 const AFTER_STRING = /^\s*([,}\]:]|$)/;
-// JSON's own error, without any text of the answer (quoted snippets removed; the position stays).
+const SMART = /[“”„‟«»]/;
+// JSON's own error, without any text of the answer: its kind, the position when JSON gives one, and the class of the
+// unexpected character (a punctuation mark as itself, a letter or digit as "letter" or "digit").
 const jsonErrorKind = (e) => {
   const m = String((e && e.message) || "");
   const kind = (m.match(/^(Unexpected token|Unexpected end of JSON input|Unexpected non-whitespace character after JSON|Unterminated string|Bad control character|Bad escaped character|Expected [a-z ',}\]:]{1,40}?(?= after| in|$)|Expected [a-z ]{1,30})/i) || [])[1] || "error";
   const pos = (m.match(/position (\d+)/) || [])[1];
-  return kind + (pos ? " at " + pos : "");
+  const tok = (m.match(/^Unexpected token '(.)'/u) || [])[1];
+  const cls = tok === undefined ? "" : /\p{L}/u.test(tok) ? " letter" : /\d/.test(tok) ? " digit" : " " + JSON.stringify(tok);
+  return kind + cls + (pos ? " at " + pos : "");
 };
+const NUMBER = /^-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?$/;
 export function readJsonAnswer(text) {
   const s = String(text || "");
   const start = s.indexOf("{");
   if (start < 0) return { value: null, why: "no_object" };
-  let depth = 0, inStr = false, esc = false, out = "";
+  const stack = [];
+  let inStr = false, delim = '"', esc = false, out = "";
+  const last = () => (out.match(/(\S)\s*$/) || [])[1] || "";
+  // where the next token is a value (after ":" or "[", or after "," in a list) or a key (after "{" or "," in an object)
+  const valuePos = () => { const l = last(); return l === ":" || l === "[" || (l === "," && stack[stack.length - 1] === "["); };
+  const keyPos = () => { const l = last(); return l === "{" || (l === "," && stack[stack.length - 1] === "{"); };
+  const openString = (d) => {
+    // a string right after a closed string, object, list, number or literal (only white space between): the comma
+    // between the two is missing
+    if (/["}\]\d]\s*$|(true|false|null)\s*$/.test(out)) out = out.replace(/\s*$/, (w) => "," + w);
+    inStr = true; delim = d; out += '"';
+  };
   for (let i = start; i < s.length; i++) {
     const ch = s[i];
     if (inStr) {
       if (esc) { esc = false; out += /["\\/bfnrtu]/.test(ch) ? ch : "\\" + ch; continue; }
       if (ch === "\\") { esc = true; out += ch; continue; }
-      if (ch === '"') {
-        const next = s.slice(i + 1, i + 40);
-        if (!AFTER_STRING.test(next) && !/^\s*"/.test(next)) { out += '\\"'; continue; }
-        inStr = false; out += ch; continue;
-      }
+      const next = s.slice(i + 1, i + 40);
+      // quotes joined across the closing quote ("first part" ... "second part"): one string, as the prompt asks
+      const join = (ch === '"' || (delim !== '"' && (ch === "'" || SMART.test(ch)))) && next.match(/^\s*(\.{2,}|…)\s*["'“”„‟«»]/);
+      if (join) { out += " ... "; i += join[0].length; continue; }
+      const closes = delim === '"' ? ch === '"' : delim === "'" ? ch === "'" : SMART.test(ch);
+      if (closes && (AFTER_STRING.test(next) || (delim === '"' && /^\s*"/.test(next)))) { inStr = false; out += '"'; continue; }
+      if (ch === '"') { out += '\\"'; continue; }   // a straight quote inside the text
       const c = ch.charCodeAt(0);
       out += c >= 0x20 ? ch : c === 10 ? "\\n" : c === 13 ? "\\r" : c === 9 ? "\\t" : "\\u" + c.toString(16).padStart(4, "0");
       continue;
     }
-    if (ch === '"') {
-      // a string right after a closed string, object, list, number or literal (only white space between): the comma
-      // between the two is missing
-      if (/["}\]\d]\s*$|(true|false|null)\s*$/.test(out)) out = out.replace(/\s*$/, (w) => "," + w);
-      inStr = true; out += ch; continue;
+    if (/\s/.test(ch)) { out += ch; continue; }
+    if (ch === '"') { openString('"'); continue; }
+    // typographic or single quotes used as a string's quotes, where a key or a value starts
+    if ((SMART.test(ch) || ch === "'") && (valuePos() || keyPos())) { openString(ch === "'" ? "'" : "smart"); continue; }
+    // quotes joined outside the string ("first part" ... "second part"): one string, as the prompt asks
+    if ((ch === "." || ch === "…") && last() === '"') {
+      const m = s.slice(i).match(/^(\.{2,}|…)\s*"/);
+      if (m) { out = out.replace(/"\s*$/, " ... "); inStr = true; delim = '"'; i += m[0].length - 1; continue; }
     }
-    if (ch === "{" || ch === "[") depth++;
-    else if (ch === "}" || ch === "]") {
+    if (valuePos() && !/[{["\]]/.test(ch)) {
+      const lit = s.slice(i).match(/^(true|false|null)(?![\p{L}\d])/u);
+      if (lit) { out += lit[1]; i += lit[1].length - 1; continue; }
+      // a bare value (a word, or a number with words: "25 volontera", "2014."): up to the next , } ] or line end
+      const m = s.slice(i).match(/^[^,}\]\n]*/);
+      const raw = m[0].replace(/\s+$/, "");
+      out += NUMBER.test(raw) ? raw : JSON.stringify(raw);
+      i += raw.length - 1; continue;
+    }
+    if (ch === "{" || ch === "[") { if (/["}\]\d]\s*$|(true|false|null)\s*$/.test(out) && ch === "{") out = out.replace(/\s*$/, (w) => "," + w); stack.push(ch); out += ch; continue; }
+    if (ch === "}" || ch === "]") {
       // a comma right before the closing bracket (outside strings): dropped
       out = out.replace(/,\s*$/, "");
-      if (--depth === 0) {
+      stack.pop();
+      if (!stack.length) {
         if (ch !== "}") return { value: null, why: "syntax" };
         let v;
         try { v = JSON.parse(out + ch); } catch (e) { return { value: null, why: "syntax: " + jsonErrorKind(e) }; }
         return v && typeof v === "object" && !Array.isArray(v) ? { value: v, why: null } : { value: null, why: "not_object" };
       }
-      if (depth < 0) return { value: null, why: "syntax" };
+      out += ch; continue;
     }
     out += ch;
   }

@@ -38,12 +38,19 @@ await t("readJsonAnswer: straight quotes inside a quote and a missing comma (rea
   assert.equal(a.value.fields.previousProjects.evidence, 'Projekat NSHC-a "Jače veze" se bavi');
   assert.equal(a.value.fields.volunteers.value, 40);
   assert.deepEqual(a.value.missing, ["oid", "pic"]);
+  const b = readJsonAnswer('{"fields": {"yearEstablished": {"value": 1998. godine, "evidence": „osnovala 1998. godine“, "confidence": high}, "mission": {"value": \'Humano društvo\', "evidence": "Prvi deo." ... "Drugi deo."}}, "missing": [oid]}');
+  assert.equal(b.why, null);
+  assert.deepEqual(b.value.fields.yearEstablished, { value: "1998. godine", evidence: "osnovala 1998. godine", confidence: "high" }, "bare words and typographic quotes become strings");
+  assert.equal(b.value.fields.mission.value, "Humano društvo");
+  assert.equal(b.value.fields.mission.evidence, "Prvi deo. ... Drugi deo.", "quotes joined outside the string: one string");
+  assert.deepEqual(b.value.missing, ["oid"]);
 });
 await t("readJsonAnswer: a cut, missing or wrong-shaped answer is refused with a reason and no answer text", () => {
   assert.equal(readJsonAnswer('{"fields": {"mission": {"value": "Pomoć ugrože').why, "incomplete");
   assert.equal(readJsonAnswer("No JSON here.").why, "no_object");
-  assert.match(readJsonAnswer('{"fields": {"a": {"value": "x", "confidence": high}}}').why, /^syntax/);
-  assert.ok(!/high/.test(readJsonAnswer('{"fields": {"a": {"value": "x", "confidence": high}}}').why), "the reason carries no answer text");
+  const bad = readJsonAnswer('{"fields": {"geheim": {"value": "tajna" : "x"}}}');
+  assert.match(bad.why, /^syntax/);
+  assert.ok(!/geheim|tajna/.test(bad.why), "the reason carries no answer text: " + bad.why);
   assert.equal(readingAnswerProblem('{"name": {"value": "X"}}'), "no_fields", "another shape: its values would be dropped silently");
   assert.equal(readingAnswerProblem('{"fields": []}'), "fields_not_object");
   assert.equal(readingAnswerProblem("{}"), null, "an empty object: the source states nothing");

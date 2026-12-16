@@ -301,9 +301,15 @@ await t("saved reports: editors save a snapshot with the profile version; viewer
 
 await t("extraction limits: chunk size, per-user daily AI actions", async () => {
   assert.equal((await call("POST", `/api/orgs/${org}/extract`, { cookie: alice, body: { text: "a ".repeat(8000) } })).j.error, "chunk_too_large");
-  env.ORG_AI_PER_USER = "1";
-  assert.equal((await call("POST", `/api/orgs/${org}/extract`, { cookie: alice, body: { text: "Udruženje građana Mladi za Novi Sad ".repeat(5) } })).j.error, "ai_user_limit");
-  delete env.ORG_AI_PER_USER;
+  // Onboarding (December 2026): a new organisation's readings use the onboarding allowance first (src/org/onboard.js;
+  // test/org-onboarding.test.js); with the allowance off, the member's daily actions apply as before.
+  env.ORG_AI_PER_USER = "1"; env.ONBOARD_DAYS = "0";
+  // The earlier readings of this file used the onboarding allowance, so the member's own count may still be below the
+  // limit: read until the limit is reached, then one more request is refused.
+  let rr = null;
+  for (let i = 0; i < 3; i++) { rr = await call("POST", `/api/orgs/${org}/extract`, { cookie: alice, body: { text: `Udruženje građana Mladi za Novi Sad, primer ${i}. `.repeat(5) } }); if (rr.j.error) break; }
+  assert.equal(rr.j.error, "ai_user_limit", JSON.stringify(rr.j).slice(0, 200));
+  delete env.ORG_AI_PER_USER; delete env.ONBOARD_DAYS;
 });
 
 await t("web research: only public URLs, robots.txt respected, about pages followed, sources kept", async () => {
@@ -1202,6 +1208,8 @@ await t("AI actions left: /api/me and /api/me/ai; a document part read again is 
   const link = await call("POST", "/api/auth/request", { body: { email: "dana-cache@example.org", accept: true }, headers: ip });
   const dana = (await call("POST", "/api/auth/verify", { body: { token: link.j.devLink.split("#signin=")[1] }, headers: ip })).setCookie.split(";")[0];
   const o = (await call("POST", "/api/orgs", { cookie: dana, body: { name: "Dana org" } })).j.id;
+  // The member's own daily actions (the onboarding allowance of a new organisation is off here; test/org-onboarding.test.js)
+  env.ONBOARD_DAYS = "0";
   const me0 = await call("GET", "/api/me", { cookie: dana });
   assert.deepEqual([me0.j.ai.left, me0.j.ai.limit], [20, 20]);
   assert.ok(me0.j.ai.resetAt > NOW);
@@ -1218,6 +1226,7 @@ await t("AI actions left: /api/me and /api/me/ai; a document part read again is 
   assert.equal(env.DB._db.prepare("SELECT COUNT(*) n FROM ai_cache WHERE org_id = ?").get(o).n, 1);
   assert.equal((await call("DELETE", `/api/orgs/${o}`, { cookie: dana })).status, 200);
   assert.equal(env.DB._db.prepare("SELECT COUNT(*) n FROM ai_cache WHERE org_id = ?").get(o).n, 0, "deleted with the organisation");
+  delete env.ONBOARD_DAYS;
 });
 
 await t("evaluations ask the fast providers first; other work keeps Workers AI first; the scale guide fits the criteria", async () => {

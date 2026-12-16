@@ -1,6 +1,6 @@
 // Organization Intelligence: the organisation dashboard of Eligible Calls.
 // Uses the page's loaded data through window.EC (index.html) and the API under /api/.
-import { FIELDS, FIELD, ORG_TYPES, TARGET_GROUPS, SCOPES, EXPERIENCE, completeness, metaStatus, untrustedFields, trustedProfile, statusOf, legacyReview, legacyReviewFields, checkState, currentChecks } from "./schema.js";
+import { trustOfRecord, FIELDS, FIELD, ORG_TYPES, TARGET_GROUPS, SCOPES, EXPERIENCE, completeness, metaStatus, untrustedFields, trustedProfile, statusOf, legacyReview, legacyReviewFields, checkState, currentChecks, splitNames, otherNameOk } from "./schema.js";
 import { assessAll, assess, buildDF, band, scoreTier, STATUS_ORDER, DEFAULT_WEIGHTS, HIGH, isHigh, mandatorySummary, setGlossary, glossaryVersion, reconcileAiCountry, listEntry, isEU } from "./rules.js";
 import { TEXT_FIELDS, textHash, estTokens, nonStandardSerbian, serbianLexFix } from "./lang.js";
 import { rubricFor, rubricStatus, erasmusYear } from "./rubric.js";
@@ -9,6 +9,7 @@ import { templateFor, tplOf, unitsOf, checkDraft, documentModel, factsText, ERAS
 import { makeProjects } from "./projects.js";
 import { CLIENT_VERSION, GATE_POLICY_PAGE } from "./version.js";
 import { valueHash } from "./canon.js";
+import { reviewModel, sourcesToDecide, interviewPlan, websiteFromEmail, ot, sameValue as obSame } from "./onboard.js";
 import { REGION } from "./geo.js";
 import { ideaIn as ideaInRaw, evalIn as evalInRaw, ideaTexts, evalTexts, applyIdeaTexts, applyEvalTexts } from "./content.js";
 
@@ -32,7 +33,7 @@ const S = {
     linkSent: "Check your inbox: the link works once and expires in 20 minutes.", devLink: "Local development: e-mail is not sent. Use this link:",
     continueTitle: "Finish signing in", continueBtn: "Continue", linkInvalid: "This link is not valid any more (it was used, or it expired). Ask for a new one.",
     createTitle: "Create your organisation", createLede: "Start with the name. You can fill in the profile by hand, from documents, or from your website.", orgName: "Organisation name", create: "Create",
-    nav: { overview: "Overview", profile: "Organisation profile", documents: "Documents and sources", matching: "Eligibility matching", ideas: "Project Generator", evaluation: "Evaluation guidelines", reports: "Saved reports", settings: "Settings" },
+    nav: { overview: "Overview", setup: "Quick setup", profile: "Organisation profile", documents: "Documents and sources", matching: "Eligibility matching", ideas: "Project Generator", evaluation: "Evaluation guidelines", reports: "Saved reports", settings: "Settings" },
     soon: "next phase", newOrg: "+ New organisation", signOut: "Sign out",
     appQuote: "Call text", appSourceList: "Source: the funder's own list of applicant types.", complete: "Profile completeness", analysed: "Open calls analysed", high: "Highly compatible (70%+)", eligibleN: "Eligible on available information",
     missingTitle: "Missing information", missingNone: "Every field that counts for matching is filled in.", strengthsTitle: "Strengths seen in the profile",
@@ -44,7 +45,7 @@ const S = {
     prov: { manual: "entered by hand", document: "from document", web: "from website", assistant: "written by the assistant" }, unverified: "auto-filled: please check", verifiedBy: "approved",
     yes: "Yes", no: "No", unknown: "Not stated",
     docsTitle: "Documents and sources", docsLede: "Upload a statute, registration certificate, annual report or project document (also scanned, in Cyrillic or Latin script), or name your website. The text is read in your browser, with OCR for scans, and sent once to the AI model; the file itself is not stored. Values found with clear evidence fill empty profile fields only when the source is about your organisation: the same registration number, the same registered name and seat, or your confirmation. They are marked with their source and count in matching after you confirm them. Values that differ from the profile are shown for you to decide.",
-    upload: "Choose a document or scan", reading: "Reading the document…", sending: (i, n) => `Analysing part ${i} of ${n}…`, jobOpen: "Review the values found", jobDocs: "Documents and sources", jobClose: "Close", jobBusy: "A document is still being read. Wait until it is finished, then upload the next one.", aiWait: (i, n, s) => `Part ${i} of ${n}: the AI service's per-minute limit is reached, trying again in ${s} s…`, scanned: "No text could be read from this file. Type the facts in the profile, or try another copy of the document.",
+    upload: "Choose a document or scan", reading: "Reading the document…", sending: (i, n) => `Analysing part ${i} of ${n}…`, jobOpen: "Review the values found", jobDocs: "Documents and sources", jobClose: "Close", namesErr: "Separate names with semicolons. Each name needs two words or more, or an abbreviation of 3 to 8 capital letters (for example NSHC). At most 4 names.", namesHint: "For example the name in English, a translation or an abbreviation, separated by semicolons", jobBusy: "A document is still being read. Wait until it is finished, then upload the next one.", aiWait: (i, n, s) => `Part ${i} of ${n}: the AI service's per-minute limit is reached, trying again in ${s} s…`, scanned: "No text could be read from this file. Type the facts in the profile, or try another copy of the document.",
     tooLong: (n, max) => `The document is long: only the first ${max} parts (${n} characters) are analysed.`,
     aiLeft: (l, n, t) => `AI actions left today: ${l} of ${n} (renewed at ${t})`, partCached: (i, n) => `Part ${i} of ${n} was read before: no AI action used.`,
     docNeeds: (n, l) => `This document has ${n} parts and needs up to ${n} AI actions; you have ${l} left today. Parts read before need none.`,
@@ -334,7 +335,7 @@ const S = {
     linkSent: "Proverite poštu: link važi jednom i ističe za 20 minuta.", devLink: "Lokalni razvoj: e-mail se ne šalje. Koristite ovaj link:",
     continueTitle: "Završite prijavu", continueBtn: "Nastavi", linkInvalid: "Ovaj link više ne važi (već je iskorišćen ili je istekao). Zatražite novi.",
     createTitle: "Napravite organizaciju", createLede: "Počnite od naziva. Profil možete popuniti ručno, iz dokumenata ili sa veb-sajta.", orgName: "Naziv organizacije", create: "Napravi",
-    nav: { overview: "Pregled", profile: "Profil organizacije", documents: "Dokumenti i izvori", matching: "Provera podobnosti", ideas: "Generator projekata", evaluation: "Kriterijumi ocenjivanja", reports: "Sačuvani izveštaji", settings: "Podešavanja" },
+    nav: { overview: "Pregled", setup: "Brzo podešavanje", profile: "Profil organizacije", documents: "Dokumenti i izvori", matching: "Provera podobnosti", ideas: "Generator projekata", evaluation: "Kriterijumi ocenjivanja", reports: "Sačuvani izveštaji", settings: "Podešavanja" },
     soon: "sledeća faza", newOrg: "+ Nova organizacija", signOut: "Odjava",
     appQuote: "Tekst poziva", appSourceList: "Izvor: spisak vrsta podnosilaca koji objavljuje davalac sredstava.", complete: "Popunjenost profila", analysed: "Analiziranih otvorenih poziva", high: "Visoka kompatibilnost (70%+)", eligibleN: "Podobni prema dostupnim podacima",
     missingTitle: "Podaci koji nedostaju", missingNone: "Sva polja važna za proveru su popunjena.", strengthsTitle: "Prednosti uočene u profilu",
@@ -346,7 +347,7 @@ const S = {
     prov: { manual: "uneto ručno", document: "iz dokumenta", web: "sa sajta", assistant: "napisao asistent" }, unverified: "automatski popunjeno: proverite", verifiedBy: "odobreno",
     yes: "Da", no: "Ne", unknown: "Nije navedeno",
     docsTitle: "Dokumenti i izvori", docsLede: "Otpremite statut, rešenje o registraciji, godišnji izveštaj ili projektni dokument (i skeniran, na ćirilici ili latinici), ili navedite svoj sajt. Tekst se čita u vašem pregledaču, sa OCR-om za skenirane dokumente, i jednom šalje AI modelu; sama datoteka se ne čuva. Vrednosti sa jasnim dokazom popunjavaju prazna polja profila samo kada se izvor odnosi na vašu organizaciju: isti matični broj, isti registrovani naziv i sedište, ili vaša potvrda. Označene su izvorom i računaju se u usklađenost kada ih potvrdite. Vrednosti koje se razlikuju od profila prikazuju se da vi odlučite.",
-    upload: "Izaberite dokument ili sken", reading: "Čitanje dokumenta…", sending: (i, n) => `Analiza dela ${i} od ${n}…`, jobOpen: "Pregledajte pronađene podatke", jobDocs: "Dokumenti i izvori", jobClose: "Zatvori", jobBusy: "Dokument se još čita. Sačekajte da se završi, pa otpremite sledeći.", aiWait: (i, n, s) => `Deo ${i} od ${n}: dostignuto je ograničenje AI servisa po minutu, novi pokušaj za ${s} s…`, scanned: "Iz ove datoteke nije moguće pročitati tekst. Unesite podatke u profil ili pokušajte sa drugom kopijom dokumenta.",
+    upload: "Izaberite dokument ili sken", reading: "Čitanje dokumenta…", sending: (i, n) => `Analiza dela ${i} od ${n}…`, jobOpen: "Pregledajte pronađene podatke", jobDocs: "Dokumenti i izvori", jobClose: "Zatvori", namesErr: "Nazive razdvojite tačkom i zarezom. Svaki naziv treba da ima bar dve reči ili da bude skraćenica od 3 do 8 velikih slova (na primer NSHC). Najviše 4 naziva.", namesHint: "Na primer naziv na engleskom, prevod ili skraćenica, razdvojeni tačkom i zarezom", jobBusy: "Dokument se još čita. Sačekajte da se završi, pa otpremite sledeći.", aiWait: (i, n, s) => `Deo ${i} od ${n}: dostignuto je ograničenje AI servisa po minutu, novi pokušaj za ${s} s…`, scanned: "Iz ove datoteke nije moguće pročitati tekst. Unesite podatke u profil ili pokušajte sa drugom kopijom dokumenta.",
     tooLong: (n, max) => `Dokument je dugačak: analizira se samo prvih ${max} delova (${n} znakova).`,
     aiLeft: (l, n, t) => `Preostale AI akcije danas: ${l} od ${n} (obnavljaju se u ${t})`, partCached: (i, n) => `Deo ${i} od ${n} je već pročitan: AI akcija nije potrošena.`,
     docNeeds: (n, l) => `Dokument ima ${n} delova i treba mu najviše ${n} AI akcija; danas vam je ostalo ${l}. Delovi koji su već pročitani ne troše akcije.`,
@@ -959,7 +960,7 @@ async function render(h) {
     if (!ST.quiet) shell(id, sec, `<div class="page-wait" role="status" aria-busy="true">${esc(T("loadingPage"))}</div>`);
     await loadOrg(id);
     if (routeOrg() !== id || !ST.org || ST.org.id !== id) return;   // PCFA-10: the member went elsewhere meanwhile; that page draws itself
-    const body = await ({ overview: secOverview, profile: secProfile, documents: secDocuments, matching: secMatching, match: secReport, ideas: secIdeas, evaluation: secEvaluation, reports: secReports, settings: secSettings }[sec] || secOverview)(arg);
+    const body = await ({ overview: secOverview, setup: secSetup, profile: secProfile, documents: secDocuments, matching: secMatching, match: secReport, ideas: secIdeas, evaluation: secEvaluation, reports: secReports, settings: secSettings }[sec] || secOverview)(arg);
     // Remediation 12 final (independent audit FA-01): the section's own requests may answer after the member opened another
     // page or organisation; a section is drawn, and its handlers bound to ST.org, only while its organisation and section
     // are still the open ones. (A section may drop its own argument from the address, as matching does with a preset.)
@@ -992,7 +993,7 @@ EC.refresh = refresh;
 
 function shell(id, sec, body) {
   const me = ST.me, org = ST.org && ST.org.id === id ? ST.org : null;
-  const items = ["overview", "profile", "documents", "matching", "ideas", "evaluation", "reports", "settings"];
+  const items = ["overview", "setup", "profile", "documents", "matching", "ideas", "evaluation", "reports", "settings"];
   const soon = new Set();
   app().innerHTML = `<div class="wrap oi">
     <aside class="oi-side">
@@ -1193,16 +1194,47 @@ function bindAccount() {
     });
   });
 }
+// Quick setup, step 0: the organisation's identity only (name, country, type; website and identifiers if known). Each value
+// is the member's own (profile save, member_declared). The rest is read from the organisation's sources (secSetup).
 function renderCreate() {
-  app().innerHTML = `<div class="wrap"><form class="auth" id="oiCreate"><span class="eyebrow">${esc(T("title"))}</span><h1>${esc(T("createTitle"))}</h1><p>${esc(T("createLede"))}</p>
-    <div class="fld"><label for="oiName">${esc(T("orgName"))}</label><input type="text" id="oiName" maxlength="200" required></div>
-    <div><button class="btn" type="submit">${esc(T("create"))}</button></div><div id="oiMsg" role="status"></div>
-    ${ST.me && ST.me.user ? `<p class="fine">${esc(T("signedInAs", ST.me.user.email))} · <button type="button" class="linkbtn" id="oiOut">${esc(T("signOut"))}</button>${ST.me.orgs.length ? "" : ` · <button type="button" class="linkbtn" id="oiDelMe">${esc(T("deleteAccount"))}</button>`}</p><div id="oiAccMsg" role="status"></div>` : ""}</form></div>`;
+  const me = ST.me && ST.me.user ? ST.me : null;
+  const suggest = me ? websiteFromEmail(me.user.email) : null;
+  const countries = [...(EC.TAX.countries || [])].sort((a, b) => nm(a).localeCompare(nm(b)));
+  app().innerHTML = `<div class="wrap"><form class="auth ob-create" id="oiCreate" novalidate><span class="eyebrow">${esc(T("title"))}</span><h1>${esc(OT("createTitle"))}</h1><p>${esc(OT("createLede"))}</p>
+    <div class="fld"><label for="oiName">${esc(OT("name"))}</label><input type="text" id="oiName" maxlength="200" required autocomplete="organization"></div>
+    <div class="fld"><label for="obCountry">${esc(OT("country"))}</label><select id="obCountry" required><option value=""></option>${countries.map((c) => `<option value="${c.id}"${c.id === "RS" ? " selected" : ""}>${esc(nm(c))}</option>`).join("")}</select></div>
+    <fieldset class="fld"><legend>${esc(OT("orgType"))}</legend><div class="chips" id="obType">${ORG_TYPES.map((o) => `<label><input type="radio" name="obType" value="${o.id}">${esc(nm(o))}</label>`).join("")}</div></fieldset>
+    <details class="ob-opt-ids"${suggest ? " open" : ""}><summary>${esc(OT("optional"))}</summary>
+      <div class="fld"><label for="obSite">${esc(OT("website"))}</label><input type="url" id="obSite" placeholder="https://"></div>
+      ${suggest ? `<p class="fine">${esc(OT("websiteHint", suggest))} <button type="button" class="linkbtn" data-usesite="${esc(suggest)}">${esc(OT("useIt"))}</button></p>` : ""}
+      <div class="fld"><label for="obReg">${esc(OT("regNo"))}</label><input type="text" id="obReg" maxlength="60"></div>
+      <div class="fld"><label for="obOid">${esc(OT("oid"))}</label><input type="text" id="obOid" maxlength="20"></div>
+    </details>
+    <div><button class="btn" type="submit">${esc(OT("start"))}</button></div><div id="oiMsg" role="status" aria-live="polite"></div>
+    ${me ? `<p class="fine">${esc(T("signedInAs", me.user.email))} · <button type="button" class="linkbtn" id="oiOut">${esc(T("signOut"))}</button>${me.orgs.length ? "" : ` · <button type="button" class="linkbtn" id="oiDelMe">${esc(T("deleteAccount"))}</button>`}</p><div id="oiAccMsg" role="status"></div>` : ""}</form></div>`;
   bindAccount();
+  const use = document.querySelector("[data-usesite]"); if (use) use.addEventListener("click", () => { document.getElementById("obSite").value = use.dataset.usesite; });
+  let busy = false;
   document.getElementById("oiCreate").addEventListener("submit", async (ev) => {
     ev.preventDefault();
-    try { const r = await api("POST", "/orgs", { name: document.getElementById("oiName").value }); ST.me = undefined; go("org/" + r.id + "/profile"); }
-    catch (e) { document.getElementById("oiMsg").innerHTML = `<p class="note err">${esc(errText(e))}</p>`; }
+    if (busy) return;
+    const msg = document.getElementById("oiMsg"), say = (t, cls = "err") => { msg.innerHTML = `<p class="note ${cls}">${esc(t)}</p>`; };
+    const name = document.getElementById("oiName").value.trim(), country = document.getElementById("obCountry").value;
+    const type = (document.querySelector('input[name="obType"]:checked') || {}).value || "";
+    if (!name) return say(OT("needName"));
+    if (!country) return say(OT("needCountry"));
+    if (!type) return say(OT("needType"));
+    const extra = {};
+    for (const [k, id] of Object.entries({ website: "obSite", registrationNumber: "obReg", oid: "obOid" })) { const v = document.getElementById(id).value.trim(); if (v) extra[k] = v; }
+    busy = true; say(OT("creating"), "");
+    try {
+      const r = await api("POST", "/orgs", { name });
+      const o = await api("GET", "/orgs/" + r.id);
+      try { await api("PUT", `/orgs/${r.id}/profile`, { profile: { orgType: type, country, ...extra }, baseVersion: o.version }); }
+      // a value the server refuses (for example a malformed web address) is left out; the others are saved
+      catch (e) { if (e.data && e.data.fields) { const keep = { orgType: type, country, ...extra }; for (const k of Object.keys(e.data.fields)) delete keep[k]; await api("PUT", `/orgs/${r.id}/profile`, { profile: keep, baseVersion: o.version }).catch(() => {}); } }
+      ST.me = undefined; go(`org/${r.id}/setup/research`);
+    } catch (e) { busy = false; say(errText(e)); }
   });
 }
 
@@ -1236,6 +1268,7 @@ async function secOverview(arg) {
   const stat = (href, label, v, extra = "", hint = "") => `<a class="stat go" href="${href}"><span class="l">${esc(label)}</span><span class="v">${v}</span>${extra}<span class="hint">${esc(hint)} →</span></a>`;
   return `<h1>${esc(org.name)}</h1>
     ${!p.country || !p.orgType ? `<p class="note warn">${esc(T("noCountry"))} <a href="#org/${id}/profile/missing">${esc(T("fillProfile"))}</a></p>` : ""}
+    ${canEdit() && (!tp.orgType || !tp.country || c.pct < 50) ? `<p class="note" data-setup-banner>${esc(OT("banner"))} <a href="#org/${id}/setup">${esc(OT("bannerGo"))} →</a></p>` : ""}
     ${untrustedHTML()}
     <div class="oi-grid">
       ${stat(`#org/${id}/profile/missing`, T("complete"), c.pct + "%", meter(c.pct), c.missing.length ? T("goComplete") : T("goProfile"))}
@@ -1268,7 +1301,7 @@ function secMatching(arg) {
 afterRender.matching = () => bindMatching();
 
 /* ---------- profile ---------- */
-const GROUPS = { identity: ["name", "legalName", "orgType", "country", "city", "registeredOffice", "registrationNumber", "oid", "yearEstablished", "website"], about: ["description", "mission", "objectives", "activityAreas", "targetGroups", "geoScope"],
+const GROUPS = { identity: ["name", "otherNames", "legalName", "orgType", "country", "city", "registeredOffice", "registrationNumber", "oid", "yearEstablished", "website"], about: ["description", "mission", "objectives", "activityAreas", "targetGroups", "geoScope"],
   experience: ["previousProjects", "euFunding", "erasmus", "fundingDetails", "eche"], capacity: ["employees", "volunteers", "infrastructure", "capacity", "expertise"], partners: ["partnerCountries", "partnerships"] };
 // Source and trust status of a profile value. An unverified value (from a document, a website or the assistant) is not
 // used for matching or eligibility until a member confirms it here (site/org/schema.js trustedProfile).
@@ -1314,6 +1347,7 @@ function input(f, v, dis) {
     case "country": return `<select id="${id}"${d}><option value=""></option>${EC.TAX.countries.map((c) => `<option value="${c.id}"${v === c.id ? " selected" : ""}>${esc(nm(c))}</option>`).join("")}</select>`;
     case "multi": return `<div class="chips" id="${id}">${opts(f.source === "sectors" ? EC.TAX.sectors : f.options, true)}</div>`;
     case "countries": return `<div class="chips" id="${id}">${opts(EC.TAX.countries, true)}</div>`;
+    case "names": return `<input type="text" id="${id}" maxlength="${f.max}" value="${esc(v || "")}" placeholder="${esc(T("namesHint"))}"${d}>`;
     default: return `<input type="text" id="${id}" maxlength="${f.max}" value="${esc(v || "")}"${d}>`;
   }
 }
@@ -1837,7 +1871,7 @@ afterRender.profile = (arg) => {
       redrawTr(); ensureEnglish(document.getElementById("oiTrMsg"));
     } catch (e) {
       if (e.message === "invalid" && e.data && e.data.fields) {
-        for (const [k, code] of Object.entries(e.data.fields)) { const box = form.querySelector(`[data-f="${k}"] .err`); if (box) { box.hidden = false; box.textContent = code; } }
+        for (const [k, code] of Object.entries(e.data.fields)) { const box = form.querySelector(`[data-f="${k}"] .err`); if (box) { box.hidden = false; box.textContent = code === "names" ? T("namesErr") : code; } }
         msg.textContent = T("invalid");
       } else if (e.message === "version_conflict") msg.textContent = T("conflictBusy");
       else msg.textContent = errText(e);
@@ -2086,6 +2120,8 @@ function jobDraw() {
 }
 window.addEventListener("hashchange", () => setTimeout(jobDraw, 0));
 // f: a File chosen by the member, or {name, text} of a document already kept in this browser (read again, no file needed).
+// Returns the job ({done} or {err, text}), so a caller (the quick setup's website documents) can show the outcome next to
+// its own button and offer a retry.
 async function runDocJob(f) {
   const org = ST.org, orgId = org.id;
   const j = JOB.cur = { orgId, orgName: (org.profile && org.profile.name) || org.name || "", name: f.name, state: "reading", text: f.name, pct: null };
@@ -2095,7 +2131,7 @@ async function runDocJob(f) {
   try {
     const doc = typeof f.text === "string" && !(f instanceof Blob) ? { text: f.text, ocrPages: 0, lowConf: 0 } : await readDocument(f, say);
     const text = doc.text.replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
-    if (text.replace(/\s/g, "").length < 80) { j.err = true; say(T(doc.ocrPages ? "ocrEmpty" : "scanned"), "failed"); return; }
+    if (text.replace(/\s/g, "").length < 80) { j.err = true; say(T(doc.ocrPages ? "ocrEmpty" : "scanned"), "failed"); return j; }
     ldocPut(orgId, f.name, text);   // kept in this browser for the profile assistant (never sent for storage)
     const parts = splitText(text);
     let last = null, runId = null, cached = 0;
@@ -2135,6 +2171,7 @@ async function runDocJob(f) {
     window.removeEventListener("beforeunload", jobGuard);
     jobDraw();
   }
+  return j;
 }
 afterRender.documents = () => {
   const org = ST.org;
@@ -2188,6 +2225,276 @@ afterRender.documents = () => {
       opState(m, "completed", T("idn.job") + " · " + r.pages.join(" · "));
       show(ST.runs[0]);
     } catch (e) { if (here()) opState(m, "failed", errText(e)); }
+  });
+};
+
+/* ---------- quick setup (onboarding, December 2026) ---------- */
+// The organisation gives its identity; the site reads its website and documents and lists what they state, field by
+// field (site/org/onboard.js reviewModel). Each value enters the profile only through the member: Confirm sends ONE claim
+// (POST /claims/confirm, member_confirmed), Edit saves the member's own text (profile save, member_declared), an older
+// value is confirmed on its own (POST /profile/legacy-confirm). Nothing is confirmed in bulk and nothing is pre-selected.
+const OT = (k, ...a) => ot(L())(k, ...a);
+const obErr = (e) => OT("errs." + (e && e.message)) || errText(e);
+const SETUP_STEPS = ["research", "documents", "review", "interview"];
+const skipKey = (id) => "konkursi.skip." + id;
+const skippedOf = (id) => { try { return new Set(JSON.parse(localStorage.getItem(skipKey(id)) || "[]")); } catch { return new Set(); } };
+const setSkipped = (id, set) => { try { localStorage.setItem(skipKey(id), JSON.stringify([...set])); } catch { /* storage unavailable: kept for this page only */ } };
+const webHost = (u) => { try { return new URL(/^https?:\/\//i.test(u) ? u : "https://" + u).hostname.toLowerCase().replace(/^www\./, ""); } catch { return ""; } };
+// What the review list needs, read fresh: the claims view and the readings (identity facts for the source decisions).
+async function setupData(org) {
+  const [view, runs] = await Promise.all([api("GET", `/orgs/${org.id}/claims`).catch(() => ({ claims: [], legacy: [], assistant: [] })), api("GET", `/orgs/${org.id}/extractions`).then((r) => r.extractions).catch(() => [])]);
+  const model = reviewModel({ fields: FIELDS, groups: GROUPS, profile: org.profile, view, trustOf: trustOfRecord, skipped: skippedOf(org.id) });
+  return { view, runs, model, decide: sourcesToDecide(runs, org.profile) };
+}
+function setupSteps(step) {
+  return `<ol class="ob-steps">${SETUP_STEPS.map((s, i) => `<li${s === step ? ' aria-current="step"' : ""}><a href="#org/${ST.org.id}/setup/${s}">${i + 1}. ${esc(OT("steps." + s))}</a></li>`).join("")}</ol>`;
+}
+async function secSetup(arg) {
+  // the review list and the profile it is compared with are read together, fresh (a reading or another member may have
+  // changed the profile since the organisation was loaded)
+  const org = await loadOrg(ST.org.id, true);
+  if (!stillOpen(org.id)) return "";
+  const ed = canEdit();
+  const d = await setupData(org);
+  if (!stillOpen(org.id)) return "";
+  ST.setup = d;
+  const webRuns = d.runs.filter((r) => r.kind === "web");
+  const step = SETUP_STEPS.includes(arg) ? arg : (!webRuns.length && org.profile.website && ed ? "research" : "review");
+  const head = `<h1>${esc(OT("nav"))}</h1>${setupSteps(step)}<p class="fine">${esc(OT("stepOf", SETUP_STEPS.indexOf(step) + 1, SETUP_STEPS.length))} · ${esc(OT("finishLater"))}</p>`;
+  if (!ed) return head + `<p class="note">${esc(T("viewerNote"))}</p>` + reviewHTML(d, false);
+  if (step === "research") return head + researchHTML(org, webRuns);
+  if (step === "documents") return head + documentsStepHTML(d);
+  if (step === "interview") return head + interviewHTML(d);
+  return head + reviewHTML(d, true);
+}
+function researchHTML(org, webRuns) {
+  const site = org.profile.website || "", host = webHost(site);
+  const latest = webRuns.find((r) => (r.fields && r.fields._key) === "web:" + host) || webRuns[0] || null;
+  const suggest = !site && ST.me && ST.me.user ? websiteFromEmail(ST.me.user.email) : null;
+  const docs = latest && latest.fields && Array.isArray(latest.fields._docs) ? latest.fields._docs : [];
+  const ob = org.onboarding && org.onboarding.active ? `<p class="fine">${esc(OT("freeReading"))}</p>` : "";
+  return `<div class="oi-card"><h2>${esc(OT("researchTitle"))}</h2><p>${esc(OT("researchLede"))}</p>${ob}
+    ${site ? "" : `<p class="note">${esc(OT("noWebsite"))}</p>`}
+    <form id="obWeb" class="ob-form"><div class="fld"><label for="obUrl">${esc(OT("addWebsite"))}</label><input type="url" id="obUrl" placeholder="https://" value="${esc(site)}"></div>
+    ${suggest ? `<p class="fine" data-suggest>${esc(OT("websiteHint", suggest))} <button type="button" class="linkbtn" data-usesite="${esc(suggest)}">${esc(OT("useIt"))}</button></p>` : ""}
+    <div class="oi-row"><button class="btn" type="submit">${esc(latest ? OT("readAgain") : OT("readWebsite"))}</button></div><div class="op" id="obWebMsg" role="status" aria-live="polite"></div></form>
+    ${latest ? `<p class="fine" data-read>${esc(OT("alreadyRead", fmtTime(latest.at)))} <b>${esc(latest.sourceName)}</b></p>` : ""}</div>
+    ${docs.length ? `<div class="oi-card" id="obDocs"><h2>${esc(OT("docsFound"))}</h2><p class="fine">${esc(OT("docsFoundLede"))}</p><ul class="st-list">${docs.map((x) => `<li><b>${esc(x.t || x.u)}</b> <span class="fine">${esc(x.u)}</span><div class="oi-row"><button type="button" class="btn ghost" data-sitedoc="${esc(x.u)}" data-run="${esc(latest.id)}">${esc(OT("readDoc"))}</button><span class="fine" data-dmsg></span></div></li>`).join("")}</ul></div>` : ""}
+    <p class="oi-row"><a class="btn quiet" href="#org/${org.id}/setup/documents">${esc(OT("next"))} →</a></p>`;
+}
+function documentsStepHTML(d) {
+  const org = ST.org, seen = new Set(), runs = d.runs.filter((r) => { const k = (r.fields && r.fields._key) || r.id; if (seen.has(k)) return false; seen.add(k); return true; });
+  return `<div class="oi-card"><h2>${esc(OT("docsTitle"))}</h2><p>${esc(OT("docsLede"))}</p>
+    <div class="drop"><label class="btn" for="oiFile">${esc(OT("upload"))}</label><input type="file" id="oiFile" accept="${ACCEPT}" hidden><p class="fine">${esc(OT("uploadNote"))}</p><div class="op" id="oiProg" role="status" aria-live="polite"></div></div></div>
+    <div class="oi-card"><h2>${esc(OT("sourcesRead"))}</h2>${runs.length ? `<ul class="st-list">${runs.map((r) => `<li>${esc(OT("src." + (r.kind === "web" ? "web" : "document")))}: <b>${esc(r.sourceName)}</b> <span class="fine">${esc(fmtTime(r.at))}</span></li>`).join("")}</ul>` : `<p class="fine">${esc(OT("noSources"))}</p>`}</div>
+    <p class="oi-row"><a class="btn quiet" href="#org/${org.id}/setup/research">← ${esc(OT("back"))}</a> <a class="btn" href="#org/${org.id}/setup/review">${esc(OT("next"))} →</a></p>`;
+}
+// The member's decision on which organisation a source is about (POST /extractions/:id/identity), with the facts the
+// server compared (GET /extractions identity); the page never decides it.
+function decideHTML(r) {
+  const tp = trustedProfile(ST.org.profile), s = (r.identity && r.identity.source) || {};
+  const prof = { legalName: tp.legalName || tp.name, registrationNumber: tp.registrationNumber, registeredOffice: tp.registeredOffice || tp.city, country: tp.country };
+  const val = (k, v) => (v ? (k === "country" ? ccName(v) : v) : OT("nothingStated"));
+  const rows = ["legalName", "registrationNumber", "registeredOffice", "country"].map((k) => `<tr><td>${esc(T("idn." + k))}</td><td>${esc(val(k, s[k]))}</td><td>${esc(val(k, prof[k]))}</td></tr>`).join("");
+  // The source writes the organisation's name differently and the profile has no registered legal name it contradicts:
+  // the member may add that name as another name of the organisation (a member_declared save of Other names; nothing
+  // else changes, and the source's values still wait for the decision and for confirmation one by one).
+  const known = new Set([tp.name, ...splitNames(tp.otherNames || "")].filter(Boolean).map((x) => String(x).trim().toLowerCase()));
+  const differs = ((r.identity && r.identity.reasons) || []).some((x) => x.code === "name_differs" || x.code === "name_similar_only");
+  const addName = differs && typeof s.legalName === "string" && otherNameOk(s.legalName.trim()) && !known.has(s.legalName.trim().toLowerCase()) ? s.legalName.trim() : null;
+  // abbreviations the source defines right after the organisation's name ("… centar (NSHC)"): offered the same way
+  const room = 4 - splitNames(tp.otherNames || "").length;
+  const abbrs = ((r.identity && r.identity.abbreviations) || []).filter((a) => otherNameOk(a) && !known.has(a.toLowerCase()));
+  const offers = [...(addName ? [[addName, OT("addName", addName)]] : []), ...abbrs.map((a) => [a, OT("addAbbr", a)])].slice(0, Math.max(0, room));
+  const addBox = offers.length ? `<div class="ob-addname">${offers.map(([v, label]) => `<button type="button" class="btn ghost" data-addname="${esc(v)}" data-kind="${esc(r.kind)}" data-url="${esc(r.kind === "web" ? r.sourceUrl || "" : "")}">${esc(label)}</button>`).join(" ")}<p class="fine">${esc(OT("addNameNote"))}</p></div>` : "";
+  return `<div class="oi-card ob-decide" data-decide="${r.id}"><h3>${esc(OT("src." + (r.kind === "web" ? "web" : "document")))}: ${esc(r.sourceName)}</h3>
+    <ul class="idn-r">${((r.identity && r.identity.reasons) || []).map((x) => `<li>${esc(T("idn.r." + x.code, x.profile || "", x.source || ""))}</li>`).join("")}</ul>
+    <div class="tw"><table class="oi-t"><thead><tr><th></th><th>${esc(OT("inSource"))}</th><th>${esc(OT("inProfile"))}</th></tr></thead><tbody>${rows}</tbody></table></div>${addBox}
+    <div class="oi-row"><button type="button" class="btn" data-obdec="same" data-run="${r.id}">${esc(OT("same"))}</button><button type="button" class="btn ghost" data-obdec="related" data-run="${r.id}">${esc(OT("related"))}</button><button type="button" class="btn ghost" data-obdec="different" data-run="${r.id}">${esc(OT("different"))}</button></div><p class="fine" data-dmsg></p></div>`;
+}
+function optionHTML(it, o, ed) {
+  const f = FIELD[it.field], c = o.confirmClaim;
+  const srcs = o.sources.map((s) => `<li><span class="ob-src ob-src-${esc(s.kind)}">${esc(OT("src." + s.kind))}</span> ${esc(s.name)}${s.state === "stale" ? ` <span class="fine">· ${esc(OT("staleNote"))}</span>` : ""}
+    ${s.evidence ? `<details><summary>${esc(OT("quote"))}</summary><p class="quote">${esc(s.evidence)}</p></details>` : ""}</li>`).join("");
+  const replace = !!(it.current && it.current.value !== undefined);
+  const act = ed && c ? `<button type="button" class="btn" data-obconfirm="${esc(it.field)}" data-hash="${esc(o.hash)}"${replace ? ' data-replace="1"' : ""}>${esc(replace ? OT("replace") : OT("confirm"))}</button>` : "";
+  return `<div class="ob-opt" data-opt="${esc(o.hash)}"><p class="ob-val">${esc(valueText(f, o.value))}</p><ul class="ob-srcs">${srcs}</ul>${act ? `<div class="oi-row">${act}</div>` : ""}</div>`;
+}
+function itemHTML(it, ed) {
+  const f = FIELD[it.field];
+  const cur = it.current ? `<p class="fine ob-cur">${esc(OT("current"))} <b>${esc(valueText(f, it.current.value))}</b> <span class="ob-lab ob-lab-${esc(it.current.label)}">${esc(OT("lab." + it.current.label))}</span></p>` : "";
+  const opts = it.options.filter((o) => !o.sameAsCurrent);
+  const body = it.status === "missing" ? `<p class="fine">${esc(OT("missingNote"))}</p>` : it.status === "conflict" ? `<p class="note warn">${esc(OT("conflictNote"))}</p>` : "";
+  const legacy = it.status === "legacy" && ed && it.legacy && it.legacy.confirmable ? `<div class="oi-row"><button type="button" class="btn" data-oblegacy="${esc(it.field)}">${esc(OT("legacyConfirm"))}</button></div>` : "";
+  const rej = it.rejected.length ? `<p class="fine">${esc(OT("rejectedNote", it.rejected.length))}</p>` : "";
+  const tools = ed ? `<div class="oi-row ob-tools"><button type="button" class="linkbtn" data-obedit="${esc(it.field)}">${esc(OT("edit"))}</button>${it.status === "skipped" ? `<button type="button" class="linkbtn" data-obunskip="${esc(it.field)}">${esc(OT("unskip"))}</button>` : it.status !== "done" ? `<button type="button" class="linkbtn" data-obskip="${esc(it.field)}">${esc(OT("skip"))}</button>` : ""}</div>` : "";
+  return `<div class="ob-item ob-${esc(it.status)}" data-item="${esc(it.field)}"><div class="ob-h"><b>${esc(nm(f))}</b> <span class="ob-st">${esc(OT("st." + it.status))}</span></div>${cur}${body}${opts.map((o) => optionHTML(it, o, ed)).join("")}${legacy}${rej}${tools}<div class="ob-edit" hidden></div><p class="fine" data-imsg role="status"></p></div>`;
+}
+function reviewHTML(d, ed) {
+  const m = d.model, org = ST.org;
+  const head = `<div class="oi-card"><h2>${esc(OT("reviewTitle"))}</h2><p>${esc(OT("reviewLede"))}</p>
+    <p data-progress><b>${esc(OT("progress", m.essentials.done, m.essentials.total))}</b></p>${meter(100 * m.essentials.done / Math.max(1, m.essentials.total))}
+    <p class="note ${m.ready ? "ok" : "warn"}" data-ready="${m.ready ? 1 : 0}">${esc(m.ready ? OT("readyNote") : OT("notReadyNote"))}</p>${Object.values(m.items).some((i) => i.rejected && i.rejected.length) ? `<p class="fine" data-lefthint>${esc(OT("leftOutHint"))}</p>` : ""}</div>`;
+  const dec = ed && d.decide.length ? `<div class="oi-card"><h2>${esc(OT("decideTitle"))}</h2><p class="fine">${esc(OT("decideLede"))}</p>${d.decide.map(decideHTML).join("")}</div>` : "";
+  const secs = m.sections.map((s) => {
+    const open = s.items.filter((i) => i.status !== "done"), done = s.items.filter((i) => i.status === "done");
+    return `<section class="oi-card ob-sec" data-sec="${esc(s.id)}"><h2>${esc(OT("allSections." + s.id))}</h2>${open.map((i) => itemHTML(i, ed)).join("")}
+      ${done.length ? `<details class="ob-donelist"><summary>${esc(OT("showDone", done.length))}</summary>${done.map((i) => itemHTML(i, ed)).join("")}</details>` : ""}</section>`;
+  }).join("");
+  const plan = interviewPlan(m);
+  const tail = `<p class="oi-row">${plan.length && ed ? `<a class="btn quiet" href="#org/${org.id}/setup/interview">${esc(OT("interviewTitle"))} →</a>` : ""} ${m.ready ? `<a class="btn" href="#org/${org.id}/matching/all">${esc(OT("openMatching"))} →</a>` : ""}</p>`;
+  return head + dec + secs + tail;
+}
+function interviewHTML(d) {
+  const plan = interviewPlan(d.model), org = ST.org;
+  if (!plan.length) return `<div class="oi-card"><h2>${esc(OT("interviewTitle"))}</h2><p>${esc(OT("noQuestions"))}</p><p><a class="btn" href="#org/${org.id}/setup/review">${esc(OT("steps.review"))} →</a></p></div>`;
+  const q = (x) => { const f = FIELD[x.field]; return `<div class="fld${["chips", "text"].includes(x.type) ? " wide" : ""}" data-q="${x.field}"><${x.type === "chips" ? 'span class="lbl"' : `label for="f_${x.field}"`}>${esc(x.prompt ? OT(x.prompt) : nm(f))}</${x.type === "chips" ? "span" : "label"}>${input(f, null)}</div>`; };
+  return `<form class="oi-card form" id="obInterview"><h2>${esc(OT("interviewTitle"))}</h2><p>${esc(OT("interviewLede"))}</p>${plan.map(q).join("")}
+    <div class="oi-row"><button class="btn" type="submit">${esc(OT("saveAnswers"))}</button><span class="fine" id="obIMsg" role="status"></span></div></form>`;
+}
+afterRender.setup = (arg) => {
+  const org = ST.org, here = () => stillOpen(org.id);
+  // website reading (POST /research): a reading proposes values; nothing is applied
+  const web = document.getElementById("obWeb");
+  const read = async () => {
+    const m = document.getElementById("obWebMsg"), url = document.getElementById("obUrl").value.trim();
+    if (!url) return;
+    opState(m, "researching", url);
+    try {
+      // a website the member typed here is the member's own value (profile save, member_declared)
+      if (webHost(url) && webHost(url) !== webHost(ST.org.profile.website || "") && trustOfRecord((ST.org.profile._meta || {}).website) !== "legacy_unverified") {
+        await api("PUT", `/orgs/${org.id}/profile`, { profile: { website: url }, baseVersion: ST.org.version });
+      }
+      const r = await api("POST", `/orgs/${org.id}/research`, { url });
+      if (!here()) return;
+      opState(m, "completed", OT("readDone", r.pages.length));
+      await loadOrg(org.id, true); if (!here()) return;
+      refresh();
+    } catch (e) { if (here()) { opState(m, "failed", obErr(e)); try { sessionStorage.setItem("konkursi.autoread." + org.id, "failed"); } catch {} } }
+  };
+  if (web) {
+    web.addEventListener("submit", (ev) => { ev.preventDefault(); read(); });
+    const sug = document.querySelector("[data-usesite]"); if (sug) sug.addEventListener("click", () => { document.getElementById("obUrl").value = sug.dataset.usesite; });
+    // first visit after setting a website: read it automatically, once per browser session
+    let auto = null; try { auto = sessionStorage.getItem("konkursi.autoread." + org.id); } catch {}
+    if (arg === "research" && !auto && org.profile.website && !document.querySelector("[data-read]")) { try { sessionStorage.setItem("konkursi.autoread." + org.id, "started"); } catch {} read(); }
+  }
+  // a document linked on the website: fetched for this browser (POST /website-document), then read like an upload
+  // The button is free again when the reading ends, whatever its outcome: after a failure the reason is shown and the
+  // button reads "Try again" (the same document is fetched and read again; nothing of the failed reading was stored).
+  document.querySelectorAll("[data-sitedoc]").forEach((b) => b.addEventListener("click", async () => {
+    const msg = b.parentElement.querySelector("[data-dmsg]");
+    const end = (text, label, failed) => { b.disabled = false; b.textContent = label; msg.textContent = " " + text; msg.classList.toggle("err", !!failed); };
+    if (docJobBusy()) { msg.textContent = " " + T("jobBusy"); return; }
+    b.disabled = true; msg.classList.remove("err"); msg.textContent = " " + OT("docReading");
+    let job = null;
+    try {
+      const r = await fetch(`/api/orgs/${org.id}/website-document`, { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json", "x-requested-with": "eligiblecalls", "x-ec-client": CLIENT_VERSION }, body: JSON.stringify({ run: b.dataset.run, url: b.dataset.sitedoc }) });
+      if (!r.ok) { let j = null; try { j = await r.json(); } catch {} throw Object.assign(new Error((j && j.error) || "document_unavailable"), { status: r.status }); }
+      const name = decodeURIComponent(r.headers.get("x-ec-doc-name") || "document.pdf"), blob = await r.blob();
+      msg.textContent = " " + OT("docQueued");
+      job = await runDocJob(new File([blob], name, { type: blob.type }));
+    } catch (e) { end(OT("docFailed", obErr(e)), OT("docRetry"), true); return; }
+    if (job && job.done) end(OT("docDone"), OT("readDocAgain"), false);
+    else end(OT("docFailed", (job && job.text) || OT("docFail")), OT("docRetry"), true);
+  }));
+  // upload (the existing document reading)
+  const file = document.getElementById("oiFile");
+  if (file) file.addEventListener("change", () => {
+    const f = file.files[0]; file.value = ""; if (!f) return;
+    if (docJobBusy()) { opState(document.getElementById("oiProg"), "failed", T("jobBusy")); return; }
+    runDocJob(f);
+  });
+  jobDraw();
+  // another name of the organisation, from a source's identity box: saved as the member's own value (Other names), then
+  // a website is read again (the stored answer of the same pages: no AI action) so its values are checked with the name
+  document.querySelectorAll("[data-addname]").forEach((b) => b.addEventListener("click", async () => {
+    const box = b.closest("[data-decide]"), msg = box.querySelector("[data-dmsg]");
+    box.querySelectorAll("button").forEach((x) => { x.disabled = true; });
+    try {
+      const cur = splitNames(ST.org.profile.otherNames || "");
+      await api("PUT", `/orgs/${org.id}/profile`, { profile: { otherNames: [...cur, b.dataset.addname].join("; ") }, baseVersion: ST.org.version });
+      await loadOrg(org.id, true); if (!here()) return;
+      msg.textContent = OT(b.dataset.kind === "web" && b.dataset.url ? "nameAdded" : "nameAddedDoc");
+      if (b.dataset.kind === "web" && b.dataset.url) { await api("POST", `/orgs/${org.id}/research`, { url: b.dataset.url }); await loadOrg(org.id, true); }
+      if (here()) refresh();
+    } catch (e) { box.querySelectorAll("button").forEach((x) => { x.disabled = false; }); msg.textContent = obErr(e); }
+  }));
+  // source decisions, one source per action
+  document.querySelectorAll("[data-obdec]").forEach((b) => b.addEventListener("click", async () => {
+    const box = b.closest("[data-decide]"), msg = box.querySelector("[data-dmsg]");
+    box.querySelectorAll("button").forEach((x) => { x.disabled = true; });
+    try { await api("POST", `/orgs/${org.id}/extractions/${b.dataset.run}/identity`, { decision: b.dataset.obdec }); await loadOrg(org.id, true); if (here()) refresh(); }
+    catch (e) { box.querySelectorAll("button").forEach((x) => { x.disabled = false; }); msg.textContent = obErr(e); }
+  }));
+  const item = (el) => { const box = el.closest("[data-item]"); return { box, fid: box.dataset.item, msg: box.querySelector("[data-imsg]"), it: ST.setup.model.items[box.dataset.item] }; };
+  const after = async (x, text) => { x.msg.textContent = text; await loadOrg(org.id, true); ST.resultsKey = null; if (here()) refresh(); };
+  // Confirm: ONE claim (POST /claims/confirm). A different value already in the profile is replaced only when the member
+  // pressed the button that says so (replace: true), as on the Documents page.
+  document.querySelectorAll("[data-obconfirm]").forEach((b) => b.addEventListener("click", async () => {
+    const x = item(b), o = x.it.options.find((y) => y.hash === b.dataset.hash), c = o && o.confirmClaim;
+    if (!c) return;
+    b.disabled = true;
+    try {
+      await api("POST", `/orgs/${org.id}/claims/confirm`, { origin: c.origin === "assistant" ? "assistant" : "run", originId: c.originId, field: x.fid, valueHash: c.hash, baseVersion: ST.org.version, ...(b.dataset.replace === "1" ? { replace: true } : {}) });
+      await after(x, OT("confirmed"));
+    } catch (e) {
+      b.disabled = false;
+      if (e.message === "replace_required") { b.dataset.replace = "1"; b.textContent = OT("replace"); x.msg.textContent = OT("errs.replace_required"); }
+      else { x.msg.textContent = obErr(e); if (e.message === "version_conflict") { await loadOrg(org.id, true); if (here()) refresh(); } }
+    }
+  }));
+  // an older value, confirmed on its own (POST /profile/legacy-confirm)
+  document.querySelectorAll("[data-oblegacy]").forEach((b) => b.addEventListener("click", async () => {
+    const x = item(b); b.disabled = true;
+    try { await api("POST", `/orgs/${org.id}/profile/legacy-confirm`, { field: x.fid, valueHash: await valueHash(FIELD[x.fid], ST.org.profile[x.fid]), baseVersion: ST.org.version }); await after(x, OT("confirmed")); }
+    catch (e) { b.disabled = false; x.msg.textContent = obErr(e); if (e.message === "version_conflict") { await loadOrg(org.id, true); if (here()) refresh(); } }
+  }));
+  // Edit: the member's own value, saved through the profile save (member_declared). An older (legacy) value is replaced
+  // only with the replace list, as the profile form does.
+  document.querySelectorAll("[data-obedit]").forEach((b) => b.addEventListener("click", () => {
+    const x = item(b), f = FIELD[x.fid], ed = x.box.querySelector(".ob-edit");
+    const start = x.it.options.find((o) => !o.sameAsCurrent) || null;
+    ed.hidden = false;
+    ed.innerHTML = `<div class="fld${["long", "multi", "countries"].includes(f.kind) ? " wide" : ""}">${input(f, start ? start.value : x.it.current ? x.it.current.value : null)}</div><div class="oi-row"><button type="button" class="btn" data-obsave>${esc(OT("save"))}</button><button type="button" class="btn ghost" data-obcancel>${esc(OT("cancel"))}</button></div>`;
+    ed.querySelector("[data-obcancel]").addEventListener("click", () => { ed.hidden = true; ed.innerHTML = ""; });
+    ed.querySelector("[data-obsave]").addEventListener("click", async (ev) => {
+      const v = readField(f); ev.target.disabled = true;
+      const legacy = trustOfRecord((ST.org.profile._meta || {})[x.fid]) === "legacy_unverified" && ST.org.profile[x.fid] !== undefined;
+      // A value left exactly as a source states it is that source's value: it is confirmed as that one claim
+      // (member_confirmed, the source kept), not saved as typed by the member.
+      const same = v !== null && x.it.options.find((o) => o.confirmClaim && obSame(o.value, v));
+      try {
+        if (same) {
+          const c = same.confirmClaim, has = !!(x.it.current && x.it.current.value !== undefined);
+          await api("POST", `/orgs/${org.id}/claims/confirm`, { origin: c.origin === "assistant" ? "assistant" : "run", originId: c.originId, field: x.fid, valueHash: c.hash, baseVersion: ST.org.version, ...(has ? { replace: true } : {}) });
+          await after(x, OT("confirmed")); return;
+        }
+        await api("PUT", `/orgs/${org.id}/profile`, v === null ? { clear: [x.fid], baseVersion: ST.org.version, ...(legacy ? { replace: [x.fid] } : {}) } : { profile: { [x.fid]: v }, baseVersion: ST.org.version, ...(legacy ? { replace: [x.fid] } : {}) });
+        const s = skippedOf(org.id); s.delete(x.fid); setSkipped(org.id, s);
+        await after(x, OT("saved"));
+      } catch (e) {
+        ev.target.disabled = false; x.msg.textContent = obErr(e);
+        // the profile changed meanwhile: the list is drawn again from the current profile; the member saves again
+        if (e.message === "version_conflict") { await loadOrg(org.id, true); if (here()) refresh(); }
+      }
+    });
+  }));
+  document.querySelectorAll("[data-obskip],[data-obunskip]").forEach((b) => b.addEventListener("click", () => {
+    const x = item(b), s = skippedOf(org.id);
+    if (b.dataset.obskip) s.add(x.fid); else s.delete(x.fid);
+    setSkipped(org.id, s); refresh();
+  }));
+  // the guided interview: answers are the member's own values (one profile save with the answered fields only)
+  const form = document.getElementById("obInterview");
+  if (form) form.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const msg = document.getElementById("obIMsg"), out = {};
+    for (const q of interviewPlan(ST.setup.model)) { const v = readField(FIELD[q.field]); if (v !== null && v !== undefined && !(Array.isArray(v) && !v.length)) out[q.field] = v; }
+    if (!Object.keys(out).length) { go(`org/${org.id}/setup/review`); return; }
+    const btn = form.querySelector('[type="submit"]'); btn.disabled = true;
+    try { await api("PUT", `/orgs/${org.id}/profile`, { profile: out, baseVersion: ST.org.version }); msg.textContent = OT("answersSaved", Object.keys(out).length); await loadOrg(org.id, true); ST.resultsKey = null; if (here()) go(`org/${org.id}/setup/review`); }
+    catch (e) { btn.disabled = false; msg.textContent = obErr(e); }
   });
 };
 

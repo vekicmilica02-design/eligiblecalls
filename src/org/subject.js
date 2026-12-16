@@ -401,6 +401,16 @@ const TRAILING_FORMS = new Set(["d o o", "doo", "a d", "ad", "d d", "gmbh", "ggm
 const TRAILING_OK = (toks, i, n) => TRAILING_FORMS.has(toks.slice(i, i + n).map((t) => t.w).join(" ")) && (n > 1 || toks[i].w.length > 2 || /^\p{Lu}+$/u.test(toks[i].raw));
 const formsAgree = (a, b) => !a.size || !b.size || [...a].some((x) => b.has(x));
 const MAX_OTHER_NAMES = 48;
+// An abbreviation written in capitals, 3 to 8 characters, starting with a letter.
+const ABBREV_DEF = /^[A-ZČĆŠŽĐ][A-ZČĆŠŽĐ0-9]{2,7}$/;
+// Every letter of the abbreviation in the name, in order, the first being the name's first letter ("nshc" in
+// "novosadskihumanitarnicentar", "bos" in "beogradskaotvorenaskola").
+function lettersInOrder(abbr, name) {
+  if (!abbr || !name || abbr[0] !== name[0]) return false;
+  let j = 0;
+  for (const ch of abbr) { j = name.indexOf(ch, j); if (j < 0) return false; j++; }
+  return true;
+}
 export function orgMentions(toks, ours = []) {
   const key = ours.join("\u0001");
   let per = MENTIONS.get(toks);
@@ -424,6 +434,19 @@ export function orgMentions(toks, ours = []) {
     }
     for (const o of nameOccurrences(toks, n)) { if (taken[o.core]) continue; add(o.s, o.e, formsAgree(legalForms(raw(o.s, o.e)), nf), coreName(n)); }
   }
+  // An abbreviation the text itself defines for the organisation (onboarding, December 2026): written in brackets right
+  // after one of the organisation's own name occurrences, on the same line ("Novosadski humanitarni centar (NSHC)",
+  // "Beogradska otvorena škola (BOŠ)"), with its letters, in order, in that name. In this text the abbreviation then
+  // names the organisation, so a sentence it opens ("NSHC pruža usluge …") is not taken for another organisation's. An
+  // abbreviation in brackets after another organisation's name, or not drawn from the name, defines nothing.
+  const defined = new Set();
+  for (const m of out) {
+    if (!m.ours) continue;
+    const t = toks[m.e], nx = toks[m.e + 1];
+    if (!t || t.line || t.sent || taken[m.e] || !/\(\s*$/.test(t.gap) || !ABBREV_DEF.test(t.raw || "") || !nx || !/^\s*\)/.test(nx.gap)) continue;
+    if (lettersInOrder(t.w, toks.slice(m.s, m.e).map((x) => x.w).join(""))) defined.add(t.w);
+  }
+  for (const a of defined) for (let i = 0; i < toks.length; i++) if (!taken[i] && toks[i].w === a && ABBREV_DEF.test(toks[i].raw || "")) add(i, i + 1, true, a);
   for (let i = 0; i < toks.length; i++) {
     if (taken[i]) continue;
     const n = startsOrg(toks, i);
@@ -573,13 +596,52 @@ export function looseOrgNames(toks, mentions) {
   }
   return out;
 }
+// The abbreviations a text defines for the organisation (as orgMentions reads them: in brackets right after one of its own
+// name occurrences, letters in order), as written ("NSHC"). A website reading records them so the page can offer them
+// to a member as other names; they count on other pages only after a member saved them.
+export function definedAbbreviations(text, names) {
+  if (!names || !names.length) return [];
+  const toks = tokenize(joinBreaks(String(text || "")));
+  const ms = orgMentions(toks, names), out = new Set();
+  for (const m of ms) if (m.ours && m.e - m.s === 1 && ABBREV_DEF.test(toks[m.s].raw || "") && toks[m.s - 1] && /\(\s*$/.test(toks[m.s].gap)) out.add(toks[m.s].raw);
+  return [...out].slice(0, 3);
+}
 // The mentions used to attribute sentences: the organisation mentions and the loose names, in order.
-export function attributionMentions(toks, mentions) {
-  const all = [...mentions, ...looseOrgNames(toks, mentions)].sort((a, b) => a.s - b.s);
+// names: the organisation's names. The organisation's name in a grammatical case right after the capitalised word that
+// opens the sentence ("Misija Novosadskog humanitarnog centra je …", "Cilj Udruženja Zeleni Most je …") is not counted
+// as the organisation's own (the opening word may begin another organisation's name: "Prijatelji Novosadskog
+// humanitarnog centra"), nor as another organisation's: the sentence is unclear (weak), so a member who decided the
+// source is the organisation's own can still confirm a value it states, one at a time.
+export function attributionMentions(toks, mentions, names = []) {
+  const opened = declinedAfterOpener(toks, mentions, names);
+  const base = opened.length ? [...mentions, ...opened].sort((a, b) => a.s - b.s) : mentions;
+  const all = [...base, ...looseOrgNames(toks, base)].sort((a, b) => a.s - b.s);
   all.crowded = mentions.crowded;
   return all;
 }
 
+function declinedAfterOpener(toks, mentions, names) {
+  if (!names || !names.length) return [];
+  const taken = new Uint8Array(toks.length);
+  for (const m of mentions) for (let i = m.s; i < m.e; i++) taken[i] = 1;
+  const out = [];
+  for (const n of names) {
+    const core = coreName(n).split(" ").filter(Boolean);
+    if (!core.length) continue;
+    for (const i of findSeq(toks, core, true)) {
+      const e = i + core.length, o = i - 1;
+      if (o < 0 || !toks[i].cap || !toks[o].sent || !toks[o].cap || toks[o].num || !glued(toks, i)) continue;
+      if (toks.slice(o, e).some((_, k) => taken[o + k]) || toks.slice(i + 1, e).some((t) => t.line || t.sent)) continue;
+      if (core.every((w, k) => toks[i + k].w === w)) continue;   // the name as written (nominative): the existing rules apply
+      // a capitalised word after the name ("Misija Novosadskog humanitarnog centra Igor 2020-11-07", a page heading
+      // with its author; or "Prijatelji Novosadskog humanitarnog centra Novi Sad", another name): unclear all the same,
+      // never the organisation's, and never read as another organisation's name either
+      for (let k = o; k < e; k++) taken[k] = 1;
+      out.push({ s: o, e, ours: false, key: core.join(" "), loose: true, weak: true, declined: true });
+    }
+  }
+  return out;
+}
 // Bare legal-form words that refer back to the organisation ("Udruženje sarađuje sa …", "Sedište udruženja je …"):
 // token indices of a legal form (any case, any declined form the form list holds), not followed by a name, whose form
 // agrees with one of the organisation's names. They count as the organisation only in a sentence whose context is the
@@ -714,11 +776,18 @@ const VERB_FORM = /(ao|io|eo|la|lo|li|le|ed|et)$/;
 // drugim udruženjima", "podrška jedne fondacije"). A predicate after a copula ("je dobrovoljno udruženje", "je nevladina
 // organizacija") describes the subject and is not counted. attributeSentences treats such a sentence like one naming a
 // party: never the organisation's alone, and the antecedent of the next sentence is broken.
+// "društvo" with an adjective of society in front ("građansko društvo", "izgradnji humanog građanskog društva", "civilnog
+// društva", "otvoreno društvo") is society, not a company: no organisation brought in. Closed list; any other adjective
+// keeps the noun counted as another organisation.
+const SOCIETY_FORMS = new Set(["drustvo", "drustva", "drustvu", "drustvom"]);
+const SOCIETY_ADJ = /^(gradjansk|civiln|demokratsk|otvoren|inkluzivn|multikultur|savremen|ljudsk)/;
+const societyNoun = (toks, i) => SOCIETY_FORMS.has(toks[i].w) && i > 0 && !toks[i].sent && !toks[i].line && SOCIETY_ADJ.test(toks[i - 1].w);
 export function introRefs(toks, generic) {
   const out = new Set();
   for (let i = 0; i < toks.length; i++) {
     const c = REF_CLASS.get(toks[i].w);
     if (!c) continue;
+    if (societyNoun(toks, i)) continue;
     // Remediation 10 (A8-1): the organisation's own generic noun is a reference back only when nothing qualifies it,
     // before or after (qualified); a qualified one brings in another organisation
     if (c !== "plural" && generic && generic.has(toks[i].w) && !qualified(toks, i)) continue;
@@ -1185,7 +1254,7 @@ export function attributeSentences(toks, mentions, { prevTail = null, bare = nul
 export function attributeText(text, names, { part = 1, prevTail = null, speakerPrior = false, speakerKnown = false, anchors = null } = {}) {
   const src = joinBreaks(String(text || ""));
   const toks = tokenize(src);
-  const mentions = attributionMentions(toks, orgMentions(toks, names));
+  const mentions = attributionMentions(toks, orgMentions(toks, names), names);
   const bare = bareOwnForms(toks, names, mentions);
   const st = ownStructure(toks, names, mentions, { part, speakerPrior, speakerKnown, generic: bare.generic });
   const at = attributeSentences(toks, mentions, { prevTail, bare, ownLines: st.ownLines, speaker: st.speaker, intro: introRefs(toks, bare.generic), anchors });
@@ -1251,7 +1320,9 @@ export function quoteOwnership(toks, sentences, quote, mentions = null) {
       let st = s.status;
       if (st === "mixed" && mentions) {
         const a = Math.max(s.a, q.s), b = Math.min(s.b, q.e);
-        const inQ = mentions.filter((m) => m.s >= a && m.s < b);
+        // the organisation's own name declined after a sentence's opening word (declinedAfterOpener) names no other
+        // organisation: unclear, not another organisation's
+        const inQ = mentions.filter((m) => m.s >= a && m.s < b && !m.declined);
         st = inQ.some((m) => m.ours) || (s.bareAt !== undefined && s.bareAt >= a && s.bareAt < b) ? "mixed" : inQ.length ? "other" : "ambiguous";
       }
       if (worst === null || RANK_OWN[st] > RANK_OWN[worst]) worst = st;

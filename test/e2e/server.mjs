@@ -84,7 +84,10 @@ const siteFetch = async (u, o) => {
   const s = String(u), host = (() => { try { return new URL(s).host; } catch { return ""; } })();
   if (![...SITES.keys()].some((k) => new URL(k).host === host)) return fetch(u, o);   // refused above unless localhost
   if (new URL(s).pathname === "/robots.txt") return new Response("User-agent: *\nAllow: /\n", { headers: { "content-type": "text/plain" } });
-  return SITES.has(s) ? new Response(SITES.get(s), { headers: { "content-type": "text/html; charset=utf-8" } }) : new Response("not found", { status: 404, headers: { "content-type": "text/html" } });
+  // a registered value is HTML text, or (onboarding journey) {body, type} for a file such as a PDF linked on the site
+  const v = SITES.get(s);
+  if (v && typeof v === "object") return new Response(v.body, { headers: { "content-type": v.type || "application/octet-stream" } });
+  return SITES.has(s) ? new Response(v, { headers: { "content-type": "text/html; charset=utf-8" } }) : new Response("not found", { status: 404, headers: { "content-type": "text/html" } });
 };
 const env = {
   DB: mockD1(), ASSETS: mockAssets(), DEV_LOGIN_LINKS: "1", EMAIL_LOGIN: "1", SITE_URL: `http://localhost:${port}`, ADMIN_EMAILS: process.env.ADMIN_EMAILS || "",
@@ -175,7 +178,7 @@ http.createServer(async (req, res) => {
   }
   if (url.pathname === "/__site" && req.method === "POST") {
     const q = JSON.parse(await new Promise((ok) => { const b = []; req.on("data", (d) => b.push(d)); req.on("end", () => ok(Buffer.concat(b).toString() || "{}")); }));
-    SITES.set(q.url, q.html);
+    SITES.set(q.url, q.file ? { body: q.file, type: q.type } : q.html);
     res.writeHead(200, { "content-type": "application/json" }); res.end(JSON.stringify({ sites: SITES.size })); return;
   }
   // Test only (PC-02): set the attribution policy version a stored reading was made under ({run, apv}; apv null removes

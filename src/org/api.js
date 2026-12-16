@@ -8,6 +8,7 @@ import { requestLink, verifyLink, currentUser, logout, cleanEmail, googleStart, 
 import { sendEmail, mailText } from "./email.js";
 import { cleanProfile, contextFrom, changedFields, completeness, FIELD, cleanSource, RELATIONS, sameValue } from "../../site/org/schema.js";
 import { extractFromText, researchUrl, publicFields } from "./extract.js";
+import { fetchSiteDocument, onboardState } from "./onboard.js";
 import { generateIdeas, listIdeas, updateIdea, explainFit, improveIdea, translateIdea } from "./ideas.js";
 import { listProjects, createProject, getProject, updateProject, developProject, getRevision, deleteProject } from "./projects.js";
 import { requireAccess, accessOf, isAdmin, userAccessRoute, adminRoute } from "./access.js";
@@ -316,7 +317,7 @@ export async function handleApi({ request, env, now = Date.now(), fetchImpl = fe
         const cur = await currentProfile(db, m);
         const tr = await loadTranslations(db, m.id);
         return json({ id: m.id, name: m.name, role: m.role, version: cur.version, profile: cur.profile, updatedAt: cur.updatedAt || null, completeness: completeness(cur.profile),
-          translation: tr ? translationView(cur.profile, tr) : null });
+          translation: tr ? translationView(cur.profile, tr) : null, onboarding: await onboardState({ db, env, orgId: m.id, userId: user.id, now }) });
       }
       if (M === "DELETE") {
         await requireRole(db, orgId, user, "owner");
@@ -502,6 +503,13 @@ export async function handleApi({ request, env, now = Date.now(), fetchImpl = fe
       const m = await requireRole(db, orgId, user, "editor");
       return await researchUrl({ env, db, org: m, user, body, now, fetchImpl, waitUntil, url: request.url });
     }
+    // Onboarding: one document linked on the organisation's own website, chosen by the member from a stored reading's
+    // list, fetched for the member's browser to read like an uploaded file (src/org/onboard.js). Nothing is stored.
+    if (sub === "website-document" && M === "POST" && !parts[3]) {
+      requireClient(request);
+      await requireRole(db, orgId, user, "editor");
+      return await fetchSiteDocument({ db, orgId, body, fetchImpl });
+    }
 
     // ----- Project Generator: the organisation's own projects (src/org/projects.js) -----
     if (sub === "projects") {
@@ -643,6 +651,8 @@ export async function handleApi({ request, env, now = Date.now(), fetchImpl = fe
           const sid = sourceIdentity(f), idr = resolveIdentity(pid, sid), md = memberDecision(prof, runKeyOf(r, f), { id: r.id, fields: f });
           return { status: idr.status, reasons: (idr.reasons || []).map((x) => ({ code: x.code, profile: x.profile == null ? null : String(x.profile), source: x.source == null ? null : String(x.source) })),
             source: { legalName: sid.legalName, registrationNumber: sid.registrationNumber, registeredOffice: sid.registeredOffice, country: sid.country }, otherEntities: sid.otherEntities,
+            // abbreviations the source defines for the organisation (src/org/subject.js definedAbbreviations): offered as other names
+            abbreviations: Array.isArray(f._abbr) ? f._abbr.filter((x) => typeof x === "string").slice(0, 3) : [],
             decision: md.ok ? "ok" : md.state };
         };
         return json({ extractions: rows.map((r) => { const f = JSON.parse(r.fields); return { id: r.id, kind: r.kind, sourceName: r.source_name, sourceUrl: r.source_url, fields: publicFields(f), status: r.status, at: r.created_at, result: r.result ? JSON.parse(r.result) : null, identity: identityOf(r, f) }; }) });

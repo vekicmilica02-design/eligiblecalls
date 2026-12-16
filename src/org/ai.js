@@ -63,7 +63,12 @@ const releaseUser = (env, userId, now) => env.DB.prepare("UPDATE ai_usage SET co
 
 // stopOnBusy: when the first provider in the order is at its per-minute limit (HTTP 429), the request ends with ai_busy
 // so the caller can wait and ask the same model again, instead of the answer coming from a weaker model. Off by default.
-export async function complete({ env, userId, messages, agent = "other", maxOut = 1500, now = Date.now(), fetchImpl = fetch, waitUntil = (p) => p, cacheOrg = null, fresh = false, prefer = null, charge = true, accept = null, stopOnBusy = false }) {
+// check(text): like accept, but returns null for a usable answer or a short reason (no answer text) that goes into the
+// provider failure log; the next provider is asked. whole: an answer cut at the output limit (the provider's
+// truncated()) is refused, never read as if it were complete. maxOutLong: when Workers AI cut its answer at maxOut, it is
+// asked once more with this larger limit (its per-minute limits do not depend on the output limit) before the next
+// provider; the hosted providers keep maxOut, so their per-minute limits still admit the request.
+export async function complete({ env, userId, messages, agent = "other", maxOut = 1500, now = Date.now(), fetchImpl = fetch, waitUntil = (p) => p, cacheOrg = null, fresh = false, prefer = null, charge = true, accept = null, check = null, whole = false, maxOutLong = 0, stopOnBusy = false }) {
   // Remediation 12: a prompt of an agent that carries organisation content must come from the model gate
   // (src/org/modelgate.js); checked before the cache or any provider is used.
   try { assertGated(agent, messages); } catch (e) { throw new HttpError(500, e.code || "gate_bypass"); }
@@ -100,9 +105,11 @@ export async function complete({ env, userId, messages, agent = "other", maxOut 
   if (!(await reserve())) throw new HttpError(429, "ai_user_limit", { limit: a.limit });
 
   const errs = [];
-  for (const [i, o] of order.entries()) {
+  let longTried = false;
+  for (let i = 0; i < order.length; i++) {
+    const o = order[i], lim = o.maxOut || maxOut;
     try {
-      const run = o.provider === "workers-ai" ? await workersAI(env, messages, maxOut) : o.provider === "cerebras" ? await cerebras(env, messages, maxOut, fetchImpl, o.model) : await groq(env, messages, maxOut, fetchImpl, o.model);
+      const run = o.provider === "workers-ai" ? await workersAI(env, messages, lim) : o.provider === "cerebras" ? await cerebras(env, messages, lim, fetchImpl, o.model) : await groq(env, messages, lim, fetchImpl, o.model);
       let text = "";
       for await (const t of run.stream) text += t;
       const u = run.usage() || { in: tokIn, out: estTokens(text) };
@@ -116,9 +123,19 @@ export async function complete({ env, userId, messages, agent = "other", maxOut 
       // accept(text): the caller's check of the answer (complete, valid, right language). An answer it refuses is a
       // failure of that provider, so the next one is asked instead of the request failing.
       if (accept && !accept(text)) throw new ProviderError("bad_answer", 0, "answer refused by the caller's check, " + text.length + " chars");
+      const cut = whole && typeof run.truncated === "function" && run.truncated();
+      const why = cut ? "truncated" : check ? check(text) : null;
+      if (why) throw new ProviderError("bad_answer", 0, `unusable answer (${String(why).slice(0, 40)}), ${text.length} chars, ${u.out} tokens out of ${lim}`);
       return { text, provider: run.provider, model: run.model, keep: () => (key ? cachePut(db, cacheOrg, key, agent, text, run.model, now, days) : Promise.resolve()) };
     } catch (e) {
       errs.push(e);
+      // Workers AI cut or spoiled its answer at the normal limit: asked once more with the larger limit, if the day's
+      // neuron budget still allows it, before the next provider
+      if (!longTried && maxOutLong > maxOut && o.provider === "workers-ai" && !o.maxOut && e instanceof ProviderError && e.code === "bad_answer"
+        && (await getUsage(db, day).then((u2) => u2["workers-ai"].neurons + neurons(wModel, tokIn, maxOutLong) <= share * num(env.DAILY_NEURON_BUDGET, 9000)).catch(() => false))) {
+        longTried = true;
+        order.splice(i + 1, 0, { provider: "workers-ai", maxOut: maxOutLong });
+      }
       // Shown in the Pages Functions log: which provider failed and why (status and the provider's short message).
       console.warn("org ai: provider failed", o.provider, o.model || "", (e && e.code) || "", (e && e.status) || "", String((e && e.detail) || (e && e.message) || "").slice(0, 200));
       if (e instanceof ProviderError && e.code === "quota") {
@@ -135,6 +152,110 @@ export async function complete({ env, userId, messages, agent = "other", maxOut 
   // later provider failed for another reason: the last error alone hid it.
   if (errs.length && errs.every((e) => e instanceof ProviderError && e.code === "bad_answer")) throw new HttpError(502, "ai_bad_answer");
   throw new HttpError(503, errs.some((e) => e instanceof ProviderError && e.code === "busy") ? "ai_busy" : "ai_unavailable");
+}
+
+// The JSON object of a reading's answer (documents and websites, src/org/extract.js), read strictly: {value, why}.
+// Only the encoding of the answer is repaired, never its content: a raw line break or other control character inside a
+// string (a quote copied from a PDF across lines) is escaped, a backslash that starts no JSON escape is doubled, and a
+// comma before a closing bracket is dropped. An answer whose object never closes (cut at the output limit) is
+// "incomplete" and is refused, as is any other answer JSON cannot read. why names the failure without answer text, for
+// the provider failure log.
+// Two more encoding faults of real answers (Workers AI, 16 December 2026: complete answers that JSON could not read) are
+// repaired: a straight double quote inside a string (a name in quotation marks copied from a document) is escaped when
+// the next character after it is not one that can follow a closing quote (, } ] :), and a missing comma between two
+// members ("..." "next": ...) is inserted. The characters of the answer are kept; every quote is still checked against
+// the source text afterwards (src/org/extract.js verifyFields), so a wrong repair can only drop a value, never admit one.
+const AFTER_STRING = /^\s*([,}\]:]|$)/;
+const SMART = /[“”„‟«»]/;
+// JSON's own error, without any text of the answer: its kind, the position when JSON gives one, and the class of the
+// unexpected character (a punctuation mark as itself, a letter or digit as "letter" or "digit").
+const jsonErrorKind = (e) => {
+  const m = String((e && e.message) || "");
+  const kind = (m.match(/^(Unexpected token|Unexpected end of JSON input|Unexpected non-whitespace character after JSON|Unterminated string|Bad control character|Bad escaped character|Expected [a-z ',}\]:]{1,40}?(?= after| in|$)|Expected [a-z ]{1,30})/i) || [])[1] || "error";
+  const pos = (m.match(/position (\d+)/) || [])[1];
+  const tok = (m.match(/^Unexpected token '(.)'/u) || [])[1];
+  const cls = tok === undefined ? "" : /\p{L}/u.test(tok) ? " letter" : /\d/.test(tok) ? " digit" : " " + JSON.stringify(tok);
+  return kind + cls + (pos ? " at " + pos : "");
+};
+const NUMBER = /^-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?$/;
+export function readJsonAnswer(text) {
+  const s = String(text || "");
+  const start = s.indexOf("{");
+  if (start < 0) return { value: null, why: "no_object" };
+  const stack = [];
+  let inStr = false, delim = '"', esc = false, out = "";
+  const last = () => (out.match(/(\S)\s*$/) || [])[1] || "";
+  // where the next token is a value (after ":" or "[", or after "," in a list) or a key (after "{" or "," in an object)
+  const valuePos = () => { const l = last(); return l === ":" || l === "[" || (l === "," && stack[stack.length - 1] === "["); };
+  const keyPos = () => { const l = last(); return l === "{" || (l === "," && stack[stack.length - 1] === "{"); };
+  const openString = (d) => {
+    // a string right after a closed string, object, list, number or literal (only white space between): the comma
+    // between the two is missing
+    if (/["}\]\d]\s*$|(true|false|null)\s*$/.test(out)) out = out.replace(/\s*$/, (w) => "," + w);
+    inStr = true; delim = d; out += '"';
+  };
+  for (let i = start; i < s.length; i++) {
+    const ch = s[i];
+    if (inStr) {
+      if (esc) { esc = false; out += /["\\/bfnrtu]/.test(ch) ? ch : "\\" + ch; continue; }
+      if (ch === "\\") { esc = true; out += ch; continue; }
+      const next = s.slice(i + 1, i + 40);
+      // quotes joined across the closing quote ("first part" ... "second part"): one string, as the prompt asks
+      const join = (ch === '"' || (delim !== '"' && (ch === "'" || SMART.test(ch)))) && next.match(/^\s*(\.{2,}|…)\s*["'“”„‟«»]/);
+      if (join) { out += " ... "; i += join[0].length; continue; }
+      const closes = delim === '"' ? ch === '"' : delim === "'" ? ch === "'" : SMART.test(ch);
+      if (closes && (AFTER_STRING.test(next) || (delim === '"' && /^\s*"/.test(next)))) { inStr = false; out += '"'; continue; }
+      if (ch === '"') { out += '\\"'; continue; }   // a straight quote inside the text
+      const c = ch.charCodeAt(0);
+      out += c >= 0x20 ? ch : c === 10 ? "\\n" : c === 13 ? "\\r" : c === 9 ? "\\t" : "\\u" + c.toString(16).padStart(4, "0");
+      continue;
+    }
+    if (/\s/.test(ch)) { out += ch; continue; }
+    if (ch === '"') { openString('"'); continue; }
+    // typographic or single quotes used as a string's quotes, where a key or a value starts
+    if ((SMART.test(ch) || ch === "'") && (valuePos() || keyPos())) { openString(ch === "'" ? "'" : "smart"); continue; }
+    // quotes joined outside the string ("first part" ... "second part"): one string, as the prompt asks
+    if ((ch === "." || ch === "…") && last() === '"') {
+      const m = s.slice(i).match(/^(\.{2,}|…)\s*"/);
+      if (m) { out = out.replace(/"\s*$/, " ... "); inStr = true; delim = '"'; i += m[0].length - 1; continue; }
+    }
+    if (valuePos() && !/[{["\]]/.test(ch)) {
+      const lit = s.slice(i).match(/^(true|false|null)(?![\p{L}\d])/u);
+      if (lit) { out += lit[1]; i += lit[1].length - 1; continue; }
+      // a bare value (a word, or a number with words: "25 volontera", "2014."): up to the next , } ] or line end
+      const m = s.slice(i).match(/^[^,}\]\n]*/);
+      const raw = m[0].replace(/\s+$/, "");
+      out += NUMBER.test(raw) ? raw : JSON.stringify(raw);
+      i += raw.length - 1; continue;
+    }
+    if (ch === "{" || ch === "[") { if (/["}\]\d]\s*$|(true|false|null)\s*$/.test(out) && ch === "{") out = out.replace(/\s*$/, (w) => "," + w); stack.push(ch); out += ch; continue; }
+    if (ch === "}" || ch === "]") {
+      // a comma right before the closing bracket (outside strings): dropped
+      out = out.replace(/,\s*$/, "");
+      stack.pop();
+      if (!stack.length) {
+        if (ch !== "}") return { value: null, why: "syntax" };
+        let v;
+        try { v = JSON.parse(out + ch); } catch (e) { return { value: null, why: "syntax: " + jsonErrorKind(e) }; }
+        return v && typeof v === "object" && !Array.isArray(v) ? { value: v, why: null } : { value: null, why: "not_object" };
+      }
+      out += ch; continue;
+    }
+    out += ch;
+  }
+  return { value: null, why: "incomplete" };
+}
+// The check of a reading's answer (the check option of complete): null when it is one whole JSON object with a "fields" object, or
+// an empty object (the source states nothing). An object of another shape (no "fields", no "identity") is refused: its
+// values would otherwise be dropped without notice.
+export function readingAnswerProblem(text) {
+  const a = readJsonAnswer(text);
+  if (!a.value) return a.why;
+  if (!Object.keys(a.value).length) return null;
+  const f = a.value.fields;
+  if (f !== undefined && (f === null || typeof f !== "object" || Array.isArray(f))) return "fields_not_object";
+  if (f === undefined && !(a.value.identity && typeof a.value.identity === "object")) return "no_fields";
+  return null;
 }
 
 // First JSON object in a model answer (models sometimes wrap it in a code fence or add a sentence).

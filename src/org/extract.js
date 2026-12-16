@@ -5,18 +5,19 @@
 // Documents are not stored. Their text and any web page are untrusted data for the model.
 
 import { FIELDS, FIELD, ORG_TYPES, TARGET_GROUPS, SCOPES, EXPERIENCE, cleanValue, contextFrom } from "../../site/org/schema.js";
-import { complete, parseJsonObject } from "./ai.js";
+import { complete, readJsonAnswer, readingAnswerProblem } from "./ai.js";
 import { APV } from "./policy.js";
 import { HttpError, json, randomId, taxonomy } from "./http.js";
 import { toLatin } from "../../site/org/templates.js";
 import { wordForm, alsoOf, identityConflicts, nameQuotedAsOther, ownNamesOf } from "./identity.js";
 import { readProfile } from "./trust.js";
+import { reserveOnboarding } from "./onboard.js";
 import { masterKey, runHmac, partRecordAsync, boundaryRecord, keyCheck, FP_VERSION, passageWords, sentenceTag, ownRecord, ownBoundaryRecord, candRecord, otherRecord, sealFieldOwn, fieldOwnSealOk, namesDigestOf, pageSeal } from "./fingerprint.js";
-import { tokenize, subjectName, subjectNumber, placeQuote, orgMentions, competingClaims, quoteOwnership, ownSentences, attributeText, joinBreaks, attributionAnchors } from "./subject.js";
+import { tokenize, subjectName, subjectNumber, placeQuote, orgMentions, competingClaims, quoteOwnership, ownSentences, attributeText, joinBreaks, attributionAnchors, definedAbbreviations } from "./subject.js";
 
 export const CHUNK_CHARS = 14000;   // one model request; fits every provider of the chain
 export const MAX_PARTS = 6;         // per document (about 84,000 characters)
-const EXTRACTABLE = FIELDS.map((f) => f.id);
+const EXTRACTABLE = FIELDS.filter((f) => !f.noExtract).map((f) => f.id);   // otherNames is the member's own declaration
 
 export function normText(s) {
   return String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "dj")
@@ -32,7 +33,7 @@ export const scrub = (s) => String(s).replace(/\b\d{13}\b/g, "[removed]").replac
 
 function fieldGuide(tax) {
   const opts = (list) => list.map((o) => o.id).join(", ");
-  return FIELDS.map((f) => {
+  return FIELDS.filter((f) => !f.noExtract).map((f) => {
     let t = `- ${f.id} (${f.en})`;
     if (f.kind === "enum") t += `: one of [${opts(f.options)}]`;
     if (f.kind === "multi") t += `: list of [${f.source === "sectors" ? tax.sectors.map((s) => s.id).join(", ") : opts(f.options)}]`;
@@ -239,6 +240,7 @@ export async function ownIdentity(db, org) {
 // Remediation 8 (A7-1, A7-4), Phase C: the names a sentence must name to count as the organisation's own: the admitted
 // profile names, and nothing else. A legal name the model read from the source is never added, and a profile without an
 // admitted name has no own sentences (the source's own subject is not the organisation: RC4).
+export const pageMarkersBlank = (text) => String(text || "").replace(/^### PAGE [^\n]*$/gm, (m) => " ".repeat(m.length));
 export function attributionNames(profileNames) {
   return [...new Set((profileNames || []).filter((x) => typeof x === "string" && x.trim()))];
 }
@@ -424,6 +426,10 @@ async function checkRun(db, org, runId, key, of, part) {
   runMismatch({ _key: row.k || null, _of: row.o || 1, _parts: row.p ? JSON.parse(row.p) : {} }, key, of, part);
 }
 
+// Onboarding (src/org/onboard.js): a reading of a new organisation's own source is paid from the onboarding allowance
+// while it lasts (complete() with charge: false), so the member's daily AI actions stay free for the rest of the site.
+// The reservation is given back when no model answered or the answer came from the cache. The complete() calls stay
+// literal at their call sites (test/org-r12-inventory.test.js lists every model call).
 export async function extractFromText({ env, db, org, user, body, now, fetchImpl, waitUntil, url }) {
   const text = typeof body.text === "string" ? body.text.replace(/\u0000/g, "") : "";
   const sourceName = String(body.sourceName || "document").replace(/[\r\n]/g, " ").slice(0, 160);
@@ -453,16 +459,20 @@ export async function extractFromText({ env, db, org, user, body, now, fetchImpl
   }
   // A5-6: the part is reserved before the model is asked; a second request for the same part is refused here.
   const tok = runId ? await reservePart(db, org, runId, part, now) : null;
-  let r, answer, v;
+  let r, answer, v, ob = null;
   try {
     const tax = await taxonomy(env, url);
     const ctx = contextFrom(tax, new Date(now).getUTCFullYear());
     const label = `uploaded document "${sourceName}"${parts > 1 ? `, part ${part} of ${parts}` : ""}`;
     // The same part of the same document read before for this organisation: the stored answer, no AI action
     // (body.fresh asks the model again).
-    r = await complete({ env, userId: user.id, messages: extractionMessages(tax, label, text), agent: "extract", maxOut: 1800, now, fetchImpl, waitUntil, cacheOrg: org.id, fresh: body.fresh === true });
-    answer = parseJsonObject(r.text);
-    if (!answer) throw new HttpError(502, "ai_bad_answer");
+    ob = await reserveOnboarding({ db, env, orgId: org.id, userId: user.id, now });
+    // An answer cut at the output limit, or one that is not a whole JSON object with its fields, is refused and the next
+    // provider is asked (Workers AI first once more with a larger limit); never read in part (src/org/ai.js readJsonAnswer).
+    r = await complete({ env, userId: user.id, messages: extractionMessages(tax, label, text), agent: "extract", maxOut: 1800, maxOutLong: 4000, whole: true, check: readingAnswerProblem, now, fetchImpl, waitUntil, cacheOrg: org.id, fresh: body.fresh === true, charge: ob.charge });
+    if (r.cached) await ob.release();
+    answer = readJsonAnswer(r.text).value;
+    if (!answer || readingAnswerProblem(r.text)) { r = null; throw new HttpError(502, "ai_bad_answer"); }
     v = verifyFields(answer, text, ctx);
     v.identity = verifyIdentity(answer, text, ctx, { part, ours: own.names });
     // Remediation 9: one attribution of the part, used for the facts and for the own-sentence records below. Phase C: the
@@ -471,6 +481,7 @@ export async function extractFromText({ env, db, org, user, body, now, fetchImpl
     const fo = factOwnership(v.fields, text, null, { at: v.at });
     v.tail = fo.tail; v.speaker = fo.speaker;
   } catch (e) {
+    if (ob && !r) await ob.release();   // no model answer: the onboarding call is given back
     if (tok) await releasePart(db, org, runId, part, tok);
     throw e;
   }
@@ -524,7 +535,7 @@ export async function extractFromText({ env, db, org, user, body, now, fetchImpl
   let stored;
   try { stored = await storeRun({ db, org, user, kind: "document", sourceName, fields, runId, newId: id, now, part, rh, fpPart: made && made.rec, edge, tok, ownPart, candPart, otherPart, names, fh, anchors: own.anchors }); }
   catch (e) { if (tok) await releasePart(db, org, runId, part, tok); throw e; }
-  return json({ id: stored.id, fields: publicFields(stored.fields), dropped: v.dropped, part, parts, model: r.model, cached: !!r.cached });
+  return json({ id: stored.id, fields: publicFields(stored.fields), dropped: v.dropped, part, parts, model: r.model, cached: !!r.cached, onboarding: !ob.charge && !r.cached });
 }
 
 // ---------- web pages named by the user ----------
@@ -589,6 +600,35 @@ export function aboutLinks(h, base) {
   }
   return out.slice(0, 2);
 }
+// Onboarding (December 2026): pages that state who runs the website: imprint, contact, legal information. They often
+// carry the registered name, the registration number and the seat, which the identity box compares with the profile.
+// At most two, on the same host, never a page aboutLinks already chose.
+// Privacy and terms pages are left out: they name other companies (hosting, analytics) as if they were the subject.
+const IDENTITY_PAGE = /impressum|imprint|kontakt|contact|legal-notice|pravne-informacije|o-udruzenju|o-organizaciji|osnovni-podaci/i;
+export function identityLinks(h, base, skip = []) {
+  const out = [];
+  for (const m of String(h).slice(0, 200000).matchAll(/<a\s[^>]*href\s*=\s*["']([^"'#]+)["'][^>]*>([\s\S]{0,200}?)<\/a>/gi)) {
+    let u; try { u = new URL(m[1], base); } catch { continue; }
+    if (u.hostname !== base.hostname || u.href === base.href || !/^https?:$/.test(u.protocol)) continue;
+    if (/\.(pdf|docx?|jpe?g|png|zip)$/i.test(u.pathname)) continue;
+    if (IDENTITY_PAGE.test(u.pathname) || IDENTITY_PAGE.test(m[2].replace(/<[^>]+>/g, " "))) { u.hash = ""; if (!out.includes(u.href) && !skip.includes(u.href)) out.push(u.href); }
+  }
+  return out.slice(0, 2);
+}
+// Onboarding: documents the website links to (statutes, reports, brochures), on the same host only, PDF or DOCX, at most
+// 8, with the link text as a label. Listed for the member, who chooses which to read (src/org/onboard.js).
+export function documentLinks(h, base) {
+  const out = [];
+  for (const m of String(h).slice(0, 200000).matchAll(/<a\s[^>]*href\s*=\s*["']([^"'#]+)["'][^>]*>([\s\S]{0,300}?)<\/a>/gi)) {
+    let u; try { u = new URL(m[1], base); } catch { continue; }
+    if (!/^https?:$/.test(u.protocol) || u.hostname.replace(/^www\./, "") !== base.hostname.replace(/^www\./, "") || !/\.(pdf|docx)$/i.test(u.pathname)) continue;
+    if (!checkPublicUrl(u.href)) continue;
+    u.hash = "";
+    const label = htmlToText(m[2]).replace(/\s+/g, " ").trim().slice(0, 120) || decodeURIComponent(u.pathname.split("/").pop() || "").slice(0, 120);
+    if (!out.some((x) => x.u === u.href)) out.push({ u: u.href, t: label });
+  }
+  return out.slice(0, 8);
+}
 
 export function robotsAllows(txt, path) {
   const groups = []; let cur = null, agents = false;
@@ -645,28 +685,52 @@ export async function researchUrl({ env, db, org, user, body, now, fetchImpl, wa
   const allowed = robotsChecker(fetchImpl);
   const first = await fetchPage(start, fetchImpl, allowed);
   const pages = [{ url: first.url.href, text: first.text }];
-  for (const link of aboutLinks(first.html, first.url)) {
+  const docs = documentLinks(first.html, first.url);
+  const about = aboutLinks(first.html, first.url);
+  // Onboarding: up to two imprint/contact pages as well, each capped at IDENT_CHARS (they are short, and the content pages
+  // keep the rest of the request's characters).
+  const ident = identityLinks(first.html, first.url, about);
+  for (const [link, isIdent] of [...about.map((l) => [l, false]), ...ident.map((l) => [l, true])]) {
     const lu = checkPublicUrl(link);
     if (!lu || !(await allowed(lu))) continue;
-    try { const p = await fetchPage(lu, fetchImpl, allowed); pages.push({ url: p.url.href, text: p.text }); } catch { /* skip pages that fail */ }
+    try {
+      const p = await fetchPage(lu, fetchImpl, allowed);
+      pages.push({ url: p.url.href, text: p.text, ident: isIdent });
+      for (const d of documentLinks(p.html, p.url)) if (docs.length < 8 && !docs.some((x) => x.u === d.u)) docs.push(d);
+    } catch { /* skip pages that fail */ }
   }
-  const per = Math.floor(CHUNK_CHARS / pages.length);
-  const sources = pages.map((p) => ({ url: p.url, text: p.text.slice(0, per) })).filter((p) => p.text.length > 40);
+  const IDENT_CHARS = 1500;
+  const identUse = pages.filter((p) => p.ident).reduce((n, p) => n + Math.min(IDENT_CHARS, p.text.length), 0);
+  const content = pages.filter((p) => !p.ident).length;
+  const per = Math.floor((CHUNK_CHARS - identUse) / Math.max(1, content));
+  const sources = pages.map((p) => ({ url: p.url, text: p.text.slice(0, p.ident ? IDENT_CHARS : per) })).filter((p) => p.text.length > 40);
   if (!sources.length) throw new HttpError(422, "page_empty");
   const text = sources.map((p) => `### PAGE ${p.url}\n${p.text}`).join("\n\n");
   const tax = await taxonomy(env, url);
   const ctx = contextFrom(tax, new Date(now).getUTCFullYear());
-  const r = await complete({ env, userId: user.id, messages: extractionMessages(tax, `public web pages of the organisation (${sources.map((s) => s.url).join(", ")})`, text), agent: "research", maxOut: 1500, now, fetchImpl, waitUntil, cacheOrg: org.id, fresh: body.fresh === true });
-  const answer = parseJsonObject(r.text);
-  if (!answer) throw new HttpError(502, "ai_bad_answer");
+  const ob = await reserveOnboarding({ db, env, orgId: org.id, userId: user.id, now });
+  let r;
+  try { r = await complete({ env, userId: user.id, messages: extractionMessages(tax, `public web pages of the organisation (${sources.map((s) => s.url).join(", ")})`, text), agent: "research", maxOut: 1500, maxOutLong: 3500, whole: true, check: readingAnswerProblem, now, fetchImpl, waitUntil, cacheOrg: org.id, fresh: body.fresh === true, charge: ob.charge }); }
+  catch (e) { await ob.release(); throw e; }
+  if (r.cached) await ob.release();
+  const answer = readJsonAnswer(r.text).value;
+  // a stored answer from before this check that cannot be read whole: refused, the allowance given back
+  if (!answer || readingAnswerProblem(r.text)) { await ob.release(); throw new HttpError(502, "ai_bad_answer"); }
   const v = verifyFields(answer, text, ctx, sources);
   await r.keep();
   // Remediation 8: the same subject evidence and fact ownership as for documents (A7-1 to A7-4).
   const { names, anchors } = await ownIdentity(db, org);
   const wid = verifyIdentity(answer, text, ctx, { ours: names });
-  factOwnership(v.fields, text, attributionNames(names), { anchors });
+  // the page markers are this reading's own lines, not page text: blanked for the attribution (same length, so every
+  // other position stays), so a quote is never found in a page address ("/misija-novosadskog-humanitarnog-centra/")
+  // and "PAGE" is never read as a name
+  factOwnership(v.fields, pageMarkersBlank(text), attributionNames(names), { anchors });
+  // abbreviations the pages define for the organisation ("… centar (NSHC)"): offered to a member as other names, never
+  // used as names until a member saved them
+  const abbr = [...new Set(sources.flatMap((p) => definedAbbreviations(p.text, attributionNames(names))))].slice(0, 3);
   for (const e of Object.values(v.fields)) if (!e.sourceUrl) e.sourceUrl = sources[0].url;
-  const title = (first.html.match(/<title[^>]*>([^<]{1,160})/i) || [])[1];
+  // the page title as text (entities decoded: "Beogradska otvorena &scaron;kola" is "Beogradska otvorena škola")
+  const title = htmlToText((first.html.match(/<title[^>]*>([^<]{1,160})/i) || [])[1] || "").replace(/\s+/g, " ").trim();
   // Remediation 12 (A-04): the sentences of each page a member may attest one at a time (src/org/memberactions.js):
   // sentences the attribution did not give to another organisation (status subject or ambiguous) and whose wording does
   // not also stand on a page with another verdict. Kept as text (public website text) per page; the attestation binds
@@ -678,12 +742,12 @@ export async function researchUrl({ env, db, org, user, body, now, fetchImpl, wa
     // Remediation 12 (review F-07, D13): the sentences of the page the attribution found to be the organisation's own
     // (status subject); only these are attestable (src/org/memberactions.js attestable)
     o: [...new Set(pageSents[i].filter((x) => x.st === "subject" && !otherW.has(x.w.join(" ")) && x.raw.length <= 600).map((x) => x.raw.trim()))].slice(0, 120) }));
-  const fields = { ...v.fields, _identity: wid, _key: "web:" + first.url.hostname.toLowerCase().replace(/^www\./, ""), _apv: APV, _pages };
+  const fields = { ...v.fields, _identity: wid, _key: "web:" + first.url.hostname.toLowerCase().replace(/^www\./, ""), _apv: APV, _pages, ...(docs.length ? { _docs: docs } : {}), ...(abbr.length ? { _abbr: abbr } : {}) };
   // Remediation 10 (A8-7): each value's attribution sealed with the run key of this reading
   const wid0 = randomId(), master = masterKey(env), wrh = master ? runHmac(master, { org: org.id, key: fields._key, run: wid0 }) : null;
   sealOwnership(fields, wrh, namesDigestOf(names));
   // Remediation 12 final (F-09): each page record sealed with the same run key (no key: no seal, nothing attestable)
   if (wrh) for (const pg of _pages) pg.m = pageSeal(wrh, pg);
   const stored = await storeRun({ db, org, user, kind: "web", sourceName: (title || start.hostname).trim().slice(0, 160), sourceUrl: start.href, fields, now, newId: wid0 });
-  return json({ id: stored.id, fields: stored.fields, dropped: v.dropped, pages: sources.map((s) => s.url), model: r.model, cached: !!r.cached });
+  return json({ id: stored.id, fields: stored.fields, dropped: v.dropped, pages: sources.map((s) => s.url), documents: docs, model: r.model, cached: !!r.cached, onboarding: !ob.charge && !r.cached });
 }

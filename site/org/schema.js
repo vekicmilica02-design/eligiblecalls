@@ -41,6 +41,10 @@ export const EXPERIENCE = [["none", "None", "Nema"], ["partner", "As partner", "
 // w: weight in the completeness percentage. req: needed for any eligibility check.
 export const FIELDS = [
   { id: "name", kind: "text", max: 200, w: 4, req: true, en: "Organisation name", sr: "Naziv organizacije" },
+  // Other names a member declares for the organisation: the name in another language, a translation, an abbreviation
+  // ("Novi Sad Humanitarian Centre", "NSHC"). Admitted like the name (src/org/identity.js profileIdentity): attribution
+  // and the identity comparison read them as the organisation's names. Never read from a source by the model (noExtract).
+  { id: "otherNames", kind: "names", max: 300, w: 0, optional: true, noExtract: true, en: "Other names (optional)", sr: "Drugi nazivi (opciono)" },
   // Identity of the legal entity the profile represents (src/org/identity.js compares sources with it).
   { id: "legalName", kind: "text", max: 200, w: 0, optional: true, en: "Registered legal name (optional)", sr: "Pun registrovani naziv (opciono)" },
   { id: "registeredOffice", kind: "text", max: 200, w: 0, optional: true, en: "Registered office (optional)", sr: "Registrovano sedište (opciono)" },
@@ -103,12 +107,32 @@ const isStr = (v) => typeof v === "string";
 const clip = (s, n) => String(s).replace(/\u0000/g, "").trim().slice(0, n);
 
 // Validate one value. Returns { ok, value } or { ok: false, error }. ctx: { countries:Set, sectors:Set, year }
+// Other names (kind "names"): separated by semicolons or line breaks, at most MAX_OTHER_NAMES. Each must be specific
+// enough to stand for this organisation alone: two or more name words, or an abbreviation of 3 to 8 capital letters
+// ("NSHC", "BOŠ"). One ordinary word ("Centar", "Udruženje", "Fondacija") is refused: it would also name other
+// organisations' sentences as this one's.
+export const MAX_OTHER_NAMES = 4;
+const NAME_WORD = /[\p{L}\p{N}]+/gu;
+export const splitNames = (v) => [...new Set(String(v || "").split(/[;\n]+/).map((x) => x.replace(/\s+/g, " ").trim()).filter(Boolean))];
+export function otherNameOk(n) {
+  const s = String(n || "").trim();
+  if (!s || s.length > 120) return false;
+  if (/^[\p{Lu}][\p{Lu}\p{N}]{2,7}$/u.test(s)) return true;
+  return (s.match(NAME_WORD) || []).filter((w) => w.length >= 2).length >= 2;
+}
 export function cleanValue(f, v, ctx) {
   if (v === null || v === undefined || v === "" || (Array.isArray(v) && !v.length)) return { ok: true, value: null };
   switch (f.kind) {
     case "text": case "long":
       if (!isStr(v)) return { ok: false, error: "text" };
       return { ok: true, value: clip(v, f.max || 2000) || null };
+    case "names": {
+      if (!isStr(v)) return { ok: false, error: "names" };
+      const list = splitNames(v);
+      if (!list.length) return { ok: true, value: null };
+      if (list.length > MAX_OTHER_NAMES || list.some((n) => !otherNameOk(n))) return { ok: false, error: "names" };
+      return { ok: true, value: clip(list.join("; "), f.max || 300) };
+    }
     case "url": {
       if (!isStr(v)) return { ok: false, error: "url" };
       let s = v.trim(); if (!/^https?:\/\//i.test(s)) s = "https://" + s;

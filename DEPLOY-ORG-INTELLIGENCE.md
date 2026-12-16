@@ -55,6 +55,8 @@ Workers & Pages → `eligiblecalls` → **Settings → Variables and Secrets** �
 
 Optional: `ADMIN_NOTIFY_EMAILS` (where access requests are e-mailed, comma separated; default `ADMIN_EMAILS`), `ORG_AI_PER_USER` (AI actions per user per day, default 20), `ORG_BUDGET_SHARE` (share of each daily AI allowance the module may use, default 0.6), `MAX_ORGS_PER_USER` (default 10), `AI_CACHE_DAYS` (how long stored document and web-page answers are reused, default 30; 0 turns the cache off), `CEREBRAS_API_KEY` (secret; adds Cerebras gpt-oss-120b to the workspace chain after Workers AI and before Groq; its Free Trial tier allows 5 requests and 30,000 tokens a minute and 1,000,000 tokens a day; `CEREBRAS_DAILY_TOKENS` and `CEREBRAS_TPM` change the limits the site assumes).
 
+Quick setup (onboarding), all optional: `ONBOARD_DAYS` (days after an organisation is created during which readings of its website and documents use the onboarding allowance instead of the member's daily AI actions, default 14; 0 turns the allowance off), `ORG_ONBOARD_PER_DAY` (model calls a day per organisation from that allowance, default 10), `ORG_ONBOARD_USER_PER_DAY` (model calls a day per member across all organisations, default 12). The site-wide budgets (`ORG_BUDGET_SHARE`) still apply. No migration and no new secret is needed.
+
 The existing bindings (`DB` = `calldar`, `AI`) and secrets (`TURNSTILE_SECRET`, `GROQ_API_KEY`, `HASH_SALT`) stay as they are. New settings apply from the next deployment, which step 4 starts.
 
 Sign-in works on the production address only. Preview deployments (`<branch>.eligiblecalls.pages.dev`) send users back to `SITE_URL` after Google.

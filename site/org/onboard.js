@@ -142,6 +142,55 @@ export function interviewPlan(model) {
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Texts (English and Serbian Latin).
+// Onboarding v2: the basics a member checks before the reading starts (name, country, organisation type, city), suggested
+// from what the statute and the website's start page say about themselves. Pure text rules, no model. A suggestion is
+// only shown: the member accepts or changes it, and only the member's choice is saved (profile save, member_declared).
+const LATIN = { "А": "A", "Б": "B", "В": "V", "Г": "G", "Д": "D", "Ђ": "Đ", "Е": "E", "Ж": "Ž", "З": "Z", "И": "I", "Ј": "J", "К": "K", "Л": "L", "Љ": "Lj", "М": "M", "Н": "N", "Њ": "Nj", "О": "O", "П": "P", "Р": "R", "С": "S", "Т": "T", "Ћ": "Ć", "У": "U", "Ф": "F", "Х": "H", "Ц": "C", "Ч": "Č", "Џ": "Dž", "Ш": "Š" };
+export const latinOf = (s) => String(s || "").replace(/[\u0400-\u04FF]/g, (c) => { const u = c.toUpperCase(), l = LATIN[u]; if (!l) return c; return c === u ? l : l.toLowerCase(); });
+const QUOTES = /["„“”«»‘’']/g;
+const cleanName = (x) => {
+  let n = String(x || "").replace(QUOTES, "").replace(/\s+/g, " ").replace(/[\s.,;:–—-]+$/, "").trim();
+  if (n.length < 3 || n.length > 160) return "";
+  // ALL CAPS as written in a statute title: Title Case for the form (the member can change it)
+  // ALL CAPS as written in a statute title ("UDRUŽENJA ZELENI MOST"): sentence case, as Serbian writes names; a single
+  // word in capitals is an abbreviation and stays
+  if (n === n.toUpperCase() && /\s/.test(n) && /\p{L}{4}/u.test(n)) n = n.charAt(0) + n.slice(1).toLowerCase();
+  // a statute's title names the organisation in the genitive ("Statut udruženja ..."): the nominative for the form
+  n = n.replace(/^(udru[zž]enj)a\b/i, "$1e").replace(/^(fondacij|asocijacij|organizacij|zadu[zž]bin|mre[zž])e\b/i, "$1a").replace(/^(savez)a\b/i, "$1");
+  return n;
+};
+const NAME_RULES = [
+  // "Naziv Udruženja je: Zeleni most", "Naziv udruženja glasi „Zeleni most“", "Udruženje nosi naziv: ..."
+  /naziv (?:udru[zž]enja|fondacije|zadu[zž]bine|organizacije|saveza|asocijacije|mre[zž]e|ustanove|dru[sš]tva)(?: je| glasi|:)\s*:?\s*([^\n.;]{3,160})/i,
+  /(?:udru[zž]enje|fondacija|zadu[zž]bina|organizacija|savez|asocijacija) (?:nosi|ima) naziv:?\s*([^\n.;]{3,160})/i,
+  /(?:pun|puni|zvani[cč]ni) naziv[^:\n]{0,40}:\s*([^\n;]{3,160})/i,
+  /the (?:full )?name of the (?:association|organi[sz]ation|foundation|network|union) (?:is|shall be):?\s*([^\n.;]{3,160})/i,
+];
+const TITLE_RULE = /^\s*statut\s+((?:udru[zž]enja|fondacije|zadu[zž]bine|saveza|asocijacije|mre[zž]e|organizacije)[^\n]{3,160})$/im;
+const TYPE_RULES = [
+  ["foundation", /\b(fondacij|zadu[zž]bin|foundation|stiftung)/i],
+  ["social-enterprise", /\b(zadrug|cooperative|socijaln\p{L}* preduze)/iu],
+  ["university", /\b(univerzitet|fakultet|university|faculty)/i],
+  ["research", /\b(institut|institute|istra[zž]iva[cč]k)/i],
+  ["school", /\b(osnovna [sš]kola|srednja [sš]kola|gimnazij|primary school|secondary school)/i],
+  ["cultural", /\b(muzej|pozori[sš]t|galerij|bibliotek|museum|theatre|theater|library|ustanova kulture)/i],
+  ["sme", /\b(d\.?o\.?o\.?|doo|a\.d\.|ltd|gmbh|llc)\b/i],
+  ["ngo", /\b(udru[zž]enj|savez|asocijacij|mre[zž]a organizacija|association|verein|ngo|nvo|organizacij\p{L}* civilnog)/iu],
+];
+const COUNTRY_RULES = [["RS", /republi(?:ke|ka|ci) srbij|srbij[ae]|serbia/i], ["HR", /republi(?:ke|ka) hrvatsk|hrvatsk|croatia/i], ["BA", /bosn[ae] i hercegovin|bosnia/i], ["ME", /crn[ae] gor|montenegro/i], ["MK", /severn[ae] makedonij|north macedonia/i], ["SI", /slovenij|slovenia/i]];
+export function suggestBasics({ statute = "", site = null } = {}) {
+  const st = latinOf(statute).slice(0, 20000);
+  const out = { name: "", nameFrom: "", country: "", countryFrom: "", orgType: "" };
+  for (const re of NAME_RULES) { const m = st.match(re); const n = m && cleanName(m[1]); if (n) { out.name = n; out.nameFrom = "statute"; break; } }
+  if (!out.name) { const m = st.match(TITLE_RULE); const n = m && cleanName(m[1]); if (n) { out.name = n; out.nameFrom = "statute"; } }
+  if (!out.name && site) { const n = cleanName(site.siteName) || cleanName(site.title); if (n) { out.name = n; out.nameFrom = "website"; } }
+  const typeText = `${out.name} ${st.slice(0, 3000)}`;
+  for (const [id, re] of TYPE_RULES) if (re.test(typeText)) { out.orgType = id; break; }
+  for (const [cc, re] of COUNTRY_RULES) if (re.test(st.slice(0, 20000))) { out.country = cc; out.countryFrom = "statute"; break; }
+  if (!out.country && site && site.country) { out.country = site.country; out.countryFrom = "website"; }
+  return out;
+}
+
 export const TEXT = {
   en: {
     nav: "Quick setup",
@@ -159,6 +208,16 @@ export const TEXT = {
     freeReading: "Reading for the first time uses your organisation's setup allowance, not your daily AI actions.",
     docsFound: "Documents on your website", docsFoundLede: "Read the ones that describe your organisation (statute, annual report, project reports). Each is read in your browser and not stored.",
     readDoc: "Read this document", docReading: "Reading the document…", docQueued: "The document is being read. You can continue meanwhile.", docFail: "This document could not be fetched.",
+    startTitle: "Set up your organisation", startLede: "Add your website and your statute. The AI reads everything they say about your organisation: the website's pages, the important documents it links to (statute, registration, annual reports) and the whole statute. Then you confirm each value, one at a time.",
+    startSite: "Website", startFiles: "Statute and other documents", startFilesNote: "PDF (text or scanned), DOCX, JPG, PNG, TIFF or TXT, in Cyrillic or Latin script, up to 5 files. They are read in your browser; the files are not stored.",
+    startGo: "Start", startNeed: "Add your website or at least one document.", startManual: "No website and no statute? Enter the details yourself",
+    readingFile: (i, n, name) => `Reading file ${i} of ${n}: ${name}…`, siteChecking: "Opening the website…", siteFailed: (why) => `The website could not be opened (${why}). You can continue; it can be read again later.`,
+    basicsTitle: "Check the basics", basicsLede: "Found in your statute or on your website. The AI needs your organisation's name to tell your own statements from those about partners and donors, so check it first. Change anything that is wrong.",
+    fromStatute: "from the statute", fromWebsite: "from the website", basicsGo: "Continue and read everything", basicsBack: "Back",
+    allTitle: "Reading your sources", allLede: "This takes one to a few minutes. You can stay on this page; values appear on the Review step when the reading ends.",
+    allWebsite: (n) => `Website: ${n} page${n === 1 ? "" : "s"} read.`, allWebsiteBusy: "Website: reading the pages…", allWebsiteLeft: (n) => ` ${n} page${n === 1 ? "" : "s"} did not fit or could not be read.`,
+    allFile: (name) => `Document: ${name}`, allSiteDoc: (name) => `From your website: ${name}`, allWaiting: "waiting", allBusy: "reading…", allOk: "read", allFailed: (why) => `not read: ${why}`,
+    allDone: "Reading finished. Check what was found and confirm each value.", allLeft: "Some sources could not be read now (for example because today's AI allowance is used). They stay listed on the Research step with \"Try again\"; read them later.", allGoReview: "Go to review", allLeftOrg: "another organisation was opened; read it from this list later",
     docDone: "Read. Its values are on the Review step.", docFailed: (why) => `Reading failed: ${why}`, docRetry: "Try again", readDocAgain: "Read again",
     docsTitle: "Add your documents", docsLede: "The documents that help most: statute (statut), APR registration extract, the latest annual or narrative report, a previous Erasmus+ or EU application. They are read in your browser and not stored.",
     upload: "Choose a file", uploadNote: "PDF (text or scanned), DOCX, TXT or images.", sourcesRead: "Sources read",
@@ -208,6 +267,16 @@ export const TEXT = {
     freeReading: "Prvo čitanje koristi dodatak vaše organizacije za podešavanje, a ne vaše dnevne AI radnje.",
     docsFound: "Dokumenta na vašem veb-sajtu", docsFoundLede: "Pročitajte ona koja opisuju vašu organizaciju (statut, godišnji izveštaj, izveštaji o projektima). Svako se čita u vašem pregledaču i ne čuva se.",
     readDoc: "Pročitaj ovaj dokument", docReading: "Čitamo dokument…", docQueued: "Dokument se čita. U međuvremenu možete da nastavite.", docFail: "Ovaj dokument nije mogao da se preuzme.",
+    startTitle: "Podesite profil organizacije", startLede: "Dodajte veb-sajt i statut. AI čita sve što oni govore o vašoj organizaciji: stranice veb-sajta, važna dokumenta na koja sajt upućuje (statut, rešenje o registraciji, godišnje izveštaje) i ceo statut. Zatim potvrđujete svaku vrednost, jednu po jednu.",
+    startSite: "Veb-sajt", startFiles: "Statut i druga dokumenta", startFilesNote: "PDF (tekst ili sken), DOCX, JPG, PNG, TIFF ili TXT, ćirilica ili latinica, do 5 datoteka. Čitaju se u vašem pregledaču; datoteke se ne čuvaju.",
+    startGo: "Počni", startNeed: "Dodajte veb-sajt ili bar jedan dokument.", startManual: "Nemate ni veb-sajt ni statut? Unesite podatke sami",
+    readingFile: (i, n, name) => `Čitanje datoteke ${i} od ${n}: ${name}…`, siteChecking: "Otvaranje veb-sajta…", siteFailed: (why) => `Veb-sajt nije moguće otvoriti (${why}). Možete nastaviti; može se pročitati kasnije.`,
+    basicsTitle: "Proverite osnovne podatke", basicsLede: "Pronađeno u vašem statutu ili na veb-sajtu. AI-ju je potreban naziv vaše organizacije da bi razlikovao vaše izjave od izjava o partnerima i donatorima, zato ga prvo proverite. Promenite sve što nije tačno.",
+    fromStatute: "iz statuta", fromWebsite: "sa veb-sajta", basicsGo: "Nastavi i pročitaj sve", basicsBack: "Nazad",
+    allTitle: "Čitanje izvora", allLede: "Ovo traje od jednog do nekoliko minuta. Možete ostati na ovoj stranici; vrednosti se pojavljuju u koraku Provera kada se čitanje završi.",
+    allWebsite: (n) => `Veb-sajt: pročitano stranica: ${n}.`, allWebsiteBusy: "Veb-sajt: čitanje stranica…", allWebsiteLeft: (n) => ` Stranica koje nisu stale ili nisu pročitane: ${n}.`,
+    allFile: (name) => `Dokument: ${name}`, allSiteDoc: (name) => `Sa vašeg veb-sajta: ${name}`, allWaiting: "čeka", allBusy: "čita se…", allOk: "pročitano", allFailed: (why) => `nije pročitano: ${why}`,
+    allDone: "Čitanje je završeno. Pregledajte šta je pronađeno i potvrdite svaku vrednost.", allLeft: "Neki izvori sada nisu mogli da se pročitaju (na primer jer je današnji AI limit iskorišćen). Ostaju na spisku u koraku Pretraga sa dugmetom \"Pokušaj ponovo\"; pročitajte ih kasnije.", allGoReview: "Idi na proveru", allLeftOrg: "otvorena je druga organizacija; pročitajte ga kasnije sa ovog spiska",
     docDone: "Pročitan. Njegove vrednosti su u koraku Provera.", docFailed: (why) => `Čitanje nije uspelo: ${why}`, docRetry: "Pokušaj ponovo", readDocAgain: "Pročitaj ponovo",
     docsTitle: "Dodajte svoja dokumenta", docsLede: "Najviše pomažu: statut, izvod iz APR-a, poslednji godišnji ili narativni izveštaj, ranija prijava za Erasmus+ ili EU. Čitaju se u vašem pregledaču i ne čuvaju se.",
     upload: "Izaberite fajl", uploadNote: "PDF (tekst ili skeniran), DOCX, TXT ili slike.", sourcesRead: "Pročitani izvori",

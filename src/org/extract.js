@@ -907,9 +907,11 @@ export async function researchUrl({ env, db, org, user, body, now, fetchImpl, wa
   const allowed = robotsChecker(fetchImpl);
   const first = await fetchPage(start, fetchImpl, allowed);
   // Onboarding v2: the start page, then the pages its links name as worth reading, then the pages those pages link to,
-  // up to WEB_PAGES content pages (default 10) and two imprint/contact pages; fetched in parallel, a page that fails is
-  // skipped. Every document link of every page read is listed (at most 12, the statute first).
-  const maxPages = Math.max(1, Math.min(14, Number(env.WEB_PAGES) || 10));
+  // up to WEB_PAGES content pages (default 14, at most 20; Workers Paid has no 50-subrequest limit) and two
+  // imprint/contact pages; fetched in parallel, a page that fails is skipped. The text still goes to at most WEB_CALLS
+  // model requests: pages that do not fit are reported as not read. Every document link of every page read is listed
+  // (at most 12, the statute first).
+  const maxPages = Math.max(1, Math.min(20, Number(env.WEB_PAGES) || 14));
   const pages = [{ url: first.url.href, text: first.text }];
   let docs = documentLinks(first.html, first.url);
   const addDocs = (h, u) => { for (const d of documentLinks(h, u)) if (!docs.some((x) => x.u === d.u)) docs.push(d); };
@@ -927,7 +929,7 @@ export async function researchUrl({ env, db, org, user, body, now, fetchImpl, wa
     }
     for (const p of got) if (p && !pages.some((x) => pageKey(x.url) === pageKey(p.url.href))) { pages.push({ url: p.url.href, text: p.text, ident, html: p.html }); addDocs(p.html, p.url); }
   };
-  const level1 = chooseSitePages(siteLinks(first.html, first.url), first.url.href, { have: [first.url.href], max: Math.min(8, maxPages) });
+  const level1 = chooseSitePages(siteLinks(first.html, first.url), first.url.href, { have: [first.url.href], max: Math.min(10, maxPages) });
   const ident = identityLinks(first.html, first.url, level1).filter((u) => !level1.includes(u));
   await fetchAll(level1);
   const more = maxPages - (pages.length - 1);

@@ -272,4 +272,21 @@ await t("Workers' six open connections: every response body is read or closed (r
   assert.equal(open, 0, "every body read or closed");
 });
 
+await t("a model request that never answers ends the reading of its pages within the time limit: the start page's group fails the reading, a later group is reported as not read", async () => {
+  const id = await newOrg(NAME + " D", SITE);
+  const slowEnv = { ...env, WEB_AI_MS: "1500", AI: { run: async (model, input) => { if (input.messages[1].content.includes("Drugi Breg") || input.messages[1].content.includes("Detalji projekata")) return new Promise(() => {}); aiCalls++; return sseStream([{ response: JSON.stringify({ fields: { volunteers: q(25, `${NAME} ima 25 volontera`) } }) }, { response: "", usage: { prompt_tokens: 300, completion_tokens: 100 } }]); } } };
+  const h = { "content-type": "application/json", "cf-connecting-ip": "203.0.113.92", "x-requested-with": "eligiblecalls", "x-ec-client": CLIENT_VERSION, cookie: owner };
+  const t0 = Date.now();
+  const r = await handleApi({ request: new Request(BASE + `/api/orgs/${id}/research`, { method: "POST", headers: h, body: JSON.stringify({ url: SITE, fresh: true }) }), env: slowEnv, now: NOW, fetchImpl });
+  const j = await r.json();
+  assert.equal(r.status, 200, JSON.stringify(j));
+  assert.ok(Date.now() - t0 < 15000, "ended within the limit");
+  assert.ok(j.notRead.length >= 1);
+  const id2 = await newOrg(NAME + " E", SITE);
+  const stuck = { ...env, WEB_AI_MS: "1000", AI: { run: async () => new Promise(() => {}) } };
+  const r2 = await handleApi({ request: new Request(BASE + `/api/orgs/${id2}/research`, { method: "POST", headers: h, body: JSON.stringify({ url: SITE, fresh: true }) }), env: stuck, now: NOW, fetchImpl });
+  assert.equal(r2.status, 504);
+  assert.equal(usage("onboard:org:" + id2), 0, "the allowance is given back");
+});
+
 console.log(`${pass} onboarding v2 tests passed`);

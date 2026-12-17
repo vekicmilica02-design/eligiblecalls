@@ -623,13 +623,19 @@ export function documentLinks(h, base) {
   for (const m of String(h).slice(0, 200000).matchAll(/<a\s[^>]*href\s*=\s*["']([^"'#]+)["'][^>]*>([\s\S]{0,300}?)<\/a>/gi)) {
     let u; try { u = new URL(m[1], base); } catch { continue; }
     const h = u.hostname.replace(/^www\./, ""), site = base.hostname.replace(/^www\./, "");
-    if (!/^https?:$/.test(u.protocol) || !(h === site || h.endsWith("." + site)) || !/\.(pdf|docx)$/i.test(u.pathname)) continue;
+    if (!/^https?:$/.test(u.protocol) || !(h === site || h.endsWith("." + site))) continue;
+    // a PDF or DOCX by its name; or a file address without an extension ("downloads.bos.rs/Izvestaji/statut") from a
+    // download host or folder whose link text names a statute, registration decision or report. Its type is checked
+    // when it is fetched (src/org/onboard.js fetchSiteDocument): a page is refused there.
+    const named = /\.(pdf|docx)$/i.test(u.pathname);
+    const bare = !/\.[a-z0-9]{2,5}$/i.test(u.pathname) && (h !== site || /\/(downloads?|uploads?|files|wp-content|dokumenta?|documents?)\//i.test(u.pathname)) && documentRank({ t: htmlToText(m[2]) }) >= 4;
+    if (!named && !bare) continue;
     if (!checkPublicUrl(u.href)) continue;
     u.hash = "";
     const label = htmlToText(m[2]).replace(/\s+/g, " ").trim().slice(0, 120) || decodeURIComponent(u.pathname.split("/").pop() || "").slice(0, 120);
     if (!out.some((x) => x.u === u.href)) out.push({ u: u.href, t: label });
   }
-  return out.slice(0, 8);
+  return out.slice(0, 40);   // ranked and cut to 12 by the reading (researchUrl)
 }
 
 // ---------- Onboarding v2 (December 2026): the whole website, not three pages ----------

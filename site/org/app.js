@@ -2459,7 +2459,16 @@ function allInner() {
     <ul class="st-list">${A.items.map((x) => `<li class="${x.state === "failed" ? "err" : ""}"><b>${esc(x.label)}</b> <span class="fine">${esc(st(x))}</span></li>`).join("")}</ul>
     ${A.done ? `<p class="note${failed ? " warn" : ""}">${esc(OT("allDone"))}${failed ? " " + esc(OT("allLeft")) : ""}</p><p><a class="btn" href="#org/${A.orgId}/setup/review">${esc(OT("allGoReview"))} →</a></p>` : ""}`;
 }
-const allDraw = () => { const el = document.getElementById("obAll"); if (el && ALL.cur) el.innerHTML = allInner(); };
+// the card is drawn into the Research step of its organisation; the page may have been drawn before the reading started
+const allDraw = () => {
+  if (!ALL.cur) return;
+  let el = document.getElementById("obAll");
+  if (!el && location.hash.startsWith(`#org/${ALL.cur.orgId}/setup`)) {
+    const first = app().querySelector(".ob-steps");
+    if (first) { el = document.createElement("div"); el.className = "oi-card"; el.id = "obAll"; (first.nextElementSibling || first).insertAdjacentElement("afterend", el); }
+  }
+  if (el) el.innerHTML = allInner();
+};
 // a document linked on the organisation's website, fetched for this browser (POST /website-document) and read like an
 // upload; null when the organisation on screen is no longer the one it is for
 async function siteDocJob(orgId, run, url) {

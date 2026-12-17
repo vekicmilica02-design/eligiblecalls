@@ -183,7 +183,12 @@ export function suggestBasics({ statute = "", site = null } = {}) {
   const out = { name: "", nameFrom: "", country: "", countryFrom: "", orgType: "", otherNames: [] };
   for (const re of NAME_RULES) { const m = st.match(re); const n = m && cleanName(m[1]); if (n) { out.name = n; out.nameFrom = "statute"; break; } }
   if (!out.name) { const m = st.match(TITLE_RULE); const n = m && cleanName(m[1]); if (n) { out.name = n; out.nameFrom = "statute"; } }
-  if (!out.name && site) { const n = cleanName(site.siteName) || cleanName(site.title); if (n) { out.name = n; out.nameFrom = "website"; } }
+  if (!out.name && site) {
+    const short = cleanName(site.siteName) || cleanName(site.title), long = cleanName(site.longName);
+    const n = long || short;
+    if (n) { out.name = n; out.nameFrom = "website"; }
+    if (long && short && short !== long && !out.otherNames.includes(short)) out.otherNames.push(short);
+  }
   // the type from the name first ("Fondacija ..."), else from the legal form the statute states first ("Statut udruženja",
   // "Udruženje ... je ... udruženje"): the earliest match in its opening text, not a later mention of research or schools
   for (const [id, re] of TYPE_RULES) if (re.test(out.name)) { out.orgType = id; break; }
@@ -198,7 +203,7 @@ export function suggestBasics({ statute = "", site = null } = {}) {
   for (const re of [/skra[cć]eni naziv(?: udru[zž]enja| fondacije| organizacije)?(?: je| glasi|:)\s*:?\s*([^\n.;,]{2,60})/gi, /naziv(?: udru[zž]enja| fondacije| organizacije)? na engleskom(?: jeziku)?(?: je| glasi|:)\s*:?\s*([^\n.;,]{3,120})/gi, /(?:short name|abbreviated name|name in english)(?: is|:)\s*:?\s*([^\n.;,]{2,120})/gi]) {
     for (const m of st.matchAll(re)) { const n = cleanName(m[1]); if (n && n !== out.name && !others.includes(n)) others.push(n); }
   }
-  out.otherNames = others.slice(0, 4);
+  out.otherNames = [...new Set([...others, ...out.otherNames])].slice(0, 4);
   for (const [cc, re] of COUNTRY_RULES) if (re.test(st.slice(0, 20000))) { out.country = cc; out.countryFrom = "statute"; break; }
   if (!out.country && site && site.country) { out.country = site.country; out.countryFrom = "website"; }
   return out;

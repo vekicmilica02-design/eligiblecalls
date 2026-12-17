@@ -2522,6 +2522,8 @@ async function runAll(orgId, a) {
 afterRender.setup = (arg) => {
   const org = ST.org, here = () => stillOpen(org.id);
   if (ST.autoAll && ST.autoAll.orgId === org.id && arg === "research") { const a = ST.autoAll; ST.autoAll = null; runAll(org.id, a); }
+  // a reading in progress: its card on every drawing of the page (a page drawn again meanwhile has it too)
+  else if (ALL.cur && ALL.cur.orgId === org.id) allDraw();
   // website reading (POST /research): a reading proposes values; nothing is applied
   const web = document.getElementById("obWeb");
   const read = async () => {

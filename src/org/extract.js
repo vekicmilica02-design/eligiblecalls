@@ -58,7 +58,8 @@ export function extractionMessages(tax, sourceLabel, text) {
     "4. Do not output names of individual people, personal identification numbers, home addresses, personal phone numbers or personal e-mail addresses.",
     "5. orgType, activityAreas, targetGroups, geoScope, euFunding and erasmus use only the listed ids. euFunding/erasmus: coordinator or partner only if the source says the organisation had that role in an EU-funded / Erasmus+ project.",
     "6. \"identity\": which legal entity the source is about, as the source itself states it. legalName: the registered name exactly as written, with its legal form (\"Siemens Energy AG\", \"Udruženje Zeleni Srem\"); registrationNumber: a company or association register number (with the register, e.g. \"HRB 252528\", \"MB 28123456\"); registeredOffice: the registered seat as written; country: ISO code. Each with \"evidence\" copied from the source; leave out what the source does not state. legalName only when the source states whose document it is: its evidence is the document title that names the organisation (\"Statut Udruženja Zeleni Srem\") or a legal-name field (\"Poslovno ime: ...\", \"Naziv pravnog lica: ...\"); an organisation that the source lists as a member, partner, founder, beneficiary, customer or participant is not the legalName. otherEntities: other organisations the source names with a relation to this one (relation: brand, parent, subsidiary, predecessor, successor, merger, partner, other), each with evidence. A brand, trading name, parent company or merger partner is never the legalName. A website that says companies merged or rebranded does not show which legal entity runs the website: report what it states, nothing more.",
-    "7. Answer with one JSON object and nothing else: {\"identity\": {\"legalName\": {\"value\": \"...\", \"evidence\": \"...\"}, \"registrationNumber\": {...}, \"registeredOffice\": {...}, \"country\": {...}, \"otherEntities\": [{\"name\": \"...\", \"relation\": \"...\", \"evidence\": \"...\"}]}, \"fields\": {\"<field id>\": {\"value\": ..., \"evidence\": \"...\", \"confidence\": \"high|medium|low\"}}, \"missing\": [\"<field ids the source does not state>\"]}",
+    "7. A statute, founding act or registration decision states facts about the organisation it constitutes: its goals (\"ciljevi\", \"ciljevi udruženja\", \"Zwecke\", \"objectives\") are objectives; the activities it carries out to reach them (\"delatnosti\", \"aktivnosti\", \"oblasti delovanja\") are activityAreas (listed ids) and, in its own words, description; the groups its goals serve are targetGroups; the territory it acts on (\"na teritoriji Republike Srbije\", \"lokalno\", \"međunarodno\") is geoScope; the founding date or founding assembly gives yearEstablished. Report every one the document states, each with its quote. An annual or activity report states the year's projects (previousProjects, with their donors in fundingDetails when EU or Erasmus+), partners and networks (partnerships), staff and volunteers (employees, volunteers) and EU or Erasmus+ roles (euFunding, erasmus).",
+    "8. Answer with one JSON object and nothing else: {\"identity\": {\"legalName\": {\"value\": \"...\", \"evidence\": \"...\"}, \"registrationNumber\": {...}, \"registeredOffice\": {...}, \"country\": {...}, \"otherEntities\": [{\"name\": \"...\", \"relation\": \"...\", \"evidence\": \"...\"}]}, \"fields\": {\"<field id>\": {\"value\": ..., \"evidence\": \"...\", \"confidence\": \"high|medium|low\"}}, \"missing\": [\"<field ids the source does not state>\"]}",
     "",
     "Fields:",
     fieldGuide(tax),
@@ -582,7 +583,7 @@ export function htmlToText(h) {
   const s = stripHidden(String(h).slice(0, 200000))
     .replace(/<(script|style|noscript|svg|template)[\s\S]*?<\/\1>/gi, " ")
     .replace(/<!--[\s\S]*?-->/g, " ")
-    .replace(/<(br|p|div|li|h[1-6]|tr|section|article)[^>]*>/gi, "\n")
+    .replace(/<\/?(br|p|div|li|h[1-6]|tr|section|article|nav|header|footer|main|aside|ul|ol|dl|dt|dd|table|blockquote|form|title|figure|figcaption)\b[^>]*>/gi, "\n")
     .replace(/<[^>]+>/g, " ")
     .replace(/&#x([0-9a-f]{1,6});/gi, (m, h) => codePoint(parseInt(h, 16), m))
     .replace(/&#(\d{1,7});/g, (m, n) => codePoint(+n, m))
@@ -621,13 +622,189 @@ export function documentLinks(h, base) {
   const out = [];
   for (const m of String(h).slice(0, 200000).matchAll(/<a\s[^>]*href\s*=\s*["']([^"'#]+)["'][^>]*>([\s\S]{0,300}?)<\/a>/gi)) {
     let u; try { u = new URL(m[1], base); } catch { continue; }
-    if (!/^https?:$/.test(u.protocol) || u.hostname.replace(/^www\./, "") !== base.hostname.replace(/^www\./, "") || !/\.(pdf|docx)$/i.test(u.pathname)) continue;
+    const h = u.hostname.replace(/^www\./, ""), site = base.hostname.replace(/^www\./, "");
+    if (!/^https?:$/.test(u.protocol) || !(h === site || h.endsWith("." + site)) || !/\.(pdf|docx)$/i.test(u.pathname)) continue;
     if (!checkPublicUrl(u.href)) continue;
     u.hash = "";
     const label = htmlToText(m[2]).replace(/\s+/g, " ").trim().slice(0, 120) || decodeURIComponent(u.pathname.split("/").pop() || "").slice(0, 120);
     if (!out.some((x) => x.u === u.href)) out.push({ u: u.href, t: label });
   }
   return out.slice(0, 8);
+}
+
+// ---------- Onboarding v2 (December 2026): the whole website, not three pages ----------
+// The pages of the organisation's own website worth reading, chosen from the links of the pages already read: the more a
+// link's address or text names what a profile needs (who the organisation is, its goals, areas, programmes, projects,
+// partners, reports), the earlier it is read. News lists, archives, galleries, author and tag pages, sign-in and legal
+// pages are never read. Same host only (with or without "www."), never the page itself, at most `max`.
+const SAME_SITE = (a, b) => a.replace(/^www\./, "") === b.replace(/^www\./, "");
+const PAGE_SCORE = [
+  [5, /o-nama|onama|o_nama|about|who-we-are|ko-smo|o-udruzenju|o-organizaciji|o-fondaciji|o-nas|uber-uns|ueber-uns|chi-siamo|qui-sommes/i],
+  [5, /misij|mission|vizij|vision|cilj|goals|objectives|statut/i],
+  [4, /oblasti|areas|programi|programs|programmes|sta-radimo|what-we-do|our-work|nas-rad|delatnost|aktivnost|activities|usluge|services|teme|themes|focus/i],
+  [4, /projekti|projects|realizovani|aktuelni-projekti|nasi-projekti|portfolio|references|reference/i],
+  [3, /partner|donator|donors|funders|mreze|networks|clanstv|membership|saradnj|cooperation/i],
+  [3, /izvestaj|izvjestaj|report|godisnj|annual|dokument|documents|publikacij|publications|postignuc|achievements|rezultat|impact|nagrad|awards/i],
+  [2, /istorij|history|tim|team|struktur|structure|organi-upravljanja|governance|ljudi|people|volont|volunteer/i],
+];
+const NEVER_PAGE = /\/(vesti|news|blog|aktuelnosti|najave|events?|dogadjaj|galerij|gallery|foto|video|media|tag|tags|category|kategorij|author|autor|search|pretraga|login|prijava|register|wp-|feed|rss|cart|korpa|shop|prodavnic|nabavk|tender|konkurs|jobs|karijer|career|politika-privatnosti|privacy|cookie|kolacic|uslovi|terms|sitemap)(\/|$|[-_])|[?&](p|page|s|lang|replytocom)=|\/page\/\d+/i;
+const NEWS_LIKE = /\/\d{4}\/\d{2}\/|\/(vesti|news|aktuelnosti|blog)\//i;
+export function siteLinks(h, base) {
+  const out = [];
+  for (const m of String(h).slice(0, 300000).matchAll(/<a\s[^>]*href\s*=\s*["']([^"'#]+)["'][^>]*>([\s\S]{0,300}?)<\/a>/gi)) {
+    let u; try { u = new URL(m[1].trim(), base); } catch { continue; }
+    if (!/^https?:$/.test(u.protocol) || !SAME_SITE(u.hostname, base.hostname)) continue;
+    u.hash = "";
+    if (/\.(pdf|docx?|xlsx?|pptx?|jpe?g|png|gif|svg|webp|zip|rar|mp4|mp3)$/i.test(u.pathname)) continue;
+    const label = htmlToText(m[2]).replace(/\s+/g, " ").trim().slice(0, 120);
+    if (!out.some((x) => x.u === u.href)) out.push({ u: u.href, t: label, i: out.length });
+  }
+  return out;
+}
+// Latin script without diacritics ("Godišnji izveštaj" is "godisnji izvestaj"), for the keyword rules below
+const foldText = (x) => toLatin(String(x || "")).replace(/[đĐ]/g, "dj").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+export function pageScore(href, label = "") {
+  let u; try { u = new URL(href); } catch { return 0; }
+  const path = foldText(decodeURIComponent(u.pathname + u.search));
+  if (u.pathname === "/" || NEVER_PAGE.test(path) || NEWS_LIKE.test(path)) return 0;
+  const text = foldText(label);
+  let s = 0;
+  for (const [w, re] of PAGE_SCORE) if (re.test(path) || re.test(text)) s = Math.max(s, w);
+  // a page under a section the site groups its content in (/o-nama/..., /projekti/...) without a keyword of its own
+  if (!s && /\/(o-nama|about|projekti|projects|programi|programs|oblasti|areas)\/[^/]+/i.test(path)) s = 2;
+  return s;
+}
+// The language the start page is in, from its address ("/en/", "/rs/", "/sr/"): pages in another language's section are
+// read only when nothing else is left (the same facts twice cost a model call).
+const LANG_SEG = /^\/(en|sr|rs|sb|hr|bs|me|mk|sl|de|fr|it|es|hu|ro|bg|el|sq|cnr|sr-latn|sr-cyrl|lat|cir|eng)(\/|$)/i;
+const langOf = (href) => { try { const m = new URL(href).pathname.match(LANG_SEG); return m ? m[1].toLowerCase() : ""; } catch { return ""; } };
+// One page, one key: without "www.", the trailing slash, the scheme and the fragment.
+export const pageKey = (u) => { try { const x = new URL(u); return x.hostname.replace(/^www\./, "") + x.pathname.replace(/\/+$/, "") + x.search; } catch { return String(u); } };
+export function chooseSitePages(links, startUrl, { have = [], max = 10, perSection = 3 } = {}) {
+  // the site's own language section: the start page's, or else the one most of its links are in ("/rs/..." on a site
+  // whose start page is "/")
+  let lang = langOf(startUrl);
+  if (!lang) { const n = {}; for (const l of links) { const g = langOf(l.u); n[g] = (n[g] || 0) + 1; } lang = Object.entries(n).sort((a, b) => b[1] - a[1])[0]?.[0] || ""; }
+  const seen = new Set(have.map(pageKey));
+  const cand = [];
+  for (const l of links) { const k = pageKey(l.u); if (seen.has(k)) continue; seen.add(k); const sc = pageScore(l.u, l.t); if (sc > 0) cand.push({ ...l, s: sc }); }
+  for (const l of cand) if (langOf(l.u) !== lang) l.s -= 3;
+  cand.sort((a, b) => b.s - a.s || a.i - b.i);
+  const out = [], sections = {};
+  for (const l of cand) {
+    if (out.length >= max) break;
+    if (l.s <= 0) continue;
+    // many pages of one section (eight project pages): the first few, the rest leaves room for other kinds of page
+    const segs = new URL(l.u).pathname.split("/").filter(Boolean);
+    if (segs.length && LANG_SEG.test("/" + segs[0] + "/")) segs.shift();   // "/rs/partneri" is a top-level page
+    const sec = segs.slice(0, -1).join("/") || "/";
+    if (sec !== "/" && (sections[sec] = (sections[sec] || 0) + 1) > perSection) continue;
+    out.push(l.u);
+  }
+  return out;
+}
+// Lines a website repeats on several pages (menus, footers, cookie notices) are read once: on the first page they stand
+// on, which is usually the start page, so the footer's address, registration number and e-mail are still read.
+export function dropRepeatedLines(pages) {
+  const count = new Map();
+  for (const p of pages) for (const l of new Set(p.text.split("\n"))) count.set(l, (count.get(l) || 0) + 1);
+  const shown = new Set();
+  return pages.map((p) => {
+    const keep = [];
+    for (const l of p.text.split("\n")) {
+      if (count.get(l) > 1 && l.length < 400) { if (shown.has(l)) continue; shown.add(l); }
+      keep.push(l);
+    }
+    return { ...p, text: keep.join("\n") };
+  });
+}
+// Pages packed in reading order into at most `max` model requests of at most CHUNK_CHARS each (with their page markers);
+// a page longer than a request keeps its first part. What does not fit is left out and reported.
+export function webChunks(pages, { max = 3, chars = CHUNK_CHARS, identChars = 1500 } = {}) {
+  const chunks = [[]], left = [];
+  let used = 0;
+  for (const p of pages) {
+    const room = chars - 40 - p.url.length;
+    const t = p.text.slice(0, p.ident ? Math.min(identChars, room) : room);
+    if (t.length <= 40) continue;
+    const need = t.length + p.url.length + 12;
+    if (used + need > chars && chunks[chunks.length - 1].length) {
+      if (chunks.length >= max) { left.push(p.url); continue; }
+      chunks.push([]); used = 0;
+    }
+    chunks[chunks.length - 1].push({ url: p.url, text: t }); used += need;
+  }
+  return { chunks: chunks.filter((c) => c.length), left };
+}
+// The answers of the requests of one reading as one answer: per field the most certain value (high before medium before
+// low; for equal certainty the longer quote), lists joined, and for the fields that list things (projects, partnerships,
+// expertise, funding details) the values of different pages joined with their quotes (at most three, as the prompt
+// allows). The identity block: the first request that states a value; other organisations from all. Every quote is
+// checked against the whole text afterwards (verifyFields), as for one request.
+const LISTING = new Set(["previousProjects", "partnerships", "expertise", "fundingDetails"]);
+const evParts = (e) => String(e || "").split(" ... ").map((x) => x.trim()).filter(Boolean);
+export function mergeAnswers(answers) {
+  const fields = {}, identity = {}, missing = new Set(), others = [];
+  for (const a of answers) {
+    if (!a || typeof a !== "object") continue;
+    const f = a.fields && typeof a.fields === "object" ? a.fields : {};
+    for (const [id, it] of Object.entries(f)) {
+      if (!it || typeof it !== "object" || isEmpty(it.value)) continue;
+      const cur = fields[id];
+      if (!cur) { fields[id] = { ...it }; continue; }
+      const def = FIELD[id] || {};
+      if (Array.isArray(cur.value) && Array.isArray(it.value)) {
+        cur.value = [...new Set([...cur.value, ...it.value])];
+        cur.evidence = [...new Set([...evParts(cur.evidence), ...evParts(it.evidence)])].slice(0, 3).join(" ... ");
+        if ((RANK[it.confidence] || 0) < (RANK[cur.confidence] || 0)) cur.confidence = it.confidence;
+      } else if (LISTING.has(id) && typeof cur.value === "string" && typeof it.value === "string" && !cur.value.includes(it.value)) {
+        const ev = [...new Set([...evParts(cur.evidence), ...evParts(it.evidence)])];
+        if (ev.length <= 3 && (cur.value + "\n" + it.value).length <= (def.max || 3000)) {
+          cur.value = cur.value + "\n" + it.value; cur.evidence = ev.join(" ... ");
+          if ((RANK[it.confidence] || 0) < (RANK[cur.confidence] || 0)) cur.confidence = it.confidence;
+        }
+      } else {
+        const better = (RANK[it.confidence] || 0) - (RANK[cur.confidence] || 0) || String(it.evidence || "").length - String(cur.evidence || "").length;
+        if (better > 0) fields[id] = { ...it };
+      }
+    }
+    const idb = a.identity && typeof a.identity === "object" ? a.identity : {};
+    for (const k of ["legalName", "registrationNumber", "registeredOffice", "country"]) if (!identity[k] && idb[k] && idb[k].value) identity[k] = idb[k];
+    if (Array.isArray(idb.otherEntities)) others.push(...idb.otherEntities);
+    if (Array.isArray(a.missing)) for (const m of a.missing) missing.add(m);
+  }
+  if (others.length) identity.otherEntities = others.slice(0, 20);
+  for (const id of Object.keys(fields)) missing.delete(id);
+  return { identity, fields, missing: [...missing] };
+}
+// Documents a website links to, ranked: the statute and founding act first, then registration papers, annual and
+// financial reports, strategies, then the rest. Privacy notices and forms last.
+export function documentRank(d) {
+  let t; try { t = foldText(`${d.t || ""} ${decodeURIComponent(d.u || "")}`); } catch { t = foldText(`${d.t || ""} ${d.u || ""}`); }
+  if (/statut|osnivack|founding|articles of association|constitution|satzung/.test(t)) return 6;
+  if (/resenj|registr|izvod|apr|certificate|potvrd/.test(t)) return 5;
+  if (/godisnj|annual|izvestaj o radu|narativn|activity report/.test(t)) return 4;
+  if (/finansijsk|financial|bilans|budzet|budget/.test(t)) return 3;
+  if (/strateg|plan|program/.test(t)) return 3;
+  if (/privatnost|privacy|kolacic|cookie|obrazac|form|prijavn|application/.test(t)) return 0;
+  return 1;
+}
+
+// Onboarding v2: what the start page of a website says about whose site it is, for the basics a member checks before the
+// reading (name, country): the site's own name (og:site_name, the page title's first part), a registration number or tax
+// number in the text ("Matični broj: 28123456", "PIB 101234567"), the country of a national domain. No model is asked.
+const CC_TLD = { rs: "RS", hr: "HR", ba: "BA", me: "ME", mk: "MK", si: "SI", bg: "BG", ro: "RO", hu: "HU", al: "AL", gr: "GR", at: "AT", de: "DE", it: "IT", fr: "FR", es: "ES", pt: "PT", pl: "PL", cz: "CZ", sk: "SK", nl: "NL", be: "BE", lu: "LU", dk: "DK", se: "SE", fi: "FI", ee: "EE", lv: "LV", lt: "LT", ie: "IE", cy: "CY", mt: "MT", ua: "UA", md: "MD", ge: "GE", am: "AM", tr: "TR", no: "NO", is: "IS", li: "LI", ch: "CH", uk: "GB", xk: "XK" };
+export function siteIdentity(html, pageUrl, text) {
+  const h = String(html || "").slice(0, 300000), u = new URL(pageUrl);
+  const meta = (re) => { const m = h.match(re); return m ? htmlToText(m[1]).replace(/\s+/g, " ").trim().slice(0, 160) : ""; };
+  const siteName = meta(/<meta[^>]+property=["']og:site_name["'][^>]+content=["']([^"']{2,160})["']/i) || meta(/<meta[^>]+content=["']([^"']{2,160})["'][^>]+property=["']og:site_name["']/i);
+  const title = meta(/<title[^>]*>([^<]{2,200})<\/title>/i);
+  const titleName = title.split(/\s+[|–—-]\s+|\s*[|–—]\s*/)[0].trim();
+  const t = toLatin(String(text || ""));
+  const reg = (t.match(/(?:mati[cč]ni broj|mb|registarski broj|registration (?:no|number)|company number)[.:\s]+(\d{8})\b/i) || [])[1] || "";
+  const pib = (t.match(/\bpib[.:\s]+(\d{9})\b/i) || [])[1] || "";
+  const tld = u.hostname.split(".").pop().toLowerCase();
+  return { url: u.href, host: u.hostname.replace(/^www\./, ""), siteName, title: titleName || title, registrationNumber: reg, taxNumber: pib, country: CC_TLD[tld] || "" };
 }
 
 export function robotsAllows(txt, path) {
@@ -684,38 +861,62 @@ export async function researchUrl({ env, db, org, user, body, now, fetchImpl, wa
   if (!start) throw new HttpError(400, "url_invalid");
   const allowed = robotsChecker(fetchImpl);
   const first = await fetchPage(start, fetchImpl, allowed);
+  // Onboarding v2: the start page, then the pages its links name as worth reading, then the pages those pages link to,
+  // up to WEB_PAGES content pages (default 10) and two imprint/contact pages; fetched in parallel, a page that fails is
+  // skipped. Every document link of every page read is listed (at most 12, the statute first).
+  const maxPages = Math.max(1, Math.min(14, Number(env.WEB_PAGES) || 10));
   const pages = [{ url: first.url.href, text: first.text }];
-  const docs = documentLinks(first.html, first.url);
-  const about = aboutLinks(first.html, first.url);
-  // Onboarding: up to two imprint/contact pages as well, each capped at IDENT_CHARS (they are short, and the content pages
-  // keep the rest of the request's characters).
-  const ident = identityLinks(first.html, first.url, about);
-  for (const [link, isIdent] of [...about.map((l) => [l, false]), ...ident.map((l) => [l, true])]) {
-    const lu = checkPublicUrl(link);
-    if (!lu || !(await allowed(lu))) continue;
-    try {
-      const p = await fetchPage(lu, fetchImpl, allowed);
-      pages.push({ url: p.url.href, text: p.text, ident: isIdent });
-      for (const d of documentLinks(p.html, p.url)) if (docs.length < 8 && !docs.some((x) => x.u === d.u)) docs.push(d);
-    } catch { /* skip pages that fail */ }
+  let docs = documentLinks(first.html, first.url);
+  const addDocs = (h, u) => { for (const d of documentLinks(h, u)) if (!docs.some((x) => x.u === d.u)) docs.push(d); };
+  const fetchAll = async (list, ident = false) => {
+    const got = await Promise.all(list.map(async (link) => {
+      const lu = checkPublicUrl(link);
+      if (!lu || !(await allowed(lu))) return null;
+      try { return await fetchPage(lu, fetchImpl, allowed); } catch { return null; }
+    }));
+    for (const p of got) if (p && !pages.some((x) => pageKey(x.url) === pageKey(p.url.href))) { pages.push({ url: p.url.href, text: p.text, ident, html: p.html }); addDocs(p.html, p.url); }
+  };
+  const level1 = chooseSitePages(siteLinks(first.html, first.url), first.url.href, { have: [first.url.href], max: Math.min(8, maxPages) });
+  const ident = identityLinks(first.html, first.url, level1).filter((u) => !level1.includes(u));
+  await fetchAll(level1);
+  const more = maxPages - (pages.length - 1);
+  if (more > 0) {
+    const links2 = pages.slice(1).flatMap((p) => siteLinks(p.html, new URL(p.url)));
+    await fetchAll(chooseSitePages(links2, first.url.href, { have: pages.map((p) => p.url).concat(ident), max: more }));
   }
-  const IDENT_CHARS = 1500;
-  const identUse = pages.filter((p) => p.ident).reduce((n, p) => n + Math.min(IDENT_CHARS, p.text.length), 0);
-  const content = pages.filter((p) => !p.ident).length;
-  const per = Math.floor((CHUNK_CHARS - identUse) / Math.max(1, content));
-  const sources = pages.map((p) => ({ url: p.url, text: p.text.slice(0, p.ident ? IDENT_CHARS : per) })).filter((p) => p.text.length > 40);
+  await fetchAll(ident.slice(0, 2), true);
+  for (const p of pages) delete p.html;
+  docs = docs.map((d, i) => ({ ...d, i })).sort((a, b) => documentRank(b) - documentRank(a) || a.i - b.i).slice(0, 12).map(({ i, ...d }) => ({ ...d, r: documentRank(d) }));
+  // menus and footers once; imprint pages after the content pages (they are short and mostly repeat the footer)
+  const clean = dropRepeatedLines([...pages.filter((p) => !p.ident), ...pages.filter((p) => p.ident)]);
+  const { chunks, left } = webChunks(clean, { max: Math.max(1, Math.min(4, Number(env.WEB_CALLS) || 3)) });
+  const sources = chunks.flat();
   if (!sources.length) throw new HttpError(422, "page_empty");
   const text = sources.map((p) => `### PAGE ${p.url}\n${p.text}`).join("\n\n");
   const tax = await taxonomy(env, url);
   const ctx = contextFrom(tax, new Date(now).getUTCFullYear());
-  const ob = await reserveOnboarding({ db, env, orgId: org.id, userId: user.id, now });
-  let r;
-  try { r = await complete({ env, userId: user.id, messages: extractionMessages(tax, `public web pages of the organisation (${sources.map((s) => s.url).join(", ")})`, text), agent: "research", maxOut: 1500, maxOutLong: 3500, whole: true, check: readingAnswerProblem, now, fetchImpl, waitUntil, cacheOrg: org.id, fresh: body.fresh === true, charge: ob.charge }); }
-  catch (e) { await ob.release(); throw e; }
-  if (r.cached) await ob.release();
-  const answer = readJsonAnswer(r.text).value;
-  // a stored answer from before this check that cannot be read whole: refused, the allowance given back
-  if (!answer || readingAnswerProblem(r.text)) { await ob.release(); throw new HttpError(502, "ai_bad_answer"); }
+  // One model request per group of pages, in parallel, each paid like one reading (the onboarding allowance while it
+  // lasts). The group with the start page must be read; a later group whose answer cannot be read whole is left out and
+  // its pages are reported (notRead), never filled in.
+  const asks = await Promise.all(chunks.map(async (group, gi) => {
+    const gtext = group.map((p) => `### PAGE ${p.url}\n${p.text}`).join("\n\n");
+    let ob = null, r = null;
+    try {
+      ob = await reserveOnboarding({ db, env, orgId: org.id, userId: user.id, now });
+      r = await complete({ env, userId: user.id, messages: extractionMessages(tax, `public web pages of the organisation (${group.map((s) => s.url).join(", ")})`, gtext), agent: "research", maxOut: 1500, maxOutLong: 3500, whole: true, check: readingAnswerProblem, now, fetchImpl, waitUntil, cacheOrg: org.id, fresh: body.fresh === true, charge: ob.charge });
+      if (r.cached) await ob.release();
+      const answer = readJsonAnswer(r.text).value;
+      if (!answer || readingAnswerProblem(r.text)) { if (!r.cached) await ob.release(); return { gi, err: new HttpError(502, "ai_bad_answer") }; }
+      return { gi, r, answer, ob };
+    } catch (e) { if (ob && !r) await ob.release(); return { gi, err: e }; }
+  }));
+  const firstAsk = asks.find((a) => a.gi === 0);
+  if (firstAsk.err) { for (const a of asks) if (!a.err && !a.r.cached) await a.ob.release(); throw firstAsk.err; }
+  const okAsks = asks.filter((a) => !a.err);
+  const notRead = [...left, ...asks.filter((a) => a.err).flatMap((a) => chunks[a.gi].map((p) => p.url))];
+  const answer = mergeAnswers(okAsks.map((a) => a.answer));
+  const r = { model: firstAsk.r.model, cached: okAsks.every((a) => a.r.cached), keep: async () => { for (const a of okAsks) await a.r.keep(); } };
+  const ob = { charge: okAsks.some((a) => a.ob.charge) };
   const v = verifyFields(answer, text, ctx, sources);
   await r.keep();
   // Remediation 8: the same subject evidence and fact ownership as for documents (A7-1 to A7-4).
@@ -749,5 +950,5 @@ export async function researchUrl({ env, db, org, user, body, now, fetchImpl, wa
   // Remediation 12 final (F-09): each page record sealed with the same run key (no key: no seal, nothing attestable)
   if (wrh) for (const pg of _pages) pg.m = pageSeal(wrh, pg);
   const stored = await storeRun({ db, org, user, kind: "web", sourceName: (title || start.hostname).trim().slice(0, 160), sourceUrl: start.href, fields, now, newId: wid0 });
-  return json({ id: stored.id, fields: stored.fields, dropped: v.dropped, pages: sources.map((s) => s.url), documents: docs, model: r.model, cached: !!r.cached, onboarding: !ob.charge && !r.cached });
+  return json({ id: stored.id, fields: stored.fields, dropped: v.dropped, pages: sources.map((s) => s.url), notRead, calls: okAsks.length, documents: docs, model: r.model, cached: !!r.cached, onboarding: !ob.charge && !r.cached });
 }

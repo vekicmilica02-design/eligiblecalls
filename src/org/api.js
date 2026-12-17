@@ -3,11 +3,11 @@
 
 import { nextReset } from "../budget.js";
 import { userAllowance } from "./ai.js";
-import { json, fail, HttpError, readJson, checkCsrf, randomId, taxonomy } from "./http.js";
+import { json, fail, HttpError, readJson, checkCsrf, randomId, taxonomy, bump, utcDay } from "./http.js";
 import { requestLink, verifyLink, currentUser, logout, cleanEmail, googleStart, googleCallback } from "./auth.js";
 import { sendEmail, mailText } from "./email.js";
 import { cleanProfile, contextFrom, changedFields, completeness, FIELD, cleanSource, RELATIONS, sameValue } from "../../site/org/schema.js";
-import { extractFromText, researchUrl, publicFields } from "./extract.js";
+import { extractFromText, researchUrl, publicFields, checkPublicUrl, fetchPage, robotsChecker, siteIdentity } from "./extract.js";
 import { fetchSiteDocument, onboardState } from "./onboard.js";
 import { generateIdeas, listIdeas, updateIdea, explainFit, improveIdea, translateIdea } from "./ideas.js";
 import { listProjects, createProject, getProject, updateProject, developProject, getRevision, deleteProject } from "./projects.js";
@@ -210,6 +210,18 @@ export async function handleApi({ request, env, now = Date.now(), fetchImpl = fe
     if (parts[0] === "me" && parts[1] === "ai" && parts.length === 2 && M === "GET") {
       if (!user) throw new HttpError(401, "signin");
       return json(await aiLeft(env, user, now));
+    }
+    // Onboarding v2: the start page of the website a new organisation names, read for the basics (siteIdentity). Signed in,
+    // from the page only, at most 30 a day per member; nothing stored, no model asked.
+    if (parts[0] === "me" && parts[1] === "site-identity" && parts.length === 2 && M === "POST") {
+      if (!user) throw new HttpError(401, "signin");
+      requireClient(request);
+      if ((await bump(db, utcDay(now), "siteid:" + user.id)) > (+env.SITE_ID_PER_DAY || 30)) throw new HttpError(429, "too_many");
+      const start = checkPublicUrl(String(body.url || "").trim().match(/^https?:\/\//i) ? String(body.url).trim() : "https://" + String(body.url || "").trim());
+      if (!start) throw new HttpError(400, "url_invalid");
+      const allowed = robotsChecker(fetchImpl);
+      const p = await fetchPage(start, fetchImpl, allowed);
+      return json(siteIdentity(p.html, p.url.href, p.text));
     }
     if (parts[0] === "me" && parts.length === 1) {
       if (M === "GET") {

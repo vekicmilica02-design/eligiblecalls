@@ -72,7 +72,9 @@ const kindOf = (u, type) => {
   return null;
 };
 const magicOk = (kind, buf) => { const b = new Uint8Array(buf, 0, Math.min(5, buf.byteLength)); return kind === "pdf" ? String.fromCharCode(...b) === "%PDF-" : b[0] === 0x50 && b[1] === 0x4b; };
-const sameSite = (a, b) => a.replace(/^www\./, "") === b.replace(/^www\./, "");
+// The website's own host, or a subdomain of it ("downloads.bos.rs" for "bos.rs"): the organisation's own files. Never a
+// parent domain or another site.
+const sameSite = (a, b) => { const h = a.replace(/^www\./, ""), s = b.replace(/^www\./, ""); return h === s || h.endsWith("." + s); };
 
 export async function fetchSiteDocument({ db, orgId, body, fetchImpl }) {
   if (!body || typeof body.run !== "string" || !/^[0-9a-f]{24}$/.test(body.run) || typeof body.url !== "string" || body.url.length > 600) throw new HttpError(400, "invalid");

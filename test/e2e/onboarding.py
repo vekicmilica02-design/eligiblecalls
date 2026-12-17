@@ -48,7 +48,11 @@ with sync_playwright() as p:
     api = lambda m, path, body=None: pg.evaluate(API, [m, path, body])
     post("/__script", {"reset": True, "answers": [WEB_ANSWER]})
     # ---- step 0: identity only
-    pg.goto(f"{BASE}/?lang=en#org/new"); pg.wait_for_selector("#oiCreate", timeout=20000); pg.wait_for_timeout(500)
+    pg.goto(f"{BASE}/?lang=en#org/new"); pg.wait_for_selector("#obStart", timeout=20000); pg.wait_for_timeout(500)
+    step("New organisation opens the quick setup: website and documents only", pg.locator("#obSite").count() == 1 and pg.locator("#obFiles").count() == 1 and pg.locator("#oiName").count() == 0)
+    pg.click('#obStart [type="submit"]'); pg.wait_for_timeout(300)
+    step("nothing given: asked for a website or a document, nothing created", "website or at least one document" in pg.locator("#oiMsg").inner_text() and not [r for r in reqs if r["m"] == "POST"])
+    pg.click("#obManual"); pg.wait_for_selector("#oiCreate", timeout=20000); pg.wait_for_timeout(300)
     inputs = pg.locator("#oiCreate input:visible, #oiCreate select:visible").count()
     step("the create screen asks for name, country and type; identifiers are optional and folded", pg.locator("#oiName").count() == 1 and pg.locator("#obCountry").count() == 1 and pg.locator('input[name="obType"]').count() >= 10 , inputs)
     pg.click('#oiCreate [type="submit"]'); pg.wait_for_timeout(300)
@@ -143,9 +147,43 @@ with sync_playwright() as p:
     pg.set_viewport_size({"width": 390, "height": 860}); pg.wait_for_timeout(400)
     step("Serbian at 390 px: no horizontal overflow", pg.evaluate("() => document.documentElement.scrollWidth <= window.innerWidth + 1"), pg.evaluate("() => [document.documentElement.scrollWidth, window.innerWidth]"))
     pg.screenshot(path=f"{OUT}/onboarding-review-sr-390.png", full_page=False)
-    pg.goto(f"{BASE}/#org/new"); pg.wait_for_selector("#oiCreate", timeout=20000); pg.wait_for_timeout(400)
-    step("Serbian: the create screen", "Podesite profil organizacije" in pg.locator("#oiCreate").inner_text())
+    pg.goto(f"{BASE}/#org/new"); pg.wait_for_selector("#obStart", timeout=20000); pg.wait_for_timeout(400)
+    step("Serbian: the create screen", "Podesite profil organizacije" in pg.locator("#obStart").inner_text() and "Statut i druga dokumenta" in pg.locator("#obStart").inner_text())
     pg.set_viewport_size({"width": 1280, "height": 900})
+    # ---- onboarding v2: website + statute file only; basics suggested; everything read in one go
+    N3 = "Udruženje Zelena dolina E2E"; SITE3 = "https://zelenadolina-e2e.example.org"
+    post("/__site", {"url": SITE3 + "/", "html": f"<html><head><title>Zelena dolina</title></head><body><nav><a href='/o-nama'>O nama</a> <a href='/projekti'>Projekti</a> <a href='/vesti'>Vesti</a></nav><p>{N3} ima 12 volontera.</p><footer>{N3}, matični broj 28999111</footer></body></html>"})
+    post("/__site", {"url": SITE3 + "/o-nama", "html": f"<html><body><nav><a href='/o-nama'>O nama</a> <a href='/projekti'>Projekti</a></nav><p>{N3} je osnovano 2015. godine.</p><a href='/docs/izvestaj-2025.pdf'>Godišnji izveštaj 2025</a></body></html>"})
+    post("/__site", {"url": SITE3 + "/projekti", "html": f"<html><body><p>{N3} je sproveo projekat Čista reka.</p></body></html>"})
+    post("/__site", {"url": SITE3 + "/vesti", "html": "<html><body><p>Vest koja se ne čita.</p></body></html>"})
+    post("/__site", {"url": SITE3 + "/docs/izvestaj-2025.pdf", "file": "%PDF-1.4\n" + "x" * 400, "type": "application/pdf"})
+    STATUTE = "STATUT UDRUŽENJA „ZELENA DOLINA E2E“\n\nČlan 1\nNaziv Udruženja je: Udruženje Zelena dolina E2E.\nUdruženje deluje na teritoriji Republike Srbije.\n\nČlan 2\nCiljevi Udruženja su zaštita životne sredine i obrazovanje mladih o održivom razvoju.\n" + "Udruženje ostvaruje ciljeve kroz radionice, kampanje i projekte. " * 5
+    post("/__script", {"reset": True, "answers": [{"fields": {"volunteers": q(12, f"{N3} ima 12 volontera")}}, {"fields": {"objectives": q("zaštita životne sredine i obrazovanje mladih o održivom razvoju", "Ciljevi Udruženja su zaštita životne sredine i obrazovanje mladih o održivom razvoju")}}]})
+    pg.goto(f"{BASE}/?lang=en#org/new"); pg.wait_for_selector("#obStart", timeout=20000); pg.wait_for_timeout(400)
+    if pg.locator('[data-lang="en"]').count(): pg.click('[data-lang="en"]'); pg.wait_for_timeout(1200); pg.wait_for_selector("#obStart", timeout=20000)
+    pg.fill("#obSite", SITE3)
+    pg.set_input_files("#obFiles", files=[{"name": "statut-zelena-dolina.txt", "mimeType": "text/plain", "buffer": STATUTE.encode("utf-8")}])
+    step("the statute file is listed before the start", "statut-zelena-dolina.txt" in pg.locator("#obFileList").inner_text())
+    reqs.clear(); pg.click('#obStart [type="submit"]'); pg.wait_for_selector("#obBasics", timeout=30000); pg.wait_for_timeout(300)
+    step("the basics are suggested from the statute and the website, before anything is created", pg.locator("#oiName").input_value() == N3 and pg.locator("#obCountry").input_value() == "RS" and pg.locator('input[name="obType"][value="ngo"]').is_checked() and not [r for r in reqs if r["m"] == "POST" and r["url"].rstrip("/").endswith("/api/orgs")], [pg.locator("#oiName").input_value(), pg.locator("#obCountry").input_value()])
+    pg.click('#obBasics [type="submit"]')
+    pg.wait_for_url("**#org/*/setup/**", timeout=20000)
+    o3 = pg.evaluate("() => location.hash.split('/')[1]")
+    pg.wait_for_function("() => { const t = (document.getElementById('obAll') || {}).innerText || ''; return /Reading finished/.test(t) || location.hash.endsWith('/setup/review'); }", timeout=60000); pg.wait_for_timeout(800)
+    runs3 = api("GET", f"/orgs/{o3}/extractions")["j"]["extractions"]
+    kinds = sorted(r["kind"] for r in runs3)
+    step("everything was read in one go: the website and the uploaded statute", kinds.count("web") == 1 and kinds.count("document") >= 1, [(r["kind"], r["sourceName"]) for r in runs3])
+    web3 = [r for r in runs3 if r["kind"] == "web"][0]
+    read3 = [pg_["u"] for pg_ in (web3.get("fields") or {}).get("_pages", [])]
+    step("the website reading read the about and project pages, not the news page", any(u.endswith("/o-nama") for u in read3) and any(u.endswith("/projekti") for u in read3) and not any(u.endswith("/vesti") for u in read3), read3)
+    docs3 = (web3.get("fields") or {}).get("_docs", [])
+    step("the annual report linked from an inner page is listed, ranked as a report", any(d["u"].endswith("izvestaj-2025.pdf") and d.get("r") == 4 for d in docs3), docs3)
+    allt = (pg.locator("#obAll").inner_text() if pg.locator("#obAll").count() else "")
+    step("the annual report was taken up automatically; offline its PDF cannot be read, so it is shown as not read, with the reason and the Try again route", "Godišnji izveštaj 2025" in allt and "not read" in allt and "Try again" in allt, allt[:400])
+    prof3 = api("GET", f"/orgs/{o3}")["j"]["profile"]
+    step("only the basics the member accepted are in the profile; every read value waits for a confirmation", prof3.get("name") == N3 and prof3["_meta"]["name"]["trust"] == "member_declared" and prof3.get("volunteers") is None and prof3.get("objectives") is None, {k: prof3.get(k) for k in ["name", "orgType", "country", "website", "volunteers", "objectives"]})
+    cl3 = api("GET", f"/orgs/{o3}/claims")["j"]["claims"]
+    step("the statute's objectives are offered for review", any(c["field"] == "objectives" for c in cl3), [(c["field"], c["state"]) for c in cl3])
     # ---- isolation: another member cannot open this organisation's setup
     ctx2 = b.new_context(viewport={"width": 1280, "height": 900}); pg2 = ctx2.new_page(); pg2.on("pageerror", lambda e: errors.append(str(e)))
     signin(pg2, "onboarding-e2e-other@example.org")

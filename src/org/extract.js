@@ -949,24 +949,24 @@ export async function researchUrl({ env, db, org, user, body, now, fetchImpl, wa
   // One model request per group of pages, in parallel, each paid like one reading (the onboarding allowance while it
   // lasts). The group with the start page must be read; a later group whose answer cannot be read whole is left out and
   // its pages are reported (notRead), never filled in.
-  // One request after another (the same path as a document's parts); each has a time limit, and a group that has not
-  // answered within it is reported as not read. Stage times go to the Functions log (no page text).
+  // The groups' requests in parallel (a slow model day costs the time of one request, not of three); each has a time
+  // limit (WEB_AI_MS, default 150 s), and a group that has not answered within it is reported as not read: reading the
+  // website again takes the groups already answered from the cache and asks only for the rest. Stage times go to the
+  // Functions log (no page text).
   stage("pages", { pages: pages.length, groups: chunks.length, chars: text.length });
-  const asks = [];
-  for (let gi = 0; gi < chunks.length; gi++) asks.push(await (async (group) => {
+  const asks = await Promise.all(chunks.map(async (group, gi) => {
     const gtext = group.map((p) => `### PAGE ${p.url}\n${p.text}`).join("\n\n");
     let ob = null, r = null;
     try {
-      if (gi > 0 && Date.now() - t0 > 100000) return { gi, err: new HttpError(504, "reading_time") };
       ob = await reserveOnboarding({ db, env, orgId: org.id, userId: user.id, now });
-      r = await withTime(complete({ env, userId: user.id, messages: extractionMessages(tax, `public web pages of the organisation (${group.map((s) => s.url).join(", ")})`, gtext), agent: "research", maxOut: 1500, maxOutLong: 3500, whole: true, check: readingAnswerProblem, now, fetchImpl, waitUntil, cacheOrg: org.id, fresh: body.fresh === true, charge: ob.charge }), Math.max(1000, Number(env.WEB_AI_MS) || 75000), "ai_timeout");
+      r = await withTime(complete({ env, userId: user.id, messages: extractionMessages(tax, `public web pages of the organisation (${group.map((s) => s.url).join(", ")})`, gtext), agent: "research", maxOut: 1500, maxOutLong: 3500, whole: true, check: readingAnswerProblem, now, fetchImpl, waitUntil, cacheOrg: org.id, fresh: body.fresh === true, charge: ob.charge }), Math.max(1000, Number(env.WEB_AI_MS) || 150000), "ai_timeout");
       stage("answer", { group: gi + 1, cached: !!r.cached, chars: r.text.length });
       if (r.cached) await ob.release();
       const answer = readJsonAnswer(r.text).value;
       if (!answer || readingAnswerProblem(r.text)) { if (!r.cached) await ob.release(); return { gi, err: new HttpError(502, "ai_bad_answer") }; }
       return { gi, r, answer, ob };
     } catch (e) { stage("group failed", { group: gi + 1, error: String((e && e.message) || e).slice(0, 60) }); if (ob && !r) await ob.release(); return { gi, err: e }; }
-  })(chunks[gi]));
+  }));
   const firstAsk = asks.find((a) => a.gi === 0);
   if (firstAsk.err) { for (const a of asks) if (!a.err && !a.r.cached) await a.ob.release(); throw firstAsk.err; }
   const okAsks = asks.filter((a) => !a.err);

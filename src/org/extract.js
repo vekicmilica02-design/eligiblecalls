@@ -896,9 +896,14 @@ export async function fetchPage(u, fetchImpl, allowed = null) {
   throw new HttpError(502, "too_many_redirects");
 }
 
+// A promise with a time limit: after `ms` it fails with HttpError(504, code). The work itself is not stopped; its result
+// is ignored.
+const withTime = (p, ms, code) => { let t; return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(new HttpError(504, code)), ms); })]).finally(() => clearTimeout(t)); };
 export async function researchUrl({ env, db, org, user, body, now, fetchImpl, waitUntil, url }) {
   const start = checkPublicUrl(String(body.url || "").trim().match(/^https?:\/\//i) ? String(body.url).trim() : "https://" + String(body.url || "").trim());
   if (!start) throw new HttpError(400, "url_invalid");
+  const t0 = Date.now();
+  const stage = (what, info = {}) => console.log("research", what, Date.now() - t0, "ms", JSON.stringify(info));
   const allowed = robotsChecker(fetchImpl);
   const first = await fetchPage(start, fetchImpl, allowed);
   // Onboarding v2: the start page, then the pages its links name as worth reading, then the pages those pages link to,
@@ -910,6 +915,7 @@ export async function researchUrl({ env, db, org, user, body, now, fetchImpl, wa
   const addDocs = (h, u) => { for (const d of documentLinks(h, u)) if (!docs.some((x) => x.u === d.u)) docs.push(d); };
   // at most four pages at a time, and no new page after 25 seconds of fetching (the pages read by then are used)
   const until = Date.now() + 25000;
+  stage("start page", { docs: docs.length });
   const fetchAll = async (list, ident = false) => {
     const got = [];
     for (let i = 0; i < list.length && Date.now() < until; i += 4) {
@@ -943,18 +949,24 @@ export async function researchUrl({ env, db, org, user, body, now, fetchImpl, wa
   // One model request per group of pages, in parallel, each paid like one reading (the onboarding allowance while it
   // lasts). The group with the start page must be read; a later group whose answer cannot be read whole is left out and
   // its pages are reported (notRead), never filled in.
-  const asks = await Promise.all(chunks.map(async (group, gi) => {
+  // One request after another (the same path as a document's parts); each has a time limit, and a group that has not
+  // answered within it is reported as not read. Stage times go to the Functions log (no page text).
+  stage("pages", { pages: pages.length, groups: chunks.length, chars: text.length });
+  const asks = [];
+  for (let gi = 0; gi < chunks.length; gi++) asks.push(await (async (group) => {
     const gtext = group.map((p) => `### PAGE ${p.url}\n${p.text}`).join("\n\n");
     let ob = null, r = null;
     try {
+      if (gi > 0 && Date.now() - t0 > 100000) return { gi, err: new HttpError(504, "reading_time") };
       ob = await reserveOnboarding({ db, env, orgId: org.id, userId: user.id, now });
-      r = await complete({ env, userId: user.id, messages: extractionMessages(tax, `public web pages of the organisation (${group.map((s) => s.url).join(", ")})`, gtext), agent: "research", maxOut: 1500, maxOutLong: 3500, whole: true, check: readingAnswerProblem, now, fetchImpl, waitUntil, cacheOrg: org.id, fresh: body.fresh === true, charge: ob.charge });
+      r = await withTime(complete({ env, userId: user.id, messages: extractionMessages(tax, `public web pages of the organisation (${group.map((s) => s.url).join(", ")})`, gtext), agent: "research", maxOut: 1500, maxOutLong: 3500, whole: true, check: readingAnswerProblem, now, fetchImpl, waitUntil, cacheOrg: org.id, fresh: body.fresh === true, charge: ob.charge }), Math.max(1000, Number(env.WEB_AI_MS) || 75000), "ai_timeout");
+      stage("answer", { group: gi + 1, cached: !!r.cached, chars: r.text.length });
       if (r.cached) await ob.release();
       const answer = readJsonAnswer(r.text).value;
       if (!answer || readingAnswerProblem(r.text)) { if (!r.cached) await ob.release(); return { gi, err: new HttpError(502, "ai_bad_answer") }; }
       return { gi, r, answer, ob };
-    } catch (e) { if (ob && !r) await ob.release(); return { gi, err: e }; }
-  }));
+    } catch (e) { stage("group failed", { group: gi + 1, error: String((e && e.message) || e).slice(0, 60) }); if (ob && !r) await ob.release(); return { gi, err: e }; }
+  })(chunks[gi]));
   const firstAsk = asks.find((a) => a.gi === 0);
   if (firstAsk.err) { for (const a of asks) if (!a.err && !a.r.cached) await a.ob.release(); throw firstAsk.err; }
   const okAsks = asks.filter((a) => !a.err);
@@ -994,6 +1006,7 @@ export async function researchUrl({ env, db, org, user, body, now, fetchImpl, wa
   sealOwnership(fields, wrh, namesDigestOf(names));
   // Remediation 12 final (F-09): each page record sealed with the same run key (no key: no seal, nothing attestable)
   if (wrh) for (const pg of _pages) pg.m = pageSeal(wrh, pg);
+  stage("stored", { fields: Object.keys(v.fields).length });
   const stored = await storeRun({ db, org, user, kind: "web", sourceName: (title || start.hostname).trim().slice(0, 160), sourceUrl: start.href, fields, now, newId: wid0 });
   return json({ id: stored.id, fields: stored.fields, dropped: v.dropped, pages: sources.map((s) => s.url), notRead, calls: okAsks.length, documents: docs, model: r.model, cached: !!r.cached, onboarding: !ob.charge && !r.cached });
 }

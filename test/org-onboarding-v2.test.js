@@ -210,7 +210,17 @@ await t("a later request whose answer cannot be read is reported as not read, ne
   assert.ok(r.j.calls >= 1);
   assert.equal(usage("onboard:org:" + id), r.j.calls, "only the requests that were read are paid");
 });
-await t("the request with the start page fails: nothing is stored, every allowance is given back", async () => {
+await t("the start page's group cannot be read but a later group can: the later group's values are proposed, the start page's pages reported as not read", async () => {
+  const id = await newOrg(NAME + " F", SITE);
+  script = (input) => (ask(input).includes("ima 25 volontera") ? "not json at all" : JSON.stringify({ fields: { previousProjects: q("projekat Čista Reka 2024", `${NAME} je sproveo projekat Čista Reka 2024`) } }));
+  const r = await call("POST", `/api/orgs/${id}/research`, { body: { url: SITE, fresh: true }, cookie: owner });
+  assert.equal(r.status, 200, JSON.stringify(r.j));
+  assert.ok(r.j.notRead.includes(SITE + "/"), "the start page is named as not read");
+  const cl = (await call("GET", `/api/orgs/${id}/claims`, { cookie: owner })).j.claims;
+  assert.ok(cl.some((c) => c.field === "previousProjects"));
+  assert.ok(!cl.some((c) => c.field === "volunteers"), "nothing from the unread group");
+});
+await t("no group can be read: nothing is stored, every allowance is given back", async () => {
   const id = await newOrg(NAME + " C", SITE);
   script = () => "not json at all";
   const r = await call("POST", `/api/orgs/${id}/research`, { body: { url: SITE, fresh: true }, cookie: owner });

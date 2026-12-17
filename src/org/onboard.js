@@ -93,11 +93,12 @@ export async function fetchSiteDocument({ db, orgId, body, fetchImpl }) {
     try { r = await fetchImpl(cur.href, { redirect: "manual", headers: { "user-agent": "EligibleCallsBot/1.0 (+https://eligiblecalls.pages.dev/#about; fetches a document a member asked to read)", accept: "application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" }, signal: AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined }); }
     catch { throw new HttpError(502, "document_unavailable"); }
     if (r.status >= 300 && r.status < 400 && r.headers.get("location")) {
+      try { if (r.body) await r.body.cancel(); } catch { /* closed */ }
       const next = checkPublicUrl(new URL(r.headers.get("location"), cur).href);
       if (!next || !sameSite(next.hostname.toLowerCase(), host)) throw new HttpError(400, "url_not_allowed");
       cur = next; continue;
     }
-    if (!r.ok) throw new HttpError(502, "document_unavailable", { status: r.status });
+    if (!r.ok) { try { if (r.body) await r.body.cancel(); } catch { /* closed */ } throw new HttpError(502, "document_unavailable", { status: r.status }); }
     const kind = kindOf(cur, r.headers.get("content-type") || "");
     if (!kind) throw new HttpError(415, "unsupported_type");
     const len = +(r.headers.get("content-length") || 0);

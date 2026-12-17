@@ -805,12 +805,38 @@ export function siteIdentity(html, pageUrl, text) {
   const meta = (re) => { const m = h.match(re); return m ? htmlToText(m[1]).replace(/\s+/g, " ").trim().slice(0, 160) : ""; };
   const siteName = meta(/<meta[^>]+property=["']og:site_name["'][^>]+content=["']([^"']{2,160})["']/i) || meta(/<meta[^>]+content=["']([^"']{2,160})["'][^>]+property=["']og:site_name["']/i);
   const title = meta(/<title[^>]*>([^<]{2,200})<\/title>/i);
-  const titleName = title.split(/\s+[|–—-]\s+|\s*[|–—]\s*/)[0].trim();
+  // the part of the title that names the site, not the page ("Naslovna | Beogradska otvorena škola")
+  const GENERIC = /^(naslovna|po[cč]etna|home|homepage|start|welcome|dobrodo[sš]li|glavna strana|po[cč]etna strana|index|startseite)$/i;
+  const titleName = (title.split(/\s+[|–—-]\s+|\s*[|–—]\s*/).map((x) => x.trim()).filter((x) => x && !GENERIC.test(x))[0] || "");
   const t = toLatin(String(text || ""));
   const reg = (t.match(/(?:mati[cč]ni broj|mb|registarski broj|registration (?:no|number)|company number)[.:\s]+(\d{8})\b/i) || [])[1] || "";
   const pib = (t.match(/\bpib[.:\s]+(\d{9})\b/i) || [])[1] || "";
   const tld = u.hostname.split(".").pop().toLowerCase();
-  return { url: u.href, host: u.hostname.replace(/^www\./, ""), siteName, title: titleName || title, registrationNumber: reg, taxNumber: pib, country: CC_TLD[tld] || "" };
+  // a site titled with an abbreviation ("NSHC"): the full name the page gives for it ("Novosadski humanitarni centar
+  // (NSHC)"), else the first heading
+  let longName = "";
+  const abbr = (siteName || titleName || "").trim();
+  if (/^[\p{Lu}][\p{Lu}\p{N}]{1,7}$/u.test(abbr)) {
+    const esc = abbr.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const m = String(text || "").match(new RegExp(`((?:\\p{Lu}[\\p{L}-]+)(?:\\s+[\\p{L}-]+){1,7})\\s*\\(\\s*${esc}\\s*\\)`, "u"));
+    if (m) longName = m[1].replace(/\s+/g, " ").trim().slice(0, 160);
+    // the most frequent short line of the page whose letters contain the abbreviation's in order and start with its
+    // first letter ("Novosadski humanitarni centar" for NSHC: N, S, H, C)
+    if (!longName) {
+      const letters = [...abbr.toLowerCase()];
+      const inOrder = (line) => { const l = line.toLowerCase(); if (l[0] !== letters[0]) return false; let i = 0; for (const ch of l) if (ch === letters[i]) i++; return i === letters.length; };
+      const count = new Map();
+      for (const line of String(text || "").split("\n").map((x) => x.trim())) {
+        const w = line.split(/\s+/);
+        if (w.length < 2 || w.length > 8 || line.length > 120 || !/^\p{Lu}/u.test(line) || /[.:;!?]$/.test(line) || !inOrder(line)) continue;
+        count.set(line, (count.get(line) || 0) + 1);
+      }
+      const best = [...count.entries()].sort((a, b) => b[1] - a[1])[0];
+      if (best) longName = best[0];
+    }
+    if (!longName) { const h1 = meta(/<h1[^>]*>([\s\S]{2,200}?)<\/h1>/i); if (h1 && h1.split(" ").length >= 2 && h1.length <= 120) longName = h1; }
+  }
+  return { url: u.href, longName, host: u.hostname.replace(/^www\./, ""), siteName, title: titleName || title, registrationNumber: reg, taxNumber: pib, country: CC_TLD[tld] || "" };
 }
 
 export function robotsAllows(txt, path) {
@@ -830,15 +856,22 @@ export function robotsAllows(txt, path) {
 
 // robots.txt of every site the reader reaches, read once per site: a redirect to another site is checked against that
 // site's own rules, not the first site's.
+// A response whose body is not read keeps its connection open; a Worker has only six, so every body is read or
+// cancelled (a redirect, an error page, a file type that is refused).
+export const dropBody = async (r) => { try { if (r && r.body && !r.bodyUsed) await r.body.cancel(); } catch { /* already closed */ } };
 export function robotsChecker(fetchImpl) {
+  // one request per site, shared by every page read in parallel, with a time limit
   const cache = new Map();
   return async (u) => {
-    if (!cache.has(u.origin)) {
-      let t = "";
-      try { const rr = await fetchImpl(u.origin + "/robots.txt", { headers: { "user-agent": "EligibleCallsBot/1.0" } }); if (rr.ok) t = (await rr.text()).slice(0, 50000); } catch { /* no robots.txt */ }
-      cache.set(u.origin, t);
-    }
-    return robotsAllows(cache.get(u.origin), u.pathname);
+    if (!cache.has(u.origin)) cache.set(u.origin, (async () => {
+      try {
+        const rr = await fetchImpl(u.origin + "/robots.txt", { headers: { "user-agent": "EligibleCallsBot/1.0" }, signal: AbortSignal.timeout ? AbortSignal.timeout(5000) : undefined });
+        if (rr.ok) return (await rr.text()).slice(0, 50000);
+        await dropBody(rr);
+      } catch { /* no robots.txt */ }
+      return "";
+    })());
+    return robotsAllows(await cache.get(u.origin), u.pathname);
   };
 }
 
@@ -848,14 +881,15 @@ export async function fetchPage(u, fetchImpl, allowed = null) {
     if (allowed && !(await allowed(cur))) throw new HttpError(403, "robots_disallow");
     const r = await fetchImpl(cur.href, { redirect: "manual", headers: { "user-agent": "EligibleCallsBot/1.0 (+https://eligiblecalls.pages.dev/#about; fetches pages a user asked to read)", accept: "text/html,text/plain" }, signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined });
     if (r.status >= 300 && r.status < 400 && r.headers.get("location")) {
+      await dropBody(r);
       const next = checkPublicUrl(new URL(r.headers.get("location"), cur).href);
       if (!next) throw new HttpError(400, "url_not_allowed");
       cur = next; continue;
     }
-    if (!r.ok) throw new HttpError(502, "page_unavailable", { status: r.status });
+    if (!r.ok) { await dropBody(r); throw new HttpError(502, "page_unavailable", { status: r.status }); }
     const type = r.headers.get("content-type") || "";
-    if (/pdf/i.test(type)) throw new HttpError(415, "pdf_upload_instead");
-    if (!/text\/html|text\/plain|application\/xhtml/i.test(type)) throw new HttpError(415, "unsupported_type");
+    if (/pdf/i.test(type)) { await dropBody(r); throw new HttpError(415, "pdf_upload_instead"); }
+    if (!/text\/html|text\/plain|application\/xhtml/i.test(type)) { await dropBody(r); throw new HttpError(415, "unsupported_type"); }
     const body = (await r.text()).slice(0, 400000);
     return { url: cur, html: body, text: /html/i.test(type) ? htmlToText(body) : body.slice(0, 200000) };
   }
@@ -874,12 +908,17 @@ export async function researchUrl({ env, db, org, user, body, now, fetchImpl, wa
   const pages = [{ url: first.url.href, text: first.text }];
   let docs = documentLinks(first.html, first.url);
   const addDocs = (h, u) => { for (const d of documentLinks(h, u)) if (!docs.some((x) => x.u === d.u)) docs.push(d); };
+  // at most four pages at a time, and no new page after 25 seconds of fetching (the pages read by then are used)
+  const until = Date.now() + 25000;
   const fetchAll = async (list, ident = false) => {
-    const got = await Promise.all(list.map(async (link) => {
-      const lu = checkPublicUrl(link);
-      if (!lu || !(await allowed(lu))) return null;
-      try { return await fetchPage(lu, fetchImpl, allowed); } catch { return null; }
-    }));
+    const got = [];
+    for (let i = 0; i < list.length && Date.now() < until; i += 4) {
+      got.push(...await Promise.all(list.slice(i, i + 4).map(async (link) => {
+        const lu = checkPublicUrl(link);
+        if (!lu || !(await allowed(lu))) return null;
+        try { return await fetchPage(lu, fetchImpl, allowed); } catch { return null; }
+      })));
+    }
     for (const p of got) if (p && !pages.some((x) => pageKey(x.url) === pageKey(p.url.href))) { pages.push({ url: p.url.href, text: p.text, ident, html: p.html }); addDocs(p.html, p.url); }
   };
   const level1 = chooseSitePages(siteLinks(first.html, first.url), first.url.href, { have: [first.url.href], max: Math.min(8, maxPages) });

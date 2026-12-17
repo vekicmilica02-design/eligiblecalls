@@ -959,7 +959,7 @@ export async function researchUrl({ env, db, org, user, body, now, fetchImpl, wa
     let ob = null, r = null;
     try {
       ob = await reserveOnboarding({ db, env, orgId: org.id, userId: user.id, now });
-      r = await withTime(complete({ env, userId: user.id, messages: extractionMessages(tax, `public web pages of the organisation (${group.map((s) => s.url).join(", ")})`, gtext), agent: "research", maxOut: 1500, maxOutLong: 3500, whole: true, check: readingAnswerProblem, now, fetchImpl, waitUntil, cacheOrg: org.id, fresh: body.fresh === true, charge: ob.charge }), Math.max(1000, Number(env.WEB_AI_MS) || 150000), "ai_timeout");
+      r = await withTime(complete({ env, userId: user.id, messages: extractionMessages(tax, `public web pages of the organisation (${group.map((s) => s.url).join(", ")})`, gtext), agent: "research", maxOut: 2500, maxOutLong: 4000, whole: true, check: readingAnswerProblem, now, fetchImpl, waitUntil, cacheOrg: org.id, fresh: body.fresh === true, charge: ob.charge }), Math.max(1000, Number(env.WEB_AI_MS) || 150000), "ai_timeout");
       stage("answer", { group: gi + 1, cached: !!r.cached, chars: r.text.length });
       if (r.cached) await ob.release();
       const answer = readJsonAnswer(r.text).value;
@@ -967,9 +967,11 @@ export async function researchUrl({ env, db, org, user, body, now, fetchImpl, wa
       return { gi, r, answer, ob };
     } catch (e) { stage("group failed", { group: gi + 1, error: String((e && e.message) || e).slice(0, 60) }); if (ob && !r) await ob.release(); return { gi, err: e }; }
   }));
-  const firstAsk = asks.find((a) => a.gi === 0);
-  if (firstAsk.err) { for (const a of asks) if (!a.err && !a.r.cached) await a.ob.release(); throw firstAsk.err; }
+  // No group answered: the reading fails, nothing is stored. Some groups answered: their values are proposed and the
+  // pages of the others are reported as not read (notRead), never filled in; reading again asks only for those.
   const okAsks = asks.filter((a) => !a.err);
+  if (!okAsks.length) throw asks[0].err;
+  const firstAsk = okAsks[0];
   const notRead = [...left, ...asks.filter((a) => a.err).flatMap((a) => chunks[a.gi].map((p) => p.url))];
   const answer = mergeAnswers(okAsks.map((a) => a.answer));
   const r = { model: firstAsk.r.model, cached: okAsks.every((a) => a.r.cached), keep: async () => { for (const a of okAsks) await a.r.keep(); } };

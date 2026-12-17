@@ -130,6 +130,12 @@ export function verifyFields(answer, sourceText, ctx, sources = null) {
     if (typeof value === "string" && ["text", "long"].includes(f.kind)) value = toLatin(value);
     const c = cleanValue(f, value, ctx);
     if (!c.ok || c.value === null) { dropped.push({ id, why: "invalid_value" }); continue; }
+    // A list that names more than half of all choices (or more than 10) describes nothing: models answer so when the
+    // source has no list (a statute's "all citizens"). Left out, never proposed (December 2026).
+    if (f.kind === "multi" && Array.isArray(c.value)) {
+      const all = f.options ? f.options.length : f.source === "sectors" && ctx && ctx.sectors ? ctx.sectors.size : 0;
+      if (c.value.length > 10 || (all && c.value.length * 2 > all)) { dropped.push({ id, why: "too_broad" }); continue; }
+    }
     const evidence = scrub(String(item.evidence || "")).slice(0, f.kind === "long" ? 1000 : 400);
     const ek = matchKey(evidence);
     if (ek.replace(/removed/g, "").trim().length < 4) { dropped.push({ id, why: "no_evidence" }); continue; }
@@ -467,10 +473,10 @@ export async function extractFromText({ env, db, org, user, body, now, fetchImpl
     const label = `uploaded document "${sourceName}"${parts > 1 ? `, part ${part} of ${parts}` : ""}`;
     // The same part of the same document read before for this organisation: the stored answer, no AI action
     // (body.fresh asks the model again).
-    ob = await reserveOnboarding({ db, env, orgId: org.id, userId: user.id, now });
+    ob = await reserveOnboarding({ db, env, orgId: org.id, userId: user.id, now, setup: body.setup === true });
     // An answer cut at the output limit, or one that is not a whole JSON object with its fields, is refused and the next
     // provider is asked (Workers AI first once more with a larger limit); never read in part (src/org/ai.js readJsonAnswer).
-    r = await complete({ env, userId: user.id, messages: extractionMessages(tax, label, text), agent: "extract", maxOut: 1800, maxOutLong: 4000, whole: true, check: readingAnswerProblem, now, fetchImpl, waitUntil, cacheOrg: org.id, fresh: body.fresh === true, charge: ob.charge });
+    r = await complete({ env, userId: user.id, messages: extractionMessages(tax, label, text), agent: "extract", maxOut: 1800, maxOutLong: 4000, whole: true, check: readingAnswerProblem, now, fetchImpl, waitUntil, cacheOrg: org.id, fresh: body.fresh === true, charge: ob.charge, onlyCache: ob.blocked ? "setup_allowance_used" : null });
     if (r.cached) await ob.release();
     answer = readJsonAnswer(r.text).value;
     if (!answer || readingAnswerProblem(r.text)) { r = null; throw new HttpError(502, "ai_bad_answer"); }
@@ -960,8 +966,8 @@ export async function researchUrl({ env, db, org, user, body, now, fetchImpl, wa
     const gtext = group.map((p) => `### PAGE ${p.url}\n${p.text}`).join("\n\n");
     let ob = null, r = null;
     try {
-      ob = await reserveOnboarding({ db, env, orgId: org.id, userId: user.id, now });
-      r = await withTime(complete({ env, userId: user.id, messages: extractionMessages(tax, `public web pages of the organisation (${group.map((s) => s.url).join(", ")})`, gtext), agent: "research", maxOut: 2500, maxOutLong: 4000, whole: true, check: readingAnswerProblem, now, fetchImpl, waitUntil, cacheOrg: org.id, fresh: body.fresh === true, charge: ob.charge }), Math.max(1000, Number(env.WEB_AI_MS) || 150000), "ai_timeout");
+      ob = await reserveOnboarding({ db, env, orgId: org.id, userId: user.id, now, setup: body.setup === true });
+      r = await withTime(complete({ env, userId: user.id, messages: extractionMessages(tax, `public web pages of the organisation (${group.map((s) => s.url).join(", ")})`, gtext), agent: "research", maxOut: 2500, maxOutLong: 4000, whole: true, check: readingAnswerProblem, now, fetchImpl, waitUntil, cacheOrg: org.id, fresh: body.fresh === true, charge: ob.charge, onlyCache: ob.blocked ? "setup_allowance_used" : null }), Math.max(1000, Number(env.WEB_AI_MS) || 150000), "ai_timeout");
       stage("answer", { group: gi + 1, cached: !!r.cached, chars: r.text.length });
       if (r.cached) await ob.release();
       const answer = readJsonAnswer(r.text).value;

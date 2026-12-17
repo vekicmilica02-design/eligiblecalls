@@ -68,7 +68,7 @@ const releaseUser = (env, userId, now) => env.DB.prepare("UPDATE ai_usage SET co
 // truncated()) is refused, never read as if it were complete. maxOutLong: when Workers AI cut its answer at maxOut, it is
 // asked once more with this larger limit (its per-minute limits do not depend on the output limit) before the next
 // provider; the hosted providers keep maxOut, so their per-minute limits still admit the request.
-export async function complete({ env, userId, messages, agent = "other", maxOut = 1500, now = Date.now(), fetchImpl = fetch, waitUntil = (p) => p, cacheOrg = null, fresh = false, prefer = null, charge = true, accept = null, check = null, whole = false, maxOutLong = 0, stopOnBusy = false }) {
+export async function complete({ env, userId, messages, agent = "other", maxOut = 1500, now = Date.now(), fetchImpl = fetch, waitUntil = (p) => p, cacheOrg = null, fresh = false, prefer = null, charge = true, accept = null, check = null, whole = false, maxOutLong = 0, stopOnBusy = false, onlyCache = null }) {
   // Remediation 12: a prompt of an agent that carries organisation content must come from the model gate
   // (src/org/modelgate.js); checked before the cache or any provider is used.
   try { assertGated(agent, messages); } catch (e) { throw new HttpError(500, e.code || "gate_bypass"); }
@@ -85,6 +85,9 @@ export async function complete({ env, userId, messages, agent = "other", maxOut 
       return { text: hit.text, provider: "cache", model: hit.model || null, cached: true, keep: async () => {} };
     }
   }
+  // onlyCache (Quick setup, December 2026): a stored answer may be used, no provider may be asked (the reading's
+  // allowance is used up); the error code names why.
+  if (onlyCache) throw new HttpError(429, String(onlyCache));
   const a = charge ? await userAllowance(env, userId, now) : { used: 0, limit: Infinity };
   if (a.used >= a.limit) throw new HttpError(429, "ai_user_limit", { limit: a.limit });
   const reserve = () => (charge ? reserveUser(env, userId, now, a.limit) : Promise.resolve(true));

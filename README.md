@@ -55,22 +55,22 @@ Considered and not imported (21 October 2026): COST (robots.txt blocks automated
 
 ## What it costs
 
-Nothing, within these free limits (checked 1 October 2026; Pages builds and repository visibility rechecked 29 November 2026):
+$5 a month: the Cloudflare account is on Workers Paid since 17 December 2026. Everything else stays within these free limits (checked 1 October 2026; Pages builds and repository visibility rechecked 29 November 2026; Workers plan 17 December 2026):
 
 | Service | Free limit | Eligible Calls use |
 |---|---|---|
 | GitHub Actions | free in a public repository (this one is public); 2,000 minutes a month in a private one | 12 to 13 refresh runs a day, 3 to 8 minutes each: about 1,500 to 2,500 minutes a month, so a private repository would run out |
 | Cloudflare Pages | 500 builds a month per account (preview builds of branches count too); 20,000 files per site; static requests unlimited | before 29 Nov 2026 about 12 data builds a day plus every development push: about 430 in November. Since then a refresh that changes only timestamps skips the build unless the last build is 6 hours old (`ingest/deploy_needed.py`): about 6 to 7 data builds a day. About 1,700 files |
-| Pages Functions (Workers free) | 100,000 requests a day, 10 ms CPU per request | 2 requests per assistant message |
-| D1 | 5 GB, 5 million rows read and 100,000 written a day | a few rows per message |
-| Workers AI | 10,000 neurons a day | about 180 neurons per message, so about 50 messages a day |
+| Pages Functions (Workers Paid, $5 a month) | 10 million requests a month, 30 million CPU ms a month, up to 30 s CPU per request (default), 10,000 subrequests per request | 2 requests per assistant message; a first organisation reading (website, statute, linked documents) uses tens to hundreds of ms of CPU per request |
+| D1 (included in Workers Paid) | 25 billion rows read and 50 million written a month, 5 GB stored, 10 GB per database | a few rows per message |
+| Workers AI | 10,000 neurons a day free; on Workers Paid $0.011 per 1,000 neurons above that (refused on the free plan) | about 180 neurons per message; a first organisation reading about 3,000 to 4,000. `DAILY_NEURON_BUDGET` (default 9,000) keeps the site under the free 10,000 |
 | Groq (fallback) | limits per model (August 2026): gpt-oss-120b and gpt-oss-20b 200,000 tokens a day, 8,000 a minute (Groq shut down llama-3.3-70b-versatile and llama-3.1-8b-instant for free accounts on 16 August 2026) | 3,500 to 7,000 tokens per message; the two models in turn give about 100 messages a day, a few a minute |
 
-CPU time: the free plan allows 10 ms of CPU per request. Measured locally, an assistant request uses about 1 ms when the Worker is already running and about 9 ms on a cold start, which is close to the limit. If the Pages project's Functions logs show "Exceeded CPU time limit" for `/api/chat`, Workers Paid raises the limit.
+CPU time: the free plan allowed 10 ms of CPU per request and stopped requests that went over it often (error 1102, `exceededCpu`). On 17 December 2026 a full organisation reading on the preview went over it, and for several minutes afterwards ordinary requests (the claims list, 24 ms) were stopped too. The account moved to Workers Paid that day. The code still avoids needless CPU (per-call files, call text kept with the draft), because CPU above 30 million ms a month is billed ($0.02 per million ms) and cold requests stay faster.
 
 So the assistant handles roughly 200 messages a day for free (about 50 on Workers AI, 150 or more on the Groq chain). When all allowances are used, it says it is resting until 00:00 UTC (02:00 Brussels in summer, 01:00 in winter). Search and filters keep working. Each visitor can send 10 messages a day (`DAILY_VISITOR_LIMIT`).
 
-When you outgrow it: Workers Paid is $5 a month and Workers AI then costs $0.011 per 1,000 neurons beyond the free 10,000 a day, about $0.002 per assistant message. 1,000 messages a day would be about $55 a month on top of the $5. Nothing else changes until the site has far more visitors.
+When you outgrow it: on Workers Paid, Workers AI costs $0.011 per 1,000 neurons beyond the free 10,000 a day, about $0.002 per assistant message. 1,000 messages a day would be about $55 a month on top of the $5. Raising `DAILY_NEURON_BUDGET` above 10,000 (production plus preview) is what starts AI billing. Nothing else changes until the site has far more visitors.
 
 Not used, and why: Gemini's free tier may not be used for apps offered to users in the EEA, Switzerland or the UK (Gemini API terms). Supabase free pauses after a week without activity. Netlify's free plan counts credits per deploy and would run out with deploys every 4 hours.
 

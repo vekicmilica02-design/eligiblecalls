@@ -9,7 +9,7 @@ import { templateFor, tplOf, unitsOf, checkDraft, documentModel, factsText, ERAS
 import { makeProjects } from "./projects.js";
 import { CLIENT_VERSION, GATE_POLICY_PAGE } from "./version.js";
 import { valueHash } from "./canon.js";
-import { reviewModel, sourcesToDecide, interviewPlan, websiteFromEmail, ot, sameValue as obSame } from "./onboard.js";
+import { reviewModel, sourcesToDecide, interviewPlan, websiteFromEmail, ot, sameValue as obSame, suggestBasics } from "./onboard.js";
 import { REGION } from "./geo.js";
 import { ideaIn as ideaInRaw, evalIn as evalInRaw, ideaTexts, evalTexts, applyIdeaTexts, applyEvalTexts } from "./content.js";
 
@@ -1194,9 +1194,103 @@ function bindAccount() {
     });
   });
 }
-// Quick setup, step 0: the organisation's identity only (name, country, type; website and identifiers if known). Each value
-// is the member's own (profile save, member_declared). The rest is read from the organisation's sources (secSetup).
+// Onboarding v2: "New organisation" opens the quick setup itself. The member adds the website and the statute (and other
+// documents); the files are read in this browser (OCR for scans), the website's start page is opened for its name and
+// country (POST /me/site-identity, no model), and the basics (name, country, type) are suggested from what they say. The
+// member checks them once: the name is what the attribution uses to tell the organisation's own statements from others'
+// (src/org/subject.js), so the reading starts only after it. Then everything is read (runAll on the Research step).
+const START = { files: [], site: null };
 function renderCreate() {
+  const me = ST.me && ST.me.user ? ST.me : null;
+  const suggest = me ? websiteFromEmail(me.user.email) : null;
+  app().innerHTML = `<div class="wrap"><form class="auth ob-create" id="obStart" novalidate><span class="eyebrow">${esc(T("title"))}</span><h1>${esc(OT("startTitle"))}</h1><p>${esc(OT("startLede"))}</p>
+    <div class="fld"><label for="obSite">${esc(OT("startSite"))}</label><input type="url" id="obSite" placeholder="https://" autocomplete="url"></div>
+    ${suggest ? `<p class="fine">${esc(OT("websiteHint", suggest))} <button type="button" class="linkbtn" data-usesite="${esc(suggest)}">${esc(OT("useIt"))}</button></p>` : ""}
+    <div class="fld"><span class="lbl">${esc(OT("startFiles"))}</span><div class="drop"><label class="btn ghost" for="obFiles">${esc(OT("upload"))}</label><input type="file" id="obFiles" accept="${ACCEPT}" multiple hidden><p class="fine">${esc(OT("startFilesNote"))}</p><ul class="st-list" id="obFileList"></ul></div></div>
+    <div><button class="btn" type="submit" id="obGo">${esc(OT("startGo"))}</button></div><div class="op" id="oiMsg" role="status" aria-live="polite"></div>
+    <p class="fine"><button type="button" class="linkbtn" id="obManual">${esc(OT("startManual"))}</button></p>
+    ${me ? `<p class="fine">${esc(T("signedInAs", me.user.email))} · <button type="button" class="linkbtn" id="oiOut">${esc(T("signOut"))}</button>${me.orgs.length ? "" : ` · <button type="button" class="linkbtn" id="oiDelMe">${esc(T("deleteAccount"))}</button>`}</p><div id="oiAccMsg" role="status"></div>` : ""}</form></div>`;
+  bindAccount();
+  START.files = []; START.site = null;
+  const use = document.querySelector("[data-usesite]"); if (use) use.addEventListener("click", () => { document.getElementById("obSite").value = use.dataset.usesite; });
+  document.getElementById("obManual").addEventListener("click", () => renderCreateManual());
+  const list = document.getElementById("obFileList");
+  const drawFiles = () => { list.innerHTML = START.files.map((f, i) => `<li>${esc(f.name)} <button type="button" class="linkbtn" data-rmfile="${i}">${esc(T("remove") || "×")}</button></li>`).join(""); list.querySelectorAll("[data-rmfile]").forEach((b) => b.addEventListener("click", () => { START.files.splice(+b.dataset.rmfile, 1); drawFiles(); })); };
+  document.getElementById("obFiles").addEventListener("change", (ev) => { for (const f of ev.target.files) if (START.files.length < 5 && !START.files.some((x) => x.name === f.name && x.size === f.size)) START.files.push(f); ev.target.value = ""; drawFiles(); });
+  let busy = false;
+  document.getElementById("obStart").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    if (busy) return;
+    const msg = document.getElementById("oiMsg"), url = document.getElementById("obSite").value.trim();
+    if (!url && !START.files.length) { opState(msg, "failed", OT("startNeed")); return; }
+    busy = true; document.getElementById("obGo").disabled = true;
+    const read = [];
+    try {
+      // the files, in this browser (the text stays here until the reading sends it part by part)
+      for (let i = 0; i < START.files.length; i++) {
+        const f = START.files[i];
+        opState(msg, "reading", OT("readingFile", i + 1, START.files.length, f.name));
+        try {
+          const doc = await readDocument(f, (t) => opState(msg, "reading", `${OT("readingFile", i + 1, START.files.length, f.name)} ${t === f.name ? "" : t}`));
+          const text = doc.text.replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+          read.push({ name: f.name, text, ok: text.replace(/\s/g, "").length >= 80, ocr: doc.ocrPages || 0 });
+        } catch (e) { read.push({ name: f.name, text: "", ok: false, err: e.message === "type" ? T("badType") : e.message === "ocr_unavailable" ? T("ocrUnavailable") : errText(e) }); }
+      }
+      let site = null, siteErr = "";
+      if (url) {
+        opState(msg, "researching", OT("siteChecking"));
+        try { site = await api("POST", "/me/site-identity", { url }); } catch (e) { siteErr = OT("siteFailed", obErr(e)); }
+      }
+      // the statute first: the file whose name or first lines say "statut"/"statute", else the first file read
+      const ok = read.filter((x) => x.ok);
+      const statute = ok.find((x) => /statut|statute|satzung/i.test(x.name + " " + x.text.slice(0, 400))) || ok[0] || null;
+      const sug = suggestBasics({ statute: statute ? statute.text : "", site });
+      msg.innerHTML = "";
+      renderBasics({ url: site ? site.url : url, site, siteErr, files: read, sug });
+    } catch (e) { busy = false; document.getElementById("obGo").disabled = false; opState(msg, "failed", errText(e)); }
+  });
+}
+function renderBasics({ url, site, siteErr, files, sug }) {
+  const countries = [...(EC.TAX.countries || [])].sort((a, b) => nm(a).localeCompare(nm(b)));
+  const from = (k) => (k ? ` <span class="fine">(${esc(OT(k === "statute" ? "fromStatute" : "fromWebsite"))})</span>` : "");
+  const country = sug.country || "RS";
+  app().innerHTML = `<div class="wrap"><form class="auth ob-create" id="obBasics" novalidate><span class="eyebrow">${esc(T("title"))}</span><h1>${esc(OT("basicsTitle"))}</h1><p>${esc(OT("basicsLede"))}</p>
+    ${siteErr ? `<p class="note warn">${esc(siteErr)}</p>` : ""}
+    ${files.filter((f) => !f.ok).map((f) => `<p class="note warn">${esc(f.name)}: ${esc(f.err || T("scanned"))}</p>`).join("")}
+    <div class="fld"><label for="oiName">${esc(OT("name"))}${from(sug.nameFrom)}</label><input type="text" id="oiName" maxlength="200" required autocomplete="organization" value="${esc(sug.name)}"></div>
+    <div class="fld"><label for="obCountry">${esc(OT("country"))}${from(sug.countryFrom)}</label><select id="obCountry" required><option value=""></option>${countries.map((c) => `<option value="${c.id}"${c.id === country ? " selected" : ""}>${esc(nm(c))}</option>`).join("")}</select></div>
+    <fieldset class="fld"><legend>${esc(OT("orgType"))}</legend><div class="chips" id="obType">${ORG_TYPES.map((o) => `<label><input type="radio" name="obType" value="${o.id}"${o.id === sug.orgType ? " checked" : ""}>${esc(nm(o))}</label>`).join("")}</div></fieldset>
+    <div class="fld"><label for="obOther">${esc(nm(FIELD.otherNames))}${sug.otherNames && sug.otherNames.length ? from("statute") : ""}</label><input type="text" id="obOther" maxlength="300" placeholder="${esc(T("namesHint"))}" value="${esc((sug.otherNames || []).filter(otherNameOk).join("; "))}"><p class="fine">${esc(OT("otherNamesNote"))}</p></div>
+    <div class="oi-row"><button class="btn" type="submit">${esc(OT("basicsGo"))}</button> <button type="button" class="btn quiet" id="obBack">${esc(OT("basicsBack"))}</button></div><div id="oiMsg" role="status" aria-live="polite"></div></form></div>`;
+  document.getElementById("obBack").addEventListener("click", () => renderCreate());
+  let busy = false;
+  document.getElementById("obBasics").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    if (busy) return;
+    const msg = document.getElementById("oiMsg"), say = (t, cls = "err") => { msg.innerHTML = `<p class="note ${cls}">${esc(t)}</p>`; };
+    const name = document.getElementById("oiName").value.trim(), countryV = document.getElementById("obCountry").value;
+    const type = (document.querySelector('input[name="obType"]:checked') || {}).value || "";
+    if (!name) return say(OT("needName"));
+    if (!countryV) return say(OT("needCountry"));
+    if (!type) return say(OT("needType"));
+    busy = true; say(OT("creating"), "");
+    try {
+      // the member's own values (profile save, member_declared): what the member saw and accepted here
+      const r = await api("POST", "/orgs", { name });
+      const o = await api("GET", "/orgs/" + r.id);
+      const other = splitNames(document.getElementById("obOther").value).filter(otherNameOk).slice(0, 4).join("; ");
+      const prof = { orgType: type, country: countryV, ...(url ? { website: url } : {}), ...(other ? { otherNames: other } : {}) };
+      try { await api("PUT", `/orgs/${r.id}/profile`, { profile: prof, baseVersion: o.version }); }
+      catch (e) { if (e.data && e.data.fields) { for (const k of Object.keys(e.data.fields)) delete prof[k]; await api("PUT", `/orgs/${r.id}/profile`, { profile: prof, baseVersion: o.version }).catch(() => {}); } }
+      ST.autoAll = { orgId: r.id, url: url || "", files: files.filter((f) => f.ok).map((f) => ({ name: f.name, text: f.text })) };
+      try { sessionStorage.setItem("konkursi.autoread." + r.id, "all"); } catch {}
+      ST.me = undefined; go(`org/${r.id}/setup/research`);
+    } catch (e) { busy = false; say(errText(e)); }
+  });
+}
+// Quick setup, step 0 by hand: the organisation's identity only (name, country, type; website and identifiers if known).
+// Each value is the member's own (profile save, member_declared). The rest is read from the organisation's sources.
+function renderCreateManual() {
   const me = ST.me && ST.me.user ? ST.me : null;
   const suggest = me ? websiteFromEmail(me.user.email) : null;
   const countries = [...(EC.TAX.countries || [])].sort((a, b) => nm(a).localeCompare(nm(b)));
@@ -2273,7 +2367,7 @@ function researchHTML(org, webRuns) {
   const suggest = !site && ST.me && ST.me.user ? websiteFromEmail(ST.me.user.email) : null;
   const docs = latest && latest.fields && Array.isArray(latest.fields._docs) ? latest.fields._docs : [];
   const ob = org.onboarding && org.onboarding.active ? `<p class="fine">${esc(OT("freeReading"))}</p>` : "";
-  return `<div class="oi-card"><h2>${esc(OT("researchTitle"))}</h2><p>${esc(OT("researchLede"))}</p>${ob}
+  return `${ALL.cur && ALL.cur.orgId === org.id ? `<div class="oi-card" id="obAll">${allInner()}</div>` : ""}<div class="oi-card"><h2>${esc(OT("researchTitle"))}</h2><p>${esc(OT("researchLede"))}</p>${ob}
     ${site ? "" : `<p class="note">${esc(OT("noWebsite"))}</p>`}
     <form id="obWeb" class="ob-form"><div class="fld"><label for="obUrl">${esc(OT("addWebsite"))}</label><input type="url" id="obUrl" placeholder="https://" value="${esc(site)}"></div>
     ${suggest ? `<p class="fine" data-suggest>${esc(OT("websiteHint", suggest))} <button type="button" class="linkbtn" data-usesite="${esc(suggest)}">${esc(OT("useIt"))}</button></p>` : ""}
@@ -2352,8 +2446,84 @@ function interviewHTML(d) {
   return `<form class="oi-card form" id="obInterview"><h2>${esc(OT("interviewTitle"))}</h2><p>${esc(OT("interviewLede"))}</p>${plan.map(q).join("")}
     <div class="oi-row"><button class="btn" type="submit">${esc(OT("saveAnswers"))}</button><span class="fine" id="obIMsg" role="status"></span></div></form>`;
 }
+// Onboarding v2: everything a new organisation's member gave, read in one go: the website (all its relevant pages, one
+// reading), each uploaded document, then the most important documents the website links to (the statute unless one was
+// uploaded, a registration paper, the latest annual report; at most three). One after another, each the same reading a
+// member starts by hand, so every value is still only proposed. Stops when the member opens another organisation: a
+// document is never sent for any organisation but the one it was given for.
+const ALL = { cur: null };
+function allInner() {
+  const A = ALL.cur, st = (x) => (x.state === "ok" ? OT("allOk") : x.state === "busy" ? OT("allBusy") : x.state === "failed" ? OT("allFailed", x.note || "") : OT("allWaiting"));
+  const failed = A.items.some((x) => x.state === "failed");
+  return `<h2>${esc(OT("allTitle"))}</h2>${A.done ? "" : `<p class="fine">${esc(OT("allLede"))}</p>`}
+    <ul class="st-list">${A.items.map((x) => `<li class="${x.state === "failed" ? "err" : ""}"><b>${esc(x.label)}</b> <span class="fine">${esc(st(x))}</span></li>`).join("")}</ul>
+    ${A.done ? `<p class="note${failed ? " warn" : ""}">${esc(OT("allDone"))}${failed ? " " + esc(OT("allLeft")) : ""}</p><p><a class="btn" href="#org/${A.orgId}/setup/review">${esc(OT("allGoReview"))} →</a></p>` : ""}`;
+}
+// the card is drawn into the Research step of its organisation; the page may have been drawn before the reading started
+const allDraw = () => {
+  if (!ALL.cur) return;
+  let el = document.getElementById("obAll");
+  if (!el && location.hash.startsWith(`#org/${ALL.cur.orgId}/setup`)) {
+    const first = app().querySelector(".ob-steps");
+    if (first) { el = document.createElement("div"); el.className = "oi-card"; el.id = "obAll"; (first.nextElementSibling || first).insertAdjacentElement("afterend", el); }
+  }
+  if (el) el.innerHTML = allInner();
+};
+// a document linked on the organisation's website, fetched for this browser (POST /website-document) and read like an
+// upload; null when the organisation on screen is no longer the one it is for
+async function siteDocJob(orgId, run, url) {
+  const r = await fetch(`/api/orgs/${orgId}/website-document`, { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json", "x-requested-with": "eligiblecalls", "x-ec-client": CLIENT_VERSION }, body: JSON.stringify({ run, url }) });
+  if (!r.ok) { let j = null; try { j = await r.json(); } catch {} throw Object.assign(new Error((j && j.error) || "document_unavailable"), { status: r.status }); }
+  const name = decodeURIComponent(r.headers.get("x-ec-doc-name") || "document.pdf"), blob = await r.blob();
+  if (!ST.org || ST.org.id !== orgId) return null;
+  return await runDocJob(new File([blob], name, { type: blob.type }));
+}
+async function runAll(orgId, a) {
+  const A = ALL.cur = { orgId, items: [], done: false };
+  const item = (label) => { const x = { label, state: "wait", note: "" }; A.items.push(x); return x; };
+  const sameOrg = () => !!ST.org && ST.org.id === orgId;
+  const web = a.url ? item(OT("allWebsiteBusy")) : null;
+  const files = a.files.map((f) => ({ f, it: item(OT("allFile", f.name)) }));
+  allDraw();
+  let run = null;
+  if (web) {
+    web.state = "busy"; allDraw();
+    try {
+      run = await api("POST", `/orgs/${orgId}/research`, { url: a.url });
+      web.state = "ok"; web.label = OT("allWebsite", run.pages.length) + (run.notRead && run.notRead.length ? OT("allWebsiteLeft", run.notRead.length) : "");
+    } catch (e) { web.state = "failed"; web.note = obErr(e); }
+    allDraw();
+  }
+  const job = async (it, start) => {
+    if (!sameOrg()) { it.state = "failed"; it.note = OT("allLeftOrg"); allDraw(); return; }
+    while (docJobBusy()) await sleep(1000);
+    it.state = "busy"; allDraw();
+    try { const j = await start(); if (j && j.done) it.state = "ok"; else { it.state = "failed"; it.note = j ? j.text || OT("docFail") : OT("allLeftOrg"); } }
+    catch (e) { it.state = "failed"; it.note = obErr(e); }
+    allDraw();
+  };
+  for (const { f, it } of files) await job(it, () => runDocJob({ name: f.name, text: f.text }));
+  if (run && Array.isArray(run.documents)) {
+    const statuteGiven = a.files.some((f) => /statut|statute|satzung/i.test(f.name + " " + f.text.slice(0, 400)));
+    const pick = [], kinds = new Set();
+    for (const d of run.documents) {
+      const r = +d.r || 0;
+      if (r < 3 || kinds.has(r) || (r === 6 && statuteGiven)) continue;
+      kinds.add(r); pick.push(d);
+      if (pick.length >= 3) break;
+    }
+    const items = pick.map((d) => ({ d, it: item(OT("allSiteDoc", d.t || d.u)) }));
+    allDraw();
+    for (const { d, it } of items) await job(it, () => siteDocJob(orgId, run.id, d.u));
+  }
+  A.done = true; allDraw();
+  if (sameOrg() && stillOpen(orgId)) { await loadOrg(orgId, true); if (!A.items.some((x) => x.state === "failed") && location.hash.startsWith(`#org/${orgId}/setup`)) go(`org/${orgId}/setup/review`); else refresh(); }
+}
 afterRender.setup = (arg) => {
   const org = ST.org, here = () => stillOpen(org.id);
+  if (ST.autoAll && ST.autoAll.orgId === org.id && arg === "research") { const a = ST.autoAll; ST.autoAll = null; runAll(org.id, a); }
+  // a reading in progress: its card on every drawing of the page (a page drawn again meanwhile has it too)
+  else if (ALL.cur && ALL.cur.orgId === org.id) allDraw();
   // website reading (POST /research): a reading proposes values; nothing is applied
   const web = document.getElementById("obWeb");
   const read = async () => {
@@ -2388,13 +2558,8 @@ afterRender.setup = (arg) => {
     if (docJobBusy()) { msg.textContent = " " + T("jobBusy"); return; }
     b.disabled = true; msg.classList.remove("err"); msg.textContent = " " + OT("docReading");
     let job = null;
-    try {
-      const r = await fetch(`/api/orgs/${org.id}/website-document`, { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json", "x-requested-with": "eligiblecalls", "x-ec-client": CLIENT_VERSION }, body: JSON.stringify({ run: b.dataset.run, url: b.dataset.sitedoc }) });
-      if (!r.ok) { let j = null; try { j = await r.json(); } catch {} throw Object.assign(new Error((j && j.error) || "document_unavailable"), { status: r.status }); }
-      const name = decodeURIComponent(r.headers.get("x-ec-doc-name") || "document.pdf"), blob = await r.blob();
-      msg.textContent = " " + OT("docQueued");
-      job = await runDocJob(new File([blob], name, { type: blob.type }));
-    } catch (e) { end(OT("docFailed", obErr(e)), OT("docRetry"), true); return; }
+    try { job = await siteDocJob(org.id, b.dataset.run, b.dataset.sitedoc); }
+    catch (e) { end(OT("docFailed", obErr(e)), OT("docRetry"), true); return; }
     if (job && job.done) end(OT("docDone"), OT("readDocAgain"), false);
     else end(OT("docFailed", (job && job.text) || OT("docFail")), OT("docRetry"), true);
   }));

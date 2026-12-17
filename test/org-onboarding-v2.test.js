@@ -234,4 +234,42 @@ await t("a document on the organisation's own subdomain can be fetched from a re
   assert.equal((await get(stranger)).status, 404);
 });
 
+await t("basics from a website alone: a generic page title part is skipped; an abbreviated title gets the full name the page repeats", () => {
+  const a = siteIdentity(`<title>Naslovna | Beogradska otvorena &scaron;kola</title>`, "https://www.bos-v2.example.rs/", "LJUDI. ZNANJE. DELA.");
+  assert.equal(a.title, "Beogradska otvorena škola");
+  const t = "Meni\nNovosadski humanitarni centar\nNovosadski humanitarni centar radi od 1998.\nNovosadski humanitarni centar\nNovi Sad Humanitarian\nPartneri";
+  const b = siteIdentity(`<title>NSHC</title>`, "https://nshc-v2.example.rs/", t);
+  assert.equal(b.longName, "Novosadski humanitarni centar");
+  const s = suggestBasics({ statute: "", site: b });
+  assert.deepEqual([s.name, s.otherNames], ["Novosadski humanitarni centar", ["NSHC"]]);
+  const c = siteIdentity(`<title>ABC</title>`, "https://abc-v2.example.rs/", "Udruženje Bele Crte (ABC) radi sa mladima.");
+  assert.equal(c.longName, "Udruženje Bele Crte", "the name the page defines for the abbreviation");
+});
+await t("Workers' six open connections: every response body is read or closed (redirects, missing robots.txt, error pages), never more than six open", async () => {
+  const S3 = "https://redirects-v2.example.org";
+  let open = 0, max = 0;
+  const body = (text) => { open++; max = Math.max(max, open); let done = false; const close = () => { if (!done) { done = true; open--; } };
+    return new ReadableStream({ pull(c) { c.enqueue(new TextEncoder().encode(text)); c.close(); close(); }, cancel() { close(); } }, { highWaterMark: 0 }); };
+  const pages = ["o-nama", "misija", "ciljevi", "projekti", "partneri", "izvestaji", "oblasti", "tim"];
+  const strict = async (u) => {
+    if (open >= 6) throw new Error("seventh open connection: the Worker would wait forever");
+    const url = new URL(String(u));
+    if (url.pathname === "/robots.txt") return new Response(body("not found"), { status: 404, headers: { "content-type": "text/html" } });
+    const slug = url.pathname.replace(/^\/|\/$/g, "");
+    if (!url.pathname.endsWith("/") && slug) return new Response(body("moved"), { status: 301, headers: { location: url.pathname + "/", "content-type": "text/html" } });
+    if (url.pathname === "/") return new Response(body(`<html><body>${pages.map((p) => `<a href="/${p}">${p}</a>`).join(" ")}<p>Udruženje Preusmerenja V2 radi sa mladima.</p></body></html>`), { headers: { "content-type": "text/html" } });
+    if (url.pathname === "/tim/") return new Response(body("gone"), { status: 500, headers: { "content-type": "text/html" } });
+    return new Response(body(`<html><body><p>Udruženje Preusmerenja V2 opisuje ovde svoj rad: ${slug}, sa primerima i rezultatima.</p></body></html>`), { headers: { "content-type": "text/html" } });
+  };
+  const id = await newOrg("Udruženje Preusmerenja V2", S3);
+  script = () => JSON.stringify({ fields: {} });
+  const h = { "content-type": "application/json", "cf-connecting-ip": "203.0.113.92", "x-requested-with": "eligiblecalls", "x-ec-client": CLIENT_VERSION, cookie: owner };
+  const r = await handleApi({ request: new Request(BASE + `/api/orgs/${id}/research`, { method: "POST", headers: h, body: JSON.stringify({ url: S3 }) }), env, now: NOW, fetchImpl: strict });
+  const j = await r.json();
+  assert.equal(r.status, 200, JSON.stringify(j));
+  assert.ok(j.pages.length >= 6, "the pages behind redirects were read: " + j.pages.length);
+  assert.ok(max <= 6, "never more than six open: " + max);
+  assert.equal(open, 0, "every body read or closed");
+});
+
 console.log(`${pass} onboarding v2 tests passed`);

@@ -176,18 +176,24 @@ t("profile cleaning: unknown keys dropped, bad values reported, provenance kept"
 });
 
 t("completeness and change list", () => {
+  // December 2026: completeness counts the 12 fields matching reads, each the same; other fields never count
   const c = completeness(ngo);
-  assert.ok(c.pct > 70 && c.pct < 100, String(c.pct));
-  assert.ok(c.missing.includes("mission"));
+  assert.ok(c.pct > 50 && c.pct < 100, String(c.pct));
+  assert.ok(c.missing.includes("partnerships"));
+  assert.ok(!c.missing.includes("mission"), "mission is extra detail, never missing");
   assert.equal(completeness({}).pct, 0);
+  assert.equal(completeness({}).missing[0], "orgType");
   assert.deepEqual(changedFields(ngo, { ...ngo, city: "Beograd" }), ["city"]);
 });
 
-t("completeness: optional registration number and OID never count as missing", () => {
-  const full = { ...ngo, website: "https://example.org", mission: "m", geoScope: "national", fundingDetails: "d", partnerships: "p", infrastructure: "i", capacity: "c", expertise: "e" };
-  const c = completeness(full);
-  assert.ok(!c.missing.includes("registrationNumber") && !c.missing.includes("oid"), c.missing.join(","));
+t("completeness: 100% with the 12 matching fields, whatever else is empty", () => {
+  const core = { orgType: "ngo", country: "RS", activityAreas: ["youth"], targetGroups: ["youth"], yearEstablished: 2001, employees: 3, volunteers: 10,
+    euFunding: "partner", erasmus: "none", partnerCountries: ["IT"], previousProjects: "p", partnerships: "q" };
+  const c = completeness(core);
   assert.equal(c.pct, 100, c.missing.join(","));
+  assert.equal(c.done, 12); assert.equal(c.total, 12);
+  assert.ok(!c.missing.includes("registrationNumber") && !c.missing.includes("oid") && !c.missing.includes("mission"));
+  assert.equal(completeness({ ...core, partnerships: "" }).pct, 92);
 });
 
 t("call fingerprint changes when eligibility changes", () => {

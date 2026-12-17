@@ -1260,6 +1260,7 @@ function renderBasics({ url, site, siteErr, files, sug }) {
     <div class="fld"><label for="oiName">${esc(OT("name"))}${from(sug.nameFrom)}</label><input type="text" id="oiName" maxlength="200" required autocomplete="organization" value="${esc(sug.name)}"></div>
     <div class="fld"><label for="obCountry">${esc(OT("country"))}${from(sug.countryFrom)}</label><select id="obCountry" required><option value=""></option>${countries.map((c) => `<option value="${c.id}"${c.id === country ? " selected" : ""}>${esc(nm(c))}</option>`).join("")}</select></div>
     <fieldset class="fld"><legend>${esc(OT("orgType"))}</legend><div class="chips" id="obType">${ORG_TYPES.map((o) => `<label><input type="radio" name="obType" value="${o.id}"${o.id === sug.orgType ? " checked" : ""}>${esc(nm(o))}</label>`).join("")}</div></fieldset>
+    <div class="fld"><label for="obOther">${esc(nm(FIELD.otherNames))}${sug.otherNames && sug.otherNames.length ? from("statute") : ""}</label><input type="text" id="obOther" maxlength="300" placeholder="${esc(T("namesHint"))}" value="${esc((sug.otherNames || []).filter(otherNameOk).join("; "))}"><p class="fine">${esc(OT("otherNamesNote"))}</p></div>
     <div class="oi-row"><button class="btn" type="submit">${esc(OT("basicsGo"))}</button> <button type="button" class="btn quiet" id="obBack">${esc(OT("basicsBack"))}</button></div><div id="oiMsg" role="status" aria-live="polite"></div></form></div>`;
   document.getElementById("obBack").addEventListener("click", () => renderCreate());
   let busy = false;
@@ -1277,7 +1278,8 @@ function renderBasics({ url, site, siteErr, files, sug }) {
       // the member's own values (profile save, member_declared): what the member saw and accepted here
       const r = await api("POST", "/orgs", { name });
       const o = await api("GET", "/orgs/" + r.id);
-      const prof = { orgType: type, country: countryV, ...(url ? { website: url } : {}) };
+      const other = splitNames(document.getElementById("obOther").value).filter(otherNameOk).slice(0, 4).join("; ");
+      const prof = { orgType: type, country: countryV, ...(url ? { website: url } : {}), ...(other ? { otherNames: other } : {}) };
       try { await api("PUT", `/orgs/${r.id}/profile`, { profile: prof, baseVersion: o.version }); }
       catch (e) { if (e.data && e.data.fields) { for (const k of Object.keys(e.data.fields)) delete prof[k]; await api("PUT", `/orgs/${r.id}/profile`, { profile: prof, baseVersion: o.version }).catch(() => {}); } }
       ST.autoAll = { orgId: r.id, url: url || "", files: files.filter((f) => f.ok).map((f) => ({ name: f.name, text: f.text })) };

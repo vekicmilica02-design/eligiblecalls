@@ -180,12 +180,25 @@ const TYPE_RULES = [
 const COUNTRY_RULES = [["RS", /republi(?:ke|ka|ci) srbij|srbij[ae]|serbia/i], ["HR", /republi(?:ke|ka) hrvatsk|hrvatsk|croatia/i], ["BA", /bosn[ae] i hercegovin|bosnia/i], ["ME", /crn[ae] gor|montenegro/i], ["MK", /severn[ae] makedonij|north macedonia/i], ["SI", /slovenij|slovenia/i]];
 export function suggestBasics({ statute = "", site = null } = {}) {
   const st = latinOf(statute).slice(0, 20000);
-  const out = { name: "", nameFrom: "", country: "", countryFrom: "", orgType: "" };
+  const out = { name: "", nameFrom: "", country: "", countryFrom: "", orgType: "", otherNames: [] };
   for (const re of NAME_RULES) { const m = st.match(re); const n = m && cleanName(m[1]); if (n) { out.name = n; out.nameFrom = "statute"; break; } }
   if (!out.name) { const m = st.match(TITLE_RULE); const n = m && cleanName(m[1]); if (n) { out.name = n; out.nameFrom = "statute"; } }
   if (!out.name && site) { const n = cleanName(site.siteName) || cleanName(site.title); if (n) { out.name = n; out.nameFrom = "website"; } }
-  const typeText = `${out.name} ${st.slice(0, 3000)}`;
-  for (const [id, re] of TYPE_RULES) if (re.test(typeText)) { out.orgType = id; break; }
+  // the type from the name first ("Fondacija ..."), else from the legal form the statute states first ("Statut udruženja",
+  // "Udruženje ... je ... udruženje"): the earliest match in its opening text, not a later mention of research or schools
+  for (const [id, re] of TYPE_RULES) if (re.test(out.name)) { out.orgType = id; break; }
+  if (!out.orgType) {
+    let best = null;
+    for (const [id, re] of TYPE_RULES) { const m = st.slice(0, 3000).match(re); if (m && (!best || m.index < best.i)) best = { id, i: m.index }; }
+    if (best) out.orgType = best.id;
+  }
+  // other names the statute gives itself: the short name and the name in English ("Skraćeni naziv je: BOŠ", "Pun naziv
+  // udruženja na engleskom jeziku je: Belgrade Open School"); offered for Other names, saved only if the member keeps them
+  const others = [];
+  for (const re of [/skra[cć]eni naziv(?: udru[zž]enja| fondacije| organizacije)?(?: je| glasi|:)\s*:?\s*([^\n.;,]{2,60})/gi, /naziv(?: udru[zž]enja| fondacije| organizacije)? na engleskom(?: jeziku)?(?: je| glasi|:)\s*:?\s*([^\n.;,]{3,120})/gi, /(?:short name|abbreviated name|name in english)(?: is|:)\s*:?\s*([^\n.;,]{2,120})/gi]) {
+    for (const m of st.matchAll(re)) { const n = cleanName(m[1]); if (n && n !== out.name && !others.includes(n)) others.push(n); }
+  }
+  out.otherNames = others.slice(0, 4);
   for (const [cc, re] of COUNTRY_RULES) if (re.test(st.slice(0, 20000))) { out.country = cc; out.countryFrom = "statute"; break; }
   if (!out.country && site && site.country) { out.country = site.country; out.countryFrom = "website"; }
   return out;
@@ -213,7 +226,7 @@ export const TEXT = {
     startGo: "Start", startNeed: "Add your website or at least one document.", startManual: "No website and no statute? Enter the details yourself",
     readingFile: (i, n, name) => `Reading file ${i} of ${n}: ${name}…`, siteChecking: "Opening the website…", siteFailed: (why) => `The website could not be opened (${why}). You can continue; it can be read again later.`,
     basicsTitle: "Check the basics", basicsLede: "Found in your statute or on your website. The AI needs your organisation's name to tell your own statements from those about partners and donors, so check it first. Change anything that is wrong.",
-    fromStatute: "from the statute", fromWebsite: "from the website", basicsGo: "Continue and read everything", basicsBack: "Back",
+    fromStatute: "from the statute", fromWebsite: "from the website", otherNamesNote: "Short names, abbreviations and the name in other languages help the AI recognise your organisation in your documents. Remove any that are not yours.", basicsGo: "Continue and read everything", basicsBack: "Back",
     allTitle: "Reading your sources", allLede: "This takes one to a few minutes. You can stay on this page; values appear on the Review step when the reading ends.",
     allWebsite: (n) => `Website: ${n} page${n === 1 ? "" : "s"} read.`, allWebsiteBusy: "Website: reading the pages…", allWebsiteLeft: (n) => ` ${n} page${n === 1 ? "" : "s"} did not fit or could not be read.`,
     allFile: (name) => `Document: ${name}`, allSiteDoc: (name) => `From your website: ${name}`, allWaiting: "waiting", allBusy: "reading…", allOk: "read", allFailed: (why) => `not read: ${why}`,
@@ -272,7 +285,7 @@ export const TEXT = {
     startGo: "Počni", startNeed: "Dodajte veb-sajt ili bar jedan dokument.", startManual: "Nemate ni veb-sajt ni statut? Unesite podatke sami",
     readingFile: (i, n, name) => `Čitanje datoteke ${i} od ${n}: ${name}…`, siteChecking: "Otvaranje veb-sajta…", siteFailed: (why) => `Veb-sajt nije moguće otvoriti (${why}). Možete nastaviti; može se pročitati kasnije.`,
     basicsTitle: "Proverite osnovne podatke", basicsLede: "Pronađeno u vašem statutu ili na veb-sajtu. AI-ju je potreban naziv vaše organizacije da bi razlikovao vaše izjave od izjava o partnerima i donatorima, zato ga prvo proverite. Promenite sve što nije tačno.",
-    fromStatute: "iz statuta", fromWebsite: "sa veb-sajta", basicsGo: "Nastavi i pročitaj sve", basicsBack: "Nazad",
+    fromStatute: "iz statuta", fromWebsite: "sa veb-sajta", otherNamesNote: "Skraćeni nazivi, skraćenice i naziv na drugim jezicima pomažu AI-ju da prepozna vašu organizaciju u dokumentima. Uklonite one koji nisu vaši.", basicsGo: "Nastavi i pročitaj sve", basicsBack: "Nazad",
     allTitle: "Čitanje izvora", allLede: "Ovo traje od jednog do nekoliko minuta. Možete ostati na ovoj stranici; vrednosti se pojavljuju u koraku Provera kada se čitanje završi.",
     allWebsite: (n) => `Veb-sajt: pročitano stranica: ${n}.`, allWebsiteBusy: "Veb-sajt: čitanje stranica…", allWebsiteLeft: (n) => ` Stranica koje nisu stale ili nisu pročitane: ${n}.`,
     allFile: (name) => `Dokument: ${name}`, allSiteDoc: (name) => `Sa vašeg veb-sajta: ${name}`, allWaiting: "čeka", allBusy: "čita se…", allOk: "pročitano", allFailed: (why) => `nije pročitano: ${why}`,

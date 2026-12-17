@@ -1,12 +1,12 @@
-# Import audit — 2026-12-16T22:17:31.000Z
+# Import audit — 2026-12-17T00:17:28.000Z
 
-- Search results (types grant/cfp/cascade, status Open): 1222 rows, 1149 unique
-- Kept after topic check (topic page exists, status Open or Forthcoming, a deadline after 2026-12-16 23:17 Brussels, deadlines counted at 17:00 Brussels): 449, of which forthcoming: 212
+- Search results (types grant/cfp/cascade, status Open): 1229 rows, 1156 unique
+- Kept after topic check (topic page exists, status Open or Forthcoming, a deadline after 2026-12-17 01:17 Brussels, deadlines counted at 17:00 Brussels): 455, of which forthcoming: 214
 - Not published by design: EU external action calls 24 (the call page needs EU Login and could not be verified)
 
 ## Other sources
-- EU Funding & Tenders Portal: calls by EU-funded projects (organiser page checked): OK · listed 157, noFutureDeadline 69, noOrganiserLink 6, linkNotVerified 39, published 43
-- interreg.eu calls for projects (Interact / keep.eu), linked to each programme's call page: OK · listed 23, noFutureDeadline 0, linkNotVerified 1, published 22
+- EU Funding & Tenders Portal: calls by EU-funded projects (organiser page checked): OK · listed 158, noFutureDeadline 69, noOrganiserLink 6, linkNotVerified 40, published 43
+- interreg.eu calls for projects (Interact / keep.eu), linked to each programme's call page: OK · listed 22, noFutureDeadline 0, linkNotVerified 1, published 21
 - EEA and Norway Grants open calls (eeagrants.org, Financial Mechanism Office): OK · listed 0, noFutureDeadline 0, linkNotVerified 0, published 0
 - ERA-LEARN call calendar (European partnerships' joint calls): OK · listed 32, horizonTopic 9, noFutureDeadline 14, linkNotVerified 0, published 9
 - UKRI Funding Finder (ukri.org): OK · listed 123, inviteOnly 1, noFutureDeadline 56, published 66
@@ -20,23 +20,23 @@
 - Science Fund of the Republic of Serbia (Fond za nauku): OK · listed 6, notFundingCall 0, read 6, pageUnavailable 0, closed 0, noDeadline 0, pastDeadline 6, published 0
 
 - Dropped at build: 2
-- Duplicates across sources removed: 9 (EIT-seedbed-venture-catalyst-call-startups; FSTP-16961; FSTP-16962; FSTP-17237; FSTP-17238; FSTP-16641; FSTP-17101; FSTP-17044; FSTP-17002)
-- Published: 602
+- Duplicates across sources removed: 10 (EIT-seedbed-venture-catalyst-call-startups; FSTP-16961; FSTP-16962; FSTP-17237; FSTP-17238; FSTP-17239; FSTP-16641; FSTP-17101; FSTP-17044; FSTP-17002)
+- Published: 606
 - Calls with an unreviewed participation restriction (non-EU set to 'check'): 0
-- Changes since the previous import: 0 new, 0 changed, 0 closed
+- Changes since the previous import: 6 new, 3 changed, 2 closed
 
 ## Calls by programme
-- HORIZON: 323
+- HORIZON: 322
 - UKRI: 66
 - ERASMUS: 59
 - OTHER: 34
-- INTERREG: 22
 - CREA: 22
+- INTERREG: 21
 - DIGITAL: 20
 - EIT: 14
+- CERV: 13
 - PARTNERSHIPS: 9
 - EDF: 8
-- CERV: 7
 - EURATOM: 4
 - ESA: 4
 - JUST: 3
@@ -47,10 +47,10 @@
 - SMP: 1
 
 ## Eligibility answers (calls × countries)
-- N: 4491
-- P: 763
-- C: 4566
-- Y: 16668
+- C: 4522
+- N: 4504
+- P: 760
+- Y: 16878
 
 ## Calls with call-specific country rules
 - HORIZON-EIC-2026-DEFENCE-01

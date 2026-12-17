@@ -127,7 +127,7 @@ await t("documents: the statute first, then registration, reports; the organisat
 
 // ---------- 4. basics suggested before the reading ----------
 await t("basics: name from the statute (Latin, Cyrillic, title in the genitive, English), type and country; the website as a fallback", () => {
-  assert.deepEqual(suggestBasics({ statute: "STATUT UDRUŽENJA „ZELENI MOST“\nNaziv Udruženja je: Udruženje Zeleni most.\nUdruženje deluje na teritoriji Republike Srbije." }), { name: "Udruženje Zeleni most", nameFrom: "statute", country: "RS", countryFrom: "statute", orgType: "ngo" });
+  assert.deepEqual(suggestBasics({ statute: "STATUT UDRUŽENJA „ZELENI MOST“\nNaziv Udruženja je: Udruženje Zeleni most.\nUdruženje deluje na teritoriji Republike Srbije." }), { name: "Udruženje Zeleni most", nameFrom: "statute", country: "RS", countryFrom: "statute", orgType: "ngo", otherNames: [] });
   assert.equal(suggestBasics({ statute: "Назив удружења гласи: „Новосадски хуманитарни центар“" }).name, "Novosadski humanitarni centar");
   const f = suggestBasics({ statute: "STATUT FONDACIJE ZA RAZVOJ ZAJEDNICE\nČlan 1" });
   assert.deepEqual([f.name, f.orgType], ["Fondacija za razvoj zajednice", "foundation"]);
@@ -135,6 +135,18 @@ await t("basics: name from the statute (Latin, Cyrillic, title in the genitive, 
   const w = suggestBasics({ statute: "", site: { siteName: "", title: "NSHC", country: "HR" } });
   assert.deepEqual([w.name, w.nameFrom, w.country, w.countryFrom], ["NSHC", "website", "HR", "website"], "an abbreviation stays as written");
   assert.equal(latinOf("Ђурђевдан Џ"), "Đurđevdan Dž");
+});
+await t("basics: a real statute layout (Cyrillic, title over three lines, research named before the legal form): name, type ngo, short and English names offered", () => {
+  const st = "У складу са одредбама Закона о удружењима усвојен је Статут\n\nСТАТУТ\nудружења\n„Плава река В2“\nЧлан 1.\nУдружење „Плава река В2” (у даљем тексту: ПРВ) је невладино и непрофитно удружење. Циљ је истраживачки рад и образовање.\nНазив и седиште\nПун назив удружења је: Плава река В2.\nСкраћени назив је: ПРВ.\nПун назив удружења на енглеском језику је: Blue River V2, док је скраћени назив BRV.\nУдружење делује на територији Републике Србије.";
+  const b = suggestBasics({ statute: st });
+  assert.deepEqual([b.name, b.orgType, b.country], ["Plava reka V2", "ngo", "RS"]);
+  assert.deepEqual(b.otherNames, ["PRV", "Blue River V2"]);
+});
+await t("documents: a file address without an extension on a download host counts when its link names a statute or report; a page link does not", () => {
+  const h = `<a href="https://downloads.udruzenje-v2.example.org/Izvestaji/statut">Statut udruženja</a><a href="https://downloads.udruzenje-v2.example.org/Izvestaji/ir2021">Godišnji izveštaj 2021</a>
+    <a href="/rs/izvestaji-i-dokumenti">Izveštaji i dokumenti</a><a href="https://downloads.udruzenje-v2.example.org/misc/logo">Logo</a>`;
+  const docs = documentLinks(h, new URL("https://www.udruzenje-v2.example.org/")).map((d) => d.u.split("/").pop());
+  assert.deepEqual(docs, ["statut", "ir2021"]);
 });
 await t("basics: the website's start page (site-identity) gives its name, registration number and country; signed in only; limited", async () => {
   const h = `<html><head><title>Zeleni most – udruženje</title><meta property="og:site_name" content="Udruženje Zeleni most"></head><body><footer>Udruženje Zeleni most, Matični broj: 28123456, PIB 101234567</footer></body></html>`;

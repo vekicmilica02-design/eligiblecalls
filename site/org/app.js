@@ -1,6 +1,6 @@
 // Organization Intelligence: the organisation dashboard of Eligible Calls.
 // Uses the page's loaded data through window.EC (index.html) and the API under /api/.
-import { trustOfRecord, FIELDS, FIELD, ORG_TYPES, TARGET_GROUPS, SCOPES, EXPERIENCE, completeness, metaStatus, untrustedFields, trustedProfile, statusOf, legacyReview, legacyReviewFields, checkState, currentChecks, splitNames, otherNameOk } from "./schema.js";
+import { trustOfRecord, FIELDS, FIELD, ORG_TYPES, TARGET_GROUPS, SCOPES, EXPERIENCE, completeness, metaStatus, untrustedFields, trustedProfile, statusOf, legacyReview, legacyReviewFields, checkState, currentChecks, splitNames, otherNameOk, CORE_FIELDS } from "./schema.js";
 import { assessAll, assess, buildDF, band, scoreTier, STATUS_ORDER, DEFAULT_WEIGHTS, HIGH, isHigh, mandatorySummary, setGlossary, glossaryVersion, reconcileAiCountry, listEntry, isEU } from "./rules.js";
 import { TEXT_FIELDS, textHash, estTokens, nonStandardSerbian, serbianLexFix } from "./lang.js";
 import { rubricFor, rubricStatus, erasmusYear } from "./rubric.js";
@@ -9,7 +9,7 @@ import { templateFor, tplOf, unitsOf, checkDraft, documentModel, factsText, ERAS
 import { makeProjects } from "./projects.js";
 import { CLIENT_VERSION, GATE_POLICY_PAGE } from "./version.js";
 import { valueHash } from "./canon.js";
-import { reviewModel, sourcesToDecide, interviewPlan, websiteFromEmail, ot, sameValue as obSame, suggestBasics } from "./onboard.js";
+import { reviewModel, sourcesToDecide, interviewPlan, websiteFromEmail, ot, sameValue as obSame, suggestBasics, groupSources, oneLanguage } from "./onboard.js";
 import { REGION } from "./geo.js";
 import { ideaIn as ideaInRaw, evalIn as evalInRaw, ideaTexts, evalTexts, applyIdeaTexts, applyEvalTexts } from "./content.js";
 
@@ -323,7 +323,7 @@ const S = {
     admFree: "Free idea generations per user", admDaysDefault: "Default days of access (empty = until revoked)",
     admPlan: "Plan", admPlanId: "Code", admPlanName: "Name", admPlanPrice: "Price (as shown)", admPricePh: "e.g. 49 EUR per year", admPlanDesc: "Description", admAddPlan: "+ Add plan",
     admPay: "Payment instructions shown after a request (bank account, reference format)",
-    errors: { document_not_read: "Read and check this document first (on the Documents page, or with “Read and check” here).", no_attested_sentences: "No sentence of the chosen sources is allowed yet. Choose the sentences the assistant may use (assistant sources) or allow a value's sentence on the Documents page.", website_not_read: "Read the website first (Documents page, “Read a website”); then decide on that reading.", not_attestable: "This sentence cannot be allowed: it is not one sentence of this reading that is about your organisation.", one_sentence: "Allow one whole sentence at a time.", unsupported_answer: "This answer is not supported by the sentences it was written from; edit it into your own text or ask again.", assistant_text: "This text comes from an assistant answer: confirm the answer itself, or write your own text.", idempotency_key_reused: "This request was already used for something else; try again.", role_changed: "Your role in this organisation changed; nothing was saved.", stale_artifact: "This was made before the trust update; generate it again.", identity_review: "Your organisation's identity details changed: decide again whether this document is about your organisation.", run_closed: "This reading of the document is already finished. Upload the document again.", part_already_read: "This part of the document was already read.", run_other_document: "This part does not belong to the document being read. Upload the document again.", run_part_count: "This part does not belong to the document being read. Upload the document again.", bad_run: "This part does not belong to the document being read. Upload the document again.", run_busy: "Another part was saved at the same time. Try again.", document_incomplete: "Not every part of this document was read (the upload was interrupted). Upload the document again.", conflict_confirm_individually: "This value comes from a part of a document about another organisation. Confirm it on its own, with its own button.", not_decided: "Decide first whether this document is about your organisation.", no_sources: "Add a document or a website address first.", org_changed: "The organisation changed while the question was being answered. Ask again here; nothing from the other organisation is shown.", no_confirmed_sources: "None of the selected sources is confirmed as your organisation's own. Confirm them under “Sources the assistant uses”.", no_own_sentences: "The selected passages are about another organisation, or do not show clearly which organisation they are about, so they were not sent to the assistant.", assist_limit: "Your organisation has used today's profile assistant answers. They reset at midnight UTC.", no_official_text: "There is no official text for an AI check of this call.", no_criteria: "The award criteria of this call are not in our data, so the idea cannot be evaluated here.", too_many_reports: "This organisation has reached 200 saved reports. Delete older ones first.", too_large: "This report is too large to save.", premium_required: "This needs premium access. See Premium access on the Project Generator page.", no_open_request: "There is no open access request. Request access first.", signin: "Please sign in.", role: "Your role does not allow this.", not_found: "Not found, or you do not have access.", email: "Enter a valid e-mail address.", terms: "Please accept the privacy notice.", verification: "The bot check failed. Reload the page and try again.", too_many: "Too many requests for today. Try again tomorrow.", email_unavailable: "Sign-in e-mails cannot be sent right now.", ai_user_limit: "You have used today's AI actions. They reset at midnight UTC.", ai_resting: "The AI allowance for today is used up. It resets at midnight UTC.", ai_busy: "The AI service is busy. Try again in a minute.", ai_unavailable: "The AI service did not answer. Try again later.", ai_bad_answer: "The AI answer could not be read. Try again.", not_below: "This idea is not below the threshold, so it is not revised.", revision_limit: "This idea has already been revised twice. Generate a new idea for the call instead.", url_invalid: "Enter a public web address (https://…).", robots_disallow: "The site's robots.txt does not allow automated reading of this page.", page_unavailable: "The page could not be opened.", pdf_upload_instead: "This address is a PDF: download it and upload it as a document.", unsupported_type: "This address is not a web page.", page_empty: "No readable text on this page.", text_too_short: "Too little text to analyse.", last_owner: "An organisation needs at least one owner.", transfer_ownership: "Make another member owner of your shared organisations first.", version_conflict: "Someone else saved the profile in the meantime.", too_many_orgs: "You have reached the number of organisations per account.", google_off: "Google sign-in is not set up on this site yet.", google_cancelled: "Google sign-in was cancelled.", google_state: "The sign-in took too long or was opened in another tab. Please try again.", google_failed: "Google sign-in failed. Please try again.", google_unverified: "Google has not verified this e-mail address.", email_login_off: "Sign-in by e-mail link is not available.", server_error: "Something went wrong on the server.", csrf: "The request was blocked as cross-site. Reload the page.", db_unavailable: "The database is not connected.", network: "No connection to the server.", ideas_limit: "Your organisation has used today's idea generations. Try again tomorrow.", no_calls: "None of the selected calls is open to your organisation.", profile_incomplete: "Complete the profile first: name, type, country and a description.", data_unavailable: "The call data could not be read. Try again later." },
+    errors: { document_not_read: "Read and check this document first (on the Documents page, or with “Read and check” here).", no_attested_sentences: "No sentence of the chosen sources is allowed yet. Choose the sentences the assistant may use (assistant sources) or allow a value's sentence on the Documents page.", website_not_read: "Read the website first (Documents page, “Read a website”); then decide on that reading.", not_attestable: "This sentence cannot be allowed: it is not one sentence of this reading that is about your organisation.", one_sentence: "Allow one whole sentence at a time.", unsupported_answer: "This answer is not supported by the sentences it was written from; edit it into your own text or ask again.", assistant_text: "This text comes from an assistant answer: confirm the answer itself, or write your own text.", idempotency_key_reused: "This request was already used for something else; try again.", role_changed: "Your role in this organisation changed; nothing was saved.", stale_artifact: "This was made before the trust update; generate it again.", identity_review: "Your organisation's identity details changed: decide again whether this document is about your organisation.", run_closed: "This reading of the document is already finished. Upload the document again.", part_already_read: "This part of the document was already read.", run_other_document: "This part does not belong to the document being read. Upload the document again.", run_part_count: "This part does not belong to the document being read. Upload the document again.", bad_run: "This part does not belong to the document being read. Upload the document again.", run_busy: "Another part was saved at the same time. Try again.", document_incomplete: "Not every part of this document was read (the upload was interrupted). Upload the document again.", conflict_confirm_individually: "This value comes from a part of a document about another organisation. Confirm it on its own, with its own button.", not_decided: "Decide first whether this document is about your organisation.", no_sources: "Add a document or a website address first.", org_changed: "The organisation changed while the question was being answered. Ask again here; nothing from the other organisation is shown.", no_confirmed_sources: "None of the selected sources is confirmed as your organisation's own. Confirm them under “Sources the assistant uses”.", no_own_sentences: "The selected passages are about another organisation, or do not show clearly which organisation they are about, so they were not sent to the assistant.", assist_limit: "Your organisation has used today's profile assistant answers. They reset at midnight UTC.", no_official_text: "There is no official text for an AI check of this call.", no_criteria: "The award criteria of this call are not in our data, so the idea cannot be evaluated here.", too_many_reports: "This organisation has reached 200 saved reports. Delete older ones first.", too_large: "This report is too large to save.", premium_required: "This needs premium access. See Premium access on the Project Generator page.", no_open_request: "There is no open access request. Request access first.", signin: "Please sign in.", role: "Your role does not allow this.", not_found: "Not found, or you do not have access.", email: "Enter a valid e-mail address.", terms: "Please accept the privacy notice.", verification: "The bot check failed. Reload the page and try again.", too_many: "Too many requests for today. Try again tomorrow.", email_unavailable: "Sign-in e-mails cannot be sent right now.", ai_user_limit: "You have used today's AI actions. They reset at midnight UTC.", ai_resting: "The AI allowance for today is used up. It resets at midnight UTC.", ai_busy: "The AI service is busy. Try again in a minute.", ai_unavailable: "The AI service did not answer. Try again later.", ai_bad_answer: "The AI answer could not be read. Try again.", not_below: "This idea is not below the threshold, so it is not revised.", revision_limit: "This idea has already been revised twice. Generate a new idea for the call instead.", url_invalid: "Enter a public web address (https://…).", robots_disallow: "The site's robots.txt does not allow automated reading of this page.", page_unavailable: "The page could not be opened.", pdf_upload_instead: "This address is a PDF: download it and upload it as a document.", unsupported_type: "This address is not a web page.", page_empty: "No readable text on this page.", text_too_short: "Too little text to analyse.", last_owner: "An organisation needs at least one owner.", transfer_ownership: "Make another member owner of your shared organisations first.", version_conflict: "Someone else saved the profile in the meantime.", too_many_orgs: "You have reached the number of organisations per account.", google_off: "Google sign-in is not set up on this site yet.", google_cancelled: "Google sign-in was cancelled.", google_state: "The sign-in took too long or was opened in another tab. Please try again.", google_failed: "Google sign-in failed. Please try again.", google_unverified: "Google has not verified this e-mail address.", email_login_off: "Sign-in by e-mail link is not available.", server_error: "Something went wrong on the server.", setup_allowance_used: "Today's setup allowance for this organisation is used. The rest is read tomorrow; your daily AI actions are not used.", csrf: "The request was blocked as cross-site. Reload the page.", db_unavailable: "The database is not connected.", network: "No connection to the server.", ideas_limit: "Your organisation has used today's idea generations. Try again tomorrow.", no_calls: "None of the selected calls is open to your organisation.", profile_incomplete: "Complete the profile first: name, type, country and a description.", data_unavailable: "The call data could not be read. Try again later." },
   },
   sr: {
     title: "Analiza organizacije", orgSwitch: "Organizacija", lede: "Profil vaše organizacije, proveren u odnosu na sve otvorene pozive na Eligible Calls.",
@@ -625,7 +625,7 @@ const S = {
     admFree: "Besplatnih generisanja ideja po korisniku", admDaysDefault: "Podrazumevano dana pristupa (prazno = do opoziva)",
     admPlan: "Paket", admPlanId: "Šifra", admPlanName: "Naziv", admPlanPrice: "Cena (kako se prikazuje)", admPricePh: "npr. 49 EUR godišnje", admPlanDesc: "Opis", admAddPlan: "+ Dodaj paket",
     admPay: "Uputstvo za uplatu prikazano posle zahteva (račun, format poziva na broj)",
-    errors: { document_not_read: "Prvo pročitajte i proverite ovaj dokument (na strani Dokumenti ili dugmetom „Pročitaj i proveri“ ovde).", no_attested_sentences: "Nijedna rečenica izabranih izvora još nije dozvoljena. Izaberite rečenice koje asistent sme da koristi (izvori asistenta) ili dozvolite rečenicu neke vrednosti na strani Dokumenti.", website_not_read: "Prvo pročitajte veb-sajt (strana Dokumenti, „Pročitaj veb-sajt“), pa odlučite o tom čitanju.", not_attestable: "Ova rečenica ne može da se dozvoli: nije jedna rečenica ovog čitanja koja se odnosi na vašu organizaciju.", one_sentence: "Dozvolite jednu celu rečenicu odjednom.", unsupported_answer: "Ovaj odgovor nije potkrepljen rečenicama iz kojih je napisan; izmenite ga u svoj tekst ili pitajte ponovo.", assistant_text: "Ovaj tekst potiče iz odgovora asistenta: potvrdite sam odgovor ili napišite svoj tekst.", idempotency_key_reused: "Ovaj zahtev je već iskorišćen za nešto drugo; pokušajte ponovo.", role_changed: "Vaša uloga u organizaciji je promenjena; ništa nije sačuvano.", stale_artifact: "Ovo je napravljeno pre ažuriranja pouzdanosti; generišite ponovo.", identity_review: "Podaci o identitetu vaše organizacije su promenjeni: odlučite ponovo da li se ovaj dokument odnosi na vašu organizaciju.", run_closed: "Ovo čitanje dokumenta je već završeno. Otpremite dokument ponovo.", part_already_read: "Ovaj deo dokumenta je već pročitan.", run_other_document: "Ovaj deo ne pripada dokumentu koji se čita. Otpremite dokument ponovo.", run_part_count: "Ovaj deo ne pripada dokumentu koji se čita. Otpremite dokument ponovo.", bad_run: "Ovaj deo ne pripada dokumentu koji se čita. Otpremite dokument ponovo.", run_busy: "Drugi deo je sačuvan u isto vreme. Pokušajte ponovo.", document_incomplete: "Nisu pročitani svi delovi ovog dokumenta (otpremanje je prekinuto). Otpremite dokument ponovo.", conflict_confirm_individually: "Ova vrednost potiče iz dela dokumenta o drugoj organizaciji. Potvrdite je posebno, njenim dugmetom.", not_decided: "Prvo odlučite da li se ovaj dokument odnosi na vašu organizaciju.", no_sources: "Prvo dodajte dokument ili adresu veb-sajta.", org_changed: "Organizacija se promenila dok je odgovor bio u pripremi. Pitajte ponovo ovde; ništa od druge organizacije se ne prikazuje.", no_confirmed_sources: "Nijedan izabrani izvor nije potvrđen kao izvor vaše organizacije. Potvrdite ih pod „Izvori koje asistent koristi“.", no_own_sentences: "Izabrani odlomci se odnose na drugu organizaciju, ili se iz njih ne vidi jasno na koju se organizaciju odnose, pa nisu poslati asistentu.", assist_limit: "Vaša organizacija je danas iskoristila odgovore asistenta za profil. Obnavljaju se u ponoć po UTC.", no_official_text: "Za ovaj poziv nema zvaničnog teksta za AI proveru.", no_criteria: "Kriterijumi za dodelu ovog poziva nisu u našim podacima, pa ideja ovde ne može da se oceni.", too_many_reports: "Organizacija je dostigla 200 sačuvanih izveštaja. Prvo obrišite starije.", too_large: "Izveštaj je prevelik za čuvanje.", premium_required: "Za ovo je potreban premium pristup. Pogledajte Premium pristup na strani Generator projekata.", no_open_request: "Nema otvorenog zahteva za pristup. Prvo zatražite pristup.", signin: "Prijavite se.", role: "Vaša uloga to ne dozvoljava.", not_found: "Nije pronađeno ili nemate pristup.", email: "Unesite ispravnu e-mail adresu.", terms: "Prihvatite obaveštenje o privatnosti.", verification: "Provera zaštite od botova nije uspela. Osvežite stranicu i pokušajte ponovo.", too_many: "Previše zahteva za danas. Pokušajte sutra.", email_unavailable: "E-mail za prijavu trenutno ne može da se pošalje.", ai_user_limit: "Iskoristili ste današnje AI akcije. Obnavljaju se u ponoć po UTC.", ai_resting: "Današnja AI kvota je potrošena. Obnavlja se u ponoć po UTC.", ai_busy: "AI servis je zauzet. Pokušajte za minut.", ai_unavailable: "AI servis nije odgovorio. Pokušajte kasnije.", ai_bad_answer: "Odgovor AI modela nije moguće pročitati. Pokušajte ponovo.", not_below: "Ova ideja nije ispod praga, pa se ne dorađuje.", revision_limit: "Ova ideja je već dva puta dorađena. Umesto toga generišite novu ideju za ovaj poziv.", url_invalid: "Unesite javnu veb-adresu (https://…).", robots_disallow: "robots.txt ovog sajta ne dozvoljava automatsko čitanje stranice.", page_unavailable: "Stranicu nije moguće otvoriti.", pdf_upload_instead: "Ova adresa je PDF: preuzmite ga i otpremite kao dokument.", unsupported_type: "Ova adresa nije veb-stranica.", page_empty: "Na stranici nema čitljivog teksta.", text_too_short: "Premalo teksta za analizu.", last_owner: "Organizacija mora imati bar jednog vlasnika.", transfer_ownership: "Prvo dodelite ulogu vlasnika drugom članu zajedničkih organizacija.", version_conflict: "Neko drugi je u međuvremenu sačuvao profil.", too_many_orgs: "Dostigli ste broj organizacija po nalogu.", google_off: "Prijava preko Google naloga još nije podešena na ovom sajtu.", google_cancelled: "Prijava preko Google naloga je otkazana.", google_state: "Prijava je trajala predugo ili je otvorena u drugoj kartici. Pokušajte ponovo.", google_failed: "Prijava preko Google naloga nije uspela. Pokušajte ponovo.", google_unverified: "Google nije potvrdio ovu e-mail adresu.", email_login_off: "Prijava linkom preko e-pošte nije dostupna.", server_error: "Greška na serveru.", csrf: "Zahtev je blokiran jer dolazi sa drugog sajta. Osvežite stranicu.", db_unavailable: "Baza podataka nije povezana.", network: "Nema veze sa serverom.", ideas_limit: "Vaša organizacija je danas iskoristila dozvoljeni broj generisanja ideja. Pokušajte sutra.", no_calls: "Nijedan izabrani poziv nije otvoren za vašu organizaciju.", profile_incomplete: "Prvo dopunite profil: naziv, vrsta organizacije, država i opis.", data_unavailable: "Podaci o pozivima nisu mogli da se učitaju. Pokušajte kasnije." },
+    errors: { document_not_read: "Prvo pročitajte i proverite ovaj dokument (na strani Dokumenti ili dugmetom „Pročitaj i proveri“ ovde).", no_attested_sentences: "Nijedna rečenica izabranih izvora još nije dozvoljena. Izaberite rečenice koje asistent sme da koristi (izvori asistenta) ili dozvolite rečenicu neke vrednosti na strani Dokumenti.", website_not_read: "Prvo pročitajte veb-sajt (strana Dokumenti, „Pročitaj veb-sajt“), pa odlučite o tom čitanju.", not_attestable: "Ova rečenica ne može da se dozvoli: nije jedna rečenica ovog čitanja koja se odnosi na vašu organizaciju.", one_sentence: "Dozvolite jednu celu rečenicu odjednom.", unsupported_answer: "Ovaj odgovor nije potkrepljen rečenicama iz kojih je napisan; izmenite ga u svoj tekst ili pitajte ponovo.", assistant_text: "Ovaj tekst potiče iz odgovora asistenta: potvrdite sam odgovor ili napišite svoj tekst.", idempotency_key_reused: "Ovaj zahtev je već iskorišćen za nešto drugo; pokušajte ponovo.", role_changed: "Vaša uloga u organizaciji je promenjena; ništa nije sačuvano.", stale_artifact: "Ovo je napravljeno pre ažuriranja pouzdanosti; generišite ponovo.", identity_review: "Podaci o identitetu vaše organizacije su promenjeni: odlučite ponovo da li se ovaj dokument odnosi na vašu organizaciju.", run_closed: "Ovo čitanje dokumenta je već završeno. Otpremite dokument ponovo.", part_already_read: "Ovaj deo dokumenta je već pročitan.", run_other_document: "Ovaj deo ne pripada dokumentu koji se čita. Otpremite dokument ponovo.", run_part_count: "Ovaj deo ne pripada dokumentu koji se čita. Otpremite dokument ponovo.", bad_run: "Ovaj deo ne pripada dokumentu koji se čita. Otpremite dokument ponovo.", run_busy: "Drugi deo je sačuvan u isto vreme. Pokušajte ponovo.", document_incomplete: "Nisu pročitani svi delovi ovog dokumenta (otpremanje je prekinuto). Otpremite dokument ponovo.", conflict_confirm_individually: "Ova vrednost potiče iz dela dokumenta o drugoj organizaciji. Potvrdite je posebno, njenim dugmetom.", not_decided: "Prvo odlučite da li se ovaj dokument odnosi na vašu organizaciju.", no_sources: "Prvo dodajte dokument ili adresu veb-sajta.", org_changed: "Organizacija se promenila dok je odgovor bio u pripremi. Pitajte ponovo ovde; ništa od druge organizacije se ne prikazuje.", no_confirmed_sources: "Nijedan izabrani izvor nije potvrđen kao izvor vaše organizacije. Potvrdite ih pod „Izvori koje asistent koristi“.", no_own_sentences: "Izabrani odlomci se odnose na drugu organizaciju, ili se iz njih ne vidi jasno na koju se organizaciju odnose, pa nisu poslati asistentu.", assist_limit: "Vaša organizacija je danas iskoristila odgovore asistenta za profil. Obnavljaju se u ponoć po UTC.", no_official_text: "Za ovaj poziv nema zvaničnog teksta za AI proveru.", no_criteria: "Kriterijumi za dodelu ovog poziva nisu u našim podacima, pa ideja ovde ne može da se oceni.", too_many_reports: "Organizacija je dostigla 200 sačuvanih izveštaja. Prvo obrišite starije.", too_large: "Izveštaj je prevelik za čuvanje.", premium_required: "Za ovo je potreban premium pristup. Pogledajte Premium pristup na strani Generator projekata.", no_open_request: "Nema otvorenog zahteva za pristup. Prvo zatražite pristup.", signin: "Prijavite se.", role: "Vaša uloga to ne dozvoljava.", not_found: "Nije pronađeno ili nemate pristup.", email: "Unesite ispravnu e-mail adresu.", terms: "Prihvatite obaveštenje o privatnosti.", verification: "Provera zaštite od botova nije uspela. Osvežite stranicu i pokušajte ponovo.", too_many: "Previše zahteva za danas. Pokušajte sutra.", email_unavailable: "E-mail za prijavu trenutno ne može da se pošalje.", ai_user_limit: "Iskoristili ste današnje AI akcije. Obnavljaju se u ponoć po UTC.", ai_resting: "Današnja AI kvota je potrošena. Obnavlja se u ponoć po UTC.", ai_busy: "AI servis je zauzet. Pokušajte za minut.", ai_unavailable: "AI servis nije odgovorio. Pokušajte kasnije.", ai_bad_answer: "Odgovor AI modela nije moguće pročitati. Pokušajte ponovo.", not_below: "Ova ideja nije ispod praga, pa se ne dorađuje.", revision_limit: "Ova ideja je već dva puta dorađena. Umesto toga generišite novu ideju za ovaj poziv.", url_invalid: "Unesite javnu veb-adresu (https://…).", robots_disallow: "robots.txt ovog sajta ne dozvoljava automatsko čitanje stranice.", page_unavailable: "Stranicu nije moguće otvoriti.", pdf_upload_instead: "Ova adresa je PDF: preuzmite ga i otpremite kao dokument.", unsupported_type: "Ova adresa nije veb-stranica.", page_empty: "Na stranici nema čitljivog teksta.", text_too_short: "Premalo teksta za analizu.", last_owner: "Organizacija mora imati bar jednog vlasnika.", transfer_ownership: "Prvo dodelite ulogu vlasnika drugom članu zajedničkih organizacija.", version_conflict: "Neko drugi je u međuvremenu sačuvao profil.", too_many_orgs: "Dostigli ste broj organizacija po nalogu.", google_off: "Prijava preko Google naloga još nije podešena na ovom sajtu.", google_cancelled: "Prijava preko Google naloga je otkazana.", google_state: "Prijava je trajala predugo ili je otvorena u drugoj kartici. Pokušajte ponovo.", google_failed: "Prijava preko Google naloga nije uspela. Pokušajte ponovo.", google_unverified: "Google nije potvrdio ovu e-mail adresu.", email_login_off: "Prijava linkom preko e-pošte nije dostupna.", server_error: "Greška na serveru.", setup_allowance_used: "Današnji dodatak za podešavanje ove organizacije je iskorišćen. Ostatak se čita sutra; vaše dnevne AI radnje se ne koriste.", csrf: "Zahtev je blokiran jer dolazi sa drugog sajta. Osvežite stranicu.", db_unavailable: "Baza podataka nije povezana.", network: "Nema veze sa serverom.", ideas_limit: "Vaša organizacija je danas iskoristila dozvoljeni broj generisanja ideja. Pokušajte sutra.", no_calls: "Nijedan izabrani poziv nije otvoren za vašu organizaciju.", profile_incomplete: "Prvo dopunite profil: naziv, vrsta organizacije, država i opis.", data_unavailable: "Podaci o pozivima nisu mogli da se učitaju. Pokušajte kasnije." },
   },
 };
 const T = (k, ...a) => { const v = k.split(".").reduce((o, x) => (o ? o[x] : undefined), S[L()]) ?? k.split(".").reduce((o, x) => (o ? o[x] : undefined), S.en); return typeof v === "function" ? v(...a) : v ?? k; };
@@ -2216,7 +2216,10 @@ window.addEventListener("hashchange", () => setTimeout(jobDraw, 0));
 // f: a File chosen by the member, or {name, text} of a document already kept in this browser (read again, no file needed).
 // Returns the job ({done} or {err, text}), so a caller (the quick setup's website documents) can show the outcome next to
 // its own button and offer a retry.
-async function runDocJob(f) {
+// opts (Quick setup, December 2026): setup: read with the organisation's setup allowance, never the member's daily
+// actions (the server refuses with setup_allowance_used instead); maxParts: read at most this many parts (the first
+// ones); oneLanguage: a document that repeats itself in another language is read in one language (site/org/onboard.js).
+async function runDocJob(f, opts = {}) {
   const org = ST.org, orgId = org.id;
   const j = JOB.cur = { orgId, orgName: (org.profile && org.profile.name) || org.name || "", name: f.name, state: "reading", text: f.name, pct: null };
   const say = (t, st = "reading", pct = null) => { Object.assign(j, { text: t, state: st, pct }); if (JOB.cur === j) jobDraw(); };
@@ -2224,10 +2227,15 @@ async function runDocJob(f) {
   say(f.name, "reading");
   try {
     const doc = typeof f.text === "string" && !(f instanceof Blob) ? { text: f.text, ocrPages: 0, lowConf: 0 } : await readDocument(f, say);
-    const text = doc.text.replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
-    if (text.replace(/\s/g, "").length < 80) { j.err = true; say(T(doc.ocrPages ? "ocrEmpty" : "scanned"), "failed"); return j; }
-    ldocPut(orgId, f.name, text);   // kept in this browser for the profile assistant (never sent for storage)
-    const parts = splitText(text);
+    const full = doc.text.replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+    if (full.replace(/\s/g, "").length < 80) { j.err = true; say(T(doc.ocrPages ? "ocrEmpty" : "scanned"), "failed"); return j; }
+    ldocPut(orgId, f.name, full);   // kept in this browser for the profile assistant (never sent for storage)
+    const ol = opts.oneLanguage ? oneLanguage(full) : { text: full, dropped: [] };
+    const text = ol.text;
+    j.lang = ol.dropped.length ? ol.lang : null;
+    let parts = splitText(text);
+    j.partsAll = parts.length;
+    if (opts.maxParts && parts.length > opts.maxParts) { const cov = parts.slice(0, opts.maxParts).join("").length; parts = parts.slice(0, opts.maxParts); parts.covered = cov; }
     let last = null, runId = null, cached = 0;
     const left = ST.me && ST.me.ai ? ST.me.ai.left : null;
     const warn = left !== null && left < parts.length ? " " + T("docNeeds", parts.length, left) : "";
@@ -2236,7 +2244,7 @@ async function runDocJob(f) {
       // The AI providers' per-minute limits are shared by every request: when all of them are reached
       // (ai_busy), wait and send the same part again, at most three times.
       for (let k = 0; ; k++) {
-        try { last = await api("POST", `/orgs/${orgId}/extract`, { sourceName: f.name, text: parts[i], part: i + 1, parts: parts.length, runId, sourceHash: docHash(text) }); break; }
+        try { last = await api("POST", `/orgs/${orgId}/extract`, { sourceName: f.name, text: parts[i], part: i + 1, parts: parts.length, runId, sourceHash: docHash(text), ...(opts.setup ? { setup: true } : {}) }); break; }
         catch (e) {
           // The part was stored but the answer did not arrive (a retry): the server keeps the stored part.
           if (e && e.status === 409 && e.message === "part_already_read" && runId) { last = { id: runId }; break; }
@@ -2245,7 +2253,7 @@ async function runDocJob(f) {
           for (let sec = wait; sec > 0; sec--) { say(T("aiWait", i + 1, parts.length, sec), "analysing", (100 * i) / parts.length); await sleep(1000); }
         }
       }
-      runId = last.id;
+      runId = last.id; j.partsRead = i + 1;
       if (last.cached) { cached++; say(T("partCached", i + 1, parts.length), "analysing", (100 * (i + 1)) / parts.length); }
     }
     // Remediation 12: nothing is applied; the Documents page shows the identity decision and the values to confirm.
@@ -2259,7 +2267,7 @@ async function runDocJob(f) {
       if (location.hash === `#org/${orgId}/documents`) { ST.openRun = runId; refresh(); }
     }
   } catch (e) {
-    j.err = true;
+    j.err = true; j.later = !!(e && e.message === "setup_allowance_used");
     say(e.message === "type" ? T("badType") : e.message === "ocr_unavailable" ? T("ocrUnavailable") : errText(e) + (e && e.message === "ai_user_limit" ? " " + T("docResume") : ""), "failed");
   } finally {
     window.removeEventListener("beforeunload", jobGuard);
@@ -2302,7 +2310,7 @@ afterRender.documents = () => {
   if (file) file.addEventListener("change", () => {
     const f = file.files[0]; file.value = ""; if (!f) return;
     if (docJobBusy()) { opState(document.getElementById("oiProg"), "failed", T("jobBusy")); return; }
-    runDocJob(f);
+    runDocJob(f, { setup: true, oneLanguage: true, maxParts: SETUP_PARTS.upload });
   });
   jobDraw();
   const web = document.getElementById("oiWeb");
@@ -2366,14 +2374,14 @@ function researchHTML(org, webRuns) {
   const latest = webRuns.find((r) => (r.fields && r.fields._key) === "web:" + host) || webRuns[0] || null;
   const suggest = !site && ST.me && ST.me.user ? websiteFromEmail(ST.me.user.email) : null;
   const docs = latest && latest.fields && Array.isArray(latest.fields._docs) ? latest.fields._docs : [];
-  const ob = org.onboarding && org.onboarding.active ? `<p class="fine">${esc(OT("freeReading"))}</p>` : "";
+  const ob = org.onboarding && org.onboarding.active ? `<p class="fine" data-allowance>${esc(OT("freeReading", Math.max(0, +org.onboarding.left || 0)))}</p>` : `<p class="fine" data-allowance>${esc(OT("paidReading"))}</p>`;
   return `${ALL.cur && ALL.cur.orgId === org.id ? `<div class="oi-card" id="obAll">${allInner()}</div>` : ""}<div class="oi-card"><h2>${esc(OT("researchTitle"))}</h2><p>${esc(OT("researchLede"))}</p>${ob}
     ${site ? "" : `<p class="note">${esc(OT("noWebsite"))}</p>`}
     <form id="obWeb" class="ob-form"><div class="fld"><label for="obUrl">${esc(OT("addWebsite"))}</label><input type="url" id="obUrl" placeholder="https://" value="${esc(site)}"></div>
     ${suggest ? `<p class="fine" data-suggest>${esc(OT("websiteHint", suggest))} <button type="button" class="linkbtn" data-usesite="${esc(suggest)}">${esc(OT("useIt"))}</button></p>` : ""}
     <div class="oi-row"><button class="btn" type="submit">${esc(latest ? OT("readAgain") : OT("readWebsite"))}</button></div><div class="op" id="obWebMsg" role="status" aria-live="polite"></div></form>
     ${latest ? `<p class="fine" data-read>${esc(OT("alreadyRead", fmtTime(latest.at)))} <b>${esc(latest.sourceName)}</b></p>` : ""}</div>
-    ${docs.length ? `<div class="oi-card" id="obDocs"><h2>${esc(OT("docsFound"))}</h2><p class="fine">${esc(OT("docsFoundLede"))}</p><ul class="st-list">${docs.map((x) => `<li><b>${esc(x.t || x.u)}</b> <span class="fine">${esc(x.u)}</span><div class="oi-row"><button type="button" class="btn ghost" data-sitedoc="${esc(x.u)}" data-run="${esc(latest.id)}">${esc(OT("readDoc"))}</button><span class="fine" data-dmsg></span></div></li>`).join("")}</ul></div>` : ""}
+    ${docs.length ? `<details class="oi-card" id="obDocs"><summary><b>${esc(OT("docsOther", docs.length))}</b></summary><p class="fine">${esc(OT("docsOtherLede"))}</p><ul class="st-list">${docs.map((x) => `<li><b>${esc(x.t || x.u)}</b> <span class="fine">${esc(x.u)}</span><div class="oi-row"><button type="button" class="btn ghost" data-sitedoc="${esc(x.u)}" data-run="${esc(latest.id)}">${esc(OT("readDoc"))}</button><span class="fine" data-dmsg></span></div></li>`).join("")}</ul></details>` : ""}
     <p class="oi-row"><a class="btn quiet" href="#org/${org.id}/setup/documents">${esc(OT("next"))} →</a></p>`;
 }
 function documentsStepHTML(d) {
@@ -2385,59 +2393,88 @@ function documentsStepHTML(d) {
 }
 // The member's decision on which organisation a source is about (POST /extractions/:id/identity), with the facts the
 // server compared (GET /extractions identity); the page never decides it.
+// Names a source offers to add as the organisation's other names: its legal name when it writes the organisation's name
+// differently, and the abbreviations it defines right after the name. Each is saved only when a member presses its button.
+function nameOffers(r) {
+  const tp = trustedProfile(ST.org.profile), s = (r.identity && r.identity.source) || {};
+  const known = new Set([tp.name, ...splitNames(tp.otherNames || "")].filter(Boolean).map((x) => String(x).trim().toLowerCase()));
+  const differs = ((r.identity && r.identity.reasons) || []).some((x) => x.code === "name_differs" || x.code === "name_similar_only");
+  const addName = differs && typeof s.legalName === "string" && otherNameOk(s.legalName.trim()) && !known.has(s.legalName.trim().toLowerCase()) ? s.legalName.trim() : null;
+  const room = 4 - splitNames(tp.otherNames || "").length;
+  const abbrs = ((r.identity && r.identity.abbreviations) || []).filter((a) => otherNameOk(a) && !known.has(a.toLowerCase()));
+  return [...(addName ? [[addName, OT("addName", addName)]] : []), ...abbrs.map((a) => [a, OT("addAbbr", a)])].slice(0, Math.max(0, room));
+}
+const addNameBox = (offers, r) => (offers.length ? `<div class="ob-addname">${offers.map(([v, label]) => `<button type="button" class="btn ghost" data-addname="${esc(v)}" data-kind="${esc(r.kind)}" data-url="${esc(r.kind === "web" ? r.sourceUrl || "" : "")}">${esc(label)}</button>`).join(" ")}<p class="fine">${esc(OT("addNameNote"))}</p></div>` : "");
 function decideHTML(r) {
   const tp = trustedProfile(ST.org.profile), s = (r.identity && r.identity.source) || {};
   const prof = { legalName: tp.legalName || tp.name, registrationNumber: tp.registrationNumber, registeredOffice: tp.registeredOffice || tp.city, country: tp.country };
   const val = (k, v) => (v ? (k === "country" ? ccName(v) : v) : OT("nothingStated"));
   const rows = ["legalName", "registrationNumber", "registeredOffice", "country"].map((k) => `<tr><td>${esc(T("idn." + k))}</td><td>${esc(val(k, s[k]))}</td><td>${esc(val(k, prof[k]))}</td></tr>`).join("");
-  // The source writes the organisation's name differently and the profile has no registered legal name it contradicts:
-  // the member may add that name as another name of the organisation (a member_declared save of Other names; nothing
-  // else changes, and the source's values still wait for the decision and for confirmation one by one).
-  const known = new Set([tp.name, ...splitNames(tp.otherNames || "")].filter(Boolean).map((x) => String(x).trim().toLowerCase()));
-  const differs = ((r.identity && r.identity.reasons) || []).some((x) => x.code === "name_differs" || x.code === "name_similar_only");
-  const addName = differs && typeof s.legalName === "string" && otherNameOk(s.legalName.trim()) && !known.has(s.legalName.trim().toLowerCase()) ? s.legalName.trim() : null;
-  // abbreviations the source defines right after the organisation's name ("… centar (NSHC)"): offered the same way
-  const room = 4 - splitNames(tp.otherNames || "").length;
-  const abbrs = ((r.identity && r.identity.abbreviations) || []).filter((a) => otherNameOk(a) && !known.has(a.toLowerCase()));
-  const offers = [...(addName ? [[addName, OT("addName", addName)]] : []), ...abbrs.map((a) => [a, OT("addAbbr", a)])].slice(0, Math.max(0, room));
-  const addBox = offers.length ? `<div class="ob-addname">${offers.map(([v, label]) => `<button type="button" class="btn ghost" data-addname="${esc(v)}" data-kind="${esc(r.kind)}" data-url="${esc(r.kind === "web" ? r.sourceUrl || "" : "")}">${esc(label)}</button>`).join(" ")}<p class="fine">${esc(OT("addNameNote"))}</p></div>` : "";
+  // The source writes the organisation's name differently, or defines an abbreviation for it: the member may add that
+  // name as another name of the organisation (a member_declared save of Other names; nothing else changes, and the
+  // source's values still wait for the decision and for confirmation one by one).
+  const addBox = addNameBox(nameOffers(r), r);
   return `<div class="oi-card ob-decide" data-decide="${r.id}"><h3>${esc(OT("src." + (r.kind === "web" ? "web" : "document")))}: ${esc(r.sourceName)}</h3>
     <ul class="idn-r">${((r.identity && r.identity.reasons) || []).map((x) => `<li>${esc(T("idn.r." + x.code, x.profile || "", x.source || ""))}</li>`).join("")}</ul>
     <div class="tw"><table class="oi-t"><thead><tr><th></th><th>${esc(OT("inSource"))}</th><th>${esc(OT("inProfile"))}</th></tr></thead><tbody>${rows}</tbody></table></div>${addBox}
     <div class="oi-row"><button type="button" class="btn" data-obdec="same" data-run="${r.id}">${esc(OT("same"))}</button><button type="button" class="btn ghost" data-obdec="related" data-run="${r.id}">${esc(OT("related"))}</button><button type="button" class="btn ghost" data-obdec="different" data-run="${r.id}">${esc(OT("different"))}</button></div><p class="fine" data-dmsg></p></div>`;
 }
+// Quick setup v3 (December 2026): one value per field is shown (the order of site/org/onboard.js rankOptions), with the
+// sources that state it; the other values sit behind "Other values". Every value is still confirmed on its own.
+const srcLine = (o) => o.sources.map((x) => `<li><span class="ob-src ob-src-${esc(x.kind)}">${esc(OT("src." + x.kind))}</span> ${esc(x.name)}${x.state === "stale" ? ` <span class="fine">· ${esc(OT("staleNote"))}</span>` : ""}
+    ${x.evidence ? `<details><summary>${esc(OT("quote"))}</summary><p class="quote">${esc(x.evidence)}</p></details>` : ""}</li>`).join("");
 function optionHTML(it, o, ed) {
   const f = FIELD[it.field], c = o.confirmClaim;
-  const srcs = o.sources.map((s) => `<li><span class="ob-src ob-src-${esc(s.kind)}">${esc(OT("src." + s.kind))}</span> ${esc(s.name)}${s.state === "stale" ? ` <span class="fine">· ${esc(OT("staleNote"))}</span>` : ""}
-    ${s.evidence ? `<details><summary>${esc(OT("quote"))}</summary><p class="quote">${esc(s.evidence)}</p></details>` : ""}</li>`).join("");
   const replace = !!(it.current && it.current.value !== undefined);
   const act = ed && c ? `<button type="button" class="btn" data-obconfirm="${esc(it.field)}" data-hash="${esc(o.hash)}"${replace ? ' data-replace="1"' : ""}>${esc(replace ? OT("replace") : OT("confirm"))}</button>` : "";
-  return `<div class="ob-opt" data-opt="${esc(o.hash)}"><p class="ob-val">${esc(valueText(f, o.value))}</p><ul class="ob-srcs">${srcs}</ul>${act ? `<div class="oi-row">${act}</div>` : ""}</div>`;
+  const wait = !c && o.needsDecision ? `<p class="fine" data-waitsrc>${esc(OT("waitSource"))}</p>` : "";
+  return `<div class="ob-opt" data-opt="${esc(o.hash)}"><p class="ob-val">${esc(valueText(f, o.value))}</p><p class="fine">${esc(OT("foundIn"))}</p><ul class="ob-srcs">${srcLine(o)}</ul>${wait}${act ? `<div class="oi-row">${act}</div>` : ""}</div>`;
 }
 function itemHTML(it, ed) {
   const f = FIELD[it.field];
   const cur = it.current ? `<p class="fine ob-cur">${esc(OT("current"))} <b>${esc(valueText(f, it.current.value))}</b> <span class="ob-lab ob-lab-${esc(it.current.label)}">${esc(OT("lab." + it.current.label))}</span></p>` : "";
-  const opts = it.options.filter((o) => !o.sameAsCurrent);
-  const body = it.status === "missing" ? `<p class="fine">${esc(OT("missingNote"))}</p>` : it.status === "conflict" ? `<p class="note warn">${esc(OT("conflictNote"))}</p>` : "";
+  const best = it.best ? optionHTML(it, it.best, ed) : "";
+  const others = it.others && it.others.length ? `<details class="ob-others"><summary>${esc(OT("otherValues", it.others.length))}</summary>${it.others.map((o) => optionHTML(it, o, ed)).join("")}</details>` : "";
   const legacy = it.status === "legacy" && ed && it.legacy && it.legacy.confirmable ? `<div class="oi-row"><button type="button" class="btn" data-oblegacy="${esc(it.field)}">${esc(OT("legacyConfirm"))}</button></div>` : "";
-  const rej = it.rejected.length ? `<p class="fine">${esc(OT("rejectedNote", it.rejected.length))}</p>` : "";
   const tools = ed ? `<div class="oi-row ob-tools"><button type="button" class="linkbtn" data-obedit="${esc(it.field)}">${esc(OT("edit"))}</button>${it.status === "skipped" ? `<button type="button" class="linkbtn" data-obunskip="${esc(it.field)}">${esc(OT("unskip"))}</button>` : it.status !== "done" ? `<button type="button" class="linkbtn" data-obskip="${esc(it.field)}">${esc(OT("skip"))}</button>` : ""}</div>` : "";
-  return `<div class="ob-item ob-${esc(it.status)}" data-item="${esc(it.field)}"><div class="ob-h"><b>${esc(nm(f))}</b> <span class="ob-st">${esc(OT("st." + it.status))}</span></div>${cur}${body}${opts.map((o) => optionHTML(it, o, ed)).join("")}${legacy}${rej}${tools}<div class="ob-edit" hidden></div><p class="fine" data-imsg role="status"></p></div>`;
+  return `<div class="ob-item ob-${esc(it.status)}" data-item="${esc(it.field)}"><div class="ob-h"><b>${esc(nm(f))}</b></div>${cur}${best}${others}${legacy}${tools}<div class="ob-edit" hidden></div><p class="fine" data-imsg role="status"></p></div>`;
 }
+// The source question (Quick setup v3): sources that name the organisation as the profile does, and show nothing against
+// it, are asked together; the answer is sent for each of them (one decision per source). Any other source is asked on
+// its own, with its facts (decideHTML).
+function groupHTML(g) {
+  if (!g.together.length) return "";
+  const name = (ST.org.profile && ST.org.profile.name) || ST.org.name || "";
+  // the group's folded list holds each source's facts without its name offers; the offers are shown once, here
+  const seen = new Set(), offers = [];
+  for (const r of g.together) for (const o of nameOffers(r)) if (!seen.has(o[0].toLowerCase())) { seen.add(o[0].toLowerCase()); offers.push([o, r]); }
+  const each = g.together.map((r) => decideHTML(r).replace(/<div class="ob-addname">[\s\S]*?<\/div>/, "")).join("");
+  return `<div class="oi-card ob-group" data-group="${esc(JSON.stringify(g.together.map((r) => r.id)))}"><h2>${esc(OT("groupTitle"))}</h2><p class="fine">${esc(OT("groupLede", name))}</p>
+    <ul class="st-list">${g.together.map((r) => `<li>${esc(OT("src." + (r.kind === "web" ? "web" : "document")))}: <b>${esc(r.sourceName)}</b></li>`).join("")}</ul>
+    ${offers.map(([o, r]) => addNameBox([o], r)).join("")}
+    <div class="oi-row"><button type="button" class="btn" data-obgroup="same">${esc(OT("groupYes"))}</button><button type="button" class="btn ghost" data-obeach>${esc(OT("groupEach"))}</button></div><p class="fine" data-dmsg role="status"></p>
+    <div data-eachlist hidden>${each}</div></div>`;
+}
+const SHOW = new Set(["ready", "conflict", "decide", "legacy"]);
 function reviewHTML(d, ed) {
-  const m = d.model, org = ST.org;
-  const head = `<div class="oi-card"><h2>${esc(OT("reviewTitle"))}</h2><p>${esc(OT("reviewLede"))}</p>
-    <p data-progress><b>${esc(OT("progress", m.essentials.done, m.essentials.total))}</b></p>${meter(100 * m.essentials.done / Math.max(1, m.essentials.total))}
-    <p class="note ${m.ready ? "ok" : "warn"}" data-ready="${m.ready ? 1 : 0}">${esc(m.ready ? OT("readyNote") : OT("notReadyNote"))}</p>${Object.values(m.items).some((i) => i.rejected && i.rejected.length) ? `<p class="fine" data-lefthint>${esc(OT("leftOutHint"))}</p>` : ""}</div>`;
-  const dec = ed && d.decide.length ? `<div class="oi-card"><h2>${esc(OT("decideTitle"))}</h2><p class="fine">${esc(OT("decideLede"))}</p>${d.decide.map(decideHTML).join("")}</div>` : "";
-  const secs = m.sections.map((s) => {
-    const open = s.items.filter((i) => i.status !== "done"), done = s.items.filter((i) => i.status === "done");
-    return `<section class="oi-card ob-sec" data-sec="${esc(s.id)}"><h2>${esc(OT("allSections." + s.id))}</h2>${open.map((i) => itemHTML(i, ed)).join("")}
-      ${done.length ? `<details class="ob-donelist"><summary>${esc(OT("showDone", done.length))}</summary>${done.map((i) => itemHTML(i, ed)).join("")}</details>` : ""}</section>`;
-  }).join("");
+  const m = d.model, org = ST.org, c = completeness(org.profile);
+  const head = `<div class="oi-card"><h2>${esc(OT("reviewTitle"))}</h2><p>${esc(OT("reviewLede3"))}</p>
+    <p data-progress><b>${esc(OT("progress3", c.done, c.total))}</b></p>${meter(c.pct)}
+    <p class="note ${m.ready ? "ok" : "warn"}" data-ready="${m.ready ? 1 : 0}">${esc(m.ready ? OT("readyNote") : OT("notReadyNote"))}</p></div>`;
+  const g = groupSources(d.decide);
+  const dec = ed && d.decide.length ? groupHTML(g) + (g.each.length ? `<div class="oi-card"><h2>${esc(OT("decideTitle"))}</h2><p class="fine">${esc(OT("decideLede"))}</p>${g.each.map(decideHTML).join("")}</div>` : "") : "";
+  const all = Object.values(m.items), order = (ids) => (a, b) => ids.indexOf(a.field) - ids.indexOf(b.field);
+  const fieldIds = FIELDS.map((f) => f.id);
+  const core = all.filter((i) => i.essential && SHOW.has(i.status)).sort(order(CORE_FIELDS));
+  const extra = all.filter((i) => !i.essential && SHOW.has(i.status)).sort(order(fieldIds));
+  const card = (title, items, id) => (items.length ? `<section class="oi-card ob-sec" data-sec="${id}"><h2>${esc(title)}</h2>${items.map((i) => itemHTML(i, ed)).join("")}</section>` : "");
+  const missing = all.filter((i) => i.essential && i.status === "missing").length;
   const plan = interviewPlan(m);
+  const miss = missing ? `<p class="note" data-notfound>${esc(OT("notFound", missing))}${plan.length && ed ? ` <a href="#org/${org.id}/setup/interview">${esc(OT("notFoundGo"))} →</a>` : ""}</p>` : "";
+  const done = all.filter((i) => i.status === "done").sort(order(fieldIds)), skipped = all.filter((i) => i.status === "skipped").sort(order(fieldIds));
+  const rest = (done.length || skipped.length) ? `<div class="oi-card">${done.length ? `<details class="ob-donelist"><summary>${esc(OT("showDone", done.length))}</summary>${done.map((i) => itemHTML(i, ed)).join("")}</details>` : ""}${skipped.length ? `<details class="ob-skiplist"><summary>${esc(OT("showSkipped", skipped.length))}</summary>${skipped.map((i) => itemHTML(i, ed)).join("")}</details>` : ""}</div>` : "";
   const tail = `<p class="oi-row">${plan.length && ed ? `<a class="btn quiet" href="#org/${org.id}/setup/interview">${esc(OT("interviewTitle"))} →</a>` : ""} ${m.ready ? `<a class="btn" href="#org/${org.id}/matching/all">${esc(OT("openMatching"))} →</a>` : ""}</p>`;
-  return head + dec + secs + tail;
+  return head + dec + card(OT("coreTitle"), core, "core") + miss + card(OT("extraTitle"), extra, "extra") + rest + tail;
 }
 function interviewHTML(d) {
   const plan = interviewPlan(d.model), org = ST.org;
@@ -2453,11 +2490,11 @@ function interviewHTML(d) {
 // document is never sent for any organisation but the one it was given for.
 const ALL = { cur: null };
 function allInner() {
-  const A = ALL.cur, st = (x) => (x.state === "ok" ? OT("allOk") : x.state === "busy" ? OT("allBusy") : x.state === "failed" ? OT("allFailed", x.note || "") : OT("allWaiting"));
-  const failed = A.items.some((x) => x.state === "failed");
+  const A = ALL.cur, st = (x) => (x.state === "ok" ? OT("allOk") + (x.note || "") : x.state === "busy" ? OT("allBusy") : x.state === "later" ? OT("allLater") : x.state === "failed" ? OT("allFailed", x.note || "") : OT("allWaiting"));
+  const failed = A.items.some((x) => x.state === "failed"), later = A.items.some((x) => x.state === "later");
   return `<h2>${esc(OT("allTitle"))}</h2>${A.done ? "" : `<p class="fine">${esc(OT("allLede"))}</p>`}
     <ul class="st-list">${A.items.map((x) => `<li class="${x.state === "failed" ? "err" : ""}"><b>${esc(x.label)}</b> <span class="fine">${esc(st(x))}</span></li>`).join("")}</ul>
-    ${A.done ? `<p class="note${failed ? " warn" : ""}">${esc(OT("allDone"))}${failed ? " " + esc(OT("allLeft")) : ""}</p><p><a class="btn" href="#org/${A.orgId}/setup/review">${esc(OT("allGoReview"))} →</a></p>` : ""}`;
+    ${A.done ? `<p class="note${failed || later ? " warn" : ""}">${esc(OT("allDone"))}${failed ? " " + esc(OT("allLeft")) : ""}${later ? " " + esc(OT("allLeftLater")) : ""}</p><p><a class="btn" href="#org/${A.orgId}/setup/review">${esc(OT("allGoReview"))} →</a></p>` : ""}`;
 }
 // the card is drawn into the Research step of its organisation; the page may have been drawn before the reading started
 const allDraw = () => {
@@ -2471,13 +2508,19 @@ const allDraw = () => {
 };
 // a document linked on the organisation's website, fetched for this browser (POST /website-document) and read like an
 // upload; null when the organisation on screen is no longer the one it is for
-async function siteDocJob(orgId, run, url) {
+async function siteDocJob(orgId, run, url, opts = {}) {
   const r = await fetch(`/api/orgs/${orgId}/website-document`, { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json", "x-requested-with": "eligiblecalls", "x-ec-client": CLIENT_VERSION }, body: JSON.stringify({ run, url }) });
   if (!r.ok) { let j = null; try { j = await r.json(); } catch {} throw Object.assign(new Error((j && j.error) || "document_unavailable"), { status: r.status }); }
   const name = decodeURIComponent(r.headers.get("x-ec-doc-name") || "document.pdf"), blob = await r.blob();
   if (!ST.org || ST.org.id !== orgId) return null;
-  return await runDocJob(new File([blob], name, { type: blob.type }));
+  return await runDocJob(new File([blob], name, { type: blob.type }), opts);
 }
+// Quick setup v3 (December 2026): the reading fits the organisation's setup allowance (10 AI requests a day by default)
+// and never spends the member's daily actions: the website (at most 3 requests), each uploaded document in one language
+// and at most 3 parts, then the 2 most useful documents the website links to, at most 2 parts each. Before each document
+// the allowance left is read again; a document that does not fit waits for tomorrow and is shown so.
+const SETUP_PARTS = { upload: 3, site: 2 }, SETUP_SITE_DOCS = 2;
+const setupLeft = () => (ST.org && ST.org.onboarding && ST.org.onboarding.active ? Math.max(0, +ST.org.onboarding.left || 0) : null);
 async function runAll(orgId, a) {
   const A = ALL.cur = { orgId, items: [], done: false };
   const item = (label) => { const x = { label, state: "wait", note: "" }; A.items.push(x); return x; };
@@ -2489,32 +2532,40 @@ async function runAll(orgId, a) {
   if (web) {
     web.state = "busy"; allDraw();
     try {
-      run = await api("POST", `/orgs/${orgId}/research`, { url: a.url });
+      run = await api("POST", `/orgs/${orgId}/research`, { url: a.url, setup: true });
       web.state = "ok"; web.label = OT("allWebsite", run.pages.length) + (run.notRead && run.notRead.length ? OT("allWebsiteLeft", run.notRead.length) : "");
-    } catch (e) { web.state = "failed"; web.note = obErr(e); }
+    } catch (e) { if (e && e.message === "setup_allowance_used") { web.state = "later"; } else { web.state = "failed"; web.note = obErr(e); } }
     allDraw();
   }
-  const job = async (it, start) => {
+  const fresh = async () => { if (sameOrg()) { try { await loadOrg(orgId, true); } catch { /* the last known allowance is used */ } } return setupLeft(); };
+  const job = async (it, cap, start) => {
     if (!sameOrg()) { it.state = "failed"; it.note = OT("allLeftOrg"); allDraw(); return; }
     while (docJobBusy()) await sleep(1000);
+    const left = await fresh();
+    if (left === 0) { it.state = "later"; allDraw(); return; }
+    const parts = left === null ? cap : Math.min(cap, left);
     it.state = "busy"; allDraw();
-    try { const j = await start(); if (j && j.done) it.state = "ok"; else { it.state = "failed"; it.note = j ? j.text || OT("docFail") : OT("allLeftOrg"); } }
-    catch (e) { it.state = "failed"; it.note = obErr(e); }
+    try {
+      const j = await start({ setup: true, oneLanguage: true, maxParts: parts });
+      if (j && j.done) { it.state = "ok"; it.note = (j.lang ? OT("allOneLang", j.lang) : "") + (j.partsAll > (j.partsRead || 0) ? OT("allPartial", j.partsRead || 0, j.partsAll) : ""); }
+      else if (j && j.later) it.state = "later";
+      else { it.state = "failed"; it.note = j ? j.text || OT("docFail") : OT("allLeftOrg"); }
+    } catch (e) { if (e && e.message === "setup_allowance_used") it.state = "later"; else { it.state = "failed"; it.note = obErr(e); } }
     allDraw();
   };
-  for (const { f, it } of files) await job(it, () => runDocJob({ name: f.name, text: f.text }));
+  for (const { f, it } of files) await job(it, SETUP_PARTS.upload, (o) => runDocJob({ name: f.name, text: f.text }, o));
   if (run && Array.isArray(run.documents)) {
-    const statuteGiven = a.files.some((f) => /statut|statute|satzung/i.test(f.name + " " + f.text.slice(0, 400)));
+    const statuteGiven = a.files.some((f) => /statut|statute|satzung|articles of association|statuten/i.test(f.name + " " + f.text.slice(0, 600)));
     const pick = [], kinds = new Set();
     for (const d of run.documents) {
       const r = +d.r || 0;
       if (r < 3 || kinds.has(r) || (r === 6 && statuteGiven)) continue;
       kinds.add(r); pick.push(d);
-      if (pick.length >= 3) break;
+      if (pick.length >= SETUP_SITE_DOCS) break;
     }
     const items = pick.map((d) => ({ d, it: item(OT("allSiteDoc", d.t || d.u)) }));
     allDraw();
-    for (const { d, it } of items) await job(it, () => siteDocJob(orgId, run.id, d.u));
+    for (const { d, it } of items) await job(it, SETUP_PARTS.site, (o) => siteDocJob(orgId, run.id, d.u, o));
   }
   A.done = true; allDraw();
   if (sameOrg() && stillOpen(orgId)) { await loadOrg(orgId, true); if (!A.items.some((x) => x.state === "failed") && location.hash.startsWith(`#org/${orgId}/setup`)) go(`org/${orgId}/setup/review`); else refresh(); }
@@ -2535,7 +2586,7 @@ afterRender.setup = (arg) => {
       if (webHost(url) && webHost(url) !== webHost(ST.org.profile.website || "") && trustOfRecord((ST.org.profile._meta || {}).website) !== "legacy_unverified") {
         await api("PUT", `/orgs/${org.id}/profile`, { profile: { website: url }, baseVersion: ST.org.version });
       }
-      const r = await api("POST", `/orgs/${org.id}/research`, { url });
+      const r = await api("POST", `/orgs/${org.id}/research`, { url, setup: true });
       if (!here()) return;
       opState(m, "completed", OT("readDone", r.pages.length));
       await loadOrg(org.id, true); if (!here()) return;
@@ -2558,7 +2609,7 @@ afterRender.setup = (arg) => {
     if (docJobBusy()) { msg.textContent = " " + T("jobBusy"); return; }
     b.disabled = true; msg.classList.remove("err"); msg.textContent = " " + OT("docReading");
     let job = null;
-    try { job = await siteDocJob(org.id, b.dataset.run, b.dataset.sitedoc); }
+    try { job = await siteDocJob(org.id, b.dataset.run, b.dataset.sitedoc, { setup: true, oneLanguage: true, maxParts: SETUP_PARTS.upload }); }
     catch (e) { end(OT("docFailed", obErr(e)), OT("docRetry"), true); return; }
     if (job && job.done) end(OT("docDone"), OT("readDocAgain"), false);
     else end(OT("docFailed", (job && job.text) || OT("docFail")), OT("docRetry"), true);
@@ -2574,16 +2625,30 @@ afterRender.setup = (arg) => {
   // another name of the organisation, from a source's identity box: saved as the member's own value (Other names), then
   // a website is read again (the stored answer of the same pages: no AI action) so its values are checked with the name
   document.querySelectorAll("[data-addname]").forEach((b) => b.addEventListener("click", async () => {
-    const box = b.closest("[data-decide]"), msg = box.querySelector("[data-dmsg]");
+    const box = b.closest("[data-decide], [data-group]"), msg = box.querySelector("[data-dmsg]");
     box.querySelectorAll("button").forEach((x) => { x.disabled = true; });
     try {
       const cur = splitNames(ST.org.profile.otherNames || "");
       await api("PUT", `/orgs/${org.id}/profile`, { profile: { otherNames: [...cur, b.dataset.addname].join("; ") }, baseVersion: ST.org.version });
       await loadOrg(org.id, true); if (!here()) return;
       msg.textContent = OT(b.dataset.kind === "web" && b.dataset.url ? "nameAdded" : "nameAddedDoc");
-      if (b.dataset.kind === "web" && b.dataset.url) { await api("POST", `/orgs/${org.id}/research`, { url: b.dataset.url }); await loadOrg(org.id, true); }
+      if (b.dataset.kind === "web" && b.dataset.url) { await api("POST", `/orgs/${org.id}/research`, { url: b.dataset.url, setup: true }); await loadOrg(org.id, true); }
       if (here()) refresh();
     } catch (e) { box.querySelectorAll("button").forEach((x) => { x.disabled = false; }); msg.textContent = obErr(e); }
+  }));
+  // Quick setup v3: one answer for the sources that name the organisation as the profile does; it is sent as one
+  // decision per source (the server records each), in order. A failure stops there and shows the reason; the sources
+  // decided before it stay decided.
+  document.querySelectorAll("[data-obgroup]").forEach((b) => b.addEventListener("click", async () => {
+    const box = b.closest("[data-group]"), msg = box.querySelector("[data-dmsg]"), ids = JSON.parse(box.dataset.group || "[]");
+    box.querySelectorAll("button").forEach((x) => { x.disabled = true; });
+    try {
+      for (const id of ids) await api("POST", `/orgs/${org.id}/extractions/${id}/identity`, { decision: "same" });
+      msg.textContent = OT("groupDone"); await loadOrg(org.id, true); if (here()) refresh();
+    } catch (e) { box.querySelectorAll("button").forEach((x) => { x.disabled = false; }); msg.textContent = obErr(e); await loadOrg(org.id, true).catch(() => {}); }
+  }));
+  document.querySelectorAll("[data-obeach]").forEach((b) => b.addEventListener("click", () => {
+    const box = b.closest("[data-group]"); box.querySelector("[data-eachlist]").hidden = false; b.hidden = true;
   }));
   // source decisions, one source per action
   document.querySelectorAll("[data-obdec]").forEach((b) => b.addEventListener("click", async () => {

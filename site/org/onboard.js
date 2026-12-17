@@ -5,8 +5,11 @@
 // by the member, one at a time (POST /api/orgs/:id/claims/confirm, Remediation 12 R-01), or typed by the member (profile
 // save, member_declared). A value the sources disagree on is shown with every source; none is pre-selected.
 
+import { CORE_FIELDS } from "./schema.js";
+
 // Fields matching reads (site/org/rules.js), in the order a member is asked about them.
-export const MATCH_FIELDS = ["orgType", "country", "activityAreas", "targetGroups", "yearEstablished", "employees", "volunteers", "euFunding", "erasmus", "partnerCountries", "previousProjects", "partnerships"];
+// (the same 12 fields make the profile 100% complete: site/org/schema.js CORE_FIELDS)
+export const MATCH_FIELDS = CORE_FIELDS;
 export const REQUIRED_FIELDS = ["name", "orgType", "country"];
 
 // Trust of a stored record (site/org/schema.js trustOfRecord vocabulary) to the label the member sees.
@@ -94,7 +97,11 @@ export function reviewModel({ fields, groups, profile, view, trustOf, skipped = 
     else if (legacy.has(f.id) && !admitted) status = "legacy";
     else if (admitted) status = "done";
     else status = "missing";
+    // Quick setup v3: the value shown first (best) and the others behind "Other values". Ordering only: nothing is
+    // pre-selected or confirmed; each value still needs the member's Confirm.
+    const shown = rankOptions(distinct);
     items.set(f.id, { field: f.id, kind: f.kind, status, current, options, rejected, legacy: legacy.get(f.id) || null,
+      best: shown[0] || null, others: shown.slice(1),
       conflict: status === "conflict", essential: MATCH_FIELDS.includes(f.id), required: REQUIRED_FIELDS.includes(f.id) });
   }
   const sections = Object.entries(groups).map(([id, ids]) => ({ id, items: ids.filter((x) => items.has(x)).map((x) => items.get(x))
@@ -107,6 +114,81 @@ export function reviewModel({ fields, groups, profile, view, trustOf, skipped = 
     essentials: { done: ess.filter(done).length, total: ess.length },
     required: { done: req.filter(done).length, total: req.length },
     ready: req.every(done) };
+}
+
+// The order of a field's proposed values (December 2026, Quick setup v3): stated by more sources first, then one a
+// document states (statutes and reports before web pages), then the higher confidence, then the one that can be
+// confirmed now. Only an order for the page; the member confirms one value or writes their own.
+const CONF_RANK = { high: 0, medium: 1, low: 2 };
+export function rankOptions(options) {
+  const best = (o, k) => Math.min(...o.sources.map(k), 9);
+  return [...(options || [])].sort((a, b) => b.sources.length - a.sources.length
+    || best(a, (x) => (x.kind === "document" ? 0 : x.kind === "web" ? 1 : 2)) - best(b, (x) => (x.kind === "document" ? 0 : x.kind === "web" ? 1 : 2))
+    || best(a, (x) => CONF_RANK[x.confidence] ?? 3) - best(b, (x) => CONF_RANK[x.confidence] ?? 3)
+    || (b.confirmClaim ? 1 : 0) - (a.confirmClaim ? 1 : 0));
+}
+
+// Sources a member may answer with one question (Quick setup v3): the source names the organisation as the profile does
+// (the name agrees) and nothing else speaks against it; only the open points every new profile has (no legal form,
+// registration number or seat to compare) remain. A source that names another organisation as its own, states a
+// different name, number, country, seat or legal form, or is inconsistent, is always asked on its own. The answer is
+// still recorded for each source (one decision per source, POST /extractions/:id/identity).
+const GROUP_OK = new Set(["legal_form_unknown", "registration_context_missing", "source_identity_missing", "not_enough_to_match", "source_states_no_identity"]);
+export function groupSources(runs) {
+  const together = [], each = [];
+  for (const r of runs || []) {
+    const id = r.identity || {};
+    // the name agrees: the server compared the names equal (named), lists the name as agreeing, or left only the legal
+    // form open (legal_form_unknown is given only when the source's name and the profile's name are the same)
+    const named = id.named === true || (Array.isArray(id.agree) && id.agree.includes("name")) || (id.reasons || []).some((x) => x.code === "legal_form_unknown");
+    const ok = id.status !== "mismatch" && named && (id.reasons || []).every((x) => GROUP_OK.has(x.code));
+    (ok ? together : each).push(r);
+  }
+  return { together, each };
+}
+
+// One language of a document that repeats itself in another (December 2026): a statute filed in Dutch with an English
+// translation, a bilingual annual report. The text is cut into blocks; each block's language is read from its most
+// common short words (a block too short to tell takes the language of the block before it). When two or more languages each hold at least a fifth of the text, only one is kept: English when
+// it is one of them, else the language with the most text. Blocks with no clear language stay with the block before
+// them. Returns { text, lang, dropped: [languages left out] } (dropped empty: the text is unchanged).
+const LANG_WORDS = {
+  en: "the and of to in is shall be by for with its or which that as are this on any from".split(" "),
+  nl: "de het een van en is op te dat die door met voor zijn worden wordt als aan bij haar niet".split(" "),
+  de: "der die das und ist von zu den mit sich des auf für nicht dem eine als auch wird werden".split(" "),
+  fr: "le la les de des et est en du un une dans par pour sur qui au sont sera ses".split(" "),
+  it: "il la le di e è che per con del della dei delle un una sono nel alla".split(" "),
+  es: "el la los las de y es en que por con del para un una se su al".split(" "),
+  sr: "je i u na se za od da koji koja koje su sa ili kao iz biti ovog svoje njegov".split(" "),
+};
+const LANG_SETS = Object.fromEntries(Object.entries(LANG_WORDS).map(([k, v]) => [k, new Set(v)]));
+export function blockLanguage(text) {
+  const words = latinOf(String(text || "")).toLowerCase().match(/\p{L}+/gu) || [];
+  if (words.length < 12) return null;
+  let best = null, bestN = 0;
+  for (const [lang, set] of Object.entries(LANG_SETS)) {
+    let n = 0; for (const w of words) if (set.has(w)) n++;
+    if (n > bestN) { best = lang; bestN = n; }
+  }
+  return bestN / words.length >= 0.06 ? best : null;
+}
+export function oneLanguage(text) {
+  const src = String(text || "");
+  // paragraphs, and long paragraphs (PDF text often has no blank lines) in pieces of about 600 characters cut at line ends
+  const blocks = [];
+  for (const p of src.split(/\n\s*\n/)) {
+    if (p.length <= 1500) { blocks.push(p); continue; }
+    let cur = "";
+    for (const line of p.split("\n")) { cur = cur ? cur + "\n" + line : line; if (cur.length >= 600) { blocks.push(cur); cur = ""; } }
+    if (cur) blocks.push(cur);
+  }
+  let prev = null;
+  const tagged = blocks.map((b) => { const l = blockLanguage(b) || prev; prev = l; return { b, l }; });
+  const size = {}; for (const x of tagged) if (x.l) size[x.l] = (size[x.l] || 0) + x.b.length;
+  const total = src.length || 1, big = Object.keys(size).filter((l) => size[l] / total >= 0.2);
+  if (big.length < 2) return { text: src, lang: big[0] || null, dropped: [] };
+  const keep = big.includes("en") ? "en" : big.sort((a, b) => size[b] - size[a])[0];
+  return { text: tagged.filter((x) => x.l === keep || !x.l).map((x) => x.b).join("\n\n"), lang: keep, dropped: big.filter((l) => l !== keep) };
 }
 
 // Sources that wait for the member's decision (which organisation they are about), from GET /extractions: the latest
@@ -134,6 +216,7 @@ export const INTERVIEW = [
   { field: "targetGroups", type: "chips" }, { field: "activityAreas", type: "chips" },
   { field: "euFunding", type: "choice" }, { field: "erasmus", type: "choice" },
   { field: "yearEstablished", type: "number" }, { field: "employees", type: "number" }, { field: "volunteers", type: "number" },
+  { field: "partnerCountries", type: "chips" },
   { field: "description", type: "text", prompt: "qDescription" }, { field: "previousProjects", type: "text", prompt: "qProjects" }, { field: "partnerships", type: "text", prompt: "qPartners" },
 ];
 export function interviewPlan(model) {
@@ -165,23 +248,38 @@ const NAME_RULES = [
   /(?:udru[zž]enje|fondacija|zadu[zž]bina|organizacija|savez|asocijacija) (?:nosi|ima) naziv:?\s*([^\n.;]{3,160})/i,
   /(?:pun|puni|zvani[cč]ni) naziv[^:\n]{0,40}:\s*([^\n;]{3,160})/i,
   /the (?:full )?name of the (?:association|organi[sz]ation|foundation|network|union) (?:is|shall be):?\s*([^\n.;]{3,160})/i,
+  // international statutes (December 2026): "The name of ECF is: Stichting “European Cultural Foundation”", "De naam van
+  // de stichting is: ...", "Der Verein führt den Namen ..."
+  /\bthe (?:full )?name of (?:the )?(?:[A-Z]{2,8}|association|organi[sz]ation|foundation|society|federation|network|union) (?:is|shall be):?\s*([^\n;]{3,160}?)(?:\.\s|\n|$)/i,
+  /\bde naam van (?:de )?(?:stichting|vereniging|[A-Z]{2,8}) (?:is|luidt):?\s*([^\n;]{3,160}?)(?:\.\s|\n|$)/i,
+  /\b(?:der verein|die stiftung) f[uü]hrt den namen:?\s*([^\n;]{3,160}?)(?:\.\s|\n|$)/i,
 ];
+// A name given in quotes inside the captured text ("Stichting “European Cultural Foundation”") is the name itself.
+const quotedName = (x) => { const m = String(x || "").match(/[„“"«‘']\s*([^"„“”«»‘’']{3,160}?)\s*[”"»’']/); return m ? m[1] : x; };
 const TITLE_RULE = /^\s*statut\s+((?:udru[zž]enja|fondacije|zadu[zž]bine|saveza|asocijacije|mre[zž]e|organizacije)[^\n]{3,160})$/im;
 const TYPE_RULES = [
-  ["foundation", /\b(fondacij|zadu[zž]bin|foundation|stiftung)/i],
+  ["foundation", /\b(fondacij|zadu[zž]bin|foundation|stiftung|stichting|fondation|fundaci[oó]n|fondazione|fundacja|zaklad)/i],
   ["social-enterprise", /\b(zadrug|cooperative|socijaln\p{L}* preduze)/iu],
   ["university", /\b(univerzitet|fakultet|university|faculty)/i],
   ["research", /\b(institut|institute|istra[zž]iva[cč]k)/i],
   ["school", /\b(osnovna [sš]kola|srednja [sš]kola|gimnazij|primary school|secondary school)/i],
   ["cultural", /\b(muzej|pozori[sš]t|galerij|bibliotek|museum|theatre|theater|library|ustanova kulture)/i],
   ["sme", /\b(d\.?o\.?o\.?|doo|a\.d\.|ltd|gmbh|llc)\b/i],
-  ["ngo", /\b(udru[zž]enj|savez|asocijacij|mre[zž]a organizacija|association|verein|ngo|nvo|organizacij\p{L}* civilnog)/iu],
+  ["ngo", /\b(udru[zž]enj|udrug|savez|asocijacij|mre[zž]a organizacija|association|verein|vereniging|asociaci[oó]n|associazione|stowarzyszenie|ngo|nvo|organizacij\p{L}* civilnog)/iu],
 ];
-const COUNTRY_RULES = [["RS", /republi(?:ke|ka|ci) srbij|srbij[ae]|serbia/i], ["HR", /republi(?:ke|ka) hrvatsk|hrvatsk|croatia/i], ["BA", /bosn[ae] i hercegovin|bosnia/i], ["ME", /crn[ae] gor|montenegro/i], ["MK", /severn[ae] makedonij|north macedonia/i], ["SI", /slovenij|slovenia/i]];
+const COUNTRY_RULES = [["RS", /republi(?:ke|ka|ci) srbij|srbij[ae]|serbia/i], ["HR", /republi(?:ke|ka) hrvatsk|hrvatsk|croatia/i], ["BA", /bosn[ae] i hercegovin|bosnia/i], ["ME", /crn[ae] gor|montenegro/i], ["MK", /severn[ae] makedonij|north macedonia/i], ["SI", /slovenij|slovenia/i],
+  // international statutes (December 2026): the country where the seat is, in English and the country's own language
+  ["NL", /the netherlands|nederland(?:se)? |dutch (?:civil code|law)|burgerlijk wetboek/i], ["DE", /bundesrepublik deutschland|\bgermany\b|deutschland|german law/i], ["AT", /[oö]sterreich|\baustria\b/i],
+  ["BE", /\bbelgi(?:um|[eë]|que)\b/i], ["FR", /\bfrance\b|droit fran[cç]ais/i], ["IT", /\bital(?:y|ia)\b/i], ["ES", /\bspain\b|espa[nñ]a/i], ["PT", /\bportugal\b/i], ["IE", /\bireland\b/i],
+  ["PL", /\bpoland\b|polska|rzeczypospolitej polskiej/i], ["CZ", /czech republic|česk[aá] republika|czechia/i], ["SK", /slovak republic|slovensk[aá] republika|slovakia/i], ["HU", /\bhungary\b|magyarorsz[aá]g/i],
+  ["RO", /\bromania\b|rom[aâ]nia/i], ["BG", /\bbulgaria\b|българия/i], ["GR", /\bgreece\b|hellenic republic/i], ["SE", /\bsweden\b|sverige/i], ["DK", /\bdenmark\b|danmark/i], ["FI", /\bfinland\b|suomi/i],
+  ["EE", /\bestonia\b|eesti/i], ["LV", /\blatvia\b|latvij/i], ["LT", /\blithuania\b|lietuv/i], ["LU", /\bluxembourg\b/i], ["MT", /\bmalta\b/i], ["CY", /\bcyprus\b/i],
+  ["AL", /\balbania\b|shqip[eë]ri/i], ["XK", /\bkosovo\b/i], ["TR", /\bt[uü]rkiye\b|\bturkey\b/i], ["UA", /\bukraine\b|україн/i], ["MD", /\bmoldova\b/i], ["GE", /\bgeorgia\b/i], ["AM", /\barmenia\b/i],
+  ["NO", /\bnorway\b|norge/i], ["IS", /\biceland\b|[ií]sland/i], ["CH", /\bswitzerland\b|schweiz|suisse/i], ["LI", /liechtenstein/i], ["GB", /united kingdom|england and wales|\bscotland\b/i]];
 export function suggestBasics({ statute = "", site = null } = {}) {
   const st = latinOf(statute).slice(0, 20000);
   const out = { name: "", nameFrom: "", country: "", countryFrom: "", orgType: "", otherNames: [] };
-  for (const re of NAME_RULES) { const m = st.match(re); const n = m && cleanName(m[1]); if (n) { out.name = n; out.nameFrom = "statute"; break; } }
+  for (const re of NAME_RULES) { const m = st.match(re); const n = m && cleanName(quotedName(m[1])); if (n) { out.name = n; out.nameFrom = "statute"; break; } }
   if (!out.name) { const m = st.match(TITLE_RULE); const n = m && cleanName(m[1]); if (n) { out.name = n; out.nameFrom = "statute"; } }
   if (!out.name && site) {
     const short = cleanName(site.siteName) || cleanName(site.title), long = cleanName(site.longName);
@@ -203,12 +301,23 @@ export function suggestBasics({ statute = "", site = null } = {}) {
   for (const re of [/skra[cć]eni naziv(?: udru[zž]enja| fondacije| organizacije)?(?: je| glasi|:)\s*:?\s*([^\n.;,]{2,60})/gi, /naziv(?: udru[zž]enja| fondacije| organizacije)? na engleskom(?: jeziku)?(?: je| glasi|:)\s*:?\s*([^\n.;,]{3,120})/gi, /(?:short name|abbreviated name|name in english)(?: is|:)\s*:?\s*([^\n.;,]{2,120})/gi]) {
     for (const m of st.matchAll(re)) { const n = cleanName(m[1]); if (n && n !== out.name && !others.includes(n)) others.push(n); }
   }
+  // "ECF is also known by the names ‘Europese Culturele Stichting’ and ‘Fondation Européenne de la Culture (FEC)’"
+  const aka = st.match(/(?:also known (?:by|under) the names?|staat tevens bekend onder de namen?)\s*:?\s*([\s\S]{3,300}?)(?:\.\s|$)/i);
+  if (aka) for (const m of aka[1].matchAll(/[„“"«‘']\s*([^"„“”«»‘’']{2,120}?)\s*[”"»’']/g)) {
+    const full = m[1].trim(), ab = full.match(/^(.*?)\s*\(([\p{Lu}]{2,8})\)$/u);
+    for (const n of ab ? [cleanName(ab[1]), ab[2]] : [cleanName(full)]) if (n && n !== out.name && !others.includes(n)) others.push(n);
+  }
   out.otherNames = [...new Set([...others, ...out.otherNames])].slice(0, 4);
-  for (const [cc, re] of COUNTRY_RULES) if (re.test(st.slice(0, 20000))) { out.country = cc; out.countryFrom = "statute"; break; }
+  // the country named first in the statute's opening text (the seat is stated early; other countries come later)
+  { let best = null; const head = st.slice(0, 20000); for (const [cc, re] of COUNTRY_RULES) { const m = head.match(re); if (m && (!best || m.index < best.i)) best = { cc, i: m.index }; } if (best) { out.country = best.cc; out.countryFrom = "statute"; } }
   if (!out.country && site && site.country) { out.country = site.country; out.countryFrom = "website"; }
   return out;
 }
 
+const LANG_NAMES = {
+  en: { en: "English", nl: "Dutch", de: "German", fr: "French", it: "Italian", es: "Spanish", sr: "Serbian" },
+  sr: { en: "engleski", nl: "holandski", de: "nemački", fr: "francuski", it: "italijanski", es: "španski", sr: "srpski" },
+};
 export const TEXT = {
   en: {
     nav: "Quick setup",
@@ -223,10 +332,19 @@ export const TEXT = {
     noWebsite: "No website is entered. Add one to let us read it, or continue with your documents or a few questions.",
     addWebsite: "Website address", readWebsite: "Read the website", readAgain: "Read the website again", reading: "Reading…",
     readDone: (n) => `Read ${n} page${n === 1 ? "" : "s"}.`, readFail: "The website could not be read.", tryAgain: "Try again", alreadyRead: (t) => `Read ${t}.`,
-    freeReading: "Reading for the first time uses your organisation's setup allowance, not your daily AI actions.",
+    freeReading: (n) => `Quick setup reads with your organisation's setup allowance (${n} AI request${n === 1 ? "" : "s"} left today), never with your daily AI actions. What does not fit today is read tomorrow.`,
+    paidReading: "This organisation's setup period has ended: reading here uses your daily AI actions.",
+    docsOther: (n) => `Other documents on your website (${n})`, docsOtherLede: "The most useful documents were read automatically. Read another one only if it describes your organisation; it uses the setup allowance.",
+    allLater: "waits for tomorrow (today's setup allowance is used)", allLeftLater: "Some sources wait for tomorrow: today's setup allowance for this organisation is used. Read them from the Research step tomorrow; your daily AI actions are not used.",
+    allOneLang: (l) => ` Read in ${LANG_NAMES.en[l] || l} only; the document repeats itself in another language.`, allPartial: (n, m) => ` The first ${n} of ${m} parts were read.`,
+    reviewLede3: "One suggested value per field. Confirm it, edit it or skip it; each value is used only after you confirm it.",
+    progress3: (d, t) => `Profile: ${d} of ${t} fields filled.`, coreTitle: "Fields for matching", extraTitle: "Extra detail for applications (optional)",
+    groupTitle: "Are these sources about your organisation?", groupLede: (n) => `Each of them names ${n}. Your answer is recorded for each source.`, groupYes: "Yes, all are about us", groupEach: "Let me check each one", groupDone: "Recorded for each source.",
+    otherValues: (n) => `Other values from your sources (${n})`, foundIn: "Found in:", waitSource: "Answer the question about the sources above to confirm this value.",
+    notFound: (n) => `${n} field${n === 1 ? " was" : "s were"} not found in your sources.`, notFoundGo: "Answer them in A few questions", showSkipped: (n) => `Skipped (${n})`,
     docsFound: "Documents on your website", docsFoundLede: "Read the ones that describe your organisation (statute, annual report, project reports). Each is read in your browser and not stored.",
     readDoc: "Read this document", docReading: "Reading the document…", docQueued: "The document is being read. You can continue meanwhile.", docFail: "This document could not be fetched.",
-    startTitle: "Set up your organisation", startLede: "Add your website and your statute. The AI reads everything they say about your organisation: the website's pages, the important documents it links to (statute, registration, annual reports) and the whole statute. Then you confirm each value, one at a time.",
+    startTitle: "Set up your organisation", startLede: "Add your website and your statute. The AI reads what they say about your organisation: the website's main pages, your statute and the two most useful documents the website links to (registration, annual report). Then you confirm one value per field. Reading uses your organisation's setup allowance, never your daily AI actions.",
     startSite: "Website", startFiles: "Statute and other documents", startFilesNote: "PDF (text or scanned), DOCX, JPG, PNG, TIFF or TXT, in Cyrillic or Latin script, up to 5 files. They are read in your browser; the files are not stored.",
     startGo: "Start", startNeed: "Add your website or at least one document.", startManual: "No website and no statute? Enter the details yourself",
     readingFile: (i, n, name) => `Reading file ${i} of ${n}: ${name}…`, siteChecking: "Opening the website…", siteFailed: (why) => `The website could not be opened (${why}). You can continue; it can be read again later.`,
@@ -267,7 +385,8 @@ export const TEXT = {
       page_empty: "The website has no readable text (it may need JavaScript).", pdf_upload_instead: "This address is a PDF: add it as a document instead.", ai_user_limit: "Today's AI actions are used up. Continue tomorrow, or answer the questions.",
       ai_resting: "The AI service has reached today's limit. Continue tomorrow; your answers and confirmations are saved.", ai_busy: "The AI service is busy. Try again in a minute.",
       document_unavailable: "The document could not be fetched from the website.", document_too_large: "The document is larger than 10 MB.", unsupported_type: "This is not a PDF or DOCX document.", not_listed: "This document is not on the list of your website.",
-      replace_required: "Your profile already has another value.", legacy_field_locked: "This field holds an older value: confirm it or replace it.", version_conflict: "The profile changed meanwhile. The list was reloaded." },
+      replace_required: "Your profile already has another value.", legacy_field_locked: "This field holds an older value: confirm it or replace it.", version_conflict: "The profile changed meanwhile. The list was reloaded.",
+      setup_allowance_used: "Today's setup allowance for this organisation is used. The rest is read tomorrow; your daily AI actions are not used." },
   },
   sr: {
     nav: "Brzo podešavanje",
@@ -282,10 +401,19 @@ export const TEXT = {
     noWebsite: "Veb-sajt nije upisan. Dodajte ga da bismo ga pročitali ili nastavite sa dokumentima ili sa nekoliko pitanja.",
     addWebsite: "Adresa veb-sajta", readWebsite: "Pročitaj veb-sajt", readAgain: "Pročitaj veb-sajt ponovo", reading: "Čitamo…",
     readDone: (n) => `Pročitano stranica: ${n}.`, readFail: "Veb-sajt nije mogao da se pročita.", tryAgain: "Pokušaj ponovo", alreadyRead: (t) => `Pročitano ${t}.`,
-    freeReading: "Prvo čitanje koristi dodatak vaše organizacije za podešavanje, a ne vaše dnevne AI radnje.",
+    freeReading: (n) => `Brzo podešavanje čita uz dodatak vaše organizacije za podešavanje (danas preostalo AI zahteva: ${n}), nikada uz vaše dnevne AI radnje. Ono što danas ne stane čita se sutra.`,
+    paidReading: "Period podešavanja ove organizacije je završen: čitanje ovde koristi vaše dnevne AI radnje.",
+    docsOther: (n) => `Ostala dokumenta na vašem veb-sajtu (${n})`, docsOtherLede: "Najkorisnija dokumenta su pročitana automatski. Pročitajte još neko samo ako opisuje vašu organizaciju; koristi dodatak za podešavanje.",
+    allLater: "čeka sutra (današnji dodatak za podešavanje je iskorišćen)", allLeftLater: "Neki izvori čekaju sutra: današnji dodatak za podešavanje ove organizacije je iskorišćen. Pročitajte ih sutra u koraku Pretraga; vaše dnevne AI radnje se ne koriste.",
+    allOneLang: (l) => ` Pročitano samo na jeziku: ${LANG_NAMES.sr[l] || l}; dokument se ponavlja na drugom jeziku.`, allPartial: (n, m) => ` Pročitano prvih ${n} od ${m} delova.`,
+    reviewLede3: "Jedna predložena vrednost po polju. Potvrdite je, izmenite ili preskočite; svaka vrednost se koristi tek kada je potvrdite.",
+    progress3: (d, t) => `Profil: popunjeno ${d} od ${t} polja.`, coreTitle: "Polja za usklađenost", extraTitle: "Dodatni podaci za prijave (opciono)",
+    groupTitle: "Da li se ovi izvori odnose na vašu organizaciju?", groupLede: (n) => `Svaki od njih navodi naziv ${n}. Vaš odgovor se beleži za svaki izvor.`, groupYes: "Da, svi se odnose na nas", groupEach: "Proveriću svaki posebno", groupDone: "Zabeleženo za svaki izvor.",
+    otherValues: (n) => `Druge vrednosti iz vaših izvora (${n})`, foundIn: "Pronađeno u:", waitSource: "Odgovorite na pitanje o izvorima iznad da biste potvrdili ovu vrednost.",
+    notFound: (n) => `Polja koja nisu pronađena u vašim izvorima: ${n}.`, notFoundGo: "Odgovorite na njih u koraku Nekoliko pitanja", showSkipped: (n) => `Preskočeno (${n})`,
     docsFound: "Dokumenta na vašem veb-sajtu", docsFoundLede: "Pročitajte ona koja opisuju vašu organizaciju (statut, godišnji izveštaj, izveštaji o projektima). Svako se čita u vašem pregledaču i ne čuva se.",
     readDoc: "Pročitaj ovaj dokument", docReading: "Čitamo dokument…", docQueued: "Dokument se čita. U međuvremenu možete da nastavite.", docFail: "Ovaj dokument nije mogao da se preuzme.",
-    startTitle: "Podesite profil organizacije", startLede: "Dodajte veb-sajt i statut. AI čita sve što oni govore o vašoj organizaciji: stranice veb-sajta, važna dokumenta na koja sajt upućuje (statut, rešenje o registraciji, godišnje izveštaje) i ceo statut. Zatim potvrđujete svaku vrednost, jednu po jednu.",
+    startTitle: "Podesite profil organizacije", startLede: "Dodajte veb-sajt i statut. AI čita ono što oni govore o vašoj organizaciji: glavne stranice veb-sajta, vaš statut i dva najkorisnija dokumenta na koja sajt upućuje (rešenje o registraciji, godišnji izveštaj). Zatim potvrđujete po jednu vrednost za svako polje. Čitanje koristi dodatak vaše organizacije za podešavanje, nikada vaše dnevne AI radnje.",
     startSite: "Veb-sajt", startFiles: "Statut i druga dokumenta", startFilesNote: "PDF (tekst ili sken), DOCX, JPG, PNG, TIFF ili TXT, ćirilica ili latinica, do 5 datoteka. Čitaju se u vašem pregledaču; datoteke se ne čuvaju.",
     startGo: "Počni", startNeed: "Dodajte veb-sajt ili bar jedan dokument.", startManual: "Nemate ni veb-sajt ni statut? Unesite podatke sami",
     readingFile: (i, n, name) => `Čitanje datoteke ${i} od ${n}: ${name}…`, siteChecking: "Otvaranje veb-sajta…", siteFailed: (why) => `Veb-sajt nije moguće otvoriti (${why}). Možete nastaviti; može se pročitati kasnije.`,
@@ -326,7 +454,8 @@ export const TEXT = {
       page_empty: "Veb-sajt nema tekst koji može da se pročita (možda zahteva JavaScript).", pdf_upload_instead: "Ova adresa je PDF: dodajte je kao dokument.", ai_user_limit: "Današnje AI radnje su potrošene. Nastavite sutra ili odgovorite na pitanja.",
       ai_resting: "AI servis je dostigao današnje ograničenje. Nastavite sutra; vaši odgovori i potvrde su sačuvani.", ai_busy: "AI servis je zauzet. Pokušajte ponovo za minut.",
       document_unavailable: "Dokument nije mogao da se preuzme sa veb-sajta.", document_too_large: "Dokument je veći od 10 MB.", unsupported_type: "Ovo nije PDF ili DOCX dokument.", not_listed: "Ovaj dokument nije na spisku vašeg veb-sajta.",
-      replace_required: "Vaš profil već ima drugu vrednost.", legacy_field_locked: "Ovo polje ima raniju vrednost: potvrdite je ili zamenite.", version_conflict: "Profil se u međuvremenu promenio. Spisak je ponovo učitan." },
+      replace_required: "Vaš profil već ima drugu vrednost.", legacy_field_locked: "Ovo polje ima raniju vrednost: potvrdite je ili zamenite.", version_conflict: "Profil se u međuvremenu promenio. Spisak je ponovo učitan.",
+      setup_allowance_used: "Današnji dodatak za podešavanje ove organizacije je iskorišćen. Ostatak se čita sutra; vaše dnevne AI radnje se ne koriste." },
   },
 };
 // A text in the page language: ot("sr")("st.ready"), ot("en")("progress", 3, 12).

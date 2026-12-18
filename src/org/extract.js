@@ -634,7 +634,8 @@ export function documentLinks(h, base) {
     // download host or folder whose link text names a statute, registration decision or report. Its type is checked
     // when it is fetched (src/org/onboard.js fetchSiteDocument): a page is refused there.
     const named = /\.(pdf|docx)$/i.test(u.pathname);
-    const bare = !/\.[a-z0-9]{2,5}$/i.test(u.pathname) && (h !== site || /\/(downloads?|uploads?|files|wp-content|dokumenta?|documents?)\//i.test(u.pathname)) && documentRank({ t: htmlToText(m[2]) }) >= 4;
+    // A folder address ("/downloads/", ending with "/") is a page listing files, never a file itself (December 2026).
+    const bare = !/\.[a-z0-9]{2,5}$/i.test(u.pathname) && !u.pathname.endsWith("/") && (h !== site || /\/(downloads?|uploads?|files|wp-content|dokumenta?|documents?)\//i.test(u.pathname)) && documentRank({ t: htmlToText(m[2]) }) >= 4;
     if (!named && !bare) continue;
     if (!checkPublicUrl(u.href)) continue;
     u.hash = "";
@@ -794,7 +795,8 @@ export function mergeAnswers(answers) {
 export function documentRank(d) {
   let t; try { t = foldText(`${d.t || ""} ${decodeURIComponent(d.u || "")}`); } catch { t = foldText(`${d.t || ""} ${d.u || ""}`); }
   if (/statut|osnivack|founding|articles of association|constitution|satzung/.test(t)) return 6;
-  if (/resenj|registr|izvod|apr|certificate|potvrd/.test(t)) return 5;
+  // "apr" only as a word (the Business Registers Agency), never inside "April" (December 2026)
+  if (/resenj|registr|izvod|\bapr\b|certificate|potvrd/.test(t)) return 5;
   if (/godisnj|annual|izvestaj o radu|narativn|activity report/.test(t)) return 4;
   if (/finansijsk|financial|bilans|budzet|budget/.test(t)) return 3;
   if (/strateg|plan|program/.test(t)) return 3;

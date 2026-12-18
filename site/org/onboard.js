@@ -314,7 +314,7 @@ export function suggestBasics({ statute = "", site = null } = {}) {
   // "ECF is also known by the names ‘Europese Culturele Stichting’ and ‘Fondation Européenne de la Culture (FEC)’"
   const aka = st.match(/(?:also known (?:by|under) the names?|staat tevens bekend onder de namen?)\s*:?\s*([\s\S]{3,300}?)(?:\.\s|$)/i);
   if (aka) for (const m of aka[1].matchAll(/[„“"«‘']\s*([^"„“”«»‘’']{2,120}?)\s*[”"»’']/g)) {
-    const full = m[1].trim(), ab = full.match(/^(.*?)\s*\(([\p{Lu}]{2,8})\)$/u);
+    const full = m[1].replace(/\s+/g, " ").trim(), ab = full.match(/^(.*?)\s*\(([\p{Lu}]{2,8})\)$/u);
     for (const n of ab ? [cleanName(ab[1]), ab[2]] : [cleanName(full)]) if (n && n !== out.name && !others.includes(n)) others.push(n);
   }
   if (selfAbbr && selfAbbr !== out.name && !others.includes(selfAbbr)) others.unshift(selfAbbr);

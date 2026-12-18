@@ -217,6 +217,8 @@ await t("basics from an international statute: quoted name, legal form, the seat
   assert.equal(b.orgType, "foundation");
   assert.equal(b.country, "NL", "the seat's country is named first; Germany and France come later");
   assert.deepEqual(b.otherNames, ["GBF", "Stichting Groene Bruggen", "Fondation Ponts Verts", "FPV"], "the abbreviation the statute names itself with comes first");
+  const wrapped = suggestBasics({ statute: "2.1 The name of ECF is:\nStichting “European Cultural Foundation”.\n2.2 ECF is also known by the names ‘Europese Culturele Stichting’ and ‘Fondation\nEuropéenne de la Culture (FEC)’. The official seat is in Amsterdam, the Netherlands." });
+  assert.deepEqual(wrapped.otherNames, ["ECF", "Europese Culturele Stichting", "Fondation Européenne de la Culture", "FEC"], "a name broken across lines is read whole; its abbreviation is split off");
   const de = suggestBasics({ statute: "Satzung\n§1 Der Verein führt den Namen „Junge Brücken e.V.“. Sitz des Vereins ist Berlin, Bundesrepublik Deutschland." });
   assert.equal(de.name, "Junge Brücken e.V"); assert.equal(de.country, "DE"); assert.equal(de.orgType, "ngo");
 });

@@ -14,7 +14,7 @@
 import assert from "node:assert/strict";
 import { handleApi } from "../src/org/api.js";
 import { CLIENT_VERSION } from "../src/org/policy.js";
-import { verifyFields } from "../src/org/extract.js";
+import { verifyFields, documentRank, documentLinks } from "../src/org/extract.js";
 import { completeness, CORE_FIELDS, FIELDS, contextFrom } from "../site/org/schema.js";
 import { oneLanguage, blockLanguage, groupSources, rankOptions, reviewModel, interviewPlan, MATCH_FIELDS, ot, suggestBasics } from "../site/org/onboard.js";
 import { mockD1, mockAssets, sseStream, TEST_FINGERPRINT_KEY } from "./mocks.js";
@@ -216,7 +216,7 @@ await t("basics from an international statute: quoted name, legal form, the seat
   assert.equal(b.name, "Green Bridges Foundation");
   assert.equal(b.orgType, "foundation");
   assert.equal(b.country, "NL", "the seat's country is named first; Germany and France come later");
-  assert.deepEqual(b.otherNames, ["Stichting Groene Bruggen", "Fondation Ponts Verts", "FPV"]);
+  assert.deepEqual(b.otherNames, ["GBF", "Stichting Groene Bruggen", "Fondation Ponts Verts", "FPV"], "the abbreviation the statute names itself with comes first");
   const de = suggestBasics({ statute: "Satzung\n§1 Der Verein führt den Namen „Junge Brücken e.V.“. Sitz des Vereins ist Berlin, Bundesrepublik Deutschland." });
   assert.equal(de.name, "Junge Brücken e.V"); assert.equal(de.country, "DE"); assert.equal(de.orgType, "ngo");
 });
@@ -230,6 +230,15 @@ await t("a statute and a website that state the organisation's name are asked to
   const runs = (await call("GET", `/api/orgs/${id}/extractions`, { cookie: owner })).j.extractions;
   const g = groupSources(runs);
   assert.equal(g.together.length, 1, JSON.stringify(runs.map((x) => x.identity)));
+});
+await t("website documents (ECF, 18 December run): 'April' is not a registration (APR); a folder page is never a document", () => {
+  assert.equal(documentRank({ t: "Hywel Ceri Jones", u: "https://x.eu/wp-content/uploads/2026/10/Erasmus_2007_AprilECFnewsletterMobility_farewellHywelCeriJones.pdf" }), 1);
+  assert.equal(documentRank({ t: "Izvod iz APR", u: "https://x.rs/izvod.pdf" }), 5);
+  assert.equal(documentRank({ t: "Rešenje o registraciji", u: "https://downloads.bos.rs/Izvestaji/resenje" }), 5);
+  assert.equal(documentRank({ t: "Our 2025 - 2029 strategy", u: "https://x.eu/wp-content/uploads/2025/01/Continue-Change-ECF-Strategy-2025-2029.pdf" }), 3);
+  const html = '<a href="/downloads/">Annual Report</a> <a href="/wp-content/uploads/2025/01/Strategy-2025-2029.pdf">Our 2025 - 2029 strategy</a> <a href="https://downloads.x.eu/Izvestaji/statut">Statut</a>';
+  const links = documentLinks(html, new URL("https://x.eu/"));
+  assert.deepEqual(links.map((l) => l.u), ["https://x.eu/wp-content/uploads/2025/01/Strategy-2025-2029.pdf", "https://downloads.x.eu/Izvestaji/statut"]);
 });
 await t("texts: every new key in English and Serbian", () => {
   for (const lang of ["en", "sr"]) {

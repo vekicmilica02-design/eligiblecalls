@@ -279,7 +279,17 @@ const COUNTRY_RULES = [["RS", /republi(?:ke|ka|ci) srbij|srbij[ae]|serbia/i], ["
 export function suggestBasics({ statute = "", site = null } = {}) {
   const st = latinOf(statute).slice(0, 20000);
   const out = { name: "", nameFrom: "", country: "", countryFrom: "", orgType: "", otherNames: [] };
-  for (const re of NAME_RULES) { const m = st.match(re); const n = m && cleanName(quotedName(m[1])); if (n) { out.name = n; out.nameFrom = "statute"; break; } }
+  let selfAbbr = null;
+  for (const re of NAME_RULES) {
+    const m = st.match(re); const n = m && cleanName(quotedName(m[1]));
+    if (n) {
+      out.name = n; out.nameFrom = "statute";
+      // "The name of ECF is: ..." ("De naam van ECF is"): the statute calls the organisation by that abbreviation
+      // throughout; offered as another name
+      const ab = m[0].match(/\b(?:name of|naam van) (?:the |de )?([A-Z]{2,8})\b/); if (ab) selfAbbr = ab[1];
+      break;
+    }
+  }
   if (!out.name) { const m = st.match(TITLE_RULE); const n = m && cleanName(m[1]); if (n) { out.name = n; out.nameFrom = "statute"; } }
   if (!out.name && site) {
     const short = cleanName(site.siteName) || cleanName(site.title), long = cleanName(site.longName);
@@ -307,6 +317,7 @@ export function suggestBasics({ statute = "", site = null } = {}) {
     const full = m[1].trim(), ab = full.match(/^(.*?)\s*\(([\p{Lu}]{2,8})\)$/u);
     for (const n of ab ? [cleanName(ab[1]), ab[2]] : [cleanName(full)]) if (n && n !== out.name && !others.includes(n)) others.push(n);
   }
+  if (selfAbbr && selfAbbr !== out.name && !others.includes(selfAbbr)) others.unshift(selfAbbr);
   out.otherNames = [...new Set([...others, ...out.otherNames])].slice(0, 4);
   // the country named first in the statute's opening text (the seat is stated early; other countries come later)
   { let best = null; const head = st.slice(0, 20000); for (const [cc, re] of COUNTRY_RULES) { const m = head.match(re); if (m && (!best || m.index < best.i)) best = { cc, i: m.index }; } if (best) { out.country = best.cc; out.countryFrom = "statute"; } }

@@ -2559,7 +2559,7 @@ async function runAll(orgId, a) {
     const pick = [], kinds = new Set();
     for (const d of run.documents) {
       const r = +d.r || 0;
-      if (r < 3 || kinds.has(r) || (r === 6 && statuteGiven)) continue;
+      if (r < 3 || kinds.has(r) || (r === 6 && statuteGiven) || /\/$/.test(new URL(d.u).pathname)) continue;   // a folder page is never a document
       kinds.add(r); pick.push(d);
       if (pick.length >= SETUP_SITE_DOCS) break;
     }

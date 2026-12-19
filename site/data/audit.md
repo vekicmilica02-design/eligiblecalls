@@ -1,7 +1,7 @@
-# Import audit — 2026-12-19T06:17:29.000Z
+# Import audit — 2026-12-19T08:17:27.000Z
 
 - Search results (types grant/cfp/cascade, status Open): 1251 rows, 1177 unique
-- Kept after topic check (topic page exists, status Open or Forthcoming, a deadline after 2026-12-19 07:17 Brussels, deadlines counted at 17:00 Brussels): 474, of which forthcoming: 233
+- Kept after topic check (topic page exists, status Open or Forthcoming, a deadline after 2026-12-19 09:17 Brussels, deadlines counted at 17:00 Brussels): 474, of which forthcoming: 233
 - Not published by design: EU external action calls 26 (the call page needs EU Login and could not be verified)
 
 ## Other sources
@@ -9,26 +9,26 @@
 - interreg.eu calls for projects (Interact / keep.eu), linked to each programme's call page: OK · listed 22, noFutureDeadline 0, linkNotVerified 1, published 21
 - EEA and Norway Grants open calls (eeagrants.org, Financial Mechanism Office): OK · listed 0, noFutureDeadline 0, linkNotVerified 0, published 0
 - ERA-LEARN call calendar (European partnerships' joint calls): OK · listed 32, horizonTopic 9, noFutureDeadline 14, linkNotVerified 0, published 9
-- UKRI Funding Finder (ukri.org): OK · listed 125, inviteOnly 1, noFutureDeadline 56, published 68
-- EIT opportunities (eit.europa.eu, European Institute of Innovation and Technology): OK · listed 21, noFutureDeadline 0, linkNotVerified 0, published 16
+- UKRI Funding Finder (ukri.org): FAILED (RuntimeError: UKRI listing unavailable), kept last good data from 2026-12-19T06:18:56.000Z · listed 125, inviteOnly 1, noFutureDeadline 56, published 68
+- EIT opportunities (eit.europa.eu, European Institute of Innovation and Technology): FAILED (RuntimeError: EIT opportunities page unavailable), kept last good data from 2026-12-19T06:18:56.000Z · listed 21, noFutureDeadline 0, linkNotVerified 0, published 16
 - ESA Business Applications funding (business.esa.int): OK · listed 8, noClosingDate 4, noFutureDeadline 0, published 4
-- Erasmus+ Programme Guide (actions managed by the national agencies): OK · guideYear 2027, rounds 4, noFutureDeadline 0, pageUnavailable 0, published 4
-- Innovation Fund of the Republic of Serbia (Fond za inovacionu delatnost): OK · listed 13, notFundingCall 0, read 13, pageUnavailable 0, closed 10, noDeadline 2, pastDeadline 0, published 1
-- Ministry of Tourism and Youth of the Republic of Serbia (Ministarstvo turizma i omladine): OK · listed 73, notFundingCall 63, read 10, pageUnavailable 0, closed 0, noDeadline 5, pastDeadline 5, published 0
-- Ministry for Human and Minority Rights and Social Dialogue of the Republic of Serbia: OK · listed 20, notFundingCall 15, read 5, pageUnavailable 0, closed 0, noDeadline 1, pastDeadline 4, published 0
+- Erasmus+ Programme Guide (actions managed by the national agencies): OK · guideYear 2027, rounds 4, noFutureDeadline 0, pageUnavailable 4, published 0
+- Innovation Fund of the Republic of Serbia (Fond za inovacionu delatnost): OK · listed 0, notFundingCall 0, read 0, pageUnavailable 0, closed 0, noDeadline 0, pastDeadline 0, published 0
+- Ministry of Tourism and Youth of the Republic of Serbia (Ministarstvo turizma i omladine): FAILED (RuntimeError: mto.gov.rs home page unavailable), kept last good data from 2026-12-19T06:18:56.000Z · listed 73, notFundingCall 63, read 10, pageUnavailable 0, closed 0, noDeadline 5, pastDeadline 5, published 0
+- Ministry for Human and Minority Rights and Social Dialogue of the Republic of Serbia: OK · listed 0, notFundingCall 0, read 0, pageUnavailable 0, closed 0, noDeadline 0, pastDeadline 0, published 0
 - Development Agency of Serbia (Razvojna agencija Srbije): OK · listed 0, notFundingCall 0, read 0, pageUnavailable 0, closed 0, noDeadline 0, pastDeadline 0, published 0
 - Science Fund of the Republic of Serbia (Fond za nauku): OK · listed 6, notFundingCall 0, read 6, pageUnavailable 0, closed 0, noDeadline 0, pastDeadline 6, published 0
 
 - Dropped at build: 0
 - Duplicates across sources removed: 10 (EIT-seedbed-venture-catalyst-call-startups; FSTP-16961; FSTP-16962; FSTP-17237; FSTP-17238; FSTP-17239; FSTP-16641; FSTP-17101; FSTP-17044; FSTP-17002)
-- Published: 626
+- Published: 621
 - Calls with an unreviewed participation restriction (non-EU set to 'check'): 19
-- Changes since the previous import: 0 new, 0 changed, 0 closed
+- Changes since the previous import: 0 new, 0 changed, 5 closed
 
 ## Calls by programme
 - HORIZON: 341
 - UKRI: 68
-- ERASMUS: 59
+- ERASMUS: 55
 - OTHER: 34
 - CREA: 22
 - INTERREG: 21
@@ -43,14 +43,13 @@
 - EUBA: 2
 - JTM: 2
 - PPPA: 1
-- RS-IFOND: 1
 - SMP: 1
 
 ## Eligibility answers (calls × countries)
 - C: 4782
-- N: 4609
-- P: 760
-- Y: 17393
+- N: 4546
+- P: 744
+- Y: 17252
 
 ## Calls with call-specific country rules
 - HORIZON-EIC-2026-DEFENCE-01

@@ -1,11 +1,11 @@
-# Import audit — 2026-12-20T14:17:36.000Z
+# Import audit — 2026-12-20T16:17:38.000Z
 
 - Search results (types grant/cfp/cascade, status Open): 1251 rows, 1177 unique
-- Kept after topic check (topic page exists, status Open or Forthcoming, a deadline after 2026-12-20 15:17 Brussels, deadlines counted at 17:00 Brussels): 474, of which forthcoming: 233
+- Kept after topic check (topic page exists, status Open or Forthcoming, a deadline after 2026-12-20 17:17 Brussels, deadlines counted at 17:00 Brussels): 474, of which forthcoming: 233
 - Not published by design: EU external action calls 26 (the call page needs EU Login and could not be verified)
 
 ## Other sources
-- EU Funding & Tenders Portal: calls by EU-funded projects (organiser page checked): OK · listed 159, noFutureDeadline 69, noOrganiserLink 6, linkNotVerified 41, published 43
+- EU Funding & Tenders Portal: calls by EU-funded projects (organiser page checked): OK · listed 159, noFutureDeadline 69, noOrganiserLink 6, linkNotVerified 42, published 42
 - interreg.eu calls for projects (Interact / keep.eu), linked to each programme's call page: OK · listed 22, noFutureDeadline 0, linkNotVerified 1, published 21
 - EEA and Norway Grants open calls (eeagrants.org, Financial Mechanism Office): OK · listed 0, noFutureDeadline 0, linkNotVerified 0, published 0
 - ERA-LEARN call calendar (European partnerships' joint calls): OK · listed 32, horizonTopic 9, noFutureDeadline 14, linkNotVerified 0, published 9
@@ -21,12 +21,12 @@
 
 - Dropped at build: 2
 - Duplicates across sources removed: 10 (EIT-seedbed-venture-catalyst-call-startups; FSTP-16961; FSTP-16962; FSTP-17237; FSTP-17238; FSTP-17239; FSTP-16641; FSTP-17101; FSTP-17044; FSTP-17002)
-- Published: 627
+- Published: 626
 - Calls with an unreviewed participation restriction (non-EU set to 'check'): 19
 - Changes since the previous import: 0 new, 0 changed, 1 closed
 
 ## Calls by programme
-- HORIZON: 341
+- HORIZON: 340
 - UKRI: 68
 - ERASMUS: 59
 - OTHER: 34
@@ -46,7 +46,7 @@
 - SMP: 1
 
 ## Eligibility answers (calls × countries)
-- C: 4870
+- C: 4826
 - N: 4566
 - P: 760
 - Y: 17392

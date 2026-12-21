@@ -1,11 +1,11 @@
-# Import audit — 2026-12-21T00:17:29.000Z
+# Import audit — 2026-12-21T02:17:32.000Z
 
 - Search results (types grant/cfp/cascade, status Open): 1251 rows, 1177 unique
-- Kept after topic check (topic page exists, status Open or Forthcoming, a deadline after 2026-12-21 01:17 Brussels, deadlines counted at 17:00 Brussels): 474, of which forthcoming: 233
+- Kept after topic check (topic page exists, status Open or Forthcoming, a deadline after 2026-12-21 03:17 Brussels, deadlines counted at 17:00 Brussels): 474, of which forthcoming: 233
 - Not published by design: EU external action calls 26 (the call page needs EU Login and could not be verified)
 
 ## Other sources
-- EU Funding & Tenders Portal: calls by EU-funded projects (organiser page checked): OK · listed 159, noFutureDeadline 69, noOrganiserLink 6, linkNotVerified 45, published 39
+- EU Funding & Tenders Portal: calls by EU-funded projects (organiser page checked): OK · listed 159, noFutureDeadline 69, noOrganiserLink 6, linkNotVerified 41, published 43
 - interreg.eu calls for projects (Interact / keep.eu), linked to each programme's call page: OK · listed 22, noFutureDeadline 0, linkNotVerified 1, published 21
 - EEA and Norway Grants open calls (eeagrants.org, Financial Mechanism Office): OK · listed 0, noFutureDeadline 0, linkNotVerified 0, published 0
 - ERA-LEARN call calendar (European partnerships' joint calls): OK · listed 32, horizonTopic 9, noFutureDeadline 14, linkNotVerified 0, published 9
@@ -20,13 +20,13 @@
 - Science Fund of the Republic of Serbia (Fond za nauku): OK · listed 6, notFundingCall 0, read 6, pageUnavailable 0, closed 0, noDeadline 0, pastDeadline 6, published 0
 
 - Dropped at build: 2
-- Duplicates across sources removed: 9 (EIT-seedbed-venture-catalyst-call-startups; FSTP-16961; FSTP-16962; FSTP-17237; FSTP-17238; FSTP-17239; FSTP-16641; FSTP-17101; FSTP-17002)
-- Published: 625
+- Duplicates across sources removed: 10 (EIT-seedbed-venture-catalyst-call-startups; FSTP-16961; FSTP-16962; FSTP-17237; FSTP-17238; FSTP-17239; FSTP-16641; FSTP-17101; FSTP-17044; FSTP-17002)
+- Published: 628
 - Calls with an unreviewed participation restriction (non-EU set to 'check'): 19
-- Changes since the previous import: 1 new, 0 changed, 0 closed
+- Changes since the previous import: 3 new, 0 changed, 0 closed
 
 ## Calls by programme
-- HORIZON: 340
+- HORIZON: 341
 - UKRI: 68
 - ERASMUS: 59
 - OTHER: 34
@@ -37,17 +37,17 @@
 - CERV: 13
 - PARTNERSHIPS: 9
 - EDF: 8
+- EURATOM: 4
 - ESA: 4
 - JUST: 3
 - EUBA: 2
-- EURATOM: 2
 - JTM: 2
 - PPPA: 1
 - RS-IFOND: 1
 - SMP: 1
 
 ## Eligibility answers (calls × countries)
-- C: 4738
+- C: 4870
 - N: 4609
 - P: 760
 - Y: 17393

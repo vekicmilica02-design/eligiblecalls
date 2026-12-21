@@ -38,7 +38,9 @@ export const SCOPES = [["local", "Local", "Lokalni"], ["regional", "Regional", "
 export const EXPERIENCE = [["none", "None", "Nema"], ["partner", "As partner", "Kao partner"], ["coordinator", "As coordinator", "Kao koordinator"], ["both", "As partner and as coordinator", "Kao partner i kao koordinator"]].map(([id, en, sr]) => ({ id, en, sr }));
 
 // kind: text (one line), long (text area), int, year, enum (one of), multi (list of ids), url, bool, countries
-// w: weight in the completeness percentage. req: needed for any eligibility check.
+// w: weight of the field in older versions of the completeness percentage (kept for reference). req: needed for any
+// eligibility check. core: one of the 12 fields matching reads (CORE_FIELDS); the profile is 100% complete when all 12
+// are filled. Every other field is extra detail for applications and never counts as missing.
 export const FIELDS = [
   { id: "name", kind: "text", max: 200, w: 4, req: true, en: "Organisation name", sr: "Naziv organizacije" },
   // Other names a member declares for the organisation: the name in another language, a translation, an abbreviation
@@ -392,18 +394,15 @@ export function sameValue(a, b, field = null) {
   return equivalent(f, a, b);
 }
 
-// Completeness: weighted share of filled fields, and the list of empty fields (most important first).
+// Completeness (December 2026): the share of the 12 fields matching reads (CORE_FIELDS) that are filled, each counting
+// the same, and the empty ones in the order a member is asked about them. 100% means matching has everything it uses;
+// the other fields are extra detail for applications and never count as missing.
+export const CORE_FIELDS = ["orgType", "country", "activityAreas", "targetGroups", "yearEstablished", "employees", "volunteers", "euFunding", "erasmus", "partnerCountries", "previousProjects", "partnerships"];
 export function completeness(profile) {
   const p = profile || {};
-  let have = 0, all = 0; const missing = [];
-  for (const f of FIELDS) {
-    if (!f.w || f.optional) continue; // optional fields never count as missing
-    all += f.w;
-    const v = p[f.id];
-    if (v !== undefined && v !== null && v !== "" && !(Array.isArray(v) && !v.length)) have += f.w; else missing.push(f);
-  }
-  missing.sort((a, b) => b.w - a.w);
-  return { pct: Math.round((100 * have) / all), missing: missing.map((f) => f.id) };
+  const filled = (v) => v !== undefined && v !== null && v !== "" && !(Array.isArray(v) && !v.length);
+  const missing = CORE_FIELDS.filter((id) => !filled(p[id]));
+  return { pct: Math.round((100 * (CORE_FIELDS.length - missing.length)) / CORE_FIELDS.length), missing, done: CORE_FIELDS.length - missing.length, total: CORE_FIELDS.length };
 }
 
 // Fields whose value changed between two versions: semantic changes only (site/org/canon.js equivalent). A save that only

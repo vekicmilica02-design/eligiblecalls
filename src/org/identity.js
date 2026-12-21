@@ -459,7 +459,10 @@ export function resolveIdentity(pid, source) {
     reasons.push({ code: !have.length ? "source_states_no_identity" : !pid.names.length && !pid.registrationNumber ? "profile_has_no_identity" : "not_enough_to_match", agree });
   }
   if (status === "match" && nameEq === false) reasons.push({ code: "name_changed_same_registration", profile: pid.names.join(" / "), source: s.legalName });
-  return { status, reasons, agree, possibleMatch: possible || (status !== "match" && nameEq === true) || false, otherEntities: (s.otherEntities || []).slice(0, 8) };
+  // named (Quick setup v3, informational): the source's name and one of the profile's names compare equal, whatever the
+  // source of that name (identity block or extracted field). It establishes nothing; the page uses it to ask a member
+  // about such sources with one question (one decision per source is still recorded).
+  return { status, reasons, agree, named: nameEq === true, possibleMatch: possible || (status !== "match" && nameEq === true) || false, otherEntities: (s.otherEntities || []).slice(0, 8) };
 }
 
 // The identity a source states about itself, from the verified extraction (src/org/extract.js): the identity block,

@@ -39,16 +39,24 @@ export async function onboardState({ db, env, orgId, userId, now }) {
 //   charge false: the call uses the onboarding allowance (pass charge: false to complete()); release() gives it back
 //                 when no model answered, or when the answer came from the cache.
 //   charge true:  the allowance does not apply; the member's own daily actions are used, as before.
-export async function reserveOnboarding({ db, env, orgId, userId, now }) {
-  const none = { charge: true, release: async () => {} };
+//   reason (with charge true): "window" when the organisation is past its onboarding window (or the allowance is off),
+//                 "used" when today's onboarding allowance is used up.
+// setup: a reading started from Quick setup (December 2026). While the onboarding window lasts it never falls back to the
+// member's daily actions: when today's allowance is used up only a stored answer may be used (free); anything else is
+// refused (429 setup_allowance_used) before a model is asked, and the page says the rest is read tomorrow. After the
+// window a Quick setup reading is paid like any other.
+export async function reserveOnboarding({ db, env, orgId, userId, now, setup = false }) {
+  // blocked: a setup reading whose allowance is used up: only a stored answer may be used (the onlyCache option of the model call),
+  // which costs nothing; otherwise it is refused with setup_allowance_used.
+  const none = (reason) => ({ charge: true, reason, blocked: !!(setup && reason === "used"), release: async () => {} });
   const lim = onboardLimits(env);
   const o = await db.prepare("SELECT created_at FROM organizations WHERE id = ?").bind(orgId).first();
-  if (!o || now >= o.created_at + lim.days * 864e5 || lim.org <= 0 || lim.user <= 0) return none;
+  if (!o || now >= o.created_at + lim.days * 864e5 || lim.org <= 0 || lim.user <= 0) return none("window");
   const day = utcDay(now), ko = "onboard:org:" + orgId, ku = "onboard:user:" + userId;
   const co = await visitorHit(db, day, ko);
-  if (co > lim.org) { await visitorUndo(db, day, ko); return none; }
+  if (co > lim.org) { await visitorUndo(db, day, ko); return none("used"); }
   const cu = await visitorHit(db, day, ku);
-  if (cu > lim.user) { await visitorUndo(db, day, ku); await visitorUndo(db, day, ko); return none; }
+  if (cu > lim.user) { await visitorUndo(db, day, ku); await visitorUndo(db, day, ko); return none("used"); }
   let done = false;
   return { charge: false, release: async () => { if (done) return; done = true; await visitorUndo(db, day, ko); await visitorUndo(db, day, ku); } };
 }

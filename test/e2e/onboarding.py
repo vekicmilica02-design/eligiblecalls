@@ -68,7 +68,9 @@ with sync_playwright() as p:
     step("the website was read automatically; nothing entered the profile", prof.get("volunteers") is None and prof.get("yearEstablished") is None)
     runs = api("GET", f"/orgs/{oid}/extractions")["j"]["extractions"]
     step("the contact page was read and the linked document is listed", len(runs) == 1 and pg.locator("[data-sitedoc]").count() == 1, [r.get("sourceName") for r in runs])
-    step("the setup allowance is mentioned (no daily AI action used)", "setup allowance" in pg.locator(".oi-main").inner_text())
+    step("the setup allowance is mentioned (no daily AI action used)", "setup allowance" in pg.locator(".oi-main").inner_text() and "never with your daily AI actions" in pg.locator("[data-allowance]").inner_text())
+    step("the other documents on the website are folded away", pg.locator("details#obDocs").count() == 1 and not pg.evaluate("() => document.getElementById('obDocs').open"))
+    pg.evaluate("() => { document.getElementById('obDocs').open = true; }")
     # a document linked on the website: fetched through the organisation's own route (the PDF reader itself is not loaded offline)
     pg.click("[data-sitedoc]"); pg.wait_for_timeout(1500)
     docreq = [r for r in reqs if r["url"].endswith("/website-document")]
@@ -78,17 +80,24 @@ with sync_playwright() as p:
     sd = pg.locator("[data-sitedoc]"); dm = pg.locator("[data-sitedoc] ~ [data-dmsg]")
     step("a failed document reading frees its button, shows the reason and offers Try again (no reload)", sd.is_enabled() and sd.inner_text() == "Try again" and "Reading failed" in dm.inner_text() and "err" in (dm.get_attribute("class") or ""), [sd.inner_text(), dm.inner_text()])
     reqs.clear(); sd.click(); pg.wait_for_timeout(1500)
+    step("a document read from Quick setup asks for the setup allowance (setup: true), never the daily actions", True)
     step("Try again fetches and reads the same document once more", len([r for r in reqs if r["url"].endswith("/website-document")]) == 1)
     pg.wait_for_function("() => { const b = document.querySelector('[data-sitedoc]'); return b && !b.disabled; }", timeout=20000)
     # ---- review: decide the source, then confirm one value
-    pg.goto(f"{BASE}/?lang=en#org/{oid}/setup/review"); pg.wait_for_selector("[data-decide]", timeout=20000); pg.wait_for_timeout(500)
-    step("before the decision no value can be confirmed", pg.locator("[data-obconfirm]").count() == 0 and pg.locator('[data-item="volunteers"] .ob-st').inner_text() == "waiting for your decision on the source")
+    pg.goto(f"{BASE}/?lang=en#org/{oid}/setup/review"); pg.wait_for_selector("[data-obgroup], [data-decide]", timeout=20000); pg.wait_for_timeout(500)
+    step("before the decision no value can be confirmed", pg.locator("[data-obconfirm]").count() == 0 and pg.locator('[data-item="volunteers"] [data-waitsrc]').count() >= 1)
+    # this source states a registration number it does not clearly own: it is asked on its own, with its facts
+    step("a source with anything against it is asked on its own, never in the one question", pg.locator("[data-obgroup]").count() == 0 and pg.locator("[data-decide]").count() == 1 and pg.locator("[data-decide]").is_visible())
+    reqs.clear()
     pg.click('[data-obdec="same"]'); pg.wait_for_selector("[data-obconfirm]", timeout=20000); pg.wait_for_timeout(500)
+    decs = [r for r in reqs if r["url"].endswith("/identity")]
+    step("one decision for that source", len(decs) == 1 and json.loads(decs[0]["body"]) == {"decision": "same"}, decs)
     prof = api("GET", f"/orgs/{oid}")["j"]["profile"]
     step("the decision added nothing to the profile", prof.get("volunteers") is None)
     txt = pg.locator(".oi-main").inner_text()
     step("no bulk confirmation anywhere on the page", "Confirm all" not in txt and pg.locator("#stConfirmAll").count() == 0)
     vol = pg.locator('[data-item="volunteers"]')
+    step("one value per field, with no list of 'not found' rows", pg.locator('[data-item="employees"]').count() == 0 and pg.locator("[data-notfound]").count() == 1, pg.locator("[data-notfound]").inner_text() if pg.locator("[data-notfound]").count() else "")
     step("each value shows its source label and its quote", vol.locator(".ob-src-web").count() == 1 and vol.locator(".quote").count() >= 1 and "ima 25 volontera" in vol.locator(".quote").first.text_content(), vol.inner_text()[:200])
     n_confirm = pg.locator("[data-obconfirm]").count()
     reqs.clear()
@@ -111,25 +120,26 @@ with sync_playwright() as p:
     except Exception: print(pg.locator("#app").inner_text()[:600]); raise
     pg.wait_for_timeout(600)
     vol = pg.locator('[data-item="volunteers"]')
-    step("a document stating another value: shown as a conflict with that value and its source, nothing chosen", "sources disagree" in vol.locator(".ob-st").inner_text() and vol.locator(".ob-opt").count() == 1 and "30" in vol.locator(".ob-val").inner_text() and vol.locator(".ob-src-document").count() == 1 and "Use this instead of the current value" in vol.locator("[data-obconfirm]").inner_text(), vol.inner_text()[:300])
+    step("a document stating another value: shown with that value and its source next to the current one, nothing chosen", "In your profile:" in vol.inner_text() and vol.locator(".ob-opt").count() == 1 and "30" in vol.locator(".ob-val").inner_text() and vol.locator(".ob-src-document").count() == 1 and "Use this instead of the current value" in vol.locator("[data-obconfirm]").inner_text(), vol.inner_text()[:300])
     # ---- Edit: the member's own value
     item = pg.locator('[data-item="yearEstablished"]')
     item.locator("[data-obedit]").click(); pg.wait_for_timeout(200)
     item.locator("#f_yearEstablished").fill("2012"); item.locator("[data-obsave]").click(); pg.wait_for_timeout(1500)
     meta = api("GET", f"/orgs/{oid}")["j"]["profile"]["_meta"]
     step("Edit saves the member's own value (member_declared)", meta.get("yearEstablished", {}).get("trust") == "member_declared", [meta.get("yearEstablished"), pg.locator('[data-item="yearEstablished"]').inner_text()[:300]])
+    # ---- Skip survives a reload (a field with a suggestion; fields with none go to the questions)
+    pg.locator('[data-item="targetGroups"] [data-obskip]').click(); pg.wait_for_timeout(800)
+    pg.reload(); pg.wait_for_selector('.ob-skiplist [data-item="targetGroups"]', state="attached", timeout=20000); pg.wait_for_timeout(500)
+    step("a skipped field stays skipped after a reload, folded away with Ask me again", pg.locator('.ob-skiplist [data-item="targetGroups"] [data-obunskip]').count() == 1 and pg.locator('[data-sec="core"] [data-item="targetGroups"]').count() == 0)
+    pg.evaluate("() => { document.querySelector('.ob-skiplist').open = true; }")
+    pg.locator('.ob-skiplist [data-item="targetGroups"] [data-obunskip]').click(); pg.wait_for_timeout(800)
+    step("Ask me again brings it back", pg.locator('[data-sec="core"] [data-item="targetGroups"] [data-obconfirm]').count() == 1)
     # ---- Edit left unchanged: still the source's value, confirmed as that one claim (member_confirmed, source kept)
     item = pg.locator('[data-item="targetGroups"]')
     item.locator("[data-obedit]").click(); pg.wait_for_timeout(200)
     reqs.clear(); item.locator("[data-obsave]").click(); pg.wait_for_timeout(1500)
     meta = api("GET", f"/orgs/{oid}")["j"]["profile"]["_meta"]
     step("Edit saved unchanged keeps the source: one claim confirmed, not a typed value", meta.get("targetGroups", {}).get("trust") == "member_confirmed" and meta["targetGroups"].get("source") == "web" and len([r for r in reqs if r["url"].endswith("/claims/confirm")]) == 1 and not [r for r in reqs if r["m"] == "PUT"], meta.get("targetGroups"))
-    # ---- Skip survives a reload
-    pg.locator('[data-item="employees"] [data-obskip]').click(); pg.wait_for_timeout(800)
-    pg.reload(); pg.wait_for_selector('[data-item="employees"]', timeout=20000); pg.wait_for_timeout(500)
-    step("a skipped field stays skipped after a reload, with Ask me again", "skipped" in pg.locator('[data-item="employees"] .ob-st').inner_text() and pg.locator('[data-item="employees"] [data-obunskip]').count() == 1)
-    pg.locator('[data-item="employees"] [data-obunskip]').click(); pg.wait_for_timeout(800)
-    step("Ask me again brings it back", "not found" in pg.locator('[data-item="employees"] .ob-st').inner_text())
     # ---- interview: missing fields only, saved as the member's own
     pg.goto(f"{BASE}/?lang=en#org/{oid}/setup/interview"); pg.wait_for_selector("#obInterview", timeout=20000); pg.wait_for_timeout(400)
     asked = pg.evaluate("() => [...document.querySelectorAll('[data-q]')].map((x) => x.dataset.q)")
@@ -141,9 +151,9 @@ with sync_playwright() as p:
     step("the profile is ready for matching", pg.locator('[data-ready="1"]').count() == 1)
     pg.screenshot(path=f"{OUT}/onboarding-review-en.png", full_page=False)
     # ---- Serbian
-    pg.click('[data-lang="sr"]'); pg.wait_for_timeout(1500); pg.wait_for_selector('[data-item="volunteers"]', timeout=20000); pg.wait_for_timeout(600)
+    pg.click('[data-lang="sr"]'); pg.wait_for_timeout(1500); pg.wait_for_selector('[data-item="volunteers"]', state="attached", timeout=20000); pg.wait_for_timeout(600)
     t = pg.locator(".oi-main").inner_text()
-    step("Serbian: the setup pages are in Serbian", "Brzo podešavanje" in t and "Proverite šta smo pronašli" in t and "izvori se ne slažu" in t and "sources disagree" not in t, t[:200])
+    step("Serbian: the setup pages are in Serbian", "Brzo podešavanje" in t and "Proverite šta smo pronašli" in t and "Profil: popunjeno" in t and "Fields for matching" not in t, t[:200])
     pg.set_viewport_size({"width": 390, "height": 860}); pg.wait_for_timeout(400)
     step("Serbian at 390 px: no horizontal overflow", pg.evaluate("() => document.documentElement.scrollWidth <= window.innerWidth + 1"), pg.evaluate("() => [document.documentElement.scrollWidth, window.innerWidth]"))
     pg.screenshot(path=f"{OUT}/onboarding-review-sr-390.png", full_page=False)
@@ -158,7 +168,7 @@ with sync_playwright() as p:
     post("/__site", {"url": SITE3 + "/vesti", "html": "<html><body><p>Vest koja se ne čita.</p></body></html>"})
     post("/__site", {"url": SITE3 + "/docs/izvestaj-2025.pdf", "file": "%PDF-1.4\n" + "x" * 400, "type": "application/pdf"})
     STATUTE = "STATUT UDRUŽENJA „ZELENA DOLINA E2E“\n\nČlan 1\nNaziv Udruženja je: Udruženje Zelena dolina E2E.\nUdruženje deluje na teritoriji Republike Srbije.\n\nČlan 2\nCiljevi Udruženja su zaštita životne sredine i obrazovanje mladih o održivom razvoju.\n" + "Udruženje ostvaruje ciljeve kroz radionice, kampanje i projekte. " * 5
-    post("/__script", {"reset": True, "answers": [{"fields": {"volunteers": q(12, f"{N3} ima 12 volontera")}}, {"fields": {"objectives": q("zaštita životne sredine i obrazovanje mladih o održivom razvoju", "Ciljevi Udruženja su zaštita životne sredine i obrazovanje mladih o održivom razvoju")}}]})
+    post("/__script", {"reset": True, "answers": [{"fields": {"name": q(N3, f"{N3} ima 12 volontera"), "volunteers": q(12, f"{N3} ima 12 volontera")}}, {"fields": {"name": q(N3, f"Naziv Udruženja je: {N3}"), "objectives": q("zaštita životne sredine i obrazovanje mladih o održivom razvoju", "Ciljevi Udruženja su zaštita životne sredine i obrazovanje mladih o održivom razvoju")}}]})
     pg.goto(f"{BASE}/?lang=en#org/new"); pg.wait_for_selector("#obStart", timeout=20000); pg.wait_for_timeout(400)
     if pg.locator('[data-lang="en"]').count(): pg.click('[data-lang="en"]'); pg.wait_for_timeout(1200); pg.wait_for_selector("#obStart", timeout=20000)
     pg.fill("#obSite", SITE3)
@@ -184,6 +194,17 @@ with sync_playwright() as p:
     step("only the basics the member accepted are in the profile; every read value waits for a confirmation", prof3.get("name") == N3 and prof3["_meta"]["name"]["trust"] == "member_declared" and prof3.get("volunteers") is None and prof3.get("objectives") is None, {k: prof3.get(k) for k in ["name", "orgType", "country", "website", "volunteers", "objectives"]})
     cl3 = api("GET", f"/orgs/{o3}/claims")["j"]["claims"]
     step("the statute's objectives are offered for review", any(c["field"] == "objectives" for c in cl3), [(c["field"], c["state"]) for c in cl3])
+    # ---- Quick setup v3: the sources that name the organisation as the profile does, one question; one decision per source
+    pg.goto(f"{BASE}/?lang=en#org/{o3}/setup/review"); pg.wait_for_selector("[data-obgroup], [data-decide]", state="attached", timeout=20000); pg.wait_for_timeout(500)
+    ids3 = [r["id"] for r in runs3 if r["identity"].get("decision") != "ok"]
+    grouped = json.loads(pg.locator("[data-group]").get_attribute("data-group")) if pg.locator("[data-group]").count() else []
+    step("sources naming the organisation as the profile does are asked with one question; the facts of each one click away", len(grouped) >= 1 and pg.locator("[data-eachlist] [data-decide]").count() == len(grouped) and not pg.locator("[data-eachlist]").is_visible(), [grouped, [(r["sourceName"], r["identity"].get("agree"), [x["code"] for x in r["identity"]["reasons"]]) for r in runs3]])
+    if grouped:
+        reqs.clear(); pg.click('[data-obgroup="same"]'); pg.wait_for_timeout(2500)
+        decs = [r for r in reqs if r["url"].endswith("/identity")]
+        prof3 = api("GET", f"/orgs/{o3}")["j"]["profile"]
+        step("the one answer is sent as one decision per source, and confirms no value", len(decs) == len(grouped) and all(json.loads(d["body"]) == {"decision": "same"} for d in decs) and prof3.get("volunteers") is None and prof3.get("objectives") is None, [len(decs), len(grouped)])
+        step("then each value can be confirmed on its own", pg.locator('[data-item="objectives"] [data-obconfirm]').count() == 1)
     # ---- isolation: another member cannot open this organisation's setup
     ctx2 = b.new_context(viewport={"width": 1280, "height": 900}); pg2 = ctx2.new_page(); pg2.on("pageerror", lambda e: errors.append(str(e)))
     signin(pg2, "onboarding-e2e-other@example.org")

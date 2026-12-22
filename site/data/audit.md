@@ -1,12 +1,12 @@
-# Import audit — 2026-12-22T04:17:31.000Z
+# Import audit — 2026-12-22T06:17:32.000Z
 
 - Search results (types grant/cfp/cascade, status Open): 1254 rows, 1177 unique
-- Kept after topic check (topic page exists, status Open or Forthcoming, a deadline after 2026-12-22 05:17 Brussels, deadlines counted at 17:00 Brussels): 473, of which forthcoming: 227
+- Kept after topic check (topic page exists, status Open or Forthcoming, a deadline after 2026-12-22 07:17 Brussels, deadlines counted at 17:00 Brussels): 473, of which forthcoming: 227
 - Not published by design: EU external action calls 28 (the call page needs EU Login and could not be verified)
 
 ## Other sources
-- EU Funding & Tenders Portal: calls by EU-funded projects (organiser page checked): OK · listed 161, noFutureDeadline 69, noOrganiserLink 6, linkNotVerified 51, published 35
-- interreg.eu calls for projects (Interact / keep.eu), linked to each programme's call page: OK · listed 22, noFutureDeadline 0, linkNotVerified 1, published 21
+- EU Funding & Tenders Portal: calls by EU-funded projects (organiser page checked): OK · listed 161, noFutureDeadline 69, noOrganiserLink 6, linkNotVerified 50, published 36
+- interreg.eu calls for projects (Interact / keep.eu), linked to each programme's call page: OK · listed 22, noFutureDeadline 0, linkNotVerified 2, published 20
 - EEA and Norway Grants open calls (eeagrants.org, Financial Mechanism Office): OK · listed 0, noFutureDeadline 0, linkNotVerified 0, published 0
 - ERA-LEARN call calendar (European partnerships' joint calls): OK · listed 32, horizonTopic 9, noFutureDeadline 14, linkNotVerified 0, published 9
 - UKRI Funding Finder (ukri.org): OK · listed 126, inviteOnly 1, noFutureDeadline 56, published 69
@@ -23,7 +23,7 @@
 - Duplicates across sources removed: 9 (EIT-seedbed-venture-catalyst-call-startups; FSTP-16961; FSTP-16962; FSTP-17237; FSTP-17238; FSTP-17239; FSTP-16641; FSTP-17101; FSTP-17002)
 - Published: 623
 - Calls with an unreviewed participation restriction (non-EU set to 'check'): 19
-- Changes since the previous import: 1 new, 0 changed, 0 closed
+- Changes since the previous import: 1 new, 0 changed, 1 closed
 
 ## Calls by programme
 - HORIZON: 339
@@ -31,8 +31,8 @@
 - ERASMUS: 59
 - OTHER: 34
 - CREA: 22
-- INTERREG: 21
-- DIGITAL: 17
+- INTERREG: 20
+- DIGITAL: 18
 - EIT: 15
 - CERV: 13
 - PARTNERSHIPS: 9
@@ -47,9 +47,9 @@
 - RS-IFOND: 1
 
 ## Eligibility answers (calls × countries)
-- C: 4562
-- N: 4675
-- P: 825
+- C: 4606
+- N: 4634
+- P: 822
 - Y: 17350
 
 ## Calls with call-specific country rules

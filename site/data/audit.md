@@ -1,11 +1,11 @@
-# Import audit — 2026-12-22T16:17:40.000Z
+# Import audit — 2026-12-22T18:17:30.000Z
 
 - Search results (types grant/cfp/cascade, status Open): 1254 rows, 1177 unique
-- Kept after topic check (topic page exists, status Open or Forthcoming, a deadline after 2026-12-22 17:17 Brussels, deadlines counted at 17:00 Brussels): 473, of which forthcoming: 227
+- Kept after topic check (topic page exists, status Open or Forthcoming, a deadline after 2026-12-22 19:17 Brussels, deadlines counted at 17:00 Brussels): 473, of which forthcoming: 227
 - Not published by design: EU external action calls 28 (the call page needs EU Login and could not be verified)
 
 ## Other sources
-- EU Funding & Tenders Portal: calls by EU-funded projects (organiser page checked): OK · listed 162, noFutureDeadline 69, noOrganiserLink 7, linkNotVerified 50, published 36
+- EU Funding & Tenders Portal: calls by EU-funded projects (organiser page checked): OK · listed 162, noFutureDeadline 69, noOrganiserLink 7, linkNotVerified 46, published 40
 - interreg.eu calls for projects (Interact / keep.eu), linked to each programme's call page: OK · listed 22, noFutureDeadline 0, linkNotVerified 1, published 21
 - EEA and Norway Grants open calls (eeagrants.org, Financial Mechanism Office): OK · listed 0, noFutureDeadline 0, linkNotVerified 0, published 0
 - ERA-LEARN call calendar (European partnerships' joint calls): OK · listed 32, horizonTopic 9, noFutureDeadline 14, linkNotVerified 0, published 9
@@ -19,11 +19,11 @@
 - Development Agency of Serbia (Razvojna agencija Srbije): OK · listed 0, notFundingCall 0, read 0, pageUnavailable 0, closed 0, noDeadline 0, pastDeadline 0, published 0
 - Science Fund of the Republic of Serbia (Fond za nauku): OK · listed 6, notFundingCall 0, read 6, pageUnavailable 0, closed 0, noDeadline 0, pastDeadline 6, published 0
 
-- Dropped at build: 0
+- Dropped at build: 2
 - Duplicates across sources removed: 9 (EIT-seedbed-venture-catalyst-call-startups; FSTP-16961; FSTP-16962; FSTP-17237; FSTP-17238; FSTP-17239; FSTP-16641; FSTP-17101; FSTP-17002)
-- Published: 623
+- Published: 625
 - Calls with an unreviewed participation restriction (non-EU set to 'check'): 19
-- Changes since the previous import: 0 new, 0 changed, 1 closed
+- Changes since the previous import: 2 new, 0 changed, 0 closed
 
 ## Calls by programme
 - HORIZON: 339
@@ -32,7 +32,7 @@
 - OTHER: 34
 - CREA: 22
 - INTERREG: 21
-- DIGITAL: 18
+- DIGITAL: 20
 - EIT: 15
 - CERV: 13
 - PARTNERSHIPS: 9
@@ -46,7 +46,7 @@
 - PPPA: 1
 
 ## Eligibility answers (calls × countries)
-- C: 4606
+- C: 4694
 - N: 4632
 - P: 825
 - Y: 17349
@@ -93,3 +93,5 @@
 - EUBA-EFSA-2026-PLANTS-01
 
 ## Dropped
+- FSTP-12447: ['URL is not call-specific']
+- FSTP-12621: ['URL is not call-specific']

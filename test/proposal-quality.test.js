@@ -506,6 +506,8 @@ await t("PQ-33 no false contradictions: a month at the end of a cut, activities 
   const d = withText(), f = checkSections(d, units(d));
   for (const r of ["S_DEL_MONTH", "S_MS_MONTH", "S_PM_WP_TOTAL", "S_PM_WP_SUM", "S_PART_SHARE_WP", "S_PART_SHARE"]) assert.ok(!f.some((x) => x.rule === r), r);
   assert.deepEqual(f.filter((x) => x.rule === "S_PM_ACT_SUM").map((x) => x.args), [["T1.1", 15, 14]], "T1.1's activities give 15 PM, the task has 14; T1.2's give 6");
+  const d1 = valid(); d1.sections.wp_WP1.text += "\nWork package 1 has 2 deliverables (D1.1, D1.2). T1.1 Coordination (lead P1, M1-M36, P1 14 PM); T1.2 Data (lead P2, M1-M36, P2 6 PM). The work package has 20 person-months.";
+  assert.deepEqual(checkSections(d1, units(d1)).filter((x) => /^S_(?:PM_|COUNT)/.test(x.rule)).map((x) => x.rule), [], "the work package's own deliverables and its total named with its tasks");
   const d2 = withText(); d2.sections.s31.text = d2.sections.s31.text.replace("(WP3, M30)", "(WP3, M29)");
   assert.ok(checkSections(d2, units(d2)).some((x) => x.rule === "S_DEL_MONTH" && x.args[1] === "M29"), "a wrong month is still found");
 });

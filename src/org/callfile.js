@@ -38,7 +38,7 @@ async function fromFile(env, url, id) {
   if (CACHE.has(id)) return CACHE.get(id);
   const f = await asset(env, url, "/org/call/" + callFileName(id));
   if (!f) return null;
-  const d = { c: f.call || null, index: miniIndex(f), crit: f.crit || { calls: {}, frameworks: {} }, forms: f.forms || { calls: {}, forms: {} }, elig: f.elig || { calls: {} }, text: typeof f.text === "string" ? f.text : "", lumpSum: !!f.lumpSum };
+  const d = { c: f.call || null, index: miniIndex(f), crit: f.crit || { calls: {}, frameworks: {} }, forms: f.forms || { calls: {}, forms: {} }, elig: f.elig || { calls: {} }, text: typeof f.text === "string" ? f.text : "", lumpSum: !!f.lumpSum, guide: f.guide || null };
   if (CACHE.size >= MAX) CACHE.delete(CACHE.keys().next().value);
   CACHE.set(id, d);
   return d;

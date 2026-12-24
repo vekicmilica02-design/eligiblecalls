@@ -270,10 +270,12 @@ export function parseJsonObject(text) {
     const start = s.indexOf("{", from);
     if (start < 0) return null;
     const end = objectEnd(s, start);
-    if (end < 0) return null;   // cut: an object inside it is never taken for the answer
-    const body = s.slice(start, end + 1);
+    // cut: an object inside it is never taken for the answer
+    const body = end < 0 ? closeCut(s, start) : s.slice(start, end + 1);
+    if (body === null) return null;
     try { return JSON.parse(body); } catch { /* repaired below */ }
     try { return JSON.parse(repairJson(body)); } catch { /* the next object after this one */ }
+    if (end < 0) return null;
     from = end + 1;
   }
   return null;
@@ -283,9 +285,9 @@ export function parseJsonObject(text) {
 export function jsonProblem(text) {
   const s = String(text || ""), start = s.indexOf("{");
   if (start < 0) return "no object";
-  const end = objectEnd(s, start);
-  if (end < 0) return "object not closed";
-  const body = repairJson(s.slice(start, end + 1));
+  const end = objectEnd(s, start), closed = end < 0 ? closeCut(s, start) : s.slice(start, end + 1);
+  if (closed === null) return `object not closed (ends ${JSON.stringify(s.trimEnd().slice(-1))})`;
+  const body = repairJson(closed);
   try { JSON.parse(body); return "object at " + start + " ok"; }
   catch (e) {
     const msg = String(e.message || ""), m = /position (\d+)/.exec(msg), at = m ? +m[1] : -1;
@@ -294,17 +296,37 @@ export function jsonProblem(text) {
     return `invalid at ${at} of ${body.length}: ${words}` + (at >= 0 ? ` (char ${JSON.stringify(body[at])})` : "");
   }
 }
-// Index of the brace that closes the object opened at start (strings in either quote skipped), or -1.
+// A quote mark at k ends its string only when a comma, colon, bracket, line break or the end follows it; otherwise it is
+// a quotation inside the text (the "D4G" platform).
+function quoteEnds(s, k) { let m = k + 1; while (m < s.length && /[ \t\r]/.test(s[m])) m++; return m >= s.length || /[,:}\]\n]/.test(s[m]); }
+// Index of the brace that closes the object opened at start (strings in either quote skipped), or -1. An answer that
+// ends right after a closing bracket with at most two closing brackets missing gets them (a model that forgot the
+// last one); an answer that stops anywhere else is cut and stays unread.
 function objectEnd(s, start) {
-  let depth = 0, q = null, esc = false;
+  const stack = [];
+  let q = null, last = -1;
   for (let i = start; i < s.length; i++) {
     const ch = s[i];
-    if (q) { if (esc) esc = false; else if (ch === "\\") esc = true; else if (ch === q) q = null; continue; }
-    if (ch === '"') q = ch;
-    else if (ch === "{") depth++;
-    else if (ch === "}" && --depth === 0) return i;
+    if (q) { if (ch === "\\") i++; else if (ch === q && quoteEnds(s, i)) q = null; continue; }
+    if (ch === '"' || ch === "'") q = ch;
+    else if (ch === "{" || ch === "[") stack.push(ch === "{" ? "}" : "]");
+    else if (ch === "}" || ch === "]") { stack.pop(); last = i; if (!stack.length) return i; }
   }
   return -1;
+}
+function closeCut(s, start) {
+  const stack = [];
+  let q = null;
+  for (let i = start; i < s.length; i++) {
+    const ch = s[i];
+    if (q) { if (ch === "\\") i++; else if (ch === q && quoteEnds(s, i)) q = null; continue; }
+    if (ch === '"' || ch === "'") q = ch;
+    else if (ch === "{" || ch === "[") stack.push(ch === "{" ? "}" : "]");
+    else if (ch === "}" || ch === "]") stack.pop();
+  }
+  const body = s.slice(start).replace(/\s*(```\s*)?$/, "");
+  if (q || !stack.length || stack.length > 2 || !/[}\]]$/.test(body)) return null;
+  return body + stack.reverse().join("");
 }
 // The usual slips of long model answers, outside strings: comments, a comma before a closing bracket, "..." in place
 // of items, single-quoted strings, keys and plain words without quotes (M6, T2.1); inside strings: raw line breaks.
@@ -317,8 +339,7 @@ export function repairJson(s) {
       let j = i + 1, str = "";
       // a quote mark is the end of the string only when a comma, colon, bracket or the end follows it; otherwise it is
       // a quotation inside the text (the "D4G" platform) and is escaped
-      const ends = (k) => { let m = k + 1; while (m < n && /[ \t\r]/.test(s[m])) m++; return m >= n || /[,:}\]\n]/.test(s[m]); };
-      for (; j < n && !(s[j] === ch && ends(j)); j++) {
+      for (; j < n && !(s[j] === ch && quoteEnds(s, j)); j++) {
         if (s[j] === ch) { str += ch === '"' ? '\\"' : "'"; continue; }
         if (s[j] === "\\" && j + 1 < n) { str += s[j] + s[j + 1]; j++; continue; }
         str += s[j] === "\n" ? "\\n" : s[j] === "\r" ? "" : s[j] === "\t" ? "\\t" : ch === "'" && s[j] === '"' ? '\\"' : s[j];

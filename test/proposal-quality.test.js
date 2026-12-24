@@ -11,7 +11,8 @@
 //       element, no unsupported claim (false-positive guard). Each failure type is then put into a copy of it.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { callRequirements, validatePlan, checkSections, traceMatrix, findingText, findingCounts, numbersIn, PV, FIXABLE, euMisclassified, isEU, consortiumState, sameTitle } from "../site/org/plancheck.js";
+import { callRequirements, validatePlan, checkSections, traceMatrix, findingText, findingCounts, numbersIn, PV, FIXABLE, euMisclassified, isEU, consortiumState, sameTitle, personNames } from "../site/org/plancheck.js";
+const uniqArr = (a) => [...new Set(a)];
 import { TEMPLATES, unitsOf, cleanPlan, participants, cleanFacts, documentModel, stripCode, checkDraft, tplOf, exactShares, sameTask, finishPlan } from "../site/org/templates.js";
 import { planMessages, planDigest, sectionMessages, applyPlanPatch, repairMessages, callRulesOf } from "../src/org/proposal.js";
 import { profileBlock } from "../src/org/ideas.js";
@@ -493,6 +494,37 @@ await t("PQ-32 the consistent drafts stay clean under the new checks (no false p
   const d4 = load("proposal-d4g-reviewed.json"); d4.requirements = callRequirements(d4.callText.x);
   const nf = [...validatePlan(d4, CSA), ...checkSections(d4, units(d4))].filter((f) => /^(?:P_SIMILAR|P_LEAD_NO_PM|P_CONSORTIUM_EU|S_EU_MS|S_PART_SHARE|S_PART_PM|S_ALL_LEAD|P_SHARES_RESCALED|P_DUP_DROPPED)$/.test(f.rule));
   assert.deepEqual(nf.map((f) => f.rule), [], "the Data4Grids regression draft has none of these problems");
+});
+
+// ---------- the Erasmus+ Capacity Building in Youth draft "EYE" of 24 December 2026 (another organisation) ----------
+const eye = () => load("proposal-eye-erasmus-original.json");
+await t("PQ-33 the EYE draft: no false contradictions on months, task effort split into activities or shares", () => {
+  const d = eye(), f = checkSections(d, unitsOf(tplOf(d), d.plan, "en"));
+  for (const r of ["S_DEL_MONTH", "S_MS_MONTH", "S_PM_WP_TOTAL", "S_PM_WP_SUM", "S_PART_SHARE_WP", "S_PART_SHARE"]) assert.ok(!f.some((x) => x.rule === r), r + ": \"M24\" is M24, activities are part of their task, P1 has 15 % of the budget");
+  assert.deepEqual(f.filter((x) => x.rule === "S_PM_ACT_SUM").map((x) => x.args), [["T2.1", 3.5, 3]], "T2.1's activities give 3.5 PM, the task has 3");
+});
+await t("PQ-34 the EYE draft: invented names, another spelling of the coordinator, a report under another code, milestones, meetings", () => {
+  const d = eye(), f = checkSections(d, unitsOf(tplOf(d), d.plan, "en"));
+  assert.deepEqual(uniqArr(f.filter((x) => x.rule === "S_PERSON").map((x) => x.args[0])).sort(), ["Ana Petrović", "Marko Janković"]);
+  assert.ok(f.some((x) => x.rule === "S_PART_NAME" && x.args[1] === "Mensa Srbija") && f.some((x) => x.rule === "S_PART_NAME" && x.args[1] === "Mensa Serbia"));
+  assert.ok(f.some((x) => x.rule === "S_DEL_NAME" && x.args[0] === "D1.3" && x.args[1] === "Quality Management Plan"), "D1.3 is the Data Management Plan");
+  assert.ok(f.some((x) => x.rule === "S_MS_LIST" && x.cat === "contradiction" && x.where === "f4_1"), "milestones at M12 and M20 that the plan does not have");
+  assert.ok(f.some((x) => x.rule === "S_MEETING_FREQ" && /monthly/.test(x.args[1] + x.args[2]) && /two weeks/.test(x.args[1] + x.args[2])));
+  const c = checkSections(cerv(), cervUnits(cerv()));
+  assert.ok(c.some((x) => x.rule === "S_MEETING_FREQ" && x.args[0] === "steering committee"), "CERV: the steering committee meets quarterly and monthly");
+  assert.ok(personNames("Project Manager: [Name not provided], Mensa Srbije").length === 0 && personNames("The Project Manager (P1) will report").length === 0);
+  const v = load("proposal-valid-csa.json");
+  assert.deepEqual(checkSections(v, units(v)).map((x) => x.rule), [], "the consistent draft stays clean");
+});
+await t("PQ-35 consortium rules that could not be read are said so; partner kinds written without columns are partners to find", () => {
+  const d = eye();
+  assert.equal(checkDraft(d, {}).find((c) => c.key === "consortiumUnknown").level, "warn");
+  assert.ok(!checkDraft(cerv(), {}).some((c) => c.key === "consortiumUnknown"), "CERV's conditions were read");
+  const f = cleanFacts({ partners: "Youth organisations in Eastern Partnership countries: training and capacity building\nLocal authorities in Eastern Partnership countries: partnership and project development\nGrad Novi Sad | Serbia | public body | host" }, TEMPLATES["HE-CSA"] || {}, {}, null);
+  assert.deepEqual(f.partners.map((p) => p.name), ["(partner to be confirmed)", "(partner to be confirmed)", "Grad Novi Sad"]);
+  assert.ok(/Youth organisations/.test(f.partners[0].type));
+  const ps = participants({ name: "Mensa Srbije", country: "Serbia" }, f, null, null, 4);
+  assert.equal(ps.filter((x) => x.placeholder).length, 2); assert.equal(ps.length, 4);
 });
 
 console.log(`\n${pass} passed`);

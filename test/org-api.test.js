@@ -1244,6 +1244,9 @@ await t("evaluations ask the fast providers first; other work keeps Workers AI f
 });
 
 await t("full application: plan, then one unit at a time; tables and amounts by code; edits; one AI action per draft", async () => {
+  // A Part B plan is two requests (work packages, then deliverables and the rest): this long test gets a larger day.
+  const nb0 = env.DAILY_NEURON_BUDGET; env.DAILY_NEURON_BUDGET = "20000";
+  try {
   const { TEMPLATES, templateFor, unitsOf, checkDraft, documentModel, draftDigest, cleanFacts } = await import("../site/org/templates.js");
   const { _resetForms } = await import("../src/org/proposal.js"); _resetForms();
   _resetIdeasIndex();
@@ -1282,7 +1285,7 @@ await t("full application: plan, then one unit at a time; tables and amounts by 
     milestones: [{ name: "Pilots start", wps: ["WP2"], month: 12 }], risks: [{ risk: "Delay", likelihood: "high", severity: "extreme", wps: ["WP2"], mitigation: "m" }],
     activities: [{ wp: "WP2", title: "Training", share: 1 }, { wp: "WP2", title: "Pilot", share: 2 }, { wp: "WP3", title: "Event", share: 1 }], budget: [{ category: "Personnel", share: 3 }, { category: "Travel", share: 1 }],
   };
-  aiAnswer = (input) => /You plan a complete application/.test(input.messages[0].content) ? JSON.stringify(plan)
+  aiAnswer = (input) => /You plan a complete application/.test(input.messages[0].content) ? JSON.stringify(plan) : /You add the outputs to the plan/.test(input.messages[0].content) ? JSON.stringify({ deliverables: plan.deliverables, milestones: plan.milestones, risks: plan.risks, targets: plan.targets || [] })
     : /"answers"/.test(input.messages[0].content) ? JSON.stringify({ answers: Object.fromEntries([...input.messages[0].content.matchAll(/^- \[(\w+)\]/gm)].map((m) => [m[1], "Answer text for " + m[1] + ". ".repeat(30)])) })
     : "### Sub\n\nParagraph one of the section, written for the project. ".repeat(8) + "Partner (to be confirmed).";
   const left0 = (await call("GET", "/api/me/ai", { cookie: u })).j.left;
@@ -1296,7 +1299,11 @@ await t("full application: plan, then one unit at a time; tables and amounts by 
   assert.equal(d.plan.deliverables.find((x) => x.name === "Stray").wp, "WP1"); assert.equal(d.plan.deliverables.find((x) => x.name === "Stray").month, 36);
   assert.equal(d.plan.risks[0].severity, "medium");
   if (he.f) assert.ok(d.facts.amount <= he.f, "requested amount clamped to the call's maximum");
-  assert.match(aiSeen.at(-1).messages[1].content, /P2: Uni Novi Sad, Serbia/);
+  { const asks = aiSeen.filter((x) => /You plan a complete application/.test(x.messages[0].content));
+    assert.match(asks.at(-1).messages[1].content, /P2: Uni Novi Sad, Serbia/);
+    assert.match(asks.at(-1).messages[0].content, /planned in a second step/, "a Part B plan is asked in two steps");
+    assert.match(aiSeen.at(-1).messages[0].content, /You add the outputs to the plan/);
+    assert.match(aiSeen.at(-1).messages[1].content, /WP1 Project management \(lead P1, M1-M36\)\n {2}T1\.1 t \(lead P2/, "the second step reads the work packages and tasks with their codes"); }
   assert.equal((await call("GET", "/api/me/ai", { cookie: u })).j.left, left0 - 1, "the plan uses one action");
   const units = unitsOf(TEMPLATES["HE-RIA-IA"], d.plan, "en").map((x) => x.key);
   assert.deepEqual(units, r.j.units);
@@ -1400,6 +1407,7 @@ await t("full application: plan, then one unit at a time; tables and amounts by 
     assert.ok(!cm.some((b) => b.h === 3 && /^Table 3\.1/.test(b.text)), "Horizon table numbers only in Horizon Part B");
     assert.ok(checkDraft(cd, {}).some((c) => c.key === "pages"));
   }
+  } finally { env.DAILY_NEURON_BUDGET = nb0; }
 });
 
 await t("Project Generator quality: the call's requirements, the plan check before writing, one repair with additions only", async () => {
@@ -1430,19 +1438,22 @@ await t("Project Generator quality: the call's requirements, the plan check befo
   // The first plan answer is cut at the output limit (a reasoning model spends part of it): it is refused and asked again
   // with the larger limit, never read as a plan.
   let planAsks = 0;
-  aiAnswer = (input) => /You plan a complete application/.test(input.messages[0].content) ? (++planAsks === 1 ? JSON.stringify(plan).slice(0, 900) : JSON.stringify(plan))
+  aiAnswer = (input) => /You plan a complete application/.test(input.messages[0].content) ? (++planAsks === 1 ? JSON.stringify(plan).slice(0, 900) : JSON.stringify({ ...plan, deliverables: undefined, milestones: undefined, risks: undefined, targets: undefined })) : /You add the outputs to the plan/.test(input.messages[0].content) ? JSON.stringify({ deliverables: plan.deliverables, milestones: plan.milestones, risks: plan.risks, targets: plan.targets || [] })
     : /ADDITIONS ONLY/.test(input.messages[0].content) ? JSON.stringify(patch)
     : "### Sub\n\nA paragraph of this part of the application, written from the plan. ".repeat(6);
   const facts = { lang: "en", durationMonths: 24, amount: 6000000, partners: "(partner to be confirmed) |  | University faculty, Germany | research" };
   let r = await call("POST", `/api/orgs/${o}/ideas/iq/proposal`, { cookie: u, body: { facts } });
   assert.equal(r.status, 200, JSON.stringify(r.j));
   assert.equal(planAsks, 2, "a cut plan answer is asked again");
+  assert.equal(r.j.proposal.plan.deliverables.length, 4, "the second step's deliverables are merged into the plan");
+  assert.deepEqual(r.j.proposal.plan.targets.map((x) => x.task), ["T3.2"]);
   { const asks = aiSeen.filter((x) => /You plan a complete application/.test(x.messages[0].content)).slice(-2); assert.ok(asks[1].max_tokens > asks[0].max_tokens, "with the larger output limit"); }
   const d = r.j.proposal;
   assert.equal(d.pv, 3); assert.equal(d.template, "HE-CSA");
   assert.equal(d.requirements.length, 13, "read from the call file's full topic text");
   assert.ok(d.requirements.some((x) => x.kind === "initiative" && /BRIDGE/.test(x.text)));
-  assert.match(aiSeen.at(-1).messages[1].content, /R13 \[initiative\] Selected projects are expected to contribute to the BRIDGE initiative/, "the plan request sees every requirement");
+  assert.match(aiSeen.filter((x) => /You plan a complete application/.test(x.messages[0].content)).at(-1).messages[1].content, /R13 \[initiative\] Selected projects are expected to contribute to the BRIDGE initiative/, "the plan request sees every requirement");
+  assert.match(aiSeen.at(-1).messages[1].content, /R13 Selected projects are expected to contribute to the BRIDGE initiative[^\n]*: no task yet/, "the second step sees the requirements and their tasks");
   assert.deepEqual([d.callRules.minApplicants, d.callRules.minCountries, d.callRules.lumpSum], [3, 3, true]);
   assert.equal(d.participants[1].placeholder, true, "a pre-filled partner line is a place to fill");
   assert.deepEqual(d.plan.workPackages[1].pm, { P1: 140 }, "work package effort is the sum of its tasks");

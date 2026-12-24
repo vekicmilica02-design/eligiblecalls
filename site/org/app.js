@@ -255,9 +255,9 @@ const S = {
       fGo: "Write the application", fCancel: "Cancel", fields: { school: "School education", vet: "Vocational education and training", adult: "Adult education", youth: "Youth", higher: "Higher education" },
       planning: "Planning objectives, work packages, deliverables and amounts…", planFixing: "Checking the plan against the call and closing its gaps…", planFixFail: "The plan could not be completed automatically; its gaps are listed below. Writing continues.",
       pf: { title: "Find partners in EU project data", lede: "(organisations from Horizon Europe projects)", country: "Countries", kind: "Kind", go: "Suggest partners", pick: "Choose at least one country.", searching: "Searching…",
-        found: (n) => `${n} organisations, the closest to this idea first.`, none: "No organisation with matching projects in these countries.", exp: (n, c) => `${n} Horizon Europe project${n === 1 ? "" : "s"}${c ? `, coordinator of ${c}` : ""}`,
-        same: (n) => `${n} in the same part of Horizon Europe`, words: "matching words", coord: "coordinator", site: "website", add: "Add as a partner", added: "Added to the partners field.", role: "role to be agreed",
-        note: "Source: CORDIS open data on Horizon Europe projects (European Commission, CC BY 4.0). These are suggestions from public project data: contact the organisation yourself; nothing is sent to it. Erasmus+ project data will follow.",
+        found: (n) => `${n} organisations, ordered by how closely the topics of their past projects match this idea.`, none: "No organisation with matching projects in these countries.", exp: (n, c) => `${n} Horizon Europe project${n === 1 ? "" : "s"}${c ? `, coordinator of ${c}` : ""}`,
+        same: (n) => `${n} in the same part of Horizon Europe`, words: "matching words", coord: "coordinator", site: "website", add: "Add as a partner", added: "Added to the partners field as a partner not yet confirmed.", role: "role to be agreed, not yet confirmed",
+        note: "Source: CORDIS open data on Horizon Europe projects (European Commission, CC BY 4.0). The list shows organisations that took part in Horizon Europe projects, ordered by how closely their project topics match this idea. The number of projects shows past participation only: it is not a measure of quality and does not show whether an organisation is available or interested. Many NGOs, schools and youth organisations have no Horizon Europe project and are not in this data; Erasmus+ project data is not included yet. A partner you add stays unconfirmed until you agree the partnership with it; nothing is sent to the organisation.",
         kinds: { any: "Any kind", university: "University", research: "Research organisation", company: "Company", public: "Public body", other: "Other (NGO, association, foundation)" } },
       qc: { fixTitle: "Fix the items of a part", fixLede: "The part is written again once, with only the sentences these items concern corrected; values no source gives become (to be confirmed). It uses 1 AI action per part. Check the result: the text from before can be put back.", fixN: (n) => `${n} item${n === 1 ? "" : "s"}`, fixBtn: "Fix this part (1 AI action)", fixing: "Correcting this part…", fixedN: (a, b) => `Corrected: ${a} item${a === 1 ? "" : "s"} before, ${b} after.`, fixNone: "Nothing to correct in this part.", undo: (t) => `Put back the text of ${t} from before the correction`,
         title: "Consistency check", lede: "The platform compares every written part with the plan (the single source of truth) and with the other parts, and looks for numbers and facts no source gives. Nothing is changed automatically: check each item.",
@@ -573,9 +573,9 @@ const S = {
       fGo: "Napiši prijavu", fCancel: "Otkaži", fields: { school: "Školsko obrazovanje", vet: "Stručno obrazovanje i obuka", adult: "Obrazovanje odraslih", youth: "Mladi", higher: "Visoko obrazovanje" },
       planning: "Planiraju se ciljevi, radni paketi, isporuke i iznosi…", planFixing: "Plan se proverava u odnosu na poziv i dopunjuje…", planFixFail: "Plan nije mogao automatski da se dopuni; njegovi nedostaci su navedeni ispod. Pisanje se nastavlja.",
       pf: { title: "Pronađite partnere u podacima o EU projektima", lede: "(organizacije iz projekata programa Horizont Evropa)", country: "Države", kind: "Vrsta", go: "Predloži partnere", pick: "Izaberite bar jednu državu.", searching: "Pretraga…",
-        found: (n) => `Organizacija: ${n}, najbliže ovoj ideji prve.`, none: "U ovim državama nema organizacije sa sličnim projektima.", exp: (n, c) => `projekata Horizonta Evropa: ${n}${c ? `, koordinator u ${c}` : ""}`,
-        same: (n) => `u istom delu Horizonta Evropa: ${n}`, words: "reči koje se poklapaju", coord: "koordinator", site: "veb-sajt", add: "Dodaj kao partnera", added: "Dodato u polje partnera.", role: "uloga po dogovoru",
-        note: "Izvor: CORDIS otvoreni podaci o projektima Horizonta Evropa (Evropska komisija, CC BY 4.0). Ovo su predlozi iz javnih podataka o projektima: organizaciju kontaktirate sami; njoj se ništa ne šalje. Podaci o Erasmus+ projektima biće dodati.",
+        found: (n) => `Organizacija: ${n}, poređane po tome koliko se teme njihovih ranijih projekata poklapaju sa ovom idejom.`, none: "U ovim državama nema organizacije sa sličnim projektima.", exp: (n, c) => `projekata Horizonta Evropa: ${n}${c ? `, koordinator u ${c}` : ""}`,
+        same: (n) => `u istom delu Horizonta Evropa: ${n}`, words: "reči koje se poklapaju", coord: "koordinator", site: "veb-sajt", add: "Dodaj kao partnera", added: "Dodato u polje partnera kao partner koji još nije potvrđen.", role: "uloga po dogovoru, još nije potvrđeno",
+        note: "Izvor: CORDIS otvoreni podaci o projektima Horizonta Evropa (Evropska komisija, CC BY 4.0). Na spisku su organizacije koje su učestvovale u projektima Horizonta Evropa, poređane po tome koliko se teme njihovih projekata poklapaju sa ovom idejom. Broj projekata pokazuje samo ranije učešće: nije mera kvaliteta i ne pokazuje da li je organizacija dostupna ili zainteresovana. Mnoga udruženja, škole i omladinske organizacije nemaju projekat Horizonta Evropa i nisu u ovim podacima; podaci o Erasmus+ projektima još nisu uključeni. Partner koga dodate ostaje nepotvrđen dok s njim ne dogovorite partnerstvo; organizaciji se ništa ne šalje.",
         kinds: { any: "Bilo koja vrsta", university: "Univerzitet", research: "Istraživačka organizacija", company: "Preduzeće", public: "Javno telo", other: "Ostalo (udruženje, fondacija)" } },
       qc: { fixTitle: "Ispravka stavki jednog dela", fixLede: "Deo se piše ponovo jednom, a ispravljaju se samo rečenice na koje se stavke odnose; vrednosti koje nijedan izvor ne navodi postaju (potrebno potvrditi). Troši se 1 AI akcija po delu. Proverite rezultat: tekst od pre ispravke može da se vrati.", fixN: (n) => `stavki: ${n}`, fixBtn: "Ispravi ovaj deo (1 AI akcija)", fixing: "Ispravljanje ovog dela…", fixedN: (a, b) => `Ispravljeno: stavki pre ${a}, posle ${b}.`, fixNone: "U ovom delu nema šta da se ispravi.", undo: (t) => `Vrati tekst dela ${t} od pre ispravke`,
         title: "Provera doslednosti", lede: "Platforma poredi svaki napisani deo sa planom (jedinim izvorom istine) i sa ostalim delovima i traži brojeve i činjenice koje nijedan izvor ne navodi. Ništa se ne menja automatski: proverite svaku stavku.",
@@ -3428,9 +3428,12 @@ function bindPartnerFinder(form, x) {
   box.querySelector("[data-pfgo]").addEventListener("click", async (ev) => {
     const ccs = [...box.querySelector("[data-pfcc]").selectedOptions].map((o) => o.value).slice(0, 6), m = box.querySelector("[data-pfmsg]"), list = box.querySelector("[data-pflist]");
     if (!ccs.length) { m.textContent = T("app.pf.pick"); return; }
-    ev.currentTarget.disabled = true; m.textContent = T("app.pf.searching"); list.innerHTML = "";
+    const btn = ev.currentTarget; btn.disabled = true; m.textContent = T("app.pf.searching"); list.innerHTML = "";
     try {
-      const r = await api("GET", `/orgs/${ST.org.id}/ideas/${x.id}/partners?country=${encodeURIComponent(ccs.join(","))}&kind=${encodeURIComponent(box.querySelector("[data-pfkind]").value)}`);
+      // the same search on this page is answered from the page, without a new request
+      const q = `/orgs/${ST.org.id}/ideas/${x.id}/partners?country=${encodeURIComponent(ccs.slice().sort().join(","))}&kind=${encodeURIComponent(box.querySelector("[data-pfkind]").value)}`;
+      const r = PF_SEEN.get(q) || await api("GET", q);
+      PF_SEEN.set(q, r);
       m.textContent = r.partners.length ? T("app.pf.found", r.partners.length) : T("app.pf.none");
       list.innerHTML = r.partners.map((p, i) => `<li><b>${esc(p.name)}</b>${p.short ? ` (${esc(p.short)})` : ""} · ${esc(ccName(p.country))}${p.city ? ", " + esc(p.city) : ""} · ${esc(kindWord(p.kind))}${p.sme ? " · SME" : ""}
         <br><span class="fine">${esc(T("app.pf.exp", p.projects, p.coordinated))}${p.sameArea ? " · " + esc(T("app.pf.same", p.sameArea)) : ""}${p.matched.length ? " · " + esc(T("app.pf.words")) + ": " + esc(p.matched.join(", ")) : ""}</span>
@@ -3446,9 +3449,10 @@ function bindPartnerFinder(form, x) {
         ta.value = lines.join("\n"); b.replaceWith(Object.assign(document.createElement("span"), { className: "fine", textContent: T("app.pf.added") }));
       }));
     } catch (e) { m.textContent = errText(e); }
-    ev.currentTarget.disabled = false;
+    btn.disabled = false;
   });
 }
+const PF_SEEN = new Map();
 // Warnings under the duration and amount fields, updated while the applicant types.
 function factsWarn(form, x, tpl) {
   const call = (EC.CALLS || []).find((c) => c.id === x.callId);

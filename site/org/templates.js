@@ -17,7 +17,7 @@
 // Erasmus+ forms show each field's character limit only in the online form; the limits are not published in the
 // templates, so the page shows the length of every answer and the applicant checks it against the form.
 import { trustedProfile } from "./schema.js";
-import { sameTitle, isEU, erasmusGroup } from "./plancheck.js";
+import { sameTitle, isEU, erasmusGroup, notBeneficiary } from "./plancheck.js";
 
 const clip = (s, n) => { s = String(s ?? "").replace(/[ \t]+/g, " ").trim(); return s.length > n ? s.slice(0, n - 1) + "…" : s; };
 
@@ -359,7 +359,7 @@ export function participants(profile, facts, tpl, rules, callMin = 0, parts = nu
   // ("organisation from an eligible third country not associated to the Programme"), never a country of their own
   const open = ps.filter((x) => x.placeholder);
   for (const pt of parts || []) {
-    let need = Math.max(0, (+pt.n || 0) - ps.filter((x) => !x.placeholder && erasmusGroup(x.country) === pt.group).length);
+    let need = Math.max(0, (+pt.n || 0) - ps.filter((x) => !x.placeholder && !notBeneficiary(x) && erasmusGroup(x.country) === pt.group).length);
     const kind = pt.group === "third" ? "organisation from an eligible third country not associated to the Programme" + (pt.sameRegion ? " (same region as the other such partners)" : "") : "organisation from an EU Member State or a third country associated to the Programme";
     while (need-- > 0) {
       const x = open.shift();
@@ -367,7 +367,8 @@ export function participants(profile, facts, tpl, rules, callMin = 0, parts = nu
       else ps.push({ code: "P" + (ps.length + 1), name: "(partner to be confirmed)", country: "", type: kind, role: "", placeholder: true });
     }
   }
-  while (ps.length < min) ps.push({ code: "P" + (ps.length + 1), name: "(partner to be confirmed)", country: "", type: "", role: "", placeholder: true });
+  // associated partners and affiliated entities do not count for the consortium: places are added for beneficiaries
+  while (ps.filter((x) => !notBeneficiary(x)).length < min) ps.push({ code: "P" + (ps.length + 1), name: "(partner to be confirmed)", country: "", type: "", role: "", placeholder: true });
   return ps;
 }
 

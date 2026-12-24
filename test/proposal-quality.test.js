@@ -22,7 +22,11 @@ import { parseJsonObject, jsonProblem } from "../src/org/ai.js";
 let pass = 0;
 const t = async (name, fn) => { try { await fn(); pass++; console.log("ok  ", name); } catch (e) { console.log("FAIL", name); throw e; } };
 const load = (f) => JSON.parse(readFileSync(new URL("./fixtures/" + f, import.meta.url), "utf8"));
-const callFile = (id) => JSON.parse(readFileSync(new URL(`../site/org/call/${id.replace(/[^A-Za-z0-9._-]/g, "_")}.json`, import.meta.url), "utf8"));
+// A call's file, with the Programme Guide's eligibility of its Erasmus+ action attached the way ingest/call_files.py
+// attaches it (the call files on a branch may be from before the guide was read; the refresh writes them again).
+const GUIDE = JSON.parse(readFileSync(new URL("../site/org/erasmus-2027.json", import.meta.url), "utf8"));
+const guideFor = (id) => { for (const a of GUIDE.centralised || []) for (const st of a.sets || []) if (st.eligibility && (st.topics || []).some((r) => (/^\(\?i\)/.test(r) ? new RegExp(r.slice(4), "i") : new RegExp(r)).test(id))) return { action: a.id, actionName: a.name ?? null, set: st.key, setName: st.name ?? null, url: a.url ?? null, guideYear: GUIDE.guideYear ?? null, guideVersion: GUIDE.guideVersion ?? null, ...st.eligibility }; return null; };
+const callFile = (id) => { const f = JSON.parse(readFileSync(new URL(`../site/org/call/${id.replace(/[^A-Za-z0-9._-]/g, "_")}.json`, import.meta.url), "utf8")); if (/^ERASMUS-/.test(id)) f.guide = guideFor(id) || undefined; return f; };
 const CSA = TEMPLATES["HE-CSA"];
 const units = (d) => unitsOf(CSA, d.plan, "en");
 const rules = (list) => list.map((f) => f.rule);
@@ -537,7 +541,7 @@ await t("PQ-36 lump sums are not reported as costs; a centrally managed Erasmus+
   assert.ok(!checkSections(n, cervUnits(n)).some((x) => x.rule === "S_AGENCY"), "a national-agency action does");
 });
 await t("PQ-37 Erasmus+ EACEA actions: the Programme Guide's consortium, parts, duration and lump sum reach the plan and the checks", () => {
-  const f = JSON.parse(readFileSync(new URL("../site/org/call/ERASMUS-YOUTH-2027-CB-NE.json", import.meta.url), "utf8"));
+  const f = callFile("ERASMUS-YOUTH-2027-CB-NE");
   assert.ok(f.guide && f.guide.action === "CB-YOUTH", "the call file carries the guide's eligibility of its action");
   const cr = callRulesOf({ d: { elig: f.elig, guide: f.guide }, c: f.call, full: f.text, cur: "EUR" }, {}, null);
   assert.equal(cr.minApplicants, 4); assert.equal(cr.minCountries, 3); assert.equal(cr.lumpSum, true); assert.deepEqual(cr.months, [12, 24, 36]);

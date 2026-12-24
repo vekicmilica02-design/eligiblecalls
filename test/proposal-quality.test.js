@@ -16,6 +16,7 @@ import { TEMPLATES, unitsOf, cleanPlan, participants, cleanFacts, documentModel,
 import { planMessages, planDigest, sectionMessages, applyPlanPatch, repairMessages } from "../src/org/proposal.js";
 import { appPdfDoc, NO_LIGATURES } from "../site/org/apppdf.js";
 import { estTokens } from "../src/core.js";
+import { parseJsonObject, jsonProblem } from "../src/org/ai.js";
 
 let pass = 0;
 const t = async (name, fn) => { try { await fn(); pass++; console.log("ok  ", name); } catch (e) { console.log("FAIL", name); throw e; } };
@@ -357,6 +358,17 @@ await t("PQ-23 findings read in English and Serbian; every rule has both texts",
     assert.ok(sr && sr !== f.rule && !/\{\d\}/.test(sr), f.rule + " sr");
   }
   for (const r of FIXABLE) assert.ok(findingText({ rule: r, args: ["x", "y", "z"] }, "sr") !== r, r);
+});
+await t("PQ-24 a plan answer that is not strict JSON is repaired, never guessed; a cut answer stays unread", () => {
+  assert.deepEqual(parseJsonObject('Plan for {acronym}:\n```json\n{"a": [1, 2,], "lead": P1, "months": M1-M24, pm: {P1: 12},}\n```'), { a: [1, 2], lead: "P1", months: "M1-M24", pm: { P1: 12 } });
+  assert.deepEqual(parseJsonObject("{'t': 'It\\'s', // note\n \"s\": \"line1\nline2\", \"x\": [1, ..., 2, /* c */ ], \"n\": 1e3}"), { t: "It's", s: "line1\nline2", x: [1, 2], n: 1000 });
+  assert.deepEqual(parseJsonObject('{"s": "x, }", "u": "https://a.eu/x,y"}'), { s: "x, }", u: "https://a.eu/x,y" }, "strings are left as they are");
+  assert.equal(parseJsonObject('{"title": "D4G", "workPackages": [{"id": "WP1"'), null, "a cut answer is not completed");
+  assert.equal(jsonProblem('{"title": "D4G"'), "object not closed");
+  assert.equal(jsonProblem("no braces"), "no object");
+  const d = load("proposal-d4g-reviewed.json");
+  const cut = JSON.stringify(d.plan).slice(0, 3000);
+  assert.equal(cleanPlan(parseJsonObject(cut), { tpl: CSA, ps: d.participants, duration: 24, amount: 6000000 }), null);
 });
 
 console.log(`\n${pass} passed`);

@@ -126,6 +126,8 @@ export function rank(index, { query, country, sectors = [], applicants = [], now
     if (!nd) return;
     const el = country ? eligibilityFor(index, c, country) : null;
     if (el && el.status === "N") return;
+    // a national call of another country whose source does not list this country is not offered ("check the call")
+    if (el && el.status === "C" && c.sc && c.sc !== country.toLowerCase()) return;
     if (el && el.status === "Y") s += 1;
     out.push({ c, s, nd, el });
   });

@@ -122,7 +122,8 @@ export async function getProposal(db, orgId, ideaId) {
 // Tables, amounts and checks are made by code from the plan. Provider order: hosted gpt-oss first (prefer "fast"),
 // Llama 4 Scout on Workers AI last.
 
-const GROQ_ROOM = 7000;   // input + output tokens per request, under 90% of Groq's free 8,000 tokens a minute
+const GROQ_ROOM = 7000;
+const PLAN_OUT_LONG = 9000;   // Workers AI's output limit for a plan its normal limit cut (its per-minute limits do not depend on it)   // input + output tokens per request, under 90% of Groq's free 8,000 tokens a minute
 // Application forms read by ingest/app_forms.py; without the file every call still gets a criteria-based or general structure.
 let FORMS = null;
 export async function loadForms(env, url) {
@@ -340,8 +341,12 @@ async function startDraft({ env, db, org, user, profile, row, tpl, rubric, d, bo
   // tokens fit the provider's per-minute room.
   let messages = build(2600, 2200);
   for (const [cn, pn] of [[2000, 1700], [1500, 1300], [1100, 1000]]) { if (GROQ_ROOM - estTokens(messages.map((m) => m.content).join("\n")) - 200 >= 3000) break; messages = build(cn, pn); }
-  const r = await complete({ env, userId: user.id, messages: sealMessages(messages), agent: "proposal", maxOut: Math.max(2400, GROQ_ROOM - estTokens(messages.map((m) => m.content).join("\n")) - 200), now, fetchImpl, waitUntil, prefer: "fast" });
-  const plan = cleanPlan(parseJsonObject(r.text), { tpl, ps, duration: facts.durationMonths, amount: facts.amount });
+  // The plan is one JSON object: an answer cut at the output limit (the free models' hidden reasoning shares that limit)
+  // or one that is not a usable plan is refused and the next provider is asked; Workers AI gets a larger limit once.
+  const planOf = (t) => cleanPlan(parseJsonObject(t), { tpl, ps, duration: facts.durationMonths, amount: facts.amount });
+  const planProblem = (t) => { const p = planOf(t); return !p ? "no plan object" : p.incomplete ? "incomplete plan" : null; };
+  const r = await complete({ env, userId: user.id, messages: sealMessages(messages), agent: "proposal", maxOut: Math.max(2400, GROQ_ROOM - estTokens(messages.map((m) => m.content).join("\n")) - 200), maxOutLong: PLAN_OUT_LONG, whole: true, check: planProblem, now, fetchImpl, waitUntil, prefer: "fast" });
+  const plan = planOf(r.text);
   if (!plan || plan.incomplete) throw new HttpError(502, "ai_bad_answer", plan ? { incomplete: plan.incomplete } : {});
   if (!facts.durationMonths) facts.durationMonths = plan.durationMonths;
   const units = unitsOf(tpl, plan, facts.lang);
@@ -450,7 +455,7 @@ export async function repairPlan({ env, db, org, user, ideaId, now, fetchImpl, w
   const messages = repairMessages(draft, tpl, before);
   const units = unitsOf(tpl, draft.plan, draft.facts.lang);
   const charge = (draft.runs || 0) >= (draft.allowance || units.length * 2);
-  const r = await complete({ env, userId: user.id, messages: sealMessages(messages), agent: "proposal", maxOut: Math.max(1600, Math.min(3000, GROQ_ROOM - estTokens(messages.map((m) => m.content).join("\n")) - 200)), now, fetchImpl, waitUntil, prefer: "fast", charge });
+  const r = await complete({ env, userId: user.id, messages: sealMessages(messages), agent: "proposal", maxOut: Math.max(1600, Math.min(3000, GROQ_ROOM - estTokens(messages.map((m) => m.content).join("\n")) - 200)), maxOutLong: 4500, whole: true, check: (t) => (parseJsonObject(t) ? null : "no JSON object"), now, fetchImpl, waitUntil, prefer: "fast", charge });
   const { added } = applyPlanPatch(draft, tpl, parseJsonObject(r.text));
   const after = validatePlan(draft, tpl);
   draft.planCheck = { at: now, findings: after, repaired: true, added, before: before.filter((x) => x.fix).length };

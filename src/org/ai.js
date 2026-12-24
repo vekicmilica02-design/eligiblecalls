@@ -272,7 +272,23 @@ export function parseJsonObject(text) {
     if (inStr) { if (esc) esc = false; else if (ch === "\\") esc = true; else if (ch === '"') inStr = false; continue; }
     if (ch === '"') inStr = true;
     else if (ch === "{") depth++;
-    else if (ch === "}" && --depth === 0) { try { return JSON.parse(s.slice(start, i + 1)); } catch { return null; } }
+    else if (ch === "}" && --depth === 0) {
+      const body = s.slice(start, i + 1);
+      try { return JSON.parse(body); } catch { /* a comma before a closing bracket is the only repair tried */ }
+      try { return JSON.parse(dropTrailingCommas(body)); } catch { return null; }
+    }
   }
   return null;
+}
+// Removes a comma that stands right before "}" or "]" outside strings (a frequent slip in long model answers).
+function dropTrailingCommas(s) {
+  let out = "", inStr = false, esc = false;
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (inStr) { out += ch; if (esc) esc = false; else if (ch === "\\") esc = true; else if (ch === '"') inStr = false; continue; }
+    if (ch === '"') { inStr = true; out += ch; continue; }
+    if (ch === ",") { let j = i + 1; while (j < s.length && /\s/.test(s[j])) j++; if (s[j] === "}" || s[j] === "]") continue; }
+    out += ch;
+  }
+  return out;
 }

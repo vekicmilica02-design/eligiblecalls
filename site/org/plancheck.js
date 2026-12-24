@@ -261,6 +261,11 @@ const MSG = {
     S_KIND: "{0} is described as {1}; in the participant list it is \"{2}\".",
     S_PM_WP_TOTAL: "{0}: the text gives {1} person-months in total; the plan gives {2}.",
     S_PM_WP_SUM: "{0}: the person-months in the text add up to {1}; the plan gives {2}.",
+    S_PM_ACT_SUM: "{0}: the person-months of its activities add up to {1}; the task has {2}.",
+    S_PERSON: "{0}: a person's name that no source gives; staff names come from the profile or the applicant's facts.",
+    S_PART_NAME: "{0} is written \"{1}\"; the participant list names it \"{2}\".",
+    S_MS_LIST: "Milestones in {0}; the plan's milestones are due in {1}.",
+    S_MEETING_FREQ: "The {0} meets {1} here and {2} in {3}.",
     S_PM_REF: "{0}: {1} person-months in the text; the plan gives {2}.",
     S_FTE: "{0}: {1} FTE is about {2} person-months over {3} months; the plan gives {0} {4} person-months.",
     S_SHARE: "{0} is given {1}% of the budget; the plan gives {2}%.",
@@ -353,6 +358,11 @@ const MSG = {
     S_KIND: "{0} je opisan kao {1}; u spisku učesnika je \"{2}\".",
     S_PM_WP_TOTAL: "{0}: tekst navodi ukupno {1} čovek-meseci; plan navodi {2}.",
     S_PM_WP_SUM: "{0}: čovek-meseci u tekstu daju zbir {1}; plan navodi {2}.",
+    S_PM_ACT_SUM: "{0}: čovek-meseci njegovih aktivnosti daju zbir {1}; zadatak ima {2}.",
+    S_PERSON: "{0}: ime osobe koje nijedan izvor ne navodi; imena zaposlenih dolaze iz profila ili podataka podnosioca.",
+    S_PART_NAME: "{0} je napisan kao \"{1}\"; spisak učesnika ga navodi kao \"{2}\".",
+    S_MS_LIST: "Prekretnice u {0}; prekretnice plana su u {1}.",
+    S_MEETING_FREQ: "{0}: sastanci su ovde {1}, a u delu {3} {2}.",
     S_PM_REF: "{0}: {1} čovek-meseci u tekstu; plan navodi {2}.",
     S_FTE: "{0}: {1} FTE je oko {2} čovek-meseci za {3} meseci; plan za {0} navodi {4} čovek-meseci.",
     S_SHARE: "{0} ima {1}% budžeta; plan navodi {2}%.",
@@ -591,6 +601,7 @@ function delPhrase(s) {
   return ph && DEL_NOUN.test(ph) && out.length >= 2 ? ph : null;
 }
 const GENERIC_DEL = new Set(["report", "plan", "deliverable", "document", "package", "project", "d"]);
+const QUAL_DEL = new Set("final first initial interim draft updat update comprehensive detailed full complete short overall consolidated".split(" "));
 const SMALL = new Set("a an and the of for to in on at by with from".split(" "));
 const delWords = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter((w) => w && !SMALL.has(w)).map((w) => (w.length > 4 ? w.replace(/(ies|es|s)$/, "") : w));
 function namesDeliverable(phrase, name, strong = false) {
@@ -599,8 +610,41 @@ function namesDeliverable(phrase, name, strong = false) {
   if (delWords(phrase).length === 1 && delWords(phrase)[0] === initials) return true;
   if (!a.length) return !strong;
   const both = a.filter((w) => b.includes(w)).length;
-  return strong ? both >= Math.min(2, a.length) : both > 0;
+  // "the final sustainability plan" names the "Sustainability plan": qualifiers aside, every word is in the name
+  const glued = (t) => delWords(t).join("").replace(/s$/, "");
+  if (glued(phrase) && glued(phrase) === glued(name)) return true;   // "knowledgesharing platform": a lost hyphen
+  const named = a.filter((w) => !QUAL_DEL.has(w));
+  if (named.length && named.every((w) => b.includes(w))) return true;
+  // "Quality Management Plan" is not the "Data Management Plan": two named words need two in common
+  return both >= Math.min(2, a.length) || (!strong && a.length === 1 && both > 0);
 }
+// A person's name: two capitalised words (Latin letters, with diacritics) that are not role or project words, said to
+// hold a role or to work for a participant.
+const NM = "[A-ZČĆŠŽĐÁÉÍÓÚÄÖÜ][a-zčćšžđáéíóúäöüß]+(?:-[A-Z][a-z]+)?";
+const ROLE_WORDS = "(?:[A-Z][a-z]+[ -](?:and |& )?){0,4}(?:Manager|Coordinator|Officer|Director|Leader|Lead|Expert|Advisor|Adviser|Chair|Secretary|Head)";
+const PERSON_RES = [
+  new RegExp(`\\b(${NM} ${NM})\\s+(?:as|is|will act as|will be|serves as)\\s+(?:the |our |a |an )?${ROLE_WORDS}\\b`, "g"),
+  new RegExp(`\\b${ROLE_WORDS}\\s*(?:[:–-]|,|is|will be)\\s*(${NM} ${NM})\\b`, "g"),
+  new RegExp(`\\b(${NM} ${NM})\\s*\\(P\\d{1,2}\\)`, "g"),
+];
+const NOT_NAME = new Set("Project Programme Quality Risk Data Work Package Task Steering Management Team Board Committee Assurance Financial Technical Scientific Communication Dissemination Senior Junior Lead Partner Partners Coordinator Manager Officer General Assembly Advisory Executive Youth Club Department Projects Local National European Union The This Each All Our Their Its Mid Final Annual Monthly".split(" "));
+// Meetings: which body, and how often ("the Steering Committee meets quarterly", "monthly coordination meetings")
+const MEET_BODY = [["steering", /\bsteering[- ](?:committee|board|group)\b/i], ["assembly", /\bgeneral assembly\b/i], ["pmt", /\bproject management (?:team|board|committee)\b|\bPMT\b/],
+  ["consortium", /\bconsortium meetings?\b/i], ["coordination", /\bcoordination (?:team|meetings?|committee)\b/i]];
+const MEET_NAME = { steering: "steering committee", assembly: "general assembly", pmt: "project management team", consortium: "consortium meetings", coordination: "coordination meetings" };
+const FREQ = [["weekly", /(?<!bi-?)\bweekly\b|\bevery week\b/i], ["every two weeks", /\bbi-?weekly\b|\bfortnightly\b|\bevery (?:two|2) weeks\b/i], ["every two months", /\bbi-?monthly\b|\bevery (?:two|2) months\b/i],
+  ["monthly", /(?<!bi-?)\bmonthly\b|\bevery month\b|\bonce a month\b/i], ["quarterly", /\bquarterly\b|\bevery (?:three|3) months\b/i], ["twice a year", /\bsemi-?annual(?:ly)?\b|\btwice a year\b|\bevery (?:six|6) months\b/i],
+  ["yearly", /\bannual(?:ly)?\b|\byearly\b|\bonce a year\b/i]];
+const meetingBody = (sx) => { const hits = MEET_BODY.filter(([, re]) => re.test(sx)); return hits.length === 1 && /\bmeet\w*\b/i.test(sx) ? hits[0][0] : null; };
+const meetingFreq = (sx) => { const hits = FREQ.filter(([, re]) => re.test(sx)); return hits.length === 1 ? hits[0][0] : null; };
+// Names next to a role; and names given a participant code ("Ana Petrović (P1)"), with that code.
+export function personNames(sx) {
+  const out = new Map();
+  PERSON_RES.forEach((re, i) => { for (const m of sx.matchAll(re)) { const nm = m[1]; if (nm.split(" ").some((w) => NOT_NAME.has(w))) continue; if (!out.has(nm) || i < 2) out.set(nm, i < 2 ? null : (sx.slice(m.index).match(/\(P(\d{1,2})\)/) || [])[1] ? "P" + sx.slice(m.index).match(/\(P(\d{1,2})\)/)[1] : null); } });
+  return [...out].map(([name, code]) => ({ name, code }));
+}
+const ROLE_NEAR = /\b(?:manager|coordinator|officer|director|leader|leads?|expert|advisor|adviser|chair|secretary|head|composed of|members?|representatives?|staff|team)\b/i;
+const wordsOf = (t) => String(t || "").toLowerCase().split(/[^a-zčćšžđáéíóúäöüß]+/).filter((w) => w.length > 2);
 export function checkSections(draft, units) {
   const out = [], p = draft.plan || {}, ps = (draft.participants || []).map((x) => (isPlaceholder(x) ? { ...x, placeholder: true } : x)), S = draft.sections || {};
   const dur = p.durationMonths || 0, wps = p.workPackages || [], tasks = allTasks(p);
@@ -655,6 +699,7 @@ export function checkSections(draft, units) {
   // the plan's own texts count too: a milestone that verifies "5 datasets" against an objective of 2 datasets
   { const pu = { key: "plan", title2: "Plan" };
     for (const t of [...(p.objectives || []).map((o) => o.text + " " + o.target), ...wps.flatMap((w) => w.objectives || []), ...(p.deliverables || []).map((d) => d.name + ". " + d.description), ...(p.milestones || []).map((m) => m.name + ". " + m.verification)]) countIn(t, pu, true); }
+  const meetings = [];
   for (const u0 of units) {
     const s = S[u0.key];
     const text = s ? (s.text || Object.values(s.answers || {}).join("\n")) : "";
@@ -664,17 +709,45 @@ export function checkSections(draft, units) {
     const sents = sentencesOf(text.replace(/^\s*(?:###|-)\s+/gm, ""));
     // EU Member States: a non-EU country (an eligible associated country such as Serbia) counted as an EU country
     for (const sx of sents) { const c = euMisclassified(sx); if (c) push("contradiction", "S_EU_MS", [c], u, sx, { source: "EU membership" }); }
+    // how often the same body meets
+    for (const sx of sents) {
+      const b = meetingBody(sx), f = b && meetingFreq(sx);
+      if (b && f) meetings.push({ b, f, u, sx });
+    }
+    // "key milestones at months 6, 8, 12, 15, 20 and 24": the months of the plan's milestones
+    for (const sx of sents) for (const m of sx.matchAll(/\bmilestones?\b[^.;]{0,25}?\b(?:at|in|on|due in)\s+(?:months?\s+|M)((?:M?\d{1,3}(?:\s*,\s*|\s+and\s+|\s*&\s*))+M?\d{1,3})\b/gi)) {
+      const said = uniq((m[1].match(/\d{1,3}/g) || []).map(Number)), plan = uniq((p.milestones || []).map((y) => +y.month).filter(Boolean));
+      if (said.length < 2 || !plan.length) continue;
+      const extra = said.filter((n) => !plan.includes(n)), missing = plan.filter((n) => !said.includes(n));
+      if (extra.length) push("contradiction", "S_MS_LIST", [said.map((n) => "M" + n).join(", "), plan.sort((a, b) => a - b).map((n) => "M" + n).join(", ")], u, sx, { expected: plan.map((n) => "M" + n).join(", ") });
+      else if (missing.length) push("review", "S_MS_LIST", [said.map((n) => "M" + n).join(", "), plan.sort((a, b) => a - b).map((n) => "M" + n).join(", ")], u, sx);
+    }
+    // people: a first and last name next to a role or a participant code that no source names ("Ana Petrović as the
+    // Project Manager", "T1.1: Ana Petrović (P1)")
+    for (const sx of sents) for (const { name: nm, code } of personNames(sx)) {
+      if (srcLow.includes(nm.toLowerCase()) || ps.some((x) => (x.name || "").includes(nm))) continue;
+      const x = code && ps.find((y) => y.code === code);
+      if (x && !x.placeholder && wordsOf(x.name).some((w) => wordsOf(nm).includes(w))) {
+        // "Mensa Srbija (P1)" where the participant list has "Mensa Srbije": another spelling of the participant's name
+        if (!(x.name || "").includes(nm)) push("review", "S_PART_NAME", [code, nm, x.name], u, sx, { expected: x.name, source: "participant list" });
+        continue;
+      }
+      if (code && !ROLE_NEAR.test(sx)) continue;
+      push("unsupported", "S_PERSON", [nm], u, sx, { expected: "(to be confirmed)", source: "profile, facts" });
+    }
     // participants: share of the budget, person-months in total and per work package, sums of staff lists
     for (const sx of sents) {
       const who = refsIn(sx);
       if (who.length !== 1 || !tpm) continue;
       const x = who[0], own = pPm(x.code), effort = Math.round((100 * own) / tpm);
+      // its share of the budget, where the work packages have shares: each package's share split by effort within it
+      const budgetShare = shareSum > 0 ? Math.round(wps.reduce((t, w) => { const all = wpPm(w); return t + (all ? ((+w.share || 0) * (((w.pm || {})[x.code] || 0) / all)) : 0); }, 0) * 100 / shareSum) : null;
       const at = sx.search(refs.find((r) => r.x === x && r.re.test(sx)).re);
       for (const m of sx.matchAll(/(\d+(?:[.,]\d+)?)\s?(?:%|per ?cent)\s+of\s+the\s+(?:total\s+|overall\s+)?budget/gi)) {
         if (m.index < at) continue;
         const between = sx.slice(at, m.index);
         if (/\bWP\d|\bwork package\b|\bT\d+\.\d/i.test(between)) continue;
-        const v = parseNum(m[1]); if (v === null || Math.abs(v - effort) <= 2) continue;
+        const v = parseNum(m[1]); if (v === null || Math.abs(v - effort) <= 2 || (budgetShare !== null && Math.abs(v - budgetShare) <= 2)) continue;
         const w = shareSum > 0 ? wps.find((y) => Math.round((100 * (+y.share || 0)) / shareSum) === Math.round(v)) : null;
         if (w) push("contradiction", "S_PART_SHARE_WP", [x.code, v, w.id, effort], u, sx, { expected: `${effort}% of the effort` });
         else push("review", "S_PART_SHARE", [x.code, v, effort], u, sx);
@@ -718,7 +791,7 @@ export function checkSections(draft, units) {
       const code = m[2] || m[3], phrase0 = m[1] || m[4];
       const d = dById.get(code); if (!d) continue;
       const phrase = delPhrase(phrase0);
-      if (!phrase || namesDeliverable(phrase, d.name)) continue;
+      if (!phrase || namesDeliverable(phrase, d.name) || namesDeliverable(phrase, `${d.name} ${d.description || ""}`)) continue;
       const alt = (p.deliverables || []).find((y) => y.id !== d.id && namesDeliverable(phrase, y.name, true));
       push(alt ? "contradiction" : "review", "S_DEL_NAME", [d.id, phrase, d.name, alt ? ` (that is ${alt.id} "${alt.name}")` : ""], u, around(text, m.index), { expected: d.name });
     }
@@ -729,14 +802,14 @@ export function checkSections(draft, units) {
       if (!ok) push("contradiction", "S_CODE", [c], u, around(text, m.index), { expected: "a code of the plan" });
     }
     for (const m of text.matchAll(/\bTask\s+(\d{1,2})\.(\d{1,2})\b/g)) if (!tIds.has(`T${m[1]}.${m[2]}`)) push("contradiction", "S_CODE", [`T${m[1]}.${m[2]}`], u, around(text, m.index));
-    for (const m of text.matchAll(/\b(D\d{1,2}\.\d{1,2})\b([^;\n]{0,45})/g)) {
+    for (const m of text.matchAll(/\b(D\d{1,2}\.\d{1,2})\b([^;\n]{0,45}\w*)/g)) {
       const d = dById.get(m[1]); if (!d) continue;
       const tail = m[2].split(/\.\s|\b(?:D\d|MS\d|and|or)\b/)[0];
       const w = tail.match(/\bWP(\d{1,2})\b/), mo = tail.match(/\b(?:M|month\s)(\d{1,3})\b(?!\.\d)/i);
       if (w && "WP" + w[1] !== d.wp) push("contradiction", "S_DEL_WP", [d.id, "WP" + w[1], d.wp], u, around(text, m.index), { expected: d.wp });
       if (mo && +mo[1] !== d.month && !/^\s*[-–]/.test(tail.slice(tail.indexOf(mo[0]) + mo[0].length))) push("contradiction", "S_DEL_MONTH", [d.id, "M" + mo[1], d.month], u, around(text, m.index), { expected: "M" + d.month });
     }
-    for (const m of text.matchAll(/\b(MS\d{1,2})\b([^;\n]{0,45})/g)) {
+    for (const m of text.matchAll(/\b(MS\d{1,2})\b([^;\n]{0,45}\w*)/g)) {
       const ms = msById.get(m[1]); if (!ms) continue;
       const tail = m[2].split(/\.\s|\b(?:D\d|MS\d|and|or)\b/)[0];
       const mo = tail.match(/\b(?:M|month\s)(\d{1,3})\b(?!\.\d)/i);
@@ -771,8 +844,8 @@ export function checkSections(draft, units) {
       }
     }
     // sentence-level checks
-    const wpPms = [];
-    let prevWho = [];
+    const wpPms = [], taskPmSeen = new Map(), actPm = new Map();
+    let prevWho = [], curTask = null;
     for (const sx of sents) {
       let who = refsIn(sx);
       // "It will deliver D2.1": the participant of the sentence before
@@ -819,10 +892,26 @@ export function checkSections(draft, units) {
       }
       // person-months, FTE, budget and staff shares
       const pmHits = [...sx.matchAll(/(\d+(?:[.,]\d+)?)\s*(?:person[- ]months?|PMs?\b|pm\b)/g)];
+      const tcode = (sx.match(/\b(?:T|Task\s)(\d{1,2})\.(\d{1,2})\b/) || []).slice(1, 3).join(".");
+      // a task heading ("T2.1 Conduct ...", "Task 2.1: ...") opens its part; a code inside an activity line does not
+      const head = (sx.match(/^\s*(?:Task\s+)?T?(\d{1,2})\.(\d{1,2})\b/) || []).slice(1, 3).join(".");
+      if (thisWp && head && tIds.has("T" + head)) curTask = "T" + head;
       if (thisWp && pmHits.length) {
-        const isTotal = (/\btotal\b|\boverall\b|\bin all\b/i.test(sx)) && !/\b(?:T|Task\s?|Activity\s?)\d{1,2}\.\d/.test(sx);
-        if (isTotal) { const t = sx.match(/\b(?:total|overall|in all)\D{0,15}?(\d+(?:[.,]\d+)?)\s*(?:person[- ]months?|PMs?\b|pm\b)/i) || pmHits[0]; wpPms.push({ v: parseNum(t[1]), total: true, sx }); }
-        else for (const m of pmHits) wpPms.push({ v: parseNum(m[1]), total: false, sx });
+        const tot = !/\b(?:T|Task\s?|Activity\s?)\d{1,2}\.\d/.test(sx) && sx.match(/\b(?:total|overall|in all)\b(?:\D|WP\d{1,2}){0,30}?(\d+(?:[.,]\d+)?)\s*(?:person[- ]months?|PMs?\b|pm\b)/i);
+        if (tot) wpPms.push({ v: parseNum(tot[1]), total: true, sx });
+        // a participant's effort over the work package ("P2 allocates 10 PM across the tasks", "P2's 10 PM effort")
+        else if (who.length && !tcode && (/\b(?:across|over|in total|altogether|allocat\w*)\b/i.test(sx) || who.some((x) => pmHits.some((m) => Math.abs(parseNum(m[1]) - ((wps.find((w) => w.id === thisWp).pm || {})[x.code] || 0)) <= 0.01)))) { /* not a part */ }
+        else for (const m of pmHits) {
+          const v = parseNum(m[1]); if (v === null) continue;
+          // the task's own effort (its first figure), then the figures of its activities ("– 0.5 PM"), which are part of it
+          const tk = curTask && tasks.find((t) => t.id === curTask);
+          if (tk && taskPmSeen.has(curTask)) {
+            const own = Object.values(tk.pm || {}).reduce((a, b) => a + (+b || 0), 0);
+            if (v <= own + 0.01) { const a = actPm.get(curTask) || { sum: 0, n: 0, sx: [] }; a.sum += v; a.n++; a.sx.push(sx); actPm.set(curTask, a); continue; }
+          }
+          if (tk) taskPmSeen.set(curTask, v);
+          wpPms.push({ v, total: false, sx });
+        }
       } else for (const m of pmHits) {
         const w = sx.slice(0, m.index).match(/\bWP(\d{1,2})\b[^.;]{0,50}$/);
         // "P1 will lead WP1, WP3 and WP4 and will contribute 40 person-months": the participant's own total, not WP1's
@@ -904,13 +993,24 @@ export function checkSections(draft, units) {
         if (it && dur && it.month < dur * 0.75 && !/\bfirst\b|\binitial\b|\bdraft\b/i.test(after)) push("contradiction", "S_FINAL_EARLY", [c, it.month, dur], u, sx, { expected: `M${it.month}: ${it.name}` });
       }
     }
+    for (const [id, a] of actPm) {
+      const tk = tasks.find((t) => t.id === id), own = r1(Object.values(tk.pm || {}).reduce((x, y) => x + (+y || 0), 0));
+      if (a.n >= 2 && Math.abs(r1(a.sum) - own) > 0.25) push("contradiction", "S_PM_ACT_SUM", [id, r1(a.sum), own], u, clip(a.sx.join(" "), 260), { expected: own + " PM" });
+    }
     if (thisWp && wpPms.length) {
       const plan = r1(wpPm(wps.find((x) => x.id === thisWp)));
       const tot = wpPms.filter((x) => x.total), parts = wpPms.filter((x) => !x.total);
       for (const x of tot) if (Math.abs(x.v - plan) > 0.5) push("contradiction", "S_PM_WP_TOTAL", [thisWp, x.v, plan], u, x.sx, { expected: plan + " PM" });
-      const sum = r1(parts.reduce((t, x) => t + x.v, 0));
+      // activities that add up to more than their task's figure add the difference
+      const sum = r1(parts.reduce((t, x) => t + x.v, 0) + [...actPm].reduce((t, [id, a]) => t + Math.max(0, a.sum - (taskPmSeen.get(id) || 0)), 0));
       if (sum > plan * 1.15 + 0.5) push(sum > plan * 2 ? "contradiction" : "review", "S_PM_WP_SUM", [thisWp, sum, plan], u, parts.map((x) => x.sx).join(" "), { expected: plan + " PM" });
     }
+  }
+  for (const [b, list] of Object.entries(meetings.reduce((o, x) => ((o[x.b] ||= []).push(x), o), {}))) {
+    const fs = uniq(list.map((x) => x.f));
+    if (fs.length < 2) continue;
+    const first = list[0], other = list.find((x) => x.f !== first.f);
+    push("contradiction", "S_MEETING_FREQ", [MEET_NAME[b], first.f, other.f, other.u.title2], first.u, first.sx, { expected: "one frequency" });
   }
   // counts against the plan's targets and across sections (and the plan's own texts)
   const targetsBy = new Map();

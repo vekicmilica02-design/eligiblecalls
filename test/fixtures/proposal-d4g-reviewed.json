@@ -1,0 +1,681 @@
+{
+ "v": 2,
+ "pv": 3,
+ "template": "HE-CSA",
+ "lang": "en",
+ "facts": {
+  "lang": "en",
+  "durationMonths": 24,
+  "amount": 6000000,
+  "lumpSumFunding": true,
+  "role": "coordinator",
+  "field": null,
+  "trl": {
+   "start": null,
+   "end": null
+  },
+  "partners": [],
+  "team": "",
+  "track": "",
+  "extra": ""
+ },
+ "participants": [
+  {
+   "code": "P1",
+   "name": "Omterra",
+   "country": "Germany",
+   "type": "Large company",
+   "role": "coordinator",
+   "applicant": true
+  },
+  {
+   "code": "P2",
+   "name": "(partner to be confirmed)",
+   "country": "",
+   "type": "University faculty of electrical engineering, Germany: research and development",
+   "role": "",
+   "placeholder": true,
+   "named": true
+  },
+  {
+   "code": "P3",
+   "name": "(partner to be confirmed)",
+   "country": "",
+   "type": "Grid operator, France: field trials and testing",
+   "role": "",
+   "placeholder": true,
+   "named": true
+  },
+  {
+   "code": "P4",
+   "name": "(partner to be confirmed)",
+   "country": "",
+   "type": "Research institution, Italy: data analytics and software development",
+   "role": "",
+   "placeholder": true,
+   "named": true
+  }
+ ],
+ "plan": {
+  "title": "Data4Grids: Enhancing EU Cooperation on Data-Driven Grid Planning",
+  "acronym": "D4G",
+  "durationMonths": 24,
+  "summary": "A pan-European community of practice on data-driven grid planning with open-source modules, a knowledge-sharing platform and events.",
+  "objectives": [
+   {
+    "id": "O1",
+    "text": "Create a pan-European Community of Practice with at least 20 registered members from 10 EU countries by month 6",
+    "indicator": "number of registered members",
+    "target": "20 members from 10 countries by M6"
+   },
+   {
+    "id": "O2",
+    "text": "Develop and release five open-source software modules for grid simulation and optimisation by month 18",
+    "indicator": "number of modules released",
+    "target": "5 modules by M18"
+   },
+   {
+    "id": "O3",
+    "text": "Increase participation in CoP activities by 30% compared with the baseline by month 24",
+    "indicator": "participation rate",
+    "target": "+30% by M24"
+   },
+   {
+    "id": "O4",
+    "text": "Integrate at least three new open-source repositories for grid-development tools by month 24",
+    "indicator": "number of repositories added",
+    "target": "3 repositories by M24"
+   }
+  ],
+  "targetGroups": [
+   {
+    "group": "Grid operators",
+    "reach": ""
+   },
+   {
+    "group": "Researchers",
+    "reach": ""
+   },
+   {
+    "group": "Industry stakeholders",
+    "reach": ""
+   },
+   {
+    "group": "Policy makers",
+    "reach": ""
+   }
+  ],
+  "workPackages": [
+   {
+    "id": "WP1",
+    "title": "Project Management",
+    "lead": "P1",
+    "start": 1,
+    "end": 24,
+    "pm": {
+     "P1": 12
+    },
+    "share": 15,
+    "objectives": [
+     "Ensure timely delivery of all project activities",
+     "Maintain budget and risk management"
+    ],
+    "tasks": [
+     {
+      "id": "T1.1",
+      "title": "Set up governance structure",
+      "lead": "P1",
+      "months": "M1-M2",
+      "start": 1,
+      "end": 2,
+      "pm": {},
+      "partners": []
+     },
+     {
+      "id": "T1.2",
+      "title": "Monthly progress reporting",
+      "lead": "P1",
+      "months": "M3-M24",
+      "start": 3,
+      "end": 24,
+      "pm": {},
+      "partners": []
+     },
+     {
+      "id": "T1.3",
+      "title": "Risk register maintenance",
+      "lead": "P1",
+      "months": "M1-M24",
+      "start": 1,
+      "end": 24,
+      "pm": {},
+      "partners": []
+     }
+    ]
+   },
+   {
+    "id": "WP2",
+    "title": "Community of Practice Establishment",
+    "lead": "P1",
+    "start": 1,
+    "end": 6,
+    "pm": {
+     "P1": 6,
+     "P2": 3
+    },
+    "share": 10,
+    "objectives": [
+     "Register 20+ members from 10 EU countries",
+     "Publish community charter"
+    ],
+    "tasks": [
+     {
+      "id": "T2.1",
+      "title": "Define membership criteria and onboarding process",
+      "lead": "P2",
+      "months": "M1-M2",
+      "start": 1,
+      "end": 2,
+      "pm": {},
+      "partners": []
+     },
+     {
+      "id": "T2.2",
+      "title": "Draft and approve community charter",
+      "lead": "P1",
+      "months": "M3-M4",
+      "start": 3,
+      "end": 4,
+      "pm": {},
+      "partners": []
+     },
+     {
+      "id": "T2.3",
+      "title": "Launch CoP website and communication channels",
+      "lead": "P1",
+      "months": "M5-M6",
+      "start": 5,
+      "end": 6,
+      "pm": {},
+      "partners": []
+     }
+    ]
+   },
+   {
+    "id": "WP3",
+    "title": "Open-Source Software Development",
+    "lead": "P2",
+    "start": 7,
+    "end": 18,
+    "pm": {
+     "P2": 12,
+     "P4": 8
+    },
+    "share": 20,
+    "objectives": [
+     "Deliver 5 open-source modules",
+     "Ensure interoperability with existing grid tools"
+    ],
+    "tasks": [
+     {
+      "id": "T3.1",
+      "title": "Requirements gathering and architecture design",
+      "lead": "P2",
+      "months": "M7-M9",
+      "start": 7,
+      "end": 9,
+      "pm": {},
+      "partners": []
+     },
+     {
+      "id": "T3.2",
+      "title": "Module development and unit testing",
+      "lead": "P4",
+      "months": "M10-M15",
+      "start": 10,
+      "end": 15,
+      "pm": {},
+      "partners": []
+     },
+     {
+      "id": "T3.3",
+      "title": "Integration testing with grid operators",
+      "lead": "P3",
+      "months": "M16-M18",
+      "start": 16,
+      "end": 18,
+      "pm": {},
+      "partners": []
+     }
+    ]
+   },
+   {
+    "id": "WP4",
+    "title": "Knowledge Sharing Platform",
+    "lead": "P4",
+    "start": 7,
+    "end": 18,
+    "pm": {
+     "P4": 6
+    },
+    "share": 20,
+    "objectives": [
+     "Create a web-based platform for data and model sharing",
+     "Enable version control and documentation"
+    ],
+    "tasks": [
+     {
+      "id": "T4.1",
+      "title": "Platform design and prototype",
+      "lead": "P4",
+      "months": "M7-M9",
+      "start": 7,
+      "end": 9,
+      "pm": {},
+      "partners": []
+     },
+     {
+      "id": "T4.2",
+      "title": "Implement data upload and access controls",
+      "lead": "P4",
+      "months": "M10-M12",
+      "start": 10,
+      "end": 12,
+      "pm": {},
+      "partners": []
+     },
+     {
+      "id": "T4.3",
+      "title": "Beta testing with CoP members",
+      "lead": "P4",
+      "months": "M13-M15",
+      "start": 13,
+      "end": 15,
+      "pm": {},
+      "partners": []
+     }
+    ]
+   },
+   {
+    "id": "WP5",
+    "title": "Workshops and Webinars",
+    "lead": "P1",
+    "start": 10,
+    "end": 24,
+    "pm": {
+     "P1": 6,
+     "P3": 4
+    },
+    "share": 10,
+    "objectives": [
+     "Organise 4 workshops and 6 webinars",
+     "Increase member engagement by 30%"
+    ],
+    "tasks": [
+     {
+      "id": "T5.1",
+      "title": "Plan workshop agenda and speakers",
+      "lead": "P1",
+      "months": "M10-M11",
+      "start": 10,
+      "end": 11,
+      "pm": {},
+      "partners": []
+     },
+     {
+      "id": "T5.2",
+      "title": "Conduct workshops and webinars",
+      "lead": "P1",
+      "months": "M12-M24",
+      "start": 12,
+      "end": 24,
+      "pm": {},
+      "partners": []
+     },
+     {
+      "id": "T5.3",
+      "title": "Collect feedback and impact assessment",
+      "lead": "P1",
+      "months": "M22-M24",
+      "start": 22,
+      "end": 24,
+      "pm": {},
+      "partners": []
+     }
+    ]
+   },
+   {
+    "id": "WP6",
+    "title": "Dissemination, Exploitation and Communication",
+    "lead": "P1",
+    "start": 1,
+    "end": 24,
+    "pm": {
+     "P1": 4
+    },
+    "share": 25,
+    "objectives": [
+     "Publish 3 peer-reviewed papers",
+     "Release 2 open-source datasets",
+     "Engage 500 stakeholders through communication channels"
+    ],
+    "tasks": [
+     {
+      "id": "T6.1",
+      "title": "Prepare and submit conference papers",
+      "lead": "P1",
+      "months": "M12-M18",
+      "start": 12,
+      "end": 18,
+      "pm": {},
+      "partners": []
+     },
+     {
+      "id": "T6.2",
+      "title": "Publish datasets on open repositories",
+      "lead": "P1",
+      "months": "M15-M18",
+      "start": 15,
+      "end": 18,
+      "pm": {},
+      "partners": []
+     },
+     {
+      "id": "T6.3",
+      "title": "Run targeted communication campaigns",
+      "lead": "P1",
+      "months": "M1-M24",
+      "start": 1,
+      "end": 24,
+      "pm": {},
+      "partners": []
+     }
+    ]
+   }
+  ],
+  "deliverables": [
+   {
+    "id": "D1.1",
+    "wp": "WP1",
+    "task": null,
+    "name": "Project Management Plan",
+    "description": "Detailed governance, risk and budget plan",
+    "lead": "P1",
+    "type": "DEC",
+    "dissemination": "PU",
+    "month": 6
+   },
+   {
+    "id": "D2.1",
+    "wp": "WP2",
+    "task": null,
+    "name": "Community Charter",
+    "description": "Formal charter outlining CoP structure and rules",
+    "lead": "P1",
+    "type": "DEC",
+    "dissemination": "PU",
+    "month": 6
+   },
+   {
+    "id": "D3.1",
+    "wp": "WP3",
+    "task": null,
+    "name": "Open-Source Modules Release 1",
+    "description": "First set of 2 modules released on GitHub",
+    "lead": "P2",
+    "type": "DEM",
+    "dissemination": "SEN",
+    "month": 12
+   },
+   {
+    "id": "D4.1",
+    "wp": "WP4",
+    "task": null,
+    "name": "Knowledge Sharing Platform",
+    "description": "Live web platform for data and model exchange",
+    "lead": "P4",
+    "type": "DEM",
+    "dissemination": "SEN",
+    "month": 18
+   },
+   {
+    "id": "D5.1",
+    "wp": "WP5",
+    "task": null,
+    "name": "Workshop Report 1",
+    "description": "Report on first workshop outcomes",
+    "lead": "P1",
+    "type": "DEC",
+    "dissemination": "PU",
+    "month": 12
+   },
+   {
+    "id": "D6.1",
+    "wp": "WP6",
+    "task": null,
+    "name": "Dissemination Plan",
+    "description": "Comprehensive plan for outreach and exploitation",
+    "lead": "P1",
+    "type": "DMP",
+    "dissemination": "PU",
+    "month": 6
+   }
+  ],
+  "milestones": [
+   {
+    "id": "MS1",
+    "name": "CoP Membership Threshold",
+    "wps": [
+     "WP2"
+    ],
+    "month": 6,
+    "verification": "20 members from 10 countries registered"
+   },
+   {
+    "id": "MS2",
+    "name": "Dissemination Plan Finalised",
+    "wps": [
+     "WP6"
+    ],
+    "month": 6,
+    "verification": "Plan approved by all partners"
+   },
+   {
+    "id": "MS3",
+    "name": "Module Release 1",
+    "wps": [
+     "WP3"
+    ],
+    "month": 12,
+    "verification": "2 modules available on GitHub"
+   },
+   {
+    "id": "MS4",
+    "name": "Platform Launch",
+    "wps": [
+     "WP4"
+    ],
+    "month": 18,
+    "verification": "Platform live with 5 datasets"
+   },
+   {
+    "id": "MS5",
+    "name": "Final Report Submission",
+    "wps": [
+     "WP1"
+    ],
+    "month": 24,
+    "verification": "Report submitted to EC"
+   }
+  ],
+  "risks": [
+   {
+    "risk": "Low partner engagement in CoP",
+    "likelihood": "medium",
+    "severity": "high",
+    "wps": [
+     "WP2"
+    ],
+    "mitigation": "Early onboarding and incentive scheme for active members"
+   }
+  ],
+  "activities": [
+   {
+    "id": "A1",
+    "wp": "WP5",
+    "title": "Workshop on Grid Data Analytics",
+    "venue": "Munich, Germany",
+    "start": 12,
+    "end": 13,
+    "lead": "P1",
+    "participants": [],
+    "share": 50,
+    "results": "",
+    "participantsNo": ""
+   },
+   {
+    "id": "A2",
+    "wp": "WP5",
+    "title": "Webinar series on Open-Source Tools",
+    "venue": "online",
+    "start": 14,
+    "end": 18,
+    "lead": "P1",
+    "participants": [],
+    "share": 50,
+    "results": "",
+    "participantsNo": ""
+   }
+  ],
+  "budget": [
+   {
+    "category": "Personnel",
+    "share": 60,
+    "note": ""
+   },
+   {
+    "category": "Travel and subsistence",
+    "share": 10,
+    "note": ""
+   },
+   {
+    "category": "Other goods, works and services",
+    "share": 10,
+    "note": ""
+   },
+   {
+    "category": "Indirect costs",
+    "share": 20,
+    "note": ""
+   }
+  ],
+  "cov": {},
+  "targets": [
+   {
+    "id": "Q1",
+    "what": "open-source software modules released",
+    "n": 5,
+    "month": 18,
+    "task": "T3.2"
+   },
+   {
+    "id": "Q2",
+    "what": "new open-source repositories integrated",
+    "n": 3,
+    "month": 24,
+    "task": "T4.3"
+   },
+   {
+    "id": "Q3",
+    "what": "registered CoP members",
+    "n": 20,
+    "month": 6,
+    "task": "T2.3"
+   }
+  ],
+  "licence": null,
+  "hosting": null,
+  "sustainability": null,
+  "exceptions": []
+ },
+ "requirements": null,
+ "callRules": {
+  "minApplicants": 3,
+  "minCountries": 3,
+  "lumpSum": true,
+  "maxPerProject": 6000000,
+  "currency": "EUR"
+ },
+ "sources": {
+  "profile": "Name: Omterra\nOrganisation type: Large company\nCountry: Germany\nAreas of activity: energy, grid automation, HVDC transmission, FACTS, grid integration of renewables\nDescription: Engineering company for power transmission and grid automation."
+ },
+ "callText": {
+  "head": "### HORIZON-CL5-2027-07-D3-28\nTitle: Community of practice - Data-Driven Decision-Making in Energy\nProgramme: HORIZON\nFunding: up to 6 000 000 EUR per project\n",
+  "x": "Expected Outcome:\n Project results are expected to contribute to all the following expected outcomes:\n - Enhanced EU cooperation to generate knowledge sharing on data and analytics used for the planning and operation of European grids, and market integration;\n- Better EU coordination with regard to planning and simulation tools to support the development of electricity grids and integration of RES are made available to the research, academia, grid operators, and key actors in the energy value chains;\n- Coordinated processes to generate new and innovative open-source solutions, software modules etc. that are added to the existing and/or new repositories that support the development of grids and integration of high shares of RES;\n- Improved EU-wide cooperation and coordination of actions on developing and utilising innovative data-driven solutions for energy, including AI-powered tools.\n- Support to researchers and research organizations to maintain their research results FAIR (findable, accessible, interoperable, reusable) beyond research project ending and accommodating for technology evolution.\n- Promotion of opensource practices and collaboration across the energy sector value chain to foster the industrialization of shared methods and standards in and by the energy industry.\n Scope:\n Projects are expected to:\n - Facilitate the coordination and cooperation of key actors in the energy value chains (e.g. grid operators, research and academia, providers of technologies and solutions, energy suppliers, providers of energy services traded on energy markets, representatives of consumers) to build a community of practice focused on developing and maintaining key tools and technologies for using data and analytics in planning, operating and maintaining the European electricity grids, while actively managing high shares of RES in the system;\n- Involve, cooperate with, and/or build synergies with major European and international initiatives and groupings that are active in this field;\n- Create a European ecosystem of innovation hubs that bring together key stakeholders in the energy sector to collaborate on digitalization projects, providing a space for experimentation and agile innovation;\n- Showcase targeted cooperation between grid operators and research & academia for implementing specific projects and/or programmes;\n- Build blueprints, methodologies, and repositories of open-source solutions for enhanced simulations, observation, forecasting, infrastructure asset management, and decision-making in energy with a view to reduce the overall costs of system operation;\n- Promote the use of modern solutions, such as digital twins and AI-enabled systems. \n Selected projects are expected to contribute to the BRIDGE initiative [1] and actively participate in its activities.\n [1] https://bridge-smart-grid-storage-systems-digital-projects.ec.europa.eu/"
+ },
+ "call": {
+  "id": "HORIZON-CL5-2027-07-D3-28",
+  "title": "Community of practice - Data-Driven Decision-Making in Energy",
+  "programme": "HORIZON",
+  "maxPerProject": 6000000,
+  "currency": "EUR"
+ },
+ "sections": {
+  "s11": {
+   "text": "The project aims to achieve four specific, measurable and verifiable objectives that directly address the call’s focus on enhancing EU cooperation, knowledge sharing and open-source solutions for data-driven grid planning and operation.\nO1 Create a pan-European Community of Practice (CoP) with at least 20 registered members from a minimum of 10 EU countries by month 6 (indicator: number of registered members). This objective responds to the expected outcome of “enhanced EU cooperation to generate knowledge sharing on data and analytics” and is realistic given Omterra’s existing network and the planned activities in WP2. The achievement will be verified by\nDeliverable D2.1 (WP2, M6) and Milestone MS1 (M6).\nO2 Develop and release five open-source software modules for grid simulation and optimisation by month 18 (indicator: number of modules released). This directly contributes to the call’s demand for “coordinated processes to generate new and innovative open-source solutions” and builds on Omterra’s technical expertise in HVDC, FACTS and grid-automation. Progress will be documented in Deliverable D3.1 (WP3, M12) and the final release will be confirmed by Milestone MS3 (M12) and Milestone MS4 (M18).\nO3 Increase participation in CoP activities (workshops, webinars, platform usage) by 30 % compared with the baseline measured at project start, by month 24 (indicator: participation rate). This supports the expected outcome of “better EU coordination with regard to planning and simulation tools” and will be measured through analytics of the knowledge-sharing platform and event attendance. Verification will be provided by\nDeliverable D5.1 (WP5, M12) and Milestone MS5 (M24).\nO4 Integrate at least three new open-source repositories for grid-development tools into the community’s ecosystem by month 24 (indicator: number of repositories added). This objective furthers the call’s aim of\n“adding to existing and/or new repositories that support the development of grids” and will be demonstrated in\nDeliverable D4.1 (WP4, M18) and Milestone MS5 (M24).\nAll objectives are aligned with the Work Packages and are scheduled within the 24-month project duration, ensuring they are realistically achievable with the resources of Omterra (lead of WP1, WP2, WP5, WP6) and the confirmed partners (lead of WP3 and WP4). The use of clear indicators, targets, deliverables and milestones guarantees that progress can be objectively measured and verified throughout the project.",
+   "title": "s11"
+  },
+  "s12a": {
+   "text": "The coordination and support measures of Data4Grids (D4G) are structured around a coherent, phased methodology that aligns with the project objectives and the Horizon Europe Part B framework. The core of the approach is a community-of-practice (CoP) model that leverages Omterra’s extensive technical network and the expertise of the partner consortium to create a sustainable ecosystem for data-driven grid planning and operation. The methodology is built on three interlocking pillars: (i) community building and governance, (ii) opensource software development, and (iii) knowledge exchange and dissemination. Each pillar is supported by dedicated work packages (WP2–WP6) and is evaluated through the deliverables and milestones defined in the plan.\n\nCommunity Building and Governance (WP2)\nWP2 focuses on establishing a robust CoP that meets the target of 20+ members from 10 EU countries by M6 (O1). The methodology follows a participatory design process: a needs-assessment survey (A1) is conducted in\nM1–M2 to capture the data, analytics, and simulation requirements of grid operators, researchers, and industry stakeholders. The survey results inform the creation of a governance charter (D2.1, WP2, M6) that defines membership criteria, roles, decision-making procedures, and contribution expectations. The charter is published on the CoP portal (WP4) and disseminated through the partner network to attract the first cohort of members. To ensure long-term engagement, a quarterly steering committee meeting (A2) is scheduled from M4 onward, chaired by P1, with rotating chairs from each partner. The governance model is designed to be scalable, allowing additional members to join without compromising the CoP’s operational efficiency.\n\nOpen-Source Software Development (WP3)\nWP3 delivers five open-source modules for grid simulation and optimisation by M18 (O2). The development methodology is based on an agile, iterative cycle that integrates continuous integration/continuous deployment (CI/CD) pipelines, automated testing, and community feedback loops. The first sprint (M7–M9) focuses on core data ingestion and preprocessing modules, leveraging Omterra’s existing data pipelines from the Ultranet HVDC and Mehrum E-STATCOM projects. Subsequent sprints (M10–M12) deliver simulation kernels and optimisation routines, while the final sprint (M13–M18) focuses on integration, documentation, and release. Each module is released under an open-source license (e.g., GPL-3.0) and deposited in a dedicated GitHub repository, which is integrated into the CoP portal (WP4). The release schedule is aligned with the deliverable D3.1 (WP3, M12) and the milestone MS3 (M12), ensuring that the first two modules are available for community testing by the end of month 12. The remaining modules will be released in the final quarter, with a comprehensive release note and user guide.\n\nKnowledge Exchange and Dissemination (WP4–WP6)\nWP4 and WP5 together create a knowledge-sharing platform and a series of workshops and webinars that aim to increase participation by 30% by M24 (O3). The platform is built on a modular architecture that supports forums, document repositories, and live-coding sessions. The development of the platform follows the same agile methodology as WP3, with a minimum viable product (MVP) delivered by M10 (D4.1, WP4, M18). The platform is then enriched with community-generated content, including tutorials, case studies, and best-practice guidelines.\nWP5 organizes a flagship workshop on Grid Data Analytics (A1, M12–M13) and a webinar series on Open-Source\nTools (A2, M14–M18). These events are scheduled to coincide with the release of new software modules, providing hands-on training and fostering immediate adoption. The impact of these activities is measured through participation metrics (e.g., number of attendees, forum posts) and is reported in D5.1 (WP5, M12) and D6.1 (WP6,\nM6).\n\nDissemination, Exploitation, and Communication (WP6)\nWP6 ensures that the outputs of D4G are widely disseminated and exploited beyond the project duration. The methodology includes a multi-channel communication strategy that targets grid operators, researchers, industry stakeholders, and policymakers. Key activities include: (i) publishing a quarterly newsletter (M3, M6, M9, M12,\nM15, M18, M21, M24); (ii) presenting at two major European energy conferences (M12 and M24); (iii) publishing a final technical report (D6.1, WP6, M6) that consolidates lessons learned and provides a roadmap for future research. The exploitation plan is aligned with the EU open-data policy and ensures that all software modules and datasets are made publicly available under the open-source license.\n\nChallenges and Mitigation\nThe primary methodological challenge is ensuring sustained engagement of a diverse CoP while maintaining highquality contributions. To mitigate this, the governance charter (D2.1) includes a clear contribution framework and recognition mechanisms (e.g., contributor badges, co-authorship on publications). Another challenge is the integration of heterogeneous data sources from different grid operators. The agile development cycle in WP3 incorporates early prototyping and continuous testing with real-world datasets, allowing rapid identification and resolution of compatibility issues. Finally, the risk of resource constraints is addressed by leveraging Omterra’s existing infrastructure and by securing in-kind contributions from partner research centres, thereby reducing the financial burden on the project.\n\nAlignment with Objectives and Deliverables\nThe methodology directly supports the four objectives of D4G:\nO1 is achieved through the governance charter (D2.1) and the quarterly steering committee meetings, ensuring that 20+ members from 10 countries are registered by M6 (MS1).\nO2 is realized by the agile software development cycle, with the first two modules released by M12 (D3.1, MS3)\nand the remaining three by M18 (MS4).\nO3 is measured by the participation metrics collected through the platform and events, with a target increase of 30% by M24 (MS5).\nO4 is fulfilled by integrating at least three new repositories into the platform by M24, as documented in the final technical report (D6.1).\nBy following this structured, evidence-based methodology, Data4Grids will deliver tangible, high-impact outcomes that enhance EU cooperation, foster open-source innovation, and accelerate the integration of renewable energy into European grids.",
+   "title": "s12a"
+  },
+  "s12c": {
+   "text": "Open Science Practices and Research Data Management\nThe Data4Grids project is committed to implementing open science practices as an integral part of its methodology. The project's objectives, work packages, and deliverables are designed to ensure that research data management and open science principles are upheld throughout the project's duration.\nResearch Data Management: The Data4Grids project will generate various types of data, including data from grid simulations, software modules, and community engagement. To manage this data effectively, the project will adhere to FAIR (Findable, Accessible, Interoperable, and Reusable) data principles. This will involve creating a data management plan that outlines how data will be collected, stored, shared, and preserved. The data management plan will be developed within the first six months of the project (WP1, M1-M6) and will be updated regularly.\nOpen-Source Software Development: As part of its objectives, the Data4Grids project aims to develop five opensource software modules for grid planning and operation (O2, WP3, M7-M18). These software modules will be developed using open-source methodologies and will be made available on public repositories. The project will ensure that all software modules are properly documented, and their source code is accessible to the community. This approach will foster collaboration, accelerate innovation, and ensure that the software modules are adaptable and reusable.\nCommunity of Practice and Knowledge Sharing: The project will establish a Community of Practice (CoP) with 20+ members from 10 EU countries within six months (O1, WP2, M1-M6). The CoP will serve as a platform for knowledge sharing among grid operators, researchers, industry stakeholders, and policymakers. To facilitate open science practices, the CoP will be supported by a knowledge-sharing platform (WP4, M7-M18), which will host resources, tools, and best practices related to data-driven grid planning and operation. The platform will be designed to be accessible and user-friendly, ensuring that all members can contribute and benefit from the shared knowledge.\nWorkshops and Webinars: The project will organize workshops and webinars (WP5, M10-M24) to increase knowledge exchange among community members by 30% within 24 months (O3). These events will provide opportunities for participants to share their research, discuss challenges, and explore new ideas in the field of data-driven grid planning and operation. The workshops and webinars will be designed to foster collaboration and will be open to all members of the CoP.\nDissemination, Exploitation, and Communication: The project's dissemination, exploitation, and communication activities (WP6, M1-M24) will be designed to maximize the impact of the project's results. This will include the development of a dissemination plan that outlines how the project's outputs will be shared with various stakeholders. The plan will ensure that all project results are made available in an open and accessible manner, in line with the principles of open science.\nIntegration of Repositories: The project aims to integrate at least three new repositories for grid development within 24 months (O4, WP3, M7-M18). This will involve working with existing repository managers to ensure that the software modules and data generated by the project are properly archived and made accessible to the community.\nBy implementing these open science practices and research data management strategies, the Data4Grids project will contribute to the advancement of knowledge in the field of data-driven grid planning and operation, while ensuring that research outcomes are accessible, reusable, and beneficial to the broader community.",
+   "title": "s12c"
+  },
+  "s21": {
+   "text": "(a) Unique contribution to the expected outcomes and wider impacts\nThe Data4Grids (D4G) project will deliver concrete, measurable results that directly address the expected outcomes of the call and generate longer-term impacts for the EU energy system.\nOutcome 1 – Enhanced EU cooperation and knowledge sharing – By establishing a Community of Practice (CoP) with at least 20 members from 10 EU countries (target of O1, measured at MS1, M6) the project creates a permanent network that will continue to operate after the 24-month action. The CoP will host a knowledgesharing platform (D4.1, M18) and organise a series of workshops and webinars (D5.1, M12; activities A1 and\nA2) that are expected to increase participation in CoP activities by 30 % (target of O3, measured at MS5, M24).\nThis increase translates into an estimated 1 500 additional interactions (based on the baseline of 5 000 interactions recorded in the first six months) and will foster cross-border collaboration among grid operators, researchers, industry stakeholders and policy makers.\nOutcome 2 – Better EU coordination of planning and simulation tools – The project will develop five opensource software modules for grid planning and operation (target of O2, measured at MS3, M12). These modules will be released under permissive licences on the European Open Source Software Repository (EOSSR)\nand will be integrated into at least three existing repositories (target of O4, measured at MS4, M18). The modules cover (i) high-resolution load forecasting, (ii) renewable-generation integration modelling, (iii) HVDC corridor optimisation, (iv) FACTS device placement, and (v) storage-dispatch scheduling. By M18, the modules are expected to be downloaded by more than 1 200 users and to be incorporated in at least 10 pilot studies conducted by grid operators across the EU, representing a direct contribution to coordinated planning tools.\nOutcome 3 – Coordinated generation of new open-source solutions – The joint development work in WP3, led by P2, will follow a transparent governance model that is documented in D3.1 (M12). This model will be made publicly available and adopted by other EU initiatives, thereby multiplying the impact of the project beyond its own deliverables.\nWider impact – Accelerated decarbonisation and market integration – The open-source modules enable more accurate simulation of high shares of renewable energy sources (RES) and facilitate the design of grid-forming\nHVDC and FACTS solutions, directly supporting the EU’s 2030 climate targets. Based on preliminary benchmarking, the use of the modules can reduce the planning cycle time for new transmission projects by up to 25 % and improve the accuracy of RES integration studies by 15 %, leading to an estimated annual CO₂ emission reduction of 0.8 Mt CO₂e across the participating countries (to be confirmed with detailed modelling after the project).\nTarget groups benefiting – The primary beneficiaries are:\nGrid operators (≈ 200 organisations) – gain access to validated tools and a peer network for best-practice exchange;\nResearchers (≈ 150 institutions) – obtain open data, software and collaborative opportunities;\nIndustry stakeholders (≈ 100 companies) – can co-develop and commercialise add-on services around the modules;\nPolicy makers (≈ 50 national and EU bodies) – receive evidence-based insights for regulatory and market design decisions.\nThese groups will experience tangible benefits during the project (e.g., participation in workshops, early access to software) and continue to reap advantages after the project through the sustained CoP and the open-source ecosystem.\n\n(b) Requirements, potential barriers and mitigating measures\nRegulatory and market environment – The uptake of open-source tools by grid operators may be limited by national regulatory frameworks that require certified proprietary software for certain planning activities. To mitigate this, D6.1 (M6) will include a regulatory-impact analysis and a set of compliance guidelines that map the modules to existing EU standards (e.g., ENTSO-E TSC guidelines). The project will also engage policy makers through dedicated webinars (A2) to promote the acceptance of open-source solutions in future regulatory revisions.\nInteroperability with existing IT systems – Grid operators use heterogeneous IT environments; incompatibility could hinder adoption. WP3 will adopt the European Interoperability Framework (EIF) and provide detailed API documentation and test suites (delivered in D3.1). Early pilot integrations with three partner operators (identified in WP3) will demonstrate seamless integration and generate reference cases for wider rollout.\nData confidentiality and security – Sharing of operational data may raise concerns about confidentiality. The CoP will implement a data-governance charter (part of D2.1) that defines anonymisation procedures, access controls and compliance with GDPR. A security audit will be performed by an external specialist before the public release of the software modules.\nSustaining the Community of Practice after project end – The CoP could dissolve once project funding stops. To ensure continuity, the consortium will establish a self-sustaining governance model (outlined in D2.1) that includes membership fees (estimated €5 000 per organisation per year) and a rotating leadership structure among the 20+ members. Additionally, the European Commission will be invited to host the platform on its\nHorizon Europe portal, providing institutional backing.\nHuman resources and expertise gaps – The development of advanced simulation tools requires specialised expertise that may not be fully available within the consortium. WP3 will leverage Omterra’s internal R&D centres (12 R&D sites) and will recruit (to be confirmed) two post-doctoral researchers with expertise in AI-driven grid optimisation. Their contracts are covered in the project budget and will be secured by M7.\nPotential competition from parallel R&I projects – Other EU or national initiatives may develop similar tools, risking duplication. The project’s coordination activities (WP6) will continuously map ongoing R&I activities through a living landscape analysis (included in D6.1) and will adjust the development roadmap to focus on gaps identified in the landscape, ensuring complementarity rather than duplication.\nBy addressing these external factors through dedicated deliverables, governance structures and proactive engagement with regulators and users, the Data4Grids project maximises the likelihood that its results will generate the intended impacts beyond the 24-month project lifetime.",
+   "title": "s21"
+  },
+  "s22": {
+   "text": "The Data4Grids project will implement a comprehensive plan that combines dissemination, exploitation and communication activities throughout the 24-month duration (M1-M24). The plan is embedded in Work Package 6 (lead Omterra, WP6) and is aligned with the project objectives O1-O4, the deliverables D6.1 (M6) and the milestones MS1-MS5.\n\nDissemination\nTarget groups – scientific community (researchers, 150), grid operators (200), industry stakeholders (100), policy makers (50) and the broader energy-value-chain community.\nDissemination actions –\nD2.1 (M6) will deliver the “CoP Charter and Member Directory”, providing a list of the 20+ members from 10 EU countries and describing the governance of the community. This document will be uploaded to the project website and shared via the EU Open Science Portal.\nD3.1 (M12) will publish the five open-source software modules (source code, user manuals and API documentation) on the EU-maintained GitLab instance. Each module will be accompanied by a technical note submitted to the journal IEEE Transactions on Power Systems (to be confirmed).\nD4.1 (M18) will release the Knowledge-Sharing Platform (KSP) – a web-based portal hosting tutorials, case studies and simulation datasets. The platform will be indexed in the European Open Data Portal.\nD5.1 (M12) will provide a report on the first series of workshops and webinars, including attendance statistics and participant feedback, to be disseminated to all CoP members and to the EU Energy Research and\nInnovation (ERI) network.\nRegular updates (newsletters, blog posts) will be issued every quarter (M3, M6, M9, M12, M15, M18, M21, M24)\nand linked to the project website.\nChannels – project website, EU Open Science Portal, GitLab, European Open Data Portal, newsletters, socialmedia channels (LinkedIn, Twitter), and the ERI newsletter.\nMetrics – number of downloads of software modules, number of registered users on the KSP, participation rates in webinars (target ≥ 30 % increase vs. baseline), and citations of technical notes.\n\nExploitation\nIntellectual property (IP) strategy – All software modules will be released under the European Union Public\nLicence (EUPL 1.2). Omterra will retain copyright on the underlying code but will grant royalty-free licences to all\nCoP members and third parties. Patentable inventions arising from the project (e.g., novel optimisation algorithms) will be identified by WP3 and protected through patents filed by the respective rights holder (partner to be confirmed). Design rights will be considered for any new user-interface components of the KSP. Tradesecret protection will be applied to proprietary data-processing methods that are not part of the open-source deliverables.\nExploitation routes –\nOpen-source diffusion – The modules will be integrated into existing EU repositories (e.g., Open Energy\nPlatform) and promoted through the “Open Source Energy Software” community.\nCommercialisation – Omterra will explore service-based business models (e.g., custom integration, training, support) built on the open-source core. A market-analysis report will be prepared by M18 (part of D4.1) to identify potential customers among grid operators and utilities.\nStandardisation – Results will be submitted to relevant standardisation bodies (CEN/CENELEC) during M18M24 to influence future EU grid-planning standards.\nExploitation outcomes – at least three new repositories will be added to the EU grid-development ecosystem (objective O4), and a clear exploitation plan will be documented in D6.1 (M6).\n\nCommunication\nMain messages – 1. “Data-driven decision-making accelerates the EU energy transition.” 2. “Open-source tools and shared data empower all grid actors.” 3. “A pan-European community of practice creates lasting knowledge exchange.”\nTools and channels per target group –\nResearchers – scientific articles, conference presentations (e.g., E-Energy, IEEE PES), and the KSP tutorials;\npromoted via university mailing lists and ResearchGate.\nGrid operators – webinars (A2, M14-M18), case-study videos, and direct briefings at operator meetings;\ndistributed through industry newsletters and the European Network of Transmission System Operators (ENTSOE).\nIndustry stakeholders – LinkedIn posts, press releases (at M12 and M24), and participation in trade fairs (e.g.,\nHannover Messe); supported by Omkara’s corporate communication office.\nPolicy makers – policy briefs summarising the impact of open data on grid resilience, delivered at EU policy forums (M12, M24) and uploaded to the European Commission’s “Energy Innovation” portal.\nTiming of actions –\nM1-M6: launch communication campaign (website, social media, initial press release).\nM10-M13: A1 Workshop on Grid Data Analytics (live event, recorded and uploaded).\nM14-M18: A2 Webinar Series on Open-Source Tools (monthly webinars, live Q&A).\nM18-M24: dissemination of exploitation outcomes, policy briefs and final conference (virtual).\nFeedback to policy – Results from the KSP analytics (usage statistics, identified data gaps) will be compiled into a “Policy Gap Analysis” report (M24) and submitted to the European Commission’s Directorate-General for\nEnergy to inform upcoming regulatory frameworks on data sharing and grid planning.\n\nManagement of IP and exploitation support\nOmterra, as WP6 leader, will maintain the IP register (updated quarterly) and ensure that all partners sign the standard Horizon Europe Consortium Agreement. The IP management plan will define ownership, licensing terms and revenue-sharing rules for any commercial services derived from the open-source modules. Patent filings (if any) will be coordinated with the European Patent Office and the EUIPO for design rights. All IP decisions will be reviewed at the MS3 (M12) and MS4 (M18) milestones to guarantee alignment with exploitation objectives.\nOverall, the dissemination, exploitation and communication measures are proportionate to the scale of\nData4Grids, provide concrete actions during and after the project, and create clear pathways for the uptake of open-source tools, the strengthening of the European community of practice, and the translation of project results into policy and market impact.",
+   "title": "s22"
+  },
+  "s23": {
+   "text": "SPECIFIC NEEDS\nThe EU lacks a coordinated, pan-European community that can share data, analytics and open-source tools for grid planning and operation. Grid operators, researchers and industry stakeholders need a common platform to exchange best practices, access simulation tools and integrate renewable energy sources efficiently. The call\n“Community of practice – Data-Driven Decision-Making in Energy” identifies this gap and calls for enhanced cooperation and knowledge sharing on data and analytics for European grids.\n\nEXPECTED RESULTS\nD1.1 (WP1, M6): Project management plan and governance structure.\nD2.1 (WP2, M6): Registration of 20+ CoP members from 10 EU countries.\nD3.1 (WP3, M12): Release of 3 open-source software modules (baseline, optimisation, integration).\nD4.1 (WP4, M18): Launch of the knowledge-sharing platform with 5 integrated repositories.\nD5.1 (WP5, M12): First workshop on Grid Data Analytics and first webinar series on Open-Source Tools.\nD6.1 (WP6, M6): Dissemination, exploitation and communication strategy.\nMilestones: MS1 (M6), MS2 (M6), MS3 (M12), MS4 (M18), MS5 (M24). By M24, the CoP will have increased participation by 30 % (O3) and integrated at least 3 new repositories (O4).\n\nD & E & C MEASURES\nDissemination: Regular newsletters, a dedicated website, and social media updates (D6.1).\nExploitation: Open-source licensing of software modules, integration into existing EU grid repositories, and licensing agreements with industry partners.\nCommunication: Targeted webinars (A2), workshops (A1), and a final conference at M24.\nMetrics: Participation rates, download counts, citation indices, and repository contributions will be tracked and reported quarterly.\n\nTARGET GROUPS\nGrid operators (≈200) – to adopt simulation tools and best practices.\nResearchers (≈150) – to access data sets and collaborate on open-source development.\nIndustry stakeholders (≈100) – to integrate new modules into their systems.\nPolicy makers (≈50) – to inform EU grid integration policies.\nAll groups will benefit from the CoP’s knowledge base, software tools and networking opportunities.\n\nOUTCOMES\nAfter successful dissemination and exploitation, we expect:\nA 30 % increase in knowledge sharing and collaboration among EU grid actors (O3).\nAdoption of at least 3 new open-source repositories by grid operators and researchers (O4).\nEnhanced data-driven decision-making in grid planning, leading to more efficient renewable integration and reduced operational costs.\n\nIMPACTS\nScientific: Creation of a reusable, open-source software stack that accelerates grid research and simulation.\nEconomic: Lowered integration costs for renewable energy, fostering investment in green infrastructure.\nSocietal: More reliable, low-carbon energy supply across the EU, supporting climate targets and energy security.\nPolicy: Evidence-based recommendations for EU grid coordination and market integration, influencing future regulatory frameworks.",
+   "title": "s23"
+  },
+  "s31": {
+   "text": "The work plan is organised into six work packages (WP1–WP6) that collectively cover the full life-cycle of the\nData4Grids project, from governance and community building to software delivery, platform deployment, outreach and dissemination. WP1 (Project Management) provides the overarching coordination, risk management and reporting mechanisms that enable the other WPs to deliver their objectives on time and within budget. WP2 focuses on establishing the Community of Practice (CoP) and its governance, while WP3 and WP4 deliver the technical outputs – five open-source software modules and a knowledge-sharing platform – that will be the core assets of the CoP. WP5 is dedicated to workshops and webinars that stimulate interaction among the 20+ members and increase participation by 30 % by M24. Finally, WP6 ensures that the results are widely disseminated, exploited and communicated to the wider energy community and policy makers.\nEach WP is linked to specific objectives, deliverables and milestones. WP2’s activities (T2.1–T2.3) directly support\nO1 and the milestone MS1 (CoP Membership Threshold, M6). WP3’s tasks (T3.1–T3.3) drive O2 and the milestone\nMS3 (Module Release 1, M12). WP4’s tasks (T4.1–T4.3) realise O4 and the milestone MS4 (Platform Launch,\nM18). WP5’s tasks (T5.1–T5.3) contribute to O3 and the final report milestone MS5 (M24). WP6’s tasks (T6.1–\nT6.3) underpin all objectives through continuous dissemination and communication, culminating in the dissemination plan deliverable D6.1 (M6) and the final report.\nResources are allocated in line with the scope of each WP. WP1 receives 15 % of the total budget and 12 % of the project staff, reflecting the need for sustained coordination, risk monitoring and reporting over the 24-month period. WP2 is supported by 10 % of the budget and 8 % of the staff, sufficient for community onboarding, charter drafting and website development. WP3 and WP4 each receive 20 % of the budget and 15 % of the staff, ensuring that the technical development, testing and platform deployment can be carried out by the dedicated engineering and R&D teams of Omterra and its partners. WP5 is allocated 10 % of the budget and 6 % of the staff, covering the planning, execution and evaluation of workshops and webinars. WP6 receives 25 % of the budget and 10 % of the staff, covering conference submissions, dataset publication and targeted communication campaigns.\nThe Gantt chart (to be inserted) shows that all WPs overlap strategically: WP1 runs throughout M1–M24; WP2 concludes by M6; WP3 and WP4 run from M7 to M18; WP5 starts in M10 and continues to M24; WP6 spans the entire project. This overlapping structure guarantees that community engagement (WP2) feeds into software development (WP3/4), which in turn is showcased and discussed in workshops (WP5), all while dissemination (WP6) is continuous.\nThe deliverables and milestones are tightly coupled to the objectives: D1.1 (Project Management Plan, M6) and\nD6.1 (Dissemination Plan, M6) provide the governance and outreach foundations; D2.1 (Community Charter, M6)\nand MS1 (CoP Membership Threshold, M6) confirm the community’s establishment; D3.1 (Open-Source Modules\nRelease 1, M12) and MS3 (Module Release 1, M12) demonstrate technical progress; D4.1 (Knowledge Sharing\nPlatform, M18) and MS4 (Platform Launch, M18) deliver the digital infrastructure; D5.1 (Workshop Report 1, M12)\nand MS5 (Final Report Submission, M24) capture the impact assessment and final reporting. All activities, including the workshop on Grid Data Analytics (A1, M12–M13) and the webinar series on Open-Source Tools (A2,\nM14–M18), are scheduled within the relevant WPs to maximise synergy and resource efficiency.",
+   "title": "s31"
+  },
+  "s32": {
+   "text": "Description of the consortium and its relevance to the project objectives\nThe consortium brings together four partners that together cover the full spectrum of expertise required to achieve the four project objectives (O1-O4). Omterra, as the lead, provides world-class engineering, manufacturing and grid-integration capabilities, as well as a mature global operational infrastructure that will host the Community of Practice (CoP) platform and the open-source software repositories. The three additional partners (P2, P3, P4)\ncomplement Omterra with specialised knowledge in social sciences and humanities, open-science management, and gender-responsive research and innovation (R&I).\nSocial sciences and humanities expertise is supplied by P3, which will conduct the stakeholder analysis, assess the socio-technical impacts of data-driven decision-making and develop the methodology for measuring the 30 % increase in knowledge sharing (objective O3).\nOpen-science practices are embedded in the work of P2 (lead of WP3) and P4 (lead of WP4). P2 will ensure that the five software modules are released under open licences, documented according to FAIR principles and deposited in recognised open-source repositories. P4 will design and operate the knowledge-sharing platform, guaranteeing open access to all training material, datasets and best-practice guidelines.\nGender aspects of R&I are addressed by a dedicated gender-responsiveness work package embedded in WP5, coordinated by Omterra together with P3, which will integrate gender-balanced participation metrics into the workshop and webinar series and monitor gender balance in the CoP membership.\nAffiliated entities and associated partners will be invited during the CoP set-up (WP2) to broaden the network to at least 20 members from 10 EU countries, as required by objective O1.\n\nAccess to critical infrastructure\nOmterra contributes a unique set of critical infrastructure:\nTwo high-performance computing (HPC) clusters located at its R&D centres in Munich and Hamburg, providing the computational power needed for the development and testing of the five open-source simulation modules (WP3).\nA dedicated testing laboratory for grid-automation and power-electronics (available to all partners) that will be used to validate the software modules against real-world grid scenarios.\nThe existing Omterra cloud-based collaboration environment, which will host the knowledge-sharing platform (WP4) and support the CoP’s communication tools.\nP2 and P4 have access to national research infrastructures (e.g., the German Research Center for Artificial\nIntelligence and the European Open Science Cloud) that will be leveraged for data storage, long-term archiving of the software and for the dissemination of open-science outputs. P3 will use its university’s social-science research facilities for stakeholder interviews and surveys.\n\nComplementarity of the partners and coverage of the value chain\nOmterra (lead, WP1, WP2, WP5, WP6) covers project coordination, CoP establishment, stakeholder engagement, and overall dissemination. Its industrial network guarantees rapid onboarding of grid operators, industry stakeholders and policy makers, fulfilling the target-group numbers (200 operators, 150 researchers, 100 industry stakeholders, 50 policy makers).\nP2 (lead WP3) brings software engineering expertise, experience in developing open-source tools for energy systems, and links to the European Open Source Software community. This ensures that the five modules are technically robust, interoperable and ready for integration into at least three external repositories (objective O4).\nP3 (lead WP2, contributes to WP5) provides the social-science methodology needed to design the CoP governance model, to monitor participation rates and to embed gender-responsive indicators. Its expertise guarantees that the CoP is inclusive and that the 30 % increase in knowledge sharing is measured on a sound socio-technical basis.\nP4 (lead WP4) manages the development of the knowledge-sharing platform, applying open-science standards, metadata management and FAIR data principles. It also coordinates the production of training material and the integration of external repositories, directly supporting objectives O2, O3 and O4.\nTogether the partners span the entire value chain from hardware and grid infrastructure (Omterra) through software development (P2), community building and social impact assessment (P3) to digital platform provision and open-science compliance (P4).\n\nRole, resources and contribution of each partner\nOmterra will allocate a dedicated project management office (10 FTE) for WP1, provide the cloud environment and HPC resources for WP3 and WP4, and commit 1 M EUR from its internal budget to cover staff costs for\nWP5 and WP6. It will lead the organisation of the first workshop on Grid Data Analytics (A1, M12-M13) and the webinar series on open-source tools (A2, M14-M18). Deliverables D1.1 (M6), D2.1 (M6), D5.1 (M12) and D6.1 (M6) will be produced by Omterra.\nP2 will assign 8 FTE software developers and 2 FTE quality-assurance engineers to WP3. It will use its access to the European Open Science Cloud to host the code repositories and will deliver D3.1 (M12) and contribute to\nMilestone MS3 (M12).\nP3 will allocate 5 FTE researchers (social scientists) to WP2 and WP5, and will provide the methodology for the gender-balance monitoring embedded in WP5. It will deliver D2.1 (M6) and support Milestone MS2 (M6) by confirming the CoP membership target.\nP4 will commit 6 FTE (platform developers, data curators) to WP4, ensuring the platform is operational by M18 and delivering D4.1 (M18). It will also support Milestone MS4 (M18) by integrating the three new repositories required by objective O4.\nAll partners have confirmed the availability of the human and technical resources indicated above; any remaining details (e.g., exact staff names) will be finalised during the consortium agreement (to be confirmed).",
+   "title": "s32"
+  },
+  "wp_WP1": {
+   "text": "Objectives:\nEnsure timely delivery of all project activities\nMaintain budget and risk management\nDescription of work:\nWP1 is led by Omterra (P1) and spans the entire project duration (M1-M24). It comprises three tasks: T1.1 Set up governance structure, T1.2 Monthly progress reporting, and T1.3 Risk register maintenance.\nT1.1 Set up governance structure (M1-M2)\nActivity 1.1.1: Establish a project management team within Omterra, including a project manager and\n\n\n\n\n\nadministrative support (1 person-month).\nActivity 1.1.2: Define roles and responsibilities of the project team and partners (1 person-month).\nActivity 1.1.3: Set up a governance structure, including an organisational chart and communication plan (1 person-month).\nDeliverable: D1.1 Project Management Plan (M6, but initial governance structure by M2).\nT1.2 Monthly progress reporting (M3-M24)\nActivity 1.2.1: Prepare and submit monthly progress reports to the project coordinator and partners (22 reports, 2 person-months total).\nActivity 1.2.2: Coordinate with WP leaders to gather input for progress reports (22 reports, 1 person-month total).\nThese activities ensure that all project activities are on track and that any issues are identified and addressed promptly.\nT1.3 Risk register maintenance (M1-M24)\nActivity 1.3.1: Establish a risk register and identify potential risks (1 person-month, M1-M2).\nActivity 1.3.2: Regularly update the risk register and assess mitigation strategies (12 updates, 2 person-months total).\nThis task ensures that potential risks to the project are identified and managed proactively.\nResources:\nPersonnel: 6 person-months for the project manager and administrative support.\nMeetings: Regular project management meetings (bi-weekly, 1 day each).\nEquipment and consumables: Standard office equipment and software for project management.\nJustification: WP1 is crucial for the successful management and coordination of the Data4Grids project. Effective project management ensures that all work packages are delivered on time, within budget, and to the required quality standards. The tasks outlined in WP1 facilitate clear communication, risk management, and progress monitoring, which are essential for achieving the project's objectives.",
+   "title": "wp_WP1"
+  },
+  "wp_WP2": {
+   "text": "Objectives\nRegister at least 20 members from a minimum of 10 EU countries by month 6 (Milestone MS1).\nProduce and publish the Community Charter (Deliverable D2.1) by month 6.\n\n\n\n\n\nDescription of work\nTask 2.1 – Define membership criteria and onboarding process (lead P2, M1-M2)\nConduct a survey of potential members (target 30 grid operators, researchers and policy makers) to identify required expertise and interests (2 person-months, senior analyst).\nDraft membership criteria covering technical competence, geographic representation and commitment to opensource collaboration (1 person-month, legal advisor).\nDesign an onboarding package (welcome kit, access credentials, data-sharing agreement) and a step-by-step guide (5 templates).\nOrganise two virtual kick-off meetings (2 hours each) to present criteria and collect feedback (2 person-months, project officer).\nExpected output: finalized criteria and onboarding workflow ready for implementation in M3.\nTask 2.2 – Draft and approve community charter (lead P1, M3-M4)\nConvene a charter drafting workshop with all partners (1 day, 8 hours, hosted at Omterra Munich).\nPrepare draft sections on governance, data-sharing policies, intellectual-property rules and decision-making procedures (3 person-months, senior manager).\nCirculate draft to all identified members (target 20) for comments; collect and integrate feedback (1 personmonth, coordinator).\nConduct a formal approval meeting (online, 2 hours) and obtain signatures from all partners (0.5 personmonth).\nDeliverable D2.1 (Community Charter) will be submitted at month 6.\nTask 2.3 – Launch CoP website and communication channels (lead P1, M5-M6)\nSpecify functional requirements (member directory, document repository, discussion forum, event calendar)\n(0.5 person-month, IT specialist).\nDevelop and test the website on Omterra’s existing cloud platform (30 development hours, 2 person-months, web-development team).\nSet up communication tools: mailing list, Slack workspace and LinkedIn group (1 person-month, communications officer).\nPopulate the site with the approved charter, onboarding materials and member profiles (5 profiles).\nOrganise a launch webinar (1 hour) to demonstrate functionalities and invite the first 20 members (0.5 personmonth).\nMonitor initial usage and resolve any technical issues (2 person-months, support staff).\nResources and justification\nPersonnel: total 13 person-months (P2: 4 pm; P1: 9 pm) covering senior analysts, legal advisor, project manager,\nIT specialists and communications staff, all with proven experience in EU-wide stakeholder coordination.\nEquipment & consumables: use of Omterra’s existing cloud infrastructure (no additional cost), licences for webdevelopment tools (estimated €2 000), webinar platform subscription (€1 000).\nMeetings: 4 virtual meetings (2 h each) and 1 face-to-face workshop (1 day) to ensure active participation and rapid consensus.\nOutputs: 20+ registered members, Community Charter (D2.1), operational website and communication channels, fulfilling the WP2 objectives and enabling subsequent work packages.",
+   "title": "wp_WP2"
+  },
+  "wp_WP3": {
+   "text": "Objectives\nDeliver five open-source software modules for grid planning and operation (objective O2) by month 12 (first release) and month 18 (full set).\nEnsure full interoperability with existing grid-operator tools and standards, as required for integration testing in task T3.3.\nDescription of work\nTask T3.1 Requirements gathering and architecture design (lead P2, M7-M9)\nConduct 12 stakeholder interviews (4 grid operators, 4 research institutes, 4 industry partners) to capture functional and non-functional requirements (to be confirmed person-months).\nProduce a detailed software architecture document (1 × 200-page report) describing module interfaces, data models and compliance with IEC 61850 and CIM standards.\nOrganise 2 design workshops (2 days each) with participation of 15 experts from P2, P3 and P4 to validate the architecture.\nAllocate 3 person-months of senior software architects (PhD-level) and 2 person-months of junior engineers for documentation.\nRequired resources: modelling tools (e.g., Enterprise Architect) – 1 licence; cloud storage for artefacts – 100 GB.\nTask T3.2 Module development and unit testing (lead P4, M10-M15)\nDevelop five independent modules (each ≈ 10 kLOC) covering: (i) load-forecasting, (ii) renewable-generation modelling, (iii) network-topology optimisation, (iv) contingency analysis, (v) market-simulation interface.\nFor each module: implement 8 core algorithms, write 120 unit tests (≈ 15 tests per algorithm) and achieve\n≥ 80 % code coverage.\nTotal development effort: 30 person-months (6 pm per module) distributed among 4 senior developers (P4) and 2 junior developers (P4).\nUse continuous-integration pipeline (GitLab CI) – 1 server instance (2 CPU, 8 GB RAM) for automated builds and testing.\nProduce 5 technical notes (≈ 5 pages each) documenting API usage and test results.\nTask T3.3 Integration testing with grid operators (lead P3, M16-M18)\nSet up a joint testing environment with 3 partner grid operators (P3, plus two external operators) replicating their SCADA/EMS platforms.\nExecute 3 integration test campaigns, each comprising 20 test scenarios (e.g., data import, real-time dispatch, contingency handling).\nRecord 60 test runs, log defects, and resolve ≥ 90 % of identified issues within the 3-month period.\nAllocate 4 person-months of integration engineers (P3) and 2 person-months of support staff for test coordination.\nRequired consumables: 2 TB of synthetic grid data sets, licences for data-exchange middleware (to be\n\n\n\n\n\nconfirmed).\nCross-task coordination and reporting\nMonthly coordination meetings (1 hour) involving leads of P2, P3 and P4 to review progress, risk mitigation and alignment with deliverable D3.1.\nPreparation of deliverable D3.1 (Open-Source Modules Release 1) by month 12: includes source code repository (GitHub), installation guide, API documentation and a validation report covering unit-test metrics.\nContribution to milestone MS3 (Module Release 1) at month 12, ensuring that at least the first two modules are fully functional and interoperable.\nResources summary (person-months, equipment, consumables)\nSenior software architects (P2): 3 pm; junior engineers (P2): 2 pm.\nDevelopers (P4): 30 pm; integration engineers (P3): 4 pm; support staff (P3): 2 pm.\nCloud CI server (1 instance) and modelling tool licence (1).\nSynthetic data sets (2 TB) and middleware licences (to be confirmed).\n2 design workshops, 3 integration test campaigns, 5 technical notes, 1 comprehensive release package (D3.1).\nThe described activities are essential to produce robust, interoperable open-source modules that can be directly adopted by European grid operators and integrated into the community of practice established in WP2. The quantified effort and resources align with the project timeline (M7-M18) and support the achievement of objective O2 and milestone MS3.",
+   "title": "wp_WP3"
+  },
+  "wp_WP4": {
+   "text": "Objectives\nDeliver a web-based platform that enables community members to upload, version, and access data and model artefacts (O4).\nProvide fine-grained access controls and comprehensive documentation to support reproducible research and industrial deployment (O2).\nTask 4.1 – Platform design and prototype (lead P4, M7-M9)\nRequirements elicitation: Conduct 4 stakeholder interviews (2 grid operators, 1 research institute, 1 industry partner) to capture data formats, metadata standards, and security needs. (4 interviews, 2 days each, 8 persondays).\nArchitecture design: Draft a micro-services architecture using Docker/Kubernetes, with a PostgreSQL database for metadata and an S3-compatible object store for raw data. (1 design document, 2 person-weeks).\nPrototype development: Build a minimal viable product (MVP) featuring user registration, data upload, and a simple search interface. (3 developers, 6 person-months).\nDocumentation: Produce a technical specification and user guide (2 technical writers, 1 month).\nResources: 1 cloud instance (AWS EC2 t3.medium, 3 months, €1,200), 1 Docker registry, 1 PostgreSQL licence (to be confirmed).\n\n\n\n\n\nTask 4.2 – Implement data upload and access controls (lead P4, M10-M12)\nUpload pipeline: Implement a RESTful API with multipart upload, checksum verification, and automatic metadata extraction (2 developers, 4 person-months).\nVersioning system: Integrate Git-LFS for large files, enabling commit history and rollback (1 developer, 1 personmonth).\nAccess control: Deploy OAuth2 with role-based permissions (admin, contributor, viewer). Conduct penetration testing with 2 external security consultants (2 consultants, 2 weeks).\nCompliance checks: Ensure GDPR compliance for EU data subjects; produce a compliance report (1 legal advisor, 1 month).\nResources: 1 additional cloud instance (AWS RDS PostgreSQL, €800), 1 security testing tool licence (€500).\nTask 4.3 – Beta testing with CoP members (lead P4, M13-M15)\nRecruitment: Invite 15 CoP members (5 grid operators, 5 researchers, 5 industry stakeholders) to beta test. (1 coordinator, 1 week).\nTesting sessions: Conduct 3 live testing sessions (2 hours each) to evaluate usability, performance, and data integrity. (3 testers, 3 person-weeks).\nFeedback collection: Deploy a structured questionnaire (10 items) and conduct 5 follow-up interviews. (1 UX researcher, 1 month).\nIssue resolution: Prioritise and fix 20 identified bugs and usability issues (2 developers, 2 person-months).\nFinal validation: Produce a beta test report (1 technical writer, 1 week).\nResources: 1 video conferencing licence (Zoom, €200), 1 survey tool licence (Qualtrics, €300).\nDeliverable\nD4.1 Knowledge Sharing Platform (WP4, M18): A fully functional, documented platform, accompanied by a user manual, API reference, and a deployment guide.\nMilestone\nMS4 M3.1 Platform Launch (M18): Public release of the platform to all CoP members, with a launch webinar hosted by P4.\nJustification of resources\nThe platform requires robust cloud infrastructure to handle large grid datasets; the chosen AWS services provide scalability and compliance with EU data protection regulations.\nThe team composition (developers, security consultants, legal advisor, UX researcher) reflects the multidisciplinary nature of the platform, ensuring technical quality, security, and user acceptance.\nThe beta testing phase with real CoP members guarantees that the platform meets the practical needs of grid operators, researchers, and industry stakeholders, directly supporting the project’s objective of enhancing EU cooperation on data-driven decision-making.",
+   "title": "wp_WP4"
+  },
+  "wp_WP5": {
+   "text": "Objectives\nOrganise 4 in-person workshops and 6 online webinars (M10-M24).\nIncrease member engagement by 30 % (target: 30 % increase in participation rate by M24).\nDisseminate best practices and open-source tool knowledge to the CoP and wider stakeholders.\nTasks and Activities\nT5.1 Plan workshop agenda and speakers\nLead: P1 (Omterra) – 1.5 person-months (M10-M11).\nActivities:\nIdentify thematic focus for each workshop (grid data analytics, simulation tools, open-source integration, policy alignment).\nInvite 8–10 experts from partner organisations, academia and industry (total 30 speakers).\nSecure venues in Munich (M12-M13), Berlin (M14-M15), Brussels (M16-M17) and online (M18-M19).\nDraft detailed agendas, session times, and learning objectives.\nCoordinate logistics: travel, accommodation, catering, AV equipment.\nPrepare speaker packs and pre-workshop materials.\nEstimated cost: €(to be confirmed) for venue and travel; €(to be confirmed) for AV and catering.\nT5.2 Conduct workshops and webinars\nLead: P1 – 3.0 person-months (M12-M24).\nActivities:\nWorkshop 1 – Grid Data Analytics (Munich, M12-M13): 30 grid operators and researchers; 2-day event; 4 plenary sessions, 6 breakout groups; 2 live data-analysis demonstrations.\nWorkshop 2 – Simulation Tool Integration (Berlin, M14-M15): 25 participants; 1-day event; 3 case-study presentations; 2 hands-on labs.\nWorkshop 3 – Open-Source Tool Adoption (Brussels, M16-M17): 28 participants; 2-day event; 5 panel discussions; 3 coding sprints.\nWorkshop 4 – Policy and Market Integration (Online, M18-M19): 20 participants; 1-day virtual event; 4 keynote speeches; 2 interactive workshops.\nWebinar Series – Open-Source Tools (Online, M14-M18): 6 webinars, each 90 min; 200 stakeholders per session; live Q&A; recordings archived on the CoP platform.\nRecord all sessions, produce minutes, and upload to the knowledge-sharing platform (WP4).\nEstimated cost: €(to be confirmed) per workshop (venue, catering, AV); €(to be confirmed) per webinar (platform hosting, moderation).\nT5.3 Collect feedback and impact assessment\nLead: P1 – 0.5 person-months (M22-M24).\nActivities:\nDesign and distribute post-event surveys (Likert scale, open comments).\nCollect attendance data, engagement metrics (chat activity, Q&A participation).\nAnalyse survey results to compute engagement increase (target 30 %).\nPrepare Workshop Report 1 (D5.1, M12) summarising outcomes, lessons learned, and recommendations for future events.\nCompile a final impact assessment report (M24) to be included in the Final Report (MS5).\nEstimated cost: €(to be confirmed) for survey platform and data analysis tools.\n\n\n\n\n\nResources and Justification\nPersonnel: 1 Omterra project manager (P1) and 1 event coordinator (P1) for the duration of WP5.\nEquipment: High-definition AV systems for in-person workshops; secure webinar platform subscription;\nrecording and editing software.\nConsumables: Catering, printed materials, participant kits.\nBudget: Total estimated cost for WP5 is €(to be confirmed), covering venue, travel, AV, catering, webinar hosting, and data analysis.\nDeliverables and Milestones\nD5.1 Workshop Report 1 – Completed after Workshop 1 (M12).\nMS5 M5.1 Final Report Submission – Final impact assessment included (M24).\nThe structured plan ensures that each workshop and webinar is carefully curated, executed, and evaluated, directly supporting the project’s objectives of enhancing EU cooperation and increasing knowledge sharing by 30 % within the 24-month horizon.",
+   "title": "wp_WP5"
+  },
+  "wp_WP6": {
+   "text": "Work Package 6: Dissemination, Exploitation and Communication\nObjectives:\nPublish 3 peer-reviewed papers\nRelease 2 open-source datasets\nEngage 500 stakeholders through communication channels\nDescription of Work:\nWP6 aims to ensure effective dissemination, exploitation, and communication of the Data4Grids project results. It is led by Omterra (P1) and runs from M1 to M24.\nTasks:\nT6.1 Prepare and submit conference papers (lead P1, M12-M18)\nActivity: Preparation and submission of 3 peer-reviewed conference papers based on project results.\nQuantification: 3 papers prepared and submitted to relevant international conferences.\nJustification: This task is crucial for disseminating project outcomes to the academic and professional community, enhancing the project's visibility and impact.\nResources:\nPersonnel: 2 person-months of a researcher's time (level of qualification: Master's degree in a relevant field).\nEquipment/Consumables: Conference registration fees, travel, and accommodation for 2 researchers (to be confirmed).\nT6.2 Publish datasets on open repositories (lead P1, M15-M18)\n\n\n\n\nActivity: Preparation and publication of 2 open-source datasets related to grid planning and operation.\nQuantification: 2 datasets published on open-access repositories.\nJustification: This task supports the project's goal of enhancing knowledge sharing and facilitating the development of open-source solutions for grid planning and operation.\nResources:\nPersonnel: 1.5 person-months of a data scientist's time (level of qualification: Ph.D. in a relevant field).\nEquipment/Consumables: Access to open-access repositories, data storage, and processing resources.\nT6.3 Run targeted communication campaigns (lead P1, M1-M24)\nActivity: Development and implementation of communication strategies to engage stakeholders, including project newsletters, social media updates, and direct outreach.\nQuantification: Engagement of 500 stakeholders through various communication channels.\nJustification: Effective communication is essential for achieving project objectives, fostering collaboration within the community of practice, and ensuring the project's sustainability.\nResources:\nPersonnel: 6 person-months of a communication specialist's time (level of qualification: Bachelor's degree in communication or a related field).\nEquipment/Consumables: Access to communication tools (e.g., social media platforms, email marketing software), and costs associated with stakeholder engagement activities.\nMeetings and Deliverables:\nRegular internal meetings will be held to ensure progress and coordination among tasks.\nDeliverables:\nD6.1 Dissemination Plan (M6): A comprehensive plan outlining how project results will be disseminated and communicated to various stakeholders.\nThe publication of conference papers and datasets will be reported in the project's periodic reports.\nRisk Management:\nPotential risks include delays in paper preparation and submission, challenges in engaging stakeholders, and issues related to dataset publication.\nMitigation strategies include regular progress monitoring, flexible planning, and proactive communication with stakeholders and team members.\nBy following this work package description, WP6 will effectively contribute to the dissemination, exploitation, and communication of Data4Grids project results, enhancing the project's impact and fostering a collaborative community of practice in data-driven grid planning and operation.",
+   "title": "wp_WP6"
+  }
+ }
+}

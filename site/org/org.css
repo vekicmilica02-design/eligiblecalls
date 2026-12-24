@@ -529,3 +529,9 @@ mark.tbc.flash { animation: tbcflash 1.6s ease-out 1; }
 .ob-edit { margin-top: 8px; }
 .ob-decide { margin: 10px 0; }
 details.ob-donelist > summary { cursor: pointer; color: var(--ink-2); margin-top: 8px; }
+/* Consistency check of a full application (site/org/plancheck.js) */
+.app-qc { margin: 12px 0; }
+.app-qc .app-checks { margin-bottom: 8px; }
+.app-qc .app-checks li { margin-bottom: 3px; }
+.app-trace summary { cursor: pointer; margin: 6px 0; }
+.app-trace td { vertical-align: top; font-size: 12.5px; }

@@ -1,0 +1,717 @@
+{
+ "v": 2,
+ "pv": 3,
+ "template": "HE-CSA",
+ "lang": "en",
+ "facts": {
+  "lang": "en",
+  "durationMonths": 36,
+  "amount": 6000000,
+  "lumpSumFunding": true,
+  "role": "coordinator",
+  "field": null,
+  "trl": {
+   "start": null,
+   "end": null
+  },
+  "partners": [
+   {
+    "name": "Politecnico Nordico",
+    "country": "Italy",
+    "type": "University",
+    "role": "methods and software"
+   },
+   {
+    "name": "Rete Elettrica Sud",
+    "country": "France",
+    "type": "Grid operator",
+    "role": "hubs and showcases"
+   }
+  ],
+  "team": "",
+  "track": "",
+  "extra": ""
+ },
+ "participants": [
+  {
+   "code": "P1",
+   "name": "Omterra",
+   "country": "Germany",
+   "type": "Large company",
+   "role": "coordinator",
+   "applicant": true
+  },
+  {
+   "code": "P2",
+   "name": "Politecnico Nordico",
+   "country": "Italy",
+   "type": "University",
+   "role": "methods and software",
+   "named": true
+  },
+  {
+   "code": "P3",
+   "name": "Rete Elettrica Sud",
+   "country": "France",
+   "type": "Grid operator",
+   "role": "hubs and showcases",
+   "named": true
+  }
+ ],
+ "plan": {
+  "title": "GridData Commons: a community of practice for data-driven grid planning",
+  "acronym": "GRIDCOM",
+  "durationMonths": 36,
+  "summary": "A community of practice of grid operators, researchers and solution providers that curates open-source tools for grid planning and operation.",
+  "objectives": [
+   {
+    "id": "O1",
+    "text": "Build a community of practice of grid operators, research organisations and solution providers",
+    "indicator": "registered members",
+    "target": "60 members by M12"
+   },
+   {
+    "id": "O2",
+    "text": "Curate and release open-source modules for grid simulation and forecasting",
+    "indicator": "modules released",
+    "target": "6 modules by M30"
+   },
+   {
+    "id": "O3",
+    "text": "Run innovation hubs and showcases with grid operators and research",
+    "indicator": "showcases completed",
+    "target": "4 showcases by M33"
+   }
+  ],
+  "targetGroups": [
+   {
+    "group": "Grid operators",
+    "reach": "(to be confirmed)"
+   },
+   {
+    "group": "Research organisations",
+    "reach": "(to be confirmed)"
+   }
+  ],
+  "workPackages": [
+   {
+    "id": "WP1",
+    "title": "Project management and data management",
+    "lead": "P1",
+    "start": 1,
+    "end": 36,
+    "share": 10,
+    "objectives": [
+     "Coordinate the project"
+    ],
+    "tasks": [
+     {
+      "id": "T1.1",
+      "title": "Coordination and reporting",
+      "lead": "P1",
+      "months": "M1-M36",
+      "start": 1,
+      "end": 36,
+      "pm": {
+       "P1": 14
+      },
+      "partners": [
+       "P1"
+      ]
+     },
+     {
+      "id": "T1.2",
+      "title": "Data management plan and FAIR stewardship",
+      "lead": "P2",
+      "months": "M1-M36",
+      "start": 1,
+      "end": 36,
+      "pm": {
+       "P2": 6
+      },
+      "partners": [
+       "P2"
+      ]
+     }
+    ],
+    "pm": {
+     "P1": 14,
+     "P2": 6
+    },
+    "amount": 600000
+   },
+   {
+    "id": "WP2",
+    "title": "Community of practice and innovation hubs",
+    "lead": "P1",
+    "start": 1,
+    "end": 36,
+    "share": 25,
+    "objectives": [
+     "Build the community"
+    ],
+    "tasks": [
+     {
+      "id": "T2.1",
+      "title": "Community set-up, membership and cooperation with BRIDGE and other initiatives",
+      "lead": "P1",
+      "months": "M1-M12",
+      "start": 1,
+      "end": 12,
+      "pm": {
+       "P1": 30,
+       "P3": 10
+      },
+      "partners": [
+       "P1",
+       "P3"
+      ]
+     },
+     {
+      "id": "T2.2",
+      "title": "Innovation hubs and experimentation spaces",
+      "lead": "P3",
+      "months": "M6-M36",
+      "start": 6,
+      "end": 36,
+      "pm": {
+       "P3": 40,
+       "P1": 10
+      },
+      "partners": [
+       "P3",
+       "P1"
+      ]
+     },
+     {
+      "id": "T2.3",
+      "title": "Showcases of cooperation between grid operators and research",
+      "lead": "P2",
+      "months": "M12-M33",
+      "start": 12,
+      "end": 33,
+      "pm": {
+       "P2": 30,
+       "P3": 20
+      },
+      "partners": [
+       "P2",
+       "P3"
+      ]
+     }
+    ],
+    "pm": {
+     "P1": 40,
+     "P3": 70,
+     "P2": 30
+    },
+    "amount": 1500000
+   },
+   {
+    "id": "WP3",
+    "title": "Open-source tools, blueprints and repositories",
+    "lead": "P2",
+    "start": 4,
+    "end": 33,
+    "share": 40,
+    "objectives": [
+     "Release the modules"
+    ],
+    "tasks": [
+     {
+      "id": "T3.1",
+      "title": "Blueprints and methods for simulation, observation, forecasting and asset management",
+      "lead": "P2",
+      "months": "M4-M18",
+      "start": 4,
+      "end": 18,
+      "pm": {
+       "P2": 60,
+       "P1": 10
+      },
+      "partners": [
+       "P2",
+       "P1"
+      ]
+     },
+     {
+      "id": "T3.2",
+      "title": "Open-source modules, digital twins and AI-enabled tools in shared repositories",
+      "lead": "P2",
+      "months": "M10-M30",
+      "start": 10,
+      "end": 30,
+      "pm": {
+       "P2": 90,
+       "P3": 30
+      },
+      "partners": [
+       "P2",
+       "P3"
+      ]
+     },
+     {
+      "id": "T3.3",
+      "title": "Industrialisation of shared methods and standards",
+      "lead": "P3",
+      "months": "M18-M33",
+      "start": 18,
+      "end": 33,
+      "pm": {
+       "P3": 30,
+       "P1": 10
+      },
+      "partners": [
+       "P3",
+       "P1"
+      ]
+     }
+    ],
+    "pm": {
+     "P2": 150,
+     "P1": 20,
+     "P3": 60
+    },
+    "amount": 2400000
+   },
+   {
+    "id": "WP4",
+    "title": "Dissemination, exploitation and communication",
+    "lead": "P3",
+    "start": 1,
+    "end": 36,
+    "share": 25,
+    "objectives": [
+     "Reach the energy sector"
+    ],
+    "tasks": [
+     {
+      "id": "T4.1",
+      "title": "Dissemination and communication",
+      "lead": "P3",
+      "months": "M1-M36",
+      "start": 1,
+      "end": 36,
+      "pm": {
+       "P3": 30,
+       "P1": 10
+      },
+      "partners": [
+       "P3",
+       "P1"
+      ]
+     },
+     {
+      "id": "T4.2",
+      "title": "Exploitation, sustainability and policy feedback",
+      "lead": "P1",
+      "months": "M6-M36",
+      "start": 6,
+      "end": 36,
+      "pm": {
+       "P1": 20,
+       "P2": 10
+      },
+      "partners": [
+       "P1",
+       "P2"
+      ]
+     }
+    ],
+    "pm": {
+     "P3": 30,
+     "P1": 30,
+     "P2": 10
+    },
+    "amount": 1500000
+   }
+  ],
+  "deliverables": [
+   {
+    "id": "D1.1",
+    "wp": "WP1",
+    "task": "T1.2",
+    "name": "Data management plan",
+    "description": "FAIR data management plan",
+    "lead": "P2",
+    "type": "DMP",
+    "dissemination": "PU",
+    "month": 6
+   },
+   {
+    "id": "D1.2",
+    "wp": "WP1",
+    "task": "T1.1",
+    "name": "Final project report",
+    "description": "Final technical report",
+    "lead": "P1",
+    "type": "R",
+    "dissemination": "PU",
+    "month": 36
+   },
+   {
+    "id": "D2.1",
+    "wp": "WP2",
+    "task": "T2.1",
+    "name": "Community charter and membership",
+    "description": "Charter of the community",
+    "lead": "P1",
+    "type": "R",
+    "dissemination": "PU",
+    "month": 6
+   },
+   {
+    "id": "D2.2",
+    "wp": "WP2",
+    "task": "T2.3",
+    "name": "Showcase report",
+    "description": "Results of the showcases",
+    "lead": "P2",
+    "type": "R",
+    "dissemination": "PU",
+    "month": 33
+   },
+   {
+    "id": "D3.1",
+    "wp": "WP3",
+    "task": "T3.1",
+    "name": "Blueprints for grid data methods",
+    "description": "Methods for simulation and forecasting",
+    "lead": "P2",
+    "type": "R",
+    "dissemination": "PU",
+    "month": 18
+   },
+   {
+    "id": "D3.2",
+    "wp": "WP3",
+    "task": "T3.2",
+    "name": "Open-source module release",
+    "description": "Modules in shared repositories",
+    "lead": "P2",
+    "type": "OTHER",
+    "dissemination": "PU",
+    "month": 30
+   },
+   {
+    "id": "D4.1",
+    "wp": "WP4",
+    "task": "T4.1",
+    "name": "Dissemination, exploitation and communication plan",
+    "description": "First DEC plan",
+    "lead": "P3",
+    "type": "R",
+    "dissemination": "PU",
+    "month": 6
+   },
+   {
+    "id": "D4.2",
+    "wp": "WP4",
+    "task": "T4.2",
+    "name": "Sustainability and exploitation plan",
+    "description": "Final plan for after the project",
+    "lead": "P1",
+    "type": "R",
+    "dissemination": "PU",
+    "month": 34
+   }
+  ],
+  "milestones": [
+   {
+    "id": "MS1",
+    "name": "Community launched",
+    "wps": [
+     "WP2"
+    ],
+    "month": 12,
+    "verification": "60 members registered"
+   },
+   {
+    "id": "MS2",
+    "name": "Blueprints published",
+    "wps": [
+     "WP3"
+    ],
+    "month": 18,
+    "verification": "D3.1 published"
+   },
+   {
+    "id": "MS3",
+    "name": "Modules released",
+    "wps": [
+     "WP3"
+    ],
+    "month": 30,
+    "verification": "6 modules in the repositories"
+   },
+   {
+    "id": "MS4",
+    "name": "Showcases completed",
+    "wps": [
+     "WP2"
+    ],
+    "month": 33,
+    "verification": "4 showcases reported"
+   }
+  ],
+  "risks": [
+   {
+    "risk": "Low engagement",
+    "likelihood": "medium",
+    "severity": "high",
+    "wps": [
+     "WP2"
+    ],
+    "mitigation": "Hubs and showcases"
+   }
+  ],
+  "activities": [],
+  "budget": [
+   {
+    "category": "Personnel",
+    "share": 70,
+    "note": ""
+   },
+   {
+    "category": "Travel and subsistence",
+    "share": 8,
+    "note": ""
+   },
+   {
+    "category": "Other goods, works and services",
+    "share": 2,
+    "note": ""
+   },
+   {
+    "category": "Indirect costs",
+    "share": 20,
+    "note": ""
+   }
+  ],
+  "cov": {
+   "R1": [
+    "T2.1"
+   ],
+   "R2": [
+    "T3.1"
+   ],
+   "R3": [
+    "T3.2"
+   ],
+   "R4": [
+    "T3.2"
+   ],
+   "R5": [
+    "T1.2"
+   ],
+   "R6": [
+    "T3.3"
+   ],
+   "R7": [
+    "T2.1"
+   ],
+   "R8": [
+    "T2.1"
+   ],
+   "R9": [
+    "T2.2"
+   ],
+   "R10": [
+    "T2.3"
+   ],
+   "R11": [
+    "T3.1"
+   ],
+   "R12": [
+    "T3.2"
+   ],
+   "R13": [
+    "T2.1"
+   ]
+  },
+  "targets": [
+   {
+    "id": "Q1",
+    "what": "registered community members",
+    "n": 60,
+    "month": 12,
+    "task": "T2.1"
+   },
+   {
+    "id": "Q2",
+    "what": "open-source modules released",
+    "n": 6,
+    "month": 30,
+    "task": "T3.2"
+   },
+   {
+    "id": "Q3",
+    "what": "showcases completed",
+    "n": 4,
+    "month": 33,
+    "task": "T2.3"
+   }
+  ],
+  "licence": "EUPL-1.2",
+  "hosting": "GitHub (code), Zenodo (archived releases and data)",
+  "sustainability": {
+   "text": "P1 and P3 keep the community and the repositories running after the project",
+   "who": [
+    "P1",
+    "P3"
+   ]
+  },
+  "exceptions": []
+ },
+ "requirements": [
+  {
+   "id": "R1",
+   "kind": "outcome",
+   "text": "Enhanced EU cooperation to generate knowledge sharing on data and analytics used for the planning and operation of European grids, and market integration;",
+   "label": "Enhanced EU cooperation to generate knowledge sharing on data and analytics used for the planning and…"
+  },
+  {
+   "id": "R2",
+   "kind": "outcome",
+   "text": "Better EU coordination with regard to planning and simulation tools to support the development of electricity grids and integration of RES are made available to the research, academia, grid operators, and key actors in the energy value chains;",
+   "label": "Better EU coordination with regard to planning and simulation tools to support the development of electricity…"
+  },
+  {
+   "id": "R3",
+   "kind": "outcome",
+   "text": "Coordinated processes to generate new and innovative open-source solutions, software modules etc. that are added to the existing and/or new repositories that support the development of grids and integration of high shares of RES;",
+   "label": "Coordinated processes to generate new and innovative open-source solutions, software modules etc. that are…"
+  },
+  {
+   "id": "R4",
+   "kind": "outcome",
+   "text": "Improved EU-wide cooperation and coordination of actions on developing and utilising innovative data-driven solutions for energy, including AI-powered tools.",
+   "label": "Improved EU-wide cooperation and coordination of actions on developing and utilising innovative data-driven…"
+  },
+  {
+   "id": "R5",
+   "kind": "outcome",
+   "text": "Support to researchers and research organizations to maintain their research results FAIR (findable, accessible, interoperable, reusable) beyond research project ending and accommodating for technology evolution.",
+   "label": "Support to researchers and research organizations to maintain their research results FAIR (findable,…"
+  },
+  {
+   "id": "R6",
+   "kind": "outcome",
+   "text": "Promotion of opensource practices and collaboration across the energy sector value chain to foster the industrialization of shared methods and standards in and by the energy industry.",
+   "label": "Promotion of opensource practices and collaboration across the energy sector value chain to foster the…"
+  },
+  {
+   "id": "R7",
+   "kind": "scope",
+   "text": "Facilitate the coordination and cooperation of key actors in the energy value chains (e.g. grid operators, research and academia, providers of technologies and solutions, energy suppliers, providers of energy services traded on energy markets, representatives of consumers) to build a community of practice focused on developing and maintaining key tools and technologies for using data and analytic…",
+   "label": "Facilitate the coordination and cooperation of key actors in the energy value chains (e.g. grid operators,…"
+  },
+  {
+   "id": "R8",
+   "kind": "scope",
+   "text": "Involve, cooperate with, and/or build synergies with major European and international initiatives and groupings that are active in this field;",
+   "label": "Involve, cooperate with, and/or build synergies with major European and international initiatives and…"
+  },
+  {
+   "id": "R9",
+   "kind": "scope",
+   "text": "Create a European ecosystem of innovation hubs that bring together key stakeholders in the energy sector to collaborate on digitalization projects, providing a space for experimentation and agile innovation;",
+   "label": "Create a European ecosystem of innovation hubs that bring together key stakeholders in the energy sector to…"
+  },
+  {
+   "id": "R10",
+   "kind": "scope",
+   "text": "Showcase targeted cooperation between grid operators and research & academia for implementing specific projects and/or programmes;",
+   "label": "Showcase targeted cooperation between grid operators and research & academia for implementing specific…"
+  },
+  {
+   "id": "R11",
+   "kind": "scope",
+   "text": "Build blueprints, methodologies, and repositories of open-source solutions for enhanced simulations, observation, forecasting, infrastructure asset management, and decision-making in energy with a view to reduce the overall costs of system operation;",
+   "label": "Build blueprints, methodologies, and repositories of open-source solutions for enhanced simulations,…"
+  },
+  {
+   "id": "R12",
+   "kind": "scope",
+   "text": "Promote the use of modern solutions, such as digital twins and AI-enabled systems.",
+   "label": "Promote the use of modern solutions, such as digital twins and AI-enabled systems."
+  },
+  {
+   "id": "R13",
+   "kind": "initiative",
+   "text": "Selected projects are expected to contribute to the BRIDGE initiative and actively participate in its activities.",
+   "label": "Selected projects are expected to contribute to the BRIDGE initiative and actively participate in its…"
+  }
+ ],
+ "callRules": {
+  "minApplicants": 3,
+  "minCountries": 3,
+  "lumpSum": true,
+  "maxPerProject": 6000000,
+  "currency": "EUR"
+ },
+ "sources": {
+  "profile": "Name: Omterra\nOrganisation type: Large company\nCountry: Germany\nAreas of activity: energy, grid automation"
+ },
+ "callText": {
+  "head": "### HORIZON-CL5-2027-07-D3-28\nTitle: Community of practice - Data-Driven Decision-Making in Energy\n",
+  "x": "Expected Outcome:\n Project results are expected to contribute to all the following expected outcomes:\n - Enhanced EU cooperation to generate knowledge sharing on data and analytics used for the planning and operation of European grids, and market integration;\n- Better EU coordination with regard to planning and simulation tools to support the development of electricity grids and integration of RES are made available to the research, academia, grid operators, and key actors in the energy value chains;\n- Coordinated processes to generate new and innovative open-source solutions, software modules etc. that are added to the existing and/or new repositories that support the development of grids and integration of high shares of RES;\n- Improved EU-wide cooperation and coordination of actions on developing and utilising innovative data-driven solutions for energy, including AI-powered tools.\n- Support to researchers and research organizations to maintain their research results FAIR (findable, accessible, interoperable, reusable) beyond research project ending and accommodating for technology evolution.\n- Promotion of opensource practices and collaboration across the energy sector value chain to foster the industrialization of shared methods and standards in and by the energy industry.\n Scope:\n Projects are expected to:\n - Facilitate the coordination and cooperation of key actors in the energy value chains (e.g. grid operators, research and academia, providers of technologies and solutions, energy suppliers, providers of energy services traded on energy markets, representatives of consumers) to build a community of practice focused on developing and maintaining key tools and technologies for using data and analytics in planning, operating and maintaining the European electricity grids, while actively managing high shares of RES in the system;\n- Involve, cooperate with, and/or build synergies with major European and international initiatives and groupings that are active in this field;\n- Create a European ecosystem of innovation hubs that bring together key stakeholders in the energy sector to collaborate on digitalization projects, providing a space for experimentation and agile innovation;\n- Showcase targeted cooperation between grid operators and research & academia for implementing specific projects and/or programmes;\n- Build blueprints, methodologies, and repositories of open-source solutions for enhanced simulations, observation, forecasting, infrastructure asset management, and decision-making in energy with a view to reduce the overall costs of system operation;\n- Promote the use of modern solutions, such as digital twins and AI-enabled systems. \n Selected projects are expected to contribute to the BRIDGE initiative [1] and actively participate in its activities.\n [1] https://bridge-smart-grid-storage-systems-digital-projects.ec.europa.eu/"
+ },
+ "call": {
+  "id": "HORIZON-CL5-2027-07-D3-28",
+  "title": "Community of practice - Data-Driven Decision-Making in Energy",
+  "programme": "HORIZON",
+  "maxPerProject": 6000000,
+  "currency": "EUR"
+ },
+ "sections": {
+  "s11": {
+   "text": "GRIDCOM has three objectives that answer the call's expected outcomes.\nO1: build a community of practice of grid operators, research organisations and solution providers, with 60 registered members by M12 (MS1). Omterra leads this work in WP2.\nO2: curate and release 6 open-source modules for grid simulation and forecasting by M30 (MS3), under the EUPL-1.2 licence, led by Politecnico Nordico in WP3.\nO3: run innovation hubs and 4 showcases with grid operators and research by M33 (MS4), led by Rete Elettrica Sud and Politecnico Nordico.\nEach objective has an indicator and a target in the plan, and each is verified by a deliverable or milestone.",
+   "title": "s11"
+  },
+  "s12a": {
+   "text": "The project builds a community of practice (T2.1) that coordinates grid operators, research organisations and solution providers and cooperates with the BRIDGE initiative and other European initiatives. Innovation hubs (T2.2) give members a space for experimentation, and showcases (T2.3) pair grid operators with research teams on specific projects.\nIn WP3, Politecnico Nordico develops blueprints and methods for simulation, observation, forecasting and asset management (T3.1, D3.1 at M18), and the open-source modules, digital twins and AI-enabled tools are released in shared repositories (T3.2, D3.2 at M30). Rete Elettrica Sud leads the industrialisation of shared methods and standards (T3.3).\nThe main challenge is sustained participation; the hubs and showcases give members concrete reasons to take part.",
+   "title": "s12a"
+  },
+  "s12c": {
+   "text": "Research data management follows the data management plan (D1.1, M6) prepared by Politecnico Nordico in T1.2. Code is published on GitHub and archived releases and data on Zenodo, under the EUPL-1.2 licence, so that results stay FAIR after the project.",
+   "title": "s12c"
+  },
+  "s21": {
+   "text": "(a) The community of practice (T2.1) enhances EU cooperation on data and analytics for grid planning; the target is 60 members by M12. The blueprints (D3.1) and the 6 modules (target by M30) give research and grid operators coordinated planning and simulation tools. The number of organisations that will use the modules after the project is (to be confirmed).\n(b) Barriers include data confidentiality at grid operators; the hubs use anonymised data agreed with Rete Elettrica Sud.",
+   "title": "s21"
+  },
+  "s22": {
+   "text": "Dissemination follows the plan D4.1 (M6) of Rete Elettrica Sud. Code is published on GitHub under the EUPL-1.2 licence, with archived releases on Zenodo. Omterra prepares the sustainability and exploitation plan (D4.2, M34): Omterra and Rete Elettrica Sud keep the community and the repositories running after the project. The project takes part in BRIDGE working groups through T2.1.",
+   "title": "s22"
+  },
+  "s23": {
+   "text": "### SPECIFIC NEEDS\nGrid actors lack a shared community and shared tools.\n### EXPECTED RESULTS\n60 members by M12, 6 open-source modules by M30, 4 showcases by M33.\n### D & E & C MEASURES\nThe plan D4.1 and the sustainability plan D4.2.\n### TARGET GROUPS\nGrid operators and research organisations.\n### OUTCOMES\nCoordinated tools and practices.\n### IMPACTS\nLower system operation costs (to be confirmed).",
+   "title": "s23"
+  },
+  "s31": {
+   "text": "The work plan has four work packages over 36 months. WP1 coordinates the project and data management. WP2 builds the community, the innovation hubs and the showcases. WP3 delivers the blueprints and the open-source modules. WP4 covers dissemination, exploitation and communication. The Gantt chart and tables 3.1a to 3.1h below show the timing, deliverables, milestones, risks and effort.",
+   "title": "s31"
+  },
+  "wp_WP1": {
+   "text": "T1.1 Coordination and reporting (lead Omterra, M1-M36): Omterra coordinates the consortium, with 14 person-months. It prepares the final project report D1.2 at M36.\nT1.2 Data management plan and FAIR stewardship (lead Politecnico Nordico, M1-M36): 6 person-months; the data management plan D1.1 is due at M6.",
+   "title": "wp_WP1"
+  },
+  "wp_WP2": {
+   "text": "T2.1 Community set-up, membership and cooperation with BRIDGE and other initiatives (lead Omterra, M1-M12): Omterra 30 person-months and Rete Elettrica Sud 10 person-months. Output: the community charter D2.1 at M6 and 60 members by M12 (MS1).\nT2.2 Innovation hubs and experimentation spaces (lead Rete Elettrica Sud, M6-M36): Rete Elettrica Sud 40 person-months, Omterra 10 person-months.\nT2.3 Showcases of cooperation between grid operators and research (lead Politecnico Nordico, M12-M33): Politecnico Nordico 30 person-months, Rete Elettrica Sud 20 person-months; 4 showcases by M33 and the showcase report D2.2 at M33.",
+   "title": "wp_WP2"
+  },
+  "wp_WP3": {
+   "text": "T3.1 Blueprints and methods (lead Politecnico Nordico, M4-M18): 60 person-months of Politecnico Nordico and 10 of Omterra; D3.1 at M18.\nT3.2 Open-source modules, digital twins and AI-enabled tools (lead Politecnico Nordico, M10-M30): Politecnico Nordico 90 person-months and Rete Elettrica Sud 30 person-months; 6 modules by M30 (D3.2, MS3).\nT3.3 Industrialisation of shared methods and standards (lead Rete Elettrica Sud, M18-M33): Rete Elettrica Sud 30 person-months and Omterra 10 person-months.",
+   "title": "wp_WP3"
+  },
+  "wp_WP4": {
+   "text": "T4.1 Dissemination and communication (lead Rete Elettrica Sud, M1-M36): 30 person-months of Rete Elettrica Sud and 10 of Omterra; the plan D4.1 at M6.\nT4.2 Exploitation, sustainability and policy feedback (lead Omterra, M6-M36): Omterra 20 person-months and Politecnico Nordico 10 person-months; the sustainability and exploitation plan D4.2 at M34.",
+   "title": "wp_WP4"
+  },
+  "s32": {
+   "text": "The consortium has three participants from three countries. Omterra, a large company in Germany, coordinates the project and leads WP1 and WP2. Politecnico Nordico, a university in Italy, leads WP3 and the showcases (T2.3). Rete Elettrica Sud, a grid operator in France, leads WP4, the innovation hubs (T2.2) and the industrialisation task (T3.3). Facilities that each participant brings are (to be confirmed).",
+   "title": "s32"
+  }
+ }
+}

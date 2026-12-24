@@ -85,6 +85,19 @@ const PROFILE_FIELDS = ["name", "orgType", "country", "city", "yearEstablished",
 // is marked, so generated text treats it as unknown and writes "(to be confirmed)" instead of stating it as a fact.
 // Remediation 12: the block is built from the gated profile only (src/org/modelgate.js G1): a value nobody confirmed
 // never reaches it, so no marker is needed.
+// A list value as the model reads it: the option's English label (target groups), the country's English name, or the
+// code written as words (areas of activity, "human-rights" as "human rights"). Internal codes never reach the text.
+let REGION = null;
+function countryName(code) {
+  try { REGION = REGION || new Intl.DisplayNames(["en"], { type: "region" }); const n = REGION.of(code); return n && n !== code ? n : code; } catch { return code; }
+}
+export function fieldLabel(f, x) {
+  const v = String(x == null ? "" : x);
+  const o = f && Array.isArray(f.options) ? f.options.find((y) => y.id === v) : null;
+  if (o) return o.en;
+  if (f && f.kind === "countries" && /^[A-Z]{2}$/.test(v)) return v === "XK" ? "Kosovo" : countryName(v);
+  return /^[a-z0-9]+(?:-[a-z0-9]+)+$/.test(v) ? v.replace(/-/g, " ") : v;
+}
 export function profileBlock(p0) {
   const p = gateProfile(p0);
   const lines = [];
@@ -92,7 +105,8 @@ export function profileBlock(p0) {
     const v = p[id];
     if (v === undefined || v === null || v === "" || (Array.isArray(v) && !v.length)) continue;
     const f = FIELD[id];
-    const text = Array.isArray(v) ? v.join(", ") : f && f.kind === "enum" ? ((f.options.find((o) => o.id === v) || {}).en || v) : String(v);
+    const text = Array.isArray(v) ? v.map((x) => fieldLabel(f, x)).join(", ") : f && f.kind === "enum" ? ((f.options.find((o) => o.id === v) || {}).en || v)
+      : f && f.kind === "country" && /^[A-Z]{2}$/.test(String(v)) ? `${fieldLabel({ kind: "countries" }, v)} (${v})` : String(v);
     lines.push(`${f ? f.en : id}: ${clip(text, f && f.kind === "long" ? 700 : 300)}`);
   }
   return lines.join("\n");

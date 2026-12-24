@@ -17,6 +17,7 @@
 // Erasmus+ forms show each field's character limit only in the online form; the limits are not published in the
 // templates, so the page shows the length of every answer and the applicant checks it against the form.
 import { trustedProfile } from "./schema.js";
+import { sameTitle, isEU } from "./plancheck.js";
 
 const clip = (s, n) => { s = String(s ?? "").replace(/[ \t]+/g, " ").trim(); return s.length > n ? s.slice(0, n - 1) + "…" : s; };
 
@@ -344,12 +345,12 @@ export const factsText = (f) => f.partners.map((p) => [p.name, p.country, p.type
 // Participants: the applicant (P1) and the partners named by the applicant, then placeholders up to the minimum the
 // programme requires. Codes P1..Pn are what the plan and every section refer to.
 const PH_NAME = /^\s*\(?\s*(?:partner to be confirmed|potrebno potvrditi|partner koji treba potvrditi|to be confirmed)\s*\)?\s*$/i;
-export function participants(profile, facts, tpl, rules) {
+export function participants(profile, facts, tpl, rules, callMin = 0) {
   const ps = [{ code: "P1", name: (profile && profile.name) || "(applicant organisation)", country: (profile && profile.country) || "", type: (profile && profile.orgType) || "", role: facts.role === "partner" ? "partner" : "coordinator", applicant: true }];
   // A partner line the page pre-filled from the idea ("(partner to be confirmed) |  | type |") names no organisation:
   // it is a place to fill, like the placeholders below, and its country is not confirmed.
   facts.partners.forEach((p, i) => ps.push({ code: "P" + (i + 2), name: p.name, country: p.country, type: p.type, role: p.role, named: true, ...(PH_NAME.test(p.name) ? { placeholder: true } : {}) }));
-  const min = Math.max(tpl ? tpl.minParticipants || 0 : 0, rules && rules.minOrganisations ? rules.minOrganisations : 0);
+  const min = Math.max(tpl ? tpl.minParticipants || 0 : 0, rules && rules.minOrganisations ? rules.minOrganisations : 0, +callMin || 0);
   while (ps.length < min) ps.push({ code: "P" + (ps.length + 1), name: "(partner to be confirmed)", country: "", type: "", role: "", placeholder: true });
   return ps;
 }
@@ -365,6 +366,60 @@ const CODE_HEAD = /^\s*(?:WP|T|Task|D|MS|M|A|O|Q|R)\s?\d{1,2}(?:\.\d{1,2})*\s*[:
 export const stripCode = (s) => { let t = String(s || ""); for (let i = 0; i < 3 && CODE_HEAD.test(t); i++) t = t.replace(CODE_HEAD, ""); return t; };
 const NOT_SET = /^\s*(?:null|none|n\/a|tbd|tbc|to be (?:decided|confirmed|defined)|\(to be confirmed\)|unknown|-)\s*$/i;
 const TASK_CODE = (v) => { const m = String(v || "").trim().match(/^(?:T|Task\s?)(\d{1,2})\.(\d{1,2})$/i); return m ? `T${+m[1]}.${+m[2]}` : null; };
+// ---------- duplicates and shares ----------
+// Two plan items are the same item only when their titles say the same thing (the same words, or nearly all of them
+// with the same numbers) and they sit at the same place in the plan: a task with the same months or the same lead and
+// overlapping months, a deliverable of the same work package in the same month or from the same task, a milestone in
+// the same month. "Workshops in Novi Sad" and "Workshops in Szeged", "Pilot 1" and "Pilot 2", or the same meeting in
+// another year stay separate items.
+const spanOf = (t) => (t.start && t.end ? [t.start, t.end] : null);
+export function sameTask(a, b) {
+  if (!sameTitle(a.title, b.title)) return false;
+  const x = spanOf(a), y = spanOf(b);
+  if (x && y && x[0] === y[0] && x[1] === y[1]) return true;
+  return !!(x && y && a.lead === b.lead && x[0] <= y[1] && y[0] <= x[1]) || (!x && !y && a.lead === b.lead);
+}
+export const sameDeliverable = (a, b) => a.wp === b.wp && sameTitle(a.name, b.name) && (a.month === b.month || (!!a.task && a.task === b.task));
+export const sameMilestone = (a, b) => sameTitle(a.name, b.name) && a.month === b.month;
+// Shares that add up to exactly 100: whole numbers by the largest remainder (tenths when the model gave tenths). The
+// sum the model gave is kept when it was not 100, for the plan check.
+export function exactShares(list) {
+  const s = list.reduce((t, x) => t + (+x.share || 0), 0);
+  if (!(s > 0)) return null;
+  const unit = list.every((x) => Number.isInteger(+x.share || 0)) ? 1 : 0.1, k = 1 / unit;
+  const raw = list.map((x) => ((+x.share || 0) * 100 * k) / s), out = raw.map(Math.floor);
+  let rest = 100 * k - out.reduce((t, x) => t + x, 0);
+  raw.map((r, i) => [r - Math.floor(r), i]).sort((x, y) => y[0] - x[0]).forEach(([, i]) => { if (rest > 0) { out[i]++; rest--; } });
+  list.forEach((x, i) => (x.share = Math.round(out[i]) / k));
+  return Math.abs(s - 100) > 0.05 ? Math.round(s * 10) / 10 : null;
+}
+// Duplicates left out of a plan: tasks (renumbered, with every reference moved to the task that stays), deliverables
+// and milestones. What was left out is recorded in p.dropped for the plan check and the page.
+export function dropDuplicates(p) {
+  const dropped = [], alias = {};
+  for (const w of p.workPackages || []) {
+    const keep = [];
+    for (const t of w.tasks || []) {
+      const twin = keep.find((k) => sameTask(k, t));
+      if (twin) { alias[t.id] = twin.id; dropped.push({ kind: "task", id: t.id, as: twin.id, title: t.title }); continue; }
+      keep.push(t);
+    }
+    keep.forEach((t, j) => { const id = `T${w.id.slice(2)}.${j + 1}`; if (t.id !== id) { alias[t.id] = alias[t.id] || id; for (const [k, v] of Object.entries(alias)) if (v === t.id) alias[k] = id; } });
+    w.tasks = keep.map((t, j) => ({ ...t, id: `T${w.id.slice(2)}.${j + 1}` }));
+  }
+  const move = (id) => (id && alias[id] !== undefined ? alias[id] : id);
+  for (const d of p.deliverables || []) if (d.task) d.task = move(d.task);
+  for (const q of p.targets || []) if (q.task) q.task = move(q.task);
+  if (p.cov) for (const k of Object.keys(p.cov)) p.cov[k] = [...new Set((p.cov[k] || []).map(move))];
+  const dels = [];
+  for (const d of p.deliverables || []) { const twin = dels.find((k) => sameDeliverable(k, d)); if (twin) dropped.push({ kind: "deliverable", name: d.name, month: d.month, wp: d.wp }); else dels.push(d); }
+  p.deliverables = dels;
+  const mss = [];
+  for (const m of p.milestones || []) { const twin = mss.find((k) => sameMilestone(k, m)); if (twin) { twin.wps = [...new Set([...(twin.wps || []), ...(m.wps || [])])]; dropped.push({ kind: "milestone", name: m.name, month: m.month }); } else mss.push(m); }
+  p.milestones = mss;
+  if (dropped.length) p.dropped = [...(p.dropped || []), ...dropped].slice(0, 40);
+  return dropped;
+}
 // Plan items, cleaned one by one (also used for the additions of the plan repair request, src/org/proposal.js).
 export function planItems({ tpl, ps, duration }) {
   const codes = new Set(ps.map((p) => p.code));
@@ -414,7 +469,6 @@ export function cleanPlan(a, { tpl, ps, duration, amount }) {
     participants: strs(x.participants, 15, 6).filter((c) => codes.has(c)), share: Math.max(0, +x.share || 0), results: clip(x.results, 300), participantsNo: clip(x.participantsNo, 120) })).filter((x) => x.title);
   for (const x of p.activities) if (x.end < x.start) x.end = x.start;
   p.budget = arr(a.budget, 10).map((b) => ({ category: clip(b.category, 120), share: Math.max(0, +b.share || 0), note: clip(b.note, 240) })).filter((b) => b.category && b.share > 0);
-  normaliseShares(p.budget);
   // Plan v3 (site/org/plancheck.js): where each call requirement is answered, the quantitative targets, licence, code
   // hosting, sustainability, and recorded exceptions to the plan rules.
   const cov = {};
@@ -440,6 +494,9 @@ const uniqStr = (a) => [...new Set(a)];
 // by month, milestones by month; a work package's person-months are the sum of its tasks' (when the tasks give
 // person-months; what the model gave for the work package is kept as pmGiven for the plan check when it differs).
 export function finishPlan(p, { tpl, amount }) {
+  dropDuplicates(p);
+  if ((p.workPackages || []).some((w) => +w.share > 0)) { const g = exactShares(p.workPackages); if (g !== null) p.sharesGiven = g; }
+  if ((p.budget || []).length) exactShares(p.budget);
   p.deliverables.sort((x, y) => x.wp.localeCompare(y.wp, "en", { numeric: true }) || x.month - y.month);
   const per = {}; for (const d of p.deliverables) { per[d.wp] = (per[d.wp] || 0) + 1; d.id = `D${d.wp.slice(2)}.${per[d.wp]}`; }
   p.milestones = p.milestones.map(({ id, ...m }) => m).sort((x, y) => x.month - y.month).map((m, i) => ({ id: "MS" + (i + 1), ...m }));
@@ -467,10 +524,6 @@ export function finishPlan(p, { tpl, amount }) {
   return p;
 }
 function lvl(v) { v = String(v || "").toLowerCase(); return ["low", "medium", "high"].includes(v) ? v : "medium"; }
-function normaliseShares(list) {
-  const s = list.reduce((t, x) => t + x.share, 0);
-  if (s > 0) for (const x of list) x.share = Math.round((1000 * x.share) / s) / 10;
-}
 // Lump sum (Erasmus+) or requested amount split into whole euros that add up exactly: work packages (KA220) or
 // activities (KA210) by their shares, and each KA220 work package's activities by theirs.
 function exactSplit(total, weights) {
@@ -528,7 +581,10 @@ export function checkDraft(draft, { rules, callMax } = {}) {
     const cr = draft.callRules || {};
     const named = ps.filter((x) => !x.placeholder).length;
     // The call's own consortium condition (its eligibility entry) decides; without one, the template's minimum.
-    if (cr.minApplicants > 1) out.push(named >= cr.minApplicants && countries.size >= (cr.minCountries || 1) ? { level: "ok", key: "consortium", args: [named, countries.size] } : { level: "bad", key: "consortiumCall", args: [cr.minApplicants, cr.minCountries || cr.minApplicants, named, countries.size] });
+    const minC = cr.applicantCountries || cr.minCountries || 1;
+    if (cr.minApplicants > 1) out.push(named >= cr.minApplicants && countries.size >= minC ? { level: "ok", key: "consortium", args: [named, countries.size] } : { level: "bad", key: "consortiumCall", args: [cr.minApplicants, cr.applicantCountries || cr.minCountries || cr.minApplicants, named, countries.size] });
+    // EU Member States among the applicants: an associated country (Serbia, Norway, Ukraine...) is eligible but is not one
+    if (cr.minEU > 0) { const eu = ps.filter((x) => !x.placeholder && isEU(x.country)).length; out.push({ level: eu >= cr.minEU ? "ok" : "bad", key: "consortiumEU", args: [cr.minEU, eu] }); }
     else if (tpl.minParticipants > 1) out.push(named >= 3 && countries.size >= 3 ? { level: "ok", key: "consortium", args: [named, countries.size] } : { level: "warn", key: "consortiumHE", args: [named, countries.size] });
     if (tpl.basis !== "form" && tpl.basis !== undefined) out.push({ level: "warn", key: tpl.basis === "criteria" ? "basisCriteria" : "basisGeneral", args: [] });
     if (tpl.tables) {

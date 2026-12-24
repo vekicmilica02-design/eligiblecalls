@@ -1355,6 +1355,27 @@ await t("full application: plan, then one unit at a time; tables and amounts by 
   if (full.callRules && full.callRules.minApplicants) assert.deepEqual([cons.key, cons.level, cons.args.slice(2)], ["consortiumCall", "bad", [3, 2]], "3 participants but only 2 countries");
   else assert.deepEqual(cons.args, [3, 2], "3 participants but only 2 countries");
   assert.ok(checks.find((c) => c.key === "tbc"));
+  { // "Fix this": one rewrite of a part with its consistency check's items, 1 AI action, the text before kept for undo
+    const filler = "Paragraph text about the objectives of the project and its expected results. ".repeat(6);
+    const bad = "Our coordinator appoints Ana Kovač as the Project Manager for the whole action. " + filler;
+    r = await call("PATCH", `/api/orgs/${o}/ideas/ih/proposal`, { cookie: u, body: { key: "s11", text: bad } });
+    assert.equal(r.status, 200);
+    const left1 = (await call("GET", "/api/me/ai", { cookie: u })).j.left, prevAns = aiAnswer;
+    aiAnswer = "Our coordinator appoints the project manager (to be confirmed) for the whole action. " + filler;
+    r = await call("POST", `/api/orgs/${o}/ideas/ih/proposal/section`, { cookie: u, body: { key: "s11", fix: true } });
+    assert.equal(r.status, 200, JSON.stringify(r.j));
+    assert.ok(r.j.before >= 1 && r.j.after < r.j.before, JSON.stringify([r.j.before, r.j.after]));
+    assert.match(aiSeen.at(-1).messages[0].content, /This is a CORRECTION/); assert.match(aiSeen.at(-1).messages[1].content, /CONSISTENCY CHECK OF THIS PART[\s\S]*Ana Kovač/);
+    assert.equal(r.j.section.prev.text, bad.trim(), "the text before is kept"); assert.deepEqual([r.j.section.fixed.before, r.j.section.fixed.after], [r.j.before, r.j.after]);
+    assert.equal((await call("GET", "/api/me/ai", { cookie: u })).j.left, left1 - 1, "a correction uses one action");
+    if (r.j.after === 0) {
+      const again = await call("POST", `/api/orgs/${o}/ideas/ih/proposal/section`, { cookie: u, body: { key: "s11", fix: true } });
+      assert.equal(again.j.skipped, true); assert.equal((await call("GET", "/api/me/ai", { cookie: u })).j.left, left1 - 1, "nothing to correct: no action");
+    }
+    aiAnswer = prevAns;
+    r = await call("PATCH", `/api/orgs/${o}/ideas/ih/proposal`, { cookie: u, body: { key: "s11", text: "My own objectives text." } });
+    assert.equal(r.status, 200);
+  }
   const L = new Proxy({ money: (n) => String(n), lv: { low: "low", medium: "medium", high: "high" } }, { get: (o, k) => (k in o ? o[k] : String(k)) });
   const model = documentModel(full, L);
   assert.ok(model.some((b) => b.gantt) && model.some((b) => b.table && b.table.head.includes("totalPm")));

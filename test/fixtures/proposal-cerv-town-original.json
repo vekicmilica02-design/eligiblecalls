@@ -1,0 +1,1119 @@
+{
+ "v": 2,
+ "pv": 3,
+ "template": "F:af_cerv_en.pdf",
+ "tpl": {
+  "key": "F:af_cerv_en.pdf",
+  "kind": "partb",
+  "programme": "eu",
+  "basis": "form",
+  "name": "CERV Part B",
+  "source": {
+   "title": "EU Grants Application form (CERV), Part B",
+   "version": "V3.0",
+   "date": "2025-01-15",
+   "url": "https://ec.europa.eu/info/funding-tenders/opportunities/docs/2021-2027/cerv/temp-form/af/af_cerv_en.pdf"
+  },
+  "pageLimit": {
+   "standard": 45,
+   "lumpSum": 45
+  },
+  "tables": true,
+  "minParticipants": 1,
+  "units": [
+   {
+    "id": "f1_1",
+    "n": "1.1",
+    "title": "Background and general objectives",
+    "ask": [
+     "Background and general objectives Describe the background and rationale of the project. How is the project relevant to the scope of the call? How does the project address the general objectives of the call? What is the project’s contribution to the priorities of the call?",
+     "Which target groups will be supported/assisted by/in the project. Why have you chosen to focus on them?"
+    ],
+    "target": 5400,
+    "g": "1"
+   },
+   {
+    "id": "f1_2",
+    "n": "1.2",
+    "title": "Needs analysis and specific objectives",
+    "ask": [
+     "Needs analysis and specific objectives (n/a for Programme Contact Points) Provide a needs assessment. A need is a gap between what is and what should/ would be helpful or useful.",
+     "The needs assessment should be your starting point. Specify what needs will be addressed and how they have been identified. It should be specific and focus on the actual needs of the target group. It should include relevant, reliable data and, a robust analysis clearly demonstrating the need for the action (therefore, avoid references to generic",
+     "statements and information about the problems and needs of the target group). The needs assessment should incorporate gender equality issues and non-discrimination considerations that identify the differences between and among women and men, girls and boys, in terms of their relative position in society and the distribution of resources, opportunities, constraints and power in a given context. The data supporting the needs assessment should be dissaggregated by sex, as well as age or disability, whenever possible. You can refer to existing research, studies",
+     "and previous projects that already demonstrate the need for action. If your project is supported by a public authority, annex the Letter of support."
+    ],
+    "target": 5400,
+    "g": "1"
+   },
+   {
+    "id": "f1_3",
+    "n": "1.3",
+    "title": "Complementarity with other actions and innovation — European added value",
+    "ask": [
+     "Complementarity with other actions and innovation (n/a for Programme Contact Points) Explain how the project builds on the results of past activities carried out in the field and describe its innovative aspects. Explain how the activities are complementary to other activities carried out by other organisations. Illustrate the European dimension of the activities: trans-national dimension of the project; impact/interest for a",
+     "number of EU countries; possibility to use the results in other countries, potential to develop mutual trust/cross-border cooperation among EU countries, etc. Which countries will benefit from the project (directly and indirectly and why have you chosen them)? Where will the activities take place? Clarify to what extent the project builds on synergies with other EU projects. If applicable, explain to what extent your project builds on previous project results in this field (state of play, relation to existing/recent developments, approaches, achievements, other EU programmes). Note: The project should also complement or add benefits to the EU Member States' interventions in the area of gender equality and non-discrimination mainstreaming."
+    ],
+    "target": 5400,
+    "g": "1"
+   },
+   {
+    "id": "f2_1",
+    "n": "2.1",
+    "title": "Concept and methodology",
+    "ask": [
+     "Outline the approach and methodology behind the project. Explain why they are the most suitable for achieving the project’s objectives. Include ethical and safety considerations to ensure that target groups are not subjected to harm in any way.",
+     "Note: Methodology is not a list of activities but are instruments, approaches that will be used, applied and created."
+    ],
+    "target": 5400,
+    "g": "2"
+   },
+   {
+    "id": "f2_2",
+    "n": "2.2",
+    "title": "Consortium set-up",
+    "ask": [
+     "Consortium cooperation and division of roles (if applicable) (n/a for Town Twinning and Programme Contact Points)",
+     "Describe the participants (Beneficiaries, Affiliated Entities and Associated Partners, if any) and explain how they will work together to implement the project. How will they bring together the necessary expertise? How will they complement each other?",
+     "In what way does each of the participants contribute to the project? Show that each has a valid role and adequate resources to fulfil that role. Note: When building your consortium you should think of organisations that can help you reach objectives and solve"
+    ],
+    "target": 5400,
+    "g": "2"
+   },
+   {
+    "id": "f2_3",
+    "n": "2.3",
+    "title": "Project teams, staff and experts",
+    "ask": [
+     "Project teams and staff Describe the project teams and how they will work together to implement the project. List the staff included in the project budget (budget category A) by function/profile (e.g. project manager, senior expert/advisor/researcher, junior expert/advisor/researcher, trainers/teachers, technical personnel, administrative personnel etc. — use the same profiles as in the detailed budget table, if any (n/a for pre-fixed Lump Sum Grants)) and describe briefly their tasks. Provide CVs of all key actors (if required). Note: Please ensure a gender-balanced representation in the composition of project teams and staff performing the action.",
+     "Outside resources (subcontracting, seconded staff, etc) If you do not have all skills/resources in-house, describe how you intend to get them (contributions of members,",
+     "partner organisations, volunteers, subcontracting, etc). If there is subcontracting, please also complete the table in section 4. Moreover, ensure that subcontractors are aware of gender mainstreaming and non-discrimination mainstreaming."
+    ],
+    "target": 5400,
+    "g": "2"
+   },
+   {
+    "id": "f2_4",
+    "n": "2.4",
+    "title": "Consortium management and decision-making",
+    "ask": [
+     "Consortium management and decision-making (if applicable) (n/a for Town Twinning and Programme",
+     "Contact Points) Explain the management structures and decision-making mechanisms within the consortium. Describe how decisions will be taken and how regular and effective communication will be ensured. Describe methods to ensure planning and",
+     "control. Note: The concept (including organisational structure and decision-making mechanisms) must be adapted to the complexity and scale of the project."
+    ],
+    "target": 5400,
+    "g": "2"
+   },
+   {
+    "id": "f2_5",
+    "n": "2.5",
+    "title": "Project management, quality assurance and monitoring and evaluation strategy",
+    "ask": [
+     "Project management, quality assurance and monitoring and evaluation strategy Describe the measures planned to ensure that the project implementation is of high quality and completed in time. Describe the methods to ensure good quality, monitoring, planning and control. Describe the evaluation methods and indicators (quantitative and qualitative) to monitor and verify the outreach and coverage of the activities and results (including unit of measurement, baseline and target values). The indicators proposed to measure progress should be relevant, realistic and measurable. Note: The monitoring and evaluation strategy should also incorporate gender and non-discrimination considerations in order to measure changes and assess impact on gender equality issues. The indicators should be gender responsive so that they can measure gender equality changes over time. For instance, a gender responsive"
+    ],
+    "target": 5400,
+    "g": "2"
+   },
+   {
+    "id": "f2_6",
+    "n": "2.6",
+    "title": "Cost effectiveness and financial management",
+    "ask": [
+     "Cost effectiveness and financial management (n/a for prefixed Lump Sum Grants) Describe the measures adopted to ensure that the proposed results and objectives will be achieved in the most cost- effective way. Indicate how the financial resources will be allocated and managed within the consortium, based on the distribution and implementation of the tasks.",
+     "Present cost effectiveness measures per cost categories (e.g. staff profiles adapted to the tasks to be performed, subcontracting costs estimated based on recent offers)."
+    ],
+    "target": 5400,
+    "g": "2"
+   },
+   {
+    "id": "f2_7",
+    "n": "2.7",
+    "title": "Risk management",
+    "ask": [
+     "Critical risks and risk management strategy (n/a for Town Twinning) Describe critical risks, uncertainties or difficulties related to the implementation of your project, and your measures/strategy for addressing them.",
+     "Indicate for each risk (in the description) the impact and the likelihood that the risk will materialise (high, medium, low), even after taking into account the mitigating measures. Note: Uncertainties and unexpected events occur in all organisations, even if very well-run. The risk analysis will help you to predict issues that could delay or hinder project activities. A good risk management strategy is essential for",
+     "good project management. The strategy should also incorporate risk mitigation measures that redress any gender inequalities and multiple discriminatory effects in project implementation. For instance, to ensure full participation of target groups in project activities, gender, age or disability-specific constrains should be taken into acount. The target",
+     "groups may face more than one barrier to access project activities (accessibility barriers; language barriers, availibility of childcare provision, etc ). Therefore, it is essential to identify these risks and undertake preventive measures in order to ensure full partcipation of women and men in all their diversity in project design and implementation.",
+     "Risk No Description of risk Work Proposed risk-mitigation measures"
+    ],
+    "target": 5400,
+    "g": "2"
+   },
+   {
+    "id": "f3_1",
+    "n": "3.1",
+    "title": "Impact and ambition",
+    "ask": [
+     "Impact and ambition Define the short, medium and long-term effects of the project. Who are the target groups? How will the target groups benefit concretely from the project and what would change for them? In what way will the gap identified be reduced? How will the activities contribute to improve the situation (difference between starting point/state of play and the situation after the end of the project?) How will the activities contribute to the promotion and advancement of gender equality and non-discrimination mainstreaming? Does the project aim to trigger change/innovation? If so, describe them and the degree of ambition (progress beyond the status quo). Note: Results/outcomes are immediate changes that materialise for the target groups after the end of the project (e.g. improved knowledge, increased awareness). Results/outcomes are different to deliverables. Deliverables are",
+     "activities undertaken and outputs produced with the resources allocated to the project, e.g. training courses, conferences, manuals, video etc. When defining expected results/outcomes and deliverables please consider if and how they will reduce, maintain, or increase inequalities between women and men, boys and girls, in all their diversity. What gender, age and disability differentiated results can be expected? How expected results will affect women and men, boys and girls from a range of diverse social groups, differently?"
+    ],
+    "target": 5400,
+    "g": "3"
+   },
+   {
+    "id": "f3_2",
+    "n": "3.2",
+    "title": "Communication, dissemination and visibility",
+    "ask": [
+     "Communication, dissemination and visibility of funding",
+     "Describe the communication and dissemination activities which are planned in order to promote the activities/results and maximise the impact (to whom, which format, how many, etc.). Clarify how you will reach the target groups, relevant stakeholders, policymakers and the general public and explain the choice of the dissemination channels.",
+     "Describe how the visibility of EU funding will be ensured. Communication and dissemination activities should also contribute to the promotion of gender equality and non-",
+     "discrimination. Communication materials should use gender inclusive language and positive visual representations. E.g.: when developing videos or leaflets ensure that women and men, in all their diversity, are equally represented in a non-stereotypical fashion and portrayed in active empowered roles. In addition, consider using communication",
+     "channels that they are accessible to general audience, in particular to persons with disabilities, or people from"
+    ],
+    "target": 5400,
+    "g": "3"
+   },
+   {
+    "id": "f3_3",
+    "n": "3.3",
+    "title": "Sustainability and continuation",
+    "ask": [
+     "Sustainability, long-term impact and continuation Describe the follow-up of the project after the EU funding ends. How will the project impact be ensured and",
+     "sustained? What will need to be done? Which parts of the project should be continued or maintained? How will this be",
+     "achieved? Which resources will be necessary to continue the project? How will the results be used? Are there any possible synergies/complementarities with other (EU funded) activities that can build on the project results?"
+    ],
+    "target": 5400,
+    "g": "3"
+   },
+   {
+    "id": "f4_1",
+    "n": "4.1",
+    "title": "Work plan",
+    "ask": [
+     "Provide a brief description of the overall structure of the work plan (list of work packages or graphical presentation (Pert chart or similar))."
+    ],
+    "target": 5400,
+    "g": "4"
+   },
+   {
+    "id": "f4_2",
+    "n": "4.2",
+    "title": "Work packages, activities, resources and timing",
+    "part": "overview",
+    "ask": [
+     "Work packages This section concerns a detailed description of the project activities. Group your activities into work packages. A work package means a major sub-division of the project. For each work package, enter an objective (expected outcome) and list the activities,",
+     "milestones and deliverables that belong to it. The grouping should be logical and guided by identifiable outputs. Projects should normally have a minimum of 2 work packages. WP1 should cover the management and coordination activities (meetings, coordination, project monitoring and evaluation, financial management, progress reports, etc) and all the activities which are cross-cutting and therefore difficult to assign to another specific work package (do not try splitting these activities across",
+     "Give a brief presentation of the overall structure of the work plan and how the work packages inter-relate; the work package, deliverable, milestone and risk tables follow."
+    ],
+    "target": 2500,
+    "g": "4",
+    "tablesAfter": true
+   },
+   {
+    "id": "wp",
+    "n": "4.2",
+    "title": "Work package description",
+    "wp": true,
+    "ask": [
+     "Work packages This section concerns a detailed description of the project activities. Group your activities into work packages. A work package means a major sub-division of the project. For each work package, enter an objective (expected outcome) and list the activities,",
+     "milestones and deliverables that belong to it. The grouping should be logical and guided by identifiable outputs. Projects should normally have a minimum of 2 work packages. WP1 should cover the management and coordination activities (meetings, coordination, project monitoring and evaluation, financial management, progress reports, etc) and all the activities which are cross-cutting and therefore difficult to assign to another specific work package (do not try splitting these activities across",
+     "different work packages). WP2 and further WPs should be used for the other project activities. You can create as many work packages as needed by copying WP1. (n/a for prefixed Lump Sum Grants) For very simple projects, it is possible to use a single work package for the entire project (WP1 with the project acronym as WP name). For prefixed Lump Sum Grants, each event should be one",
+     "work package. Work packages covering financial support to third parties ( only allowed if authorised in the Call document) must describe the conditions for implementing the support (for grants: max amounts",
+     "per third party; criteria for calculating the exact amounts, types of activity that qualify (closed list), persons/categories of persons to be supported and criteria and procedures for giving support; for prizes: eligibility and award criteria, amount of the prize and payment arrangements).",
+     "Please limit the number of work packages and reduce the number of deliverables (max 20 for the entire project). (n/a for prefixed Lump Sum Grants). Enter each activity/milestone/output/outcome/deliverable only once (under one work package).",
+     "For prefixed Lump Sum Grants, 1 work package = 1 event = 1 lump sum. Ensure consistency with the detailed budget table/calculator and Part A (if applicable).",
+     "List the specific objectives to which the work package is linked.",
+     "Activities and division of work (WP description) Provide a concise overview of the work (planned tasks). Be specific and give a short name and number for each task.",
+     "For this work package: objectives, tasks with the activities of each quantified, who does what, deliverables and milestones."
+    ],
+    "target": 3500,
+    "g": "4"
+   },
+   {
+    "id": "f5_1",
+    "n": "5.1",
+    "title": "Ethics and EU values",
+    "ask": [
+     "Ethics and EU values Describe ethics issues that may arise during the project implementation and the measures you intend to take to solve/avoid them. Describe how you will ensure gender and non-discrimination mainstreaming in the project cycle. This means integrating gender equality and non-discrimination considerations in the design, implementation, monitoring and evaluation of project activities. Projects activities should be pro-active and contribute to the equal empowerment of women and men, girls and boys, in all their diversity, and ensure that they achieve their full potential, enjoy the same rights and opportunities. Gender and non-discrimination mainstreaming are a key mechanism for achieving gender",
+     "equality and combating multiple and intersecting discrimination. In the delivery of project activities gender mainstreaming shall be ensured by systematically monitoring access, participation, and benefits among different",
+     "genders, and by incorporating remedial action that redresses any gender inequalities and discriminatory effects in implementation of planned activities. The activities shall also seek to reduce levels of discrimination suffered by particular groups (as well as those at risk of multiple discrimination) and to improve equality outcomes for individuals.",
+     "If your project has a direct or indirect impact on children and their rights, indicate it clearly here. Make sure that your project is based on a child rights approach, i.e. that all the rights of the EU Charter of Fundamental Rights and the United Nations Convention on the Rights of the Child (UNCRC) and the Optional protocols, are promoted, respected, protected and fulfilled. The project should address children as rights holders and should ensure their participation in",
+     "the design and implementation of the project. If you will have direct contacts with children you will have to provide a child protection policies in line with the Keeping Children Safe Child Safeguarding Standards. Explain how you intend to address privacy/data protection issues related to data collection, analysis and dissemination.",
+     "Outline measures to be taken and the policies in place to guarantee compliance with the EU values mentioned in Article 2 of the Treaty on the European Union and Article 21 of the EU Charter of Fundamental Rights."
+    ],
+    "target": 5400,
+    "g": "5"
+   }
+  ],
+  "groupTitles": {
+   "1": "Relevance",
+   "2": "Quality",
+   "3": "Impact",
+   "4": "Workplan, work packages, activities, resources and timing"
+  }
+ },
+ "lang": "en",
+ "facts": {
+  "lang": "en",
+  "durationMonths": 24,
+  "amount": null,
+  "lumpSumFunding": false,
+  "role": "coordinator",
+  "field": null,
+  "trl": {
+   "start": null,
+   "end": null
+  },
+  "partners": [
+   {
+    "name": "(partner to be confirmed)",
+    "country": "",
+    "type": "municipalities, local authorities, civil society organizations, universities",
+    "role": ""
+   }
+  ],
+  "team": "",
+  "track": "",
+  "extra": ""
+ },
+ "participants": [
+  {
+   "code": "P1",
+   "name": "Novosadski edukativni centar",
+   "country": "Serbia",
+   "type": "NGO / association",
+   "role": "coordinator",
+   "applicant": true
+  },
+  {
+   "code": "P2",
+   "name": "(partner to be confirmed)",
+   "country": "",
+   "type": "municipalities, local authorities, civil society organizations, universities",
+   "role": "",
+   "placeholder": true,
+   "named": true
+  }
+ ],
+ "plan": {
+  "title": "Citizen Engagement Network",
+  "acronym": "CENET",
+  "durationMonths": 24,
+  "summary": "A trans-national network of towns and civil-society organisations to boost citizen participation and EU-citizenship rights awareness, especially among marginalised groups.",
+  "objectives": [
+   {
+    "id": "O1",
+    "text": "Increase citizen engagement in democratic activities by 20 % within 12 months",
+    "indicator": "participation in local meetings, elections and civic events",
+    "target": "20 % rise by M12"
+   },
+   {
+    "id": "O2",
+    "text": "Raise awareness of EU citizenship rights among 5 000 citizens in 12 months",
+    "indicator": "citizens reached",
+    "target": "5 000 citizens by M12"
+   },
+   {
+    "id": "O3",
+    "text": "Establish five functional town networks across at least two EU countries within 12 months",
+    "indicator": "networks with signed agreements",
+    "target": "5 networks by M12"
+   }
+  ],
+  "targetGroups": [],
+  "workPackages": [
+   {
+    "id": "WP1",
+    "title": "Project Management and Coordination",
+    "lead": "P1",
+    "start": 1,
+    "end": 24,
+    "share": 18,
+    "objectives": [
+     "Ensure efficient implementation, reporting and financial control."
+    ],
+    "tasks": [
+     {
+      "id": "T1.1",
+      "title": "Overall project coordination and reporting",
+      "lead": "P1",
+      "months": "M1-M24",
+      "start": 1,
+      "end": 24,
+      "pm": {
+       "P1": 12,
+       "P2": 2
+      },
+      "partners": [
+       "P1",
+       "P2"
+      ]
+     },
+     {
+      "id": "T1.2",
+      "title": "Financial management and risk monitoring",
+      "lead": "P1",
+      "months": "M1-M24",
+      "start": 1,
+      "end": 24,
+      "pm": {
+       "P1": 8,
+       "P2": 1
+      },
+      "partners": [
+       "P1",
+       "P2"
+      ]
+     }
+    ],
+    "pm": {
+     "P1": 20,
+     "P2": 3
+    }
+   },
+   {
+    "id": "WP2",
+    "title": "Networking and Partnership Building",
+    "lead": "P2",
+    "start": 1,
+    "end": 12,
+    "share": 24,
+    "objectives": [
+     "Create five town networks and formalise partnerships."
+    ],
+    "tasks": [
+     {
+      "id": "T2.1",
+      "title": "Identify and engage municipalities and CSOs",
+      "lead": "P2",
+      "months": "M1-M4",
+      "start": 1,
+      "end": 4,
+      "pm": {
+       "P2": 6
+      },
+      "partners": [
+       "P2"
+      ]
+     },
+     {
+      "id": "T2.2",
+      "title": "Negotiate and sign partnership agreements",
+      "lead": "P1",
+      "months": "M4-M8",
+      "start": 4,
+      "end": 8,
+      "pm": {
+       "P1": 2,
+       "P2": 1
+      },
+      "partners": [
+       "P1",
+       "P2"
+      ]
+     },
+     {
+      "id": "T2.3",
+      "title": "Establish governance structures for each network",
+      "lead": "P1",
+      "months": "M8-M12",
+      "start": 8,
+      "end": 12,
+      "pm": {
+       "P1": 2,
+       "P2": 1
+      },
+      "partners": [
+       "P1",
+       "P2"
+      ]
+     },
+     {
+      "id": "T2.4",
+      "title": "Negotiate and sign partnership agreements",
+      "lead": "P1",
+      "months": "M4-M8",
+      "start": 4,
+      "end": 8,
+      "pm": {
+       "P1": 2,
+       "P2": 1
+      },
+      "partners": [
+       "P1",
+       "P2"
+      ]
+     },
+     {
+      "id": "T2.5",
+      "title": "Establish governance structures for each network",
+      "lead": "P1",
+      "months": "M8-M12",
+      "start": 8,
+      "end": 12,
+      "pm": {
+       "P1": 2,
+       "P2": 1
+      },
+      "partners": [
+       "P1",
+       "P2"
+      ]
+     }
+    ],
+    "pm": {
+     "P2": 10,
+     "P1": 8
+    }
+   },
+   {
+    "id": "WP3",
+    "title": "Information Campaigns and Workshops",
+    "lead": "P1",
+    "start": 1,
+    "end": 12,
+    "share": 35,
+    "objectives": [
+     "Deliver EU-citizenship rights information and civic-activism training."
+    ],
+    "tasks": [
+     {
+      "id": "T3.1",
+      "title": "Design multilingual campaign materials",
+      "lead": "P1",
+      "months": "M1-M3",
+      "start": 1,
+      "end": 3,
+      "pm": {
+       "P1": 2
+      },
+      "partners": [
+       "P1"
+      ]
+     },
+     {
+      "id": "T3.2",
+      "title": "Run workshops and seminars in each town network",
+      "lead": "P1",
+      "months": "M4-M10",
+      "start": 4,
+      "end": 10,
+      "pm": {
+       "P2": 4
+      },
+      "partners": [
+       "P2"
+      ]
+     },
+     {
+      "id": "T3.3",
+      "title": "Collect feedback and evaluate impact",
+      "lead": "P2",
+      "months": "M11-M12",
+      "start": 11,
+      "end": 12,
+      "pm": {
+       "P2": 3
+      },
+      "partners": [
+       "P2"
+      ]
+     },
+     {
+      "id": "T3.4",
+      "title": "Design multilingual campaign materials",
+      "lead": "P1",
+      "months": "M1-M3",
+      "start": 1,
+      "end": 3,
+      "pm": {
+       "P1": 2
+      },
+      "partners": [
+       "P1"
+      ]
+     }
+    ],
+    "pm": {
+     "P1": 4,
+     "P2": 7
+    }
+   },
+   {
+    "id": "WP4",
+    "title": "Communication, Dissemination and Exploitation",
+    "lead": "P1",
+    "start": 13,
+    "end": 24,
+    "share": 24,
+    "objectives": [
+     "Disseminate results widely and ensure sustainability of networks."
+    ],
+    "tasks": [
+     {
+      "id": "T4.1",
+      "title": "Maintain project website and social media",
+      "lead": "P1",
+      "months": "M13-M24",
+      "start": 13,
+      "end": 24,
+      "pm": {
+       "P1": 2
+      },
+      "partners": [
+       "P1"
+      ]
+     },
+     {
+      "id": "T4.2",
+      "title": "Organise two public dissemination events",
+      "lead": "P2",
+      "months": "M18-M22",
+      "start": 18,
+      "end": 22,
+      "pm": {
+       "P2": 4
+      },
+      "partners": [
+       "P2"
+      ]
+     },
+     {
+      "id": "T4.3",
+      "title": "Develop sustainability plan for town networks",
+      "lead": "P1",
+      "months": "M20-M24",
+      "start": 20,
+      "end": 24,
+      "pm": {
+       "P1": 2
+      },
+      "partners": [
+       "P1"
+      ]
+     },
+     {
+      "id": "T4.4",
+      "title": "Maintain project website and social media",
+      "lead": "P1",
+      "months": "M13-M24",
+      "start": 13,
+      "end": 24,
+      "pm": {
+       "P1": 2
+      },
+      "partners": [
+       "P1"
+      ]
+     },
+     {
+      "id": "T4.5",
+      "title": "Develop sustainability plan for town networks",
+      "lead": "P1",
+      "months": "M20-M24",
+      "start": 20,
+      "end": 24,
+      "pm": {
+       "P1": 2
+      },
+      "partners": [
+       "P1"
+      ]
+     }
+    ],
+    "pm": {
+     "P1": 8,
+     "P2": 4
+    }
+   }
+  ],
+  "deliverables": [
+   {
+    "wp": "WP1",
+    "task": "T1.2",
+    "name": "Data Management Plan",
+    "description": "DMP outlining data handling and sharing",
+    "lead": "P1",
+    "type": "DMP",
+    "dissemination": "SEN",
+    "month": 6,
+    "id": "D1.1"
+   },
+   {
+    "wp": "WP1",
+    "task": "T1.1",
+    "name": "First dissemination & exploitation plan",
+    "description": "Plan for outreach and exploitation of results",
+    "lead": "P1",
+    "type": "R",
+    "dissemination": "PU",
+    "month": 6,
+    "id": "D1.2"
+   },
+   {
+    "wp": "WP1",
+    "task": "T1.1",
+    "name": "Mid-term project report",
+    "description": "Progress report covering months 1-12",
+    "lead": "P1",
+    "type": "R",
+    "dissemination": "PU",
+    "month": 12,
+    "id": "D1.3"
+   },
+   {
+    "wp": "WP1",
+    "task": "T1.2",
+    "name": "Financial management report",
+    "description": "Audit and financial statements for first year",
+    "lead": "P1",
+    "type": "R",
+    "dissemination": "SEN",
+    "month": 12,
+    "id": "D1.4"
+   },
+   {
+    "wp": "WP2",
+    "task": "T2.2",
+    "name": "Signed partnership agreements",
+    "description": "Agreements with municipalities and CSOs",
+    "lead": "P1",
+    "type": "DEM",
+    "dissemination": "SEN",
+    "month": 9,
+    "id": "D2.1"
+   },
+   {
+    "wp": "WP2",
+    "task": "T2.2",
+    "name": "Signed partnership agreements",
+    "description": "Contracts with municipalities and CSOs",
+    "lead": "P1",
+    "type": "DEM",
+    "dissemination": "SEN",
+    "month": 9,
+    "id": "D2.2"
+   },
+   {
+    "wp": "WP2",
+    "task": "T2.3",
+    "name": "Governance structures report",
+    "description": "Documentation of network governance models",
+    "lead": "P1",
+    "type": "R",
+    "dissemination": "PU",
+    "month": 13,
+    "id": "D2.3"
+   },
+   {
+    "wp": "WP2",
+    "task": "T2.3",
+    "name": "Governance structures report",
+    "description": "Documentation of network governance models",
+    "lead": "P1",
+    "type": "R",
+    "dissemination": "PU",
+    "month": 13,
+    "id": "D2.4"
+   },
+   {
+    "wp": "WP3",
+    "task": "T3.1",
+    "name": "Multilingual campaign materials",
+    "description": "Flyers, videos and online content in 3 languages",
+    "lead": "P1",
+    "type": "DEM",
+    "dissemination": "PU",
+    "month": 4,
+    "id": "D3.1"
+   },
+   {
+    "wp": "WP3",
+    "task": "T3.1",
+    "name": "Multilingual campaign materials",
+    "description": "Flyers, videos and online content in 3 languages",
+    "lead": "P1",
+    "type": "DEM",
+    "dissemination": "PU",
+    "month": 4,
+    "id": "D3.2"
+   },
+   {
+    "wp": "WP3",
+    "task": "T3.2",
+    "name": "Workshop package",
+    "description": "Materials and recordings of town-network workshops",
+    "lead": "P1",
+    "type": "DEM",
+    "dissemination": "PU",
+    "month": 11,
+    "id": "D3.3"
+   },
+   {
+    "wp": "WP3",
+    "task": "T3.3",
+    "name": "Impact evaluation report",
+    "description": "Analysis of citizen engagement and awareness",
+    "lead": "P2",
+    "type": "R",
+    "dissemination": "PU",
+    "month": 13,
+    "id": "D3.4"
+   },
+   {
+    "wp": "WP4",
+    "task": "T4.1",
+    "name": "Project website and social media",
+    "description": "Live website with news, resources and contacts",
+    "lead": "P1",
+    "type": "DEC",
+    "dissemination": "PU",
+    "month": 14,
+    "id": "D4.1"
+   },
+   {
+    "wp": "WP4",
+    "task": "T4.1",
+    "name": "Project website and social media",
+    "description": "Live website with news, resources and contacts",
+    "lead": "P1",
+    "type": "DEC",
+    "dissemination": "PU",
+    "month": 14,
+    "id": "D4.2"
+   },
+   {
+    "wp": "WP4",
+    "task": "T4.2",
+    "name": "Public dissemination event",
+    "description": "Conference presenting results to stakeholders",
+    "lead": "P2",
+    "type": "R",
+    "dissemination": "PU",
+    "month": 22,
+    "id": "D4.3"
+   },
+   {
+    "wp": "WP4",
+    "task": "T4.3",
+    "name": "Sustainability plan",
+    "description": "Long-term strategy for town networks after project",
+    "lead": "P1",
+    "type": "R",
+    "dissemination": "PU",
+    "month": 24,
+    "id": "D4.4"
+   },
+   {
+    "wp": "WP4",
+    "task": "T4.3",
+    "name": "Sustainability plan",
+    "description": "Long-term strategy for town networks after project",
+    "lead": "P1",
+    "type": "R",
+    "dissemination": "PU",
+    "month": 24,
+    "id": "D4.5"
+   }
+  ],
+  "milestones": [
+   {
+    "name": "Multilingual campaign materials ready",
+    "wps": [
+     "WP3"
+    ],
+    "month": 4,
+    "verification": "Campaign materials distributed to partners",
+    "id": "MS1"
+   },
+   {
+    "name": "Dissemination plan ready",
+    "wps": [
+     "WP1"
+    ],
+    "month": 6,
+    "verification": "Plan document circulated to partners",
+    "id": "MS2"
+   },
+   {
+    "name": "Partnerships signed",
+    "wps": [
+     "WP2"
+    ],
+    "month": 9,
+    "verification": "All partnership contracts collected",
+    "id": "MS3"
+   },
+   {
+    "name": "Partnerships signed",
+    "wps": [
+     "WP2"
+    ],
+    "month": 9,
+    "verification": "All partnership contracts collected",
+    "id": "MS4"
+   },
+   {
+    "name": "Workshops completed",
+    "wps": [
+     "WP3"
+    ],
+    "month": 11,
+    "verification": "Attendance sheets and recordings archived",
+    "id": "MS5"
+   },
+   {
+    "name": "Mid-project review",
+    "wps": [
+     "WP1",
+     "WP2",
+     "WP3"
+    ],
+    "month": 12,
+    "verification": "Mid-term report approved by consortium",
+    "id": "MS6"
+   },
+   {
+    "name": "Governance structures report ready",
+    "wps": [
+     "WP2"
+    ],
+    "month": 13,
+    "verification": "Documentation of network governance models approved",
+    "id": "MS7"
+   },
+   {
+    "name": "Website live",
+    "wps": [
+     "WP4"
+    ],
+    "month": 14,
+    "verification": "URL active and content uploaded",
+    "id": "MS8"
+   },
+   {
+    "name": "Website live",
+    "wps": [
+     "WP4"
+    ],
+    "month": 14,
+    "verification": "URL active and content uploaded",
+    "id": "MS9"
+   },
+   {
+    "name": "Final deliverables submitted",
+    "wps": [
+     "WP1",
+     "WP2",
+     "WP3",
+     "WP4"
+    ],
+    "month": 24,
+    "verification": "Final report and all outputs uploaded to repository",
+    "id": "MS10"
+   },
+   {
+    "name": "Sustainability plan submitted",
+    "wps": [
+     "WP4"
+    ],
+    "month": 24,
+    "verification": "Long-term strategy approved by consortium",
+    "id": "MS11"
+   }
+  ],
+  "risks": [
+   {
+    "risk": "Delay in partnership agreements",
+    "likelihood": "medium",
+    "severity": "high",
+    "wps": [
+     "WP2"
+    ],
+    "mitigation": "Early outreach and template contracts"
+   }
+  ],
+  "activities": [],
+  "budget": [],
+  "cov": {},
+  "targets": [
+   {
+    "what": "increase in citizen engagement (%)",
+    "n": 20,
+    "month": 12,
+    "task": "T3.3",
+    "id": "Q1"
+   },
+   {
+    "what": "citizens reached with awareness of EU citizenship rights",
+    "n": 5000,
+    "month": 12,
+    "task": "T3.2",
+    "id": "Q2"
+   },
+   {
+    "what": "functional town networks",
+    "n": 5,
+    "month": 12,
+    "task": "T2.3",
+    "id": "Q3"
+   }
+  ],
+  "licence": null,
+  "hosting": null,
+  "sustainability": {
+   "text": "The town networks will be institutionalised within municipal structures and supported by local NGOs; P1 provides ongoing coordination and maintains the open-access website.",
+   "who": [
+    "P1"
+   ]
+  },
+  "exceptions": []
+ },
+ "requirements": [
+  {
+   "id": "R1",
+   "kind": "outcome",
+   "text": "• Increased citizen engagement in society, including marginalised and under represented groups and groups at risk of discrimination, and ultimately more active citizen involvement in the democratic life of the Union; • Greater awareness of EU citizenship rights and improved implementation of those rights across Member States; • Better access to information for mobile EU citizens and their family …",
+   "label": "• Increased citizen engagement in society, including marginalised and under represented groups and groups at…"
+  }
+ ],
+ "callRules": {
+  "minApplicants": 4,
+  "minCountries": 2,
+  "applicantCountries": 4,
+  "minEU": 2,
+  "lumpSum": false,
+  "maxPerProject": null,
+  "currency": "EUR"
+ },
+ "sources": {
+  "profile": "Organisation name: Novosadski edukativni centar\nOrganisation type: NGO / association\nCountry of establishment: Serbia (RS)\nDescription: informal and non-formal education in civic activism, human-rights awareness, environmental protection and sustainable development."
+ },
+ "callText": {
+  "head": "Title: Networks of Towns\nProgramme: CERV",
+  "x": "Expected Impact: • Increased citizen engagement in society, including marginalised and under represented groups and groups at risk of discrimination, and ultimately more active citizen involvement in the democratic life of the Union; • Greater awareness of EU citizenship rights and improved implementation of those rights across Member States; • Better access to information for mobile EU citizens and their family members on their rights as EU citizens; • Increased participation of citizens and civil society organisations in local, national and European policymaking processes; • Improved awareness of the benefits of diversity and the tackling of hatred, discrimination, racism and..."
+ },
+ "call": {
+  "id": "CERV-2027-CITIZENS-TOWN-NT",
+  "title": "Networks of Towns",
+  "programme": "CERV",
+  "maxPerProject": null,
+  "currency": "EUR"
+ },
+ "sections": {
+  "f1_1": {
+   "title": "Background and general objectives",
+   "text": "Citizen engagement is a cornerstone of democratic resilience and social cohesion across the European Union.\nThe CENET project responds directly to the call’s objective of increasing citizen participation, particularly among marginalised and under-represented groups, and of raising awareness of EU citizenship rights. By establishing five functional town networks in at least two EU Member States within the first 12 months, CENET will create sustainable, locally embedded structures that empower citizens to take an active role in democratic life. The project’s focus on multilingual information campaigns, workshops, and partnership building aligns with R1’s emphasis on better access to information for mobile EU citizens and their families, and on the implementation of EU citizenship rights across Member States.\nThe project’s contribution to the call’s priorities is threefold. First, through WP2 (Networking and Partnership Building) and its tasks T2.1–T2.5, CENET will identify and engage municipalities and civil-society organisations (P2) in Serbia and at least one other EU country, thereby expanding the reach of EU citizenship education beyond national borders. Second, WP3 (Information Campaigns and Workshops) will design and disseminate multilingual campaign materials (T3.1, D3.1/D3.2) and conduct workshops (T3.2, D3.3) in each town network, directly addressing the call’s requirement for greater awareness of EU citizenship rights among 5 000 citizens by month 12. Third, WP4 (Communication, Dissemination and Exploitation) will maintain a live project website (T4.1, D4.1/D4.2) and organise two public dissemination events (T4.2, D4.3), ensuring that the knowledge generated is widely shared and that the networks are positioned for long-term sustainability (T4.3, D4.4/D4.5).\nTarget groups\nCitizens belonging to marginalised or under-represented groups (e.g., migrants, minorities, people with disabilities) – chosen because they are explicitly identified in the call as groups at risk of discrimination and whose engagement is essential for inclusive democracy.\nYouth and young adults (15-30 years) – selected to foster early civic participation and to leverage the organisation’s expertise in informal education for this demographic.\nLocal community leaders and civil-society organisations – targeted to build capacity for sustained network governance and to ensure that the town networks are embedded within existing local structures.\nMunicipal authorities – engaged to secure institutional support and to facilitate the integration of the networks into municipal decision-making processes.\nThese groups are addressed through specific tasks: T2.1 (identify and engage municipalities and CSOs), T3.1 (design multilingual materials), and T3.2 (run workshops in each town network). The selection of these groups is justified by the organisation’s mission to empower vulnerable populations and to promote human-rights awareness, as well as by the call’s focus on inclusive citizen engagement.\nProject objectives and deliverables\nO1: Increase citizen engagement in democratic activities by 20 % within 12 months (target: 20 % rise by M12, measured by participation in local meetings, elections, and civic events). This objective will be achieved through WP2 and WP3, with progress reported in D1.3 (mid-term project report, M12) and D4.3 (public dissemination event, M22).\nO2: Raise awareness of EU citizenship rights among 5 000 citizens in 12 months (target: 5 000 citizens reached by M12). WP3’s workshops and campaign materials (T3.1, T3.2) will deliver this outcome, with impact evaluation reported in D3.4 (impact evaluation report, M13).\nO3: Establish five functional town networks across at least two EU countries within 12 months (target: 5 networks by M12). WP2’s partnership agreements (T2.2, D2.1/D2.2) and governance structures (T2.3, D2.3/ D2.4) will deliver this outcome, with documentation presented in D2.3/D2.4 (governance structures report, M13).\nThe project’s timeline is anchored in the 24-month schedule (M1-M24). Key milestones include the completion of partnership agreements by M9 (D2.1/D2.2), the launch of multilingual campaign materials by M4 (D3.1/D3.2), the delivery of the mid-term report by M12 (D1.3), and the final sustainability plan by M24 (D4.4/D4.5). All tasks are led by the coordinator, Novosadski edukativni centar (P1), with the partner (P2) contributing to networking, governance, and dissemination activities.\nThe project’s budget shares reflect the distribution of effort: 18 % of the budget for WP1 (project management), 24 % for WP2 (networking), 35 % for WP3 (information campaigns), and 24 % for WP4 (communication and exploitation). Person-month allocations (64 total) are distributed as 40 PM to P1 and 24 PM to P2, ensuring that the coordinator’s extensive experience in informal education and the partner’s local authority expertise are fully leveraged.\nIn summary, CENET directly addresses the call’s scope by creating a trans-national network of towns that empowers marginalised citizens, raises EU citizenship awareness, and embeds democratic participation into local governance. The project’s structured approach, clear targets, and dedicated target groups ensure that the objectives will be met within the 24-month timeframe, providing a model for sustained citizen engagement across the EU.",
+   "at": 1798110000000,
+   "edited": false
+  },
+  "f1_2": {
+   "title": "Needs analysis and specific objectives",
+   "text": "The needs analysis for the Citizen Engagement Network (CENET) project reveals a gap in citizen participation and awareness of EU citizenship rights, particularly among marginalized groups.\nThe current level of citizen engagement in democratic activities is low, with limited participation in local meetings, elections, and civic events.\nThere is a lack of awareness about EU citizenship rights among citizens, especially in rural and marginalized communities.\nExisting town networks and civil society organizations face challenges in sustaining long-term engagement and impact due to limited resources and capacities.\nThe needs assessment was conducted through a review of existing research, studies, and previous projects that demonstrate the need for action in citizen engagement and awareness of EU citizenship rights.\nKey data points:\n20% increase in citizen engagement in democratic activities within the first 12 months (M12) is needed to address the current low participation levels.\n5,000 citizens need to be reached with information about EU citizenship rights within the first 12 months (M12).\nFive functional town networks need to be established across at least two EU countries within the first 12 months (M12).\nThese needs are specific to the target groups of the CENET project, including marginalized and underrepresented groups, and focus on their actual needs.\nThe data supporting the needs assessment includes:\nResearch on citizen engagement and participation in democratic activities.\nStudies on awareness of EU citizenship rights among citizens.\nPrevious projects that have demonstrated the effectiveness of town networks in increasing citizen engagement.\nThe needs assessment incorporates gender equality issues and non-discrimination considerations, identifying differences between and among women and men, girls and boys, in terms of their relative position in society and the distribution of resources, opportunities, constraints, and power.\nSpecific objectives of the CENET project:\nO1: Increase citizen engagement in democratic activities by 20% within 12 months.\nO2: Raise awareness of EU citizenship rights among 5,000 citizens in 12 months.\nO3: Establish five functional town networks across at least two EU countries within 12 months.\nThese objectives will be achieved through a range of activities, including workshops, information campaigns, and partnership building, and will be measured through specific indicators and targets.\nThe project will contribute to the call's outcomes, including increased citizen engagement in society, greater awareness of EU citizenship rights, and better access to information for mobile EU citizens.\nThe project’s sustainability plan will ensure the long-term impact of the town networks after the project, with P1 providing ongoing coordination and maintaining the open-access website.\nDeliverables and milestones:\nD1.1 Data Management Plan (M6)\nD1.2 First dissemination & exploitation plan (M6)\nD1.3 Mid-term project report (M12)\nD2.1 Signed partnership agreements (M9)\nD3.1 Multilingual campaign materials (M4)\nD4.1 Project website and social media (M14)\nD4.4 Sustainability plan (M24)\nTargets:\nQ1: 20% increase in citizen engagement by M12\nQ2: 5,000 citizens reached with awareness of EU citizenship rights by M12 Q3: 5 functional town networks established by M12",
+   "at": 1798110000000,
+   "edited": false
+  },
+  "f1_3": {
+   "title": "Complementarity with other actions and innovation — European added value",
+   "text": "Complementarity with other actions and innovation\nThe Citizen Engagement Network (CENET) project builds on the results of past activities carried out in the field of civic engagement, human rights awareness, and sustainable development. Our organisation, Novosadski edukativni centar, has extensive experience in informal and non-formal education, especially in civic activism, human-rights awareness, environmental protection, and sustainable development.\nThe project is innovative in its approach to creating a trans-national network of towns and civil-society organisations to boost citizen participation and EU-citizenship rights awareness, especially among marginalised groups. By combining workshops, information campaigns, and partnership building, CENET will reach 5,000 citizens, establish five town networks, and increase active democratic involvement by 20% within the first year.\nThe activities of CENET are complementary to other activities carried out by other organisations in the field of civic engagement, human rights, and sustainable development. The project will benefit from synergies with other EU projects, such as those focused on civic engagement, human rights, and sustainable development.\nEuropean dimension of the activities\nThe CENET project has a strong European dimension, with a trans-national approach that will involve municipalities and civil-society organisations from at least two EU countries. The project will take place in Serbia and at least one other EU country, which will be confirmed during the project preparation phase.\nThe countries that will benefit directly from the project are:\nSerbia (RS) (at least one other EU country to be confirmed)\nThe project will have an indirect impact on other EU countries through the sharing of best practices and the development of a sustainability plan for town networks.\nThe objectives of the project align with the EU's goals of promoting civic engagement, human rights, and sustainable development. The project will contribute to the achievement of the EU's objectives by:\nIncreasing citizen engagement in democratic activities by 20% within 12 months (Q1) Raising awareness of EU citizenship rights among 5,000 citizens in 12 months (Q2) Establishing five functional town networks across at least two EU countries within 12 months (Q3) The project will also complement or add benefits to the EU Member States' interventions in the area of gender equality and non-discrimination mainstreaming.\nSynergies with other EU projects\nThe CENET project will build on synergies with other EU projects in the field of civic engagement, human rights, and sustainable development. The project will:\nUse the results of previous projects in the field of civic engagement and human rights Collaborate with other organisations and networks working in the field of civic engagement and human rights Develop a sustainability plan for town networks that will ensure the long-term impact of the project The project will also ensure that its results are available and accessible to other EU projects and organisations working in the field of civic engagement, human rights, and sustainable development.\nExploitation and sustainability\nAfter the project, the town networks will be institutionalised within municipal structures and supported by local NGOs. Our organisation, Novosadski edukativni centar, will provide ongoing coordination and maintain the openaccess website.\nThe project's results will be exploited and sustained through:\nThe development of a sustainability plan for town networks (D4.4, D4.5) The establishment of a long-term strategy for town networks after the project The provision of ongoing coordination and support by Novosadski edukativni centar The project's results will also be disseminated and communicated to a wider audience through:\nThe project website and social media (D4.1, D4.2)\nPublic dissemination events (D4.3)\nThe development of multilingual campaign materials (D3.1, D3.2)\n2. Quality",
+   "at": 1798110000000,
+   "edited": false
+  },
+  "f2_1": {
+   "title": "Concept and methodology",
+   "text": "The Citizen Engagement Network (CENET) adopts an integrated, participatory methodology that combines network-building, co-creation of multilingual information resources, and continuous impact monitoring. This approach directly addresses Objective O1 (increase citizen engagement by 20 % within 12 months), Objective O2 (raise awareness of EU citizenship rights among 5 000 citizens in 12 months) and Objective O3 (establish five functional town networks across at least two EU countries within 12 months).\nThe methodology rests on three inter-linked instruments:\nParticipatory network governance – built through the activities of WP2 (Networking and Partnership Building).\nFrom month 1 to month 12, partner P2 will identify and engage municipalities, civil-society organisations and universities (T2.1, M1-M4). Negotiation and signing of partnership agreements (T2.2, M4-M8) and the co-design of governance structures (T2.3, M8-M12) create legally binding, co-managed town networks. This instrument ensures that local actors own the process, which is essential for the sustainability of citizen participation beyond the project lifetime.\nCo-creation of multilingual outreach and learning packages – delivered in WP3 (Information Campaigns and Workshops). Design of campaign materials in three languages (T3.1, M1-M3) is carried out by Novosadski edukativni centar (P1) using a participatory design workshop with target-group representatives (youth, migrants, people with disabilities). The resulting flyers, videos and online content are then deployed in a series of workshops and seminars organised in each town network (T3.2, M4-M10) with the active involvement of partner P2, who provides local venues and facilitators.\nIterative impact evaluation and adaptive management – embedded in WP1 (Project Management and Coordination) and WP3 (T3.3, M11-M12). A Data Management Plan (D1.1, M6) defines data collection, storage and sharing protocols in compliance with GDPR. The impact evaluation report (D3.4, M13) analyses quantitative indicators (participation rates, awareness questionnaire scores) and qualitative feedback, feeding directly into the mid-term report (D1.3, M12) and the sustainability plan (D4.4, M24). This feedback loop allows the consortium to adjust outreach tactics, workshop formats or governance rules in real time, maximising the likelihood of reaching the 20 % engagement increase and the 5 000-citizen awareness target.\nSuitability of the methodology\nThe participatory network governance instrument aligns with the call’s focus on “marginalised and underrepresented groups” by guaranteeing that each town network is co-led by local municipalities and civil-society organisations, thereby reducing power asymmetries. The co-creation of multilingual materials directly tackles language barriers that often prevent migrants and minority groups from accessing EU-citizenship information. By involving P2 in the delivery of workshops (T3.2) the methodology leverages local knowledge of cultural sensitivities and ensures that the content is context-relevant.\nThe iterative evaluation framework satisfies the call’s requirement for measurable outcomes (R1) and provides the evidence base needed to demonstrate a 20 % rise in citizen participation (target Q1) and the reach of 5 000 citizens (target Q2). The use of a dedicated Data Management Plan (D1.1) and the open-access publication of code and data (licence to be confirmed) guarantee transparency and reproducibility, reinforcing the credibility of the results for policy makers and other towns wishing to replicate the model.\nEthical and safety considerations\nAll activities are designed to protect participants from any form of harm.\nInformed consent and data protection – Prior to any workshop or survey, participants receive a clear information sheet in their preferred language and sign a consent form. Personal data are processed only under the GDPR-compliant procedures defined in D1.1, stored on secure servers hosted by P1, and anonymised before analysis.\nInclusivity and non-discrimination – The multilingual design of campaign materials (T3.1) and the selection of workshop venues (T3.2) are deliberately inclusive, ensuring physical accessibility for people with disabilities and scheduling that accommodates caregivers and shift workers.\nRisk monitoring – Financial and risk monitoring (T1.2, M1-M24) includes a specific risk register for ethical issues, reviewed quarterly in the project coordination meetings (WP1). Any emerging concerns, such as potential intimidation of participants in politically sensitive contexts, trigger immediate mitigation actions (e.g., anonymised feedback channels, relocation of events).\nSafeguarding vulnerable groups – Partner P2, as a municipal authority, will provide local safeguarding officers to be present at all workshops. Training on child protection and anti-discrimination will be delivered to all facilitators before the first workshop (T3.2).\nBy embedding these ethical safeguards into the core methodology, CENET ensures that the target groups are never subjected to harm, while creating a trustworthy environment that encourages active democratic participation.\nExpected outcomes and deliverables\nThe methodology will generate the following concrete outputs, each linked to a specific work package and milestone:\nD1.1 Data Management Plan (M6) – establishes ethical data handling.\nD1.2 First dissemination & exploitation plan (M6) – outlines how results will be shared.\nD1.3 Mid-term project report (M12) – documents progress against Q1-Q3.\nD2.1 and D2.2 Signed partnership agreements (M9) – formalise the five town networks.\nD2.3 and D2.4 Governance structures report (M13) – detail the co-governance models.\nD3.1 and D3.2 Multilingual campaign materials (M4) – ready for deployment.\nD3.3 Workshop package (M11) – includes all teaching resources and recordings.\nD3.4 Impact evaluation report (M13) – provides evidence of the 20 % engagement increase and the 5 000citizen awareness reach.\nD4.1 and D4.2 Project website and social media (M14) – open-access platform for resources and networking.\nD4.3 Public dissemination event (M22) – showcases results to stakeholders.\nD4.4 and D4.5 Sustainability plan (M24) – ensures the institutionalisation of the town networks after the project.\nThrough this carefully structured methodology, CENET will achieve the defined objectives, deliver high-quality, ethically sound outputs, and create a replicable model for citizen engagement across European towns.",
+   "at": 1798110000000,
+   "edited": false
+  },
+  "f2_2": {
+   "title": "Consortium set-up",
+   "text": "The consortium is composed of two organisations: Novosadski edukativni centar (P1) and a partner to be confirmed (P2). P1, based in Novi Sad, Serbia, is the applicant and coordinator of the project. P2 will be a municipality, local authority, civil-society organisation or university, whose identity, country, staff and facilities are to be confirmed before submission. The partnership is designed to combine P1’s expertise in informal education, civic activism, human-rights awareness and sustainability with P2’s local governance and community reach.\nConsortium cooperation and division of roles\nP1 Novosadski edukativni centar: coordinator, overall project management, financial management, design and delivery of information campaigns, workshops, and multilingual materials, maintenance of the project website and social media, development of sustainability plans, and production of all deliverables. P1 leads WP1, WP3, WP4 and the associated tasks (T1.1, T1.2, T2.2, T2.3, T2.4, T2.5, T3.1, T3.2, T3.4, T4.1, T4.3, T4.4, T4.5). P1 contributes 40 person-months, 18 % of the budget, and 23 person-months in WP1, 11 in WP3, and 12 in WP4.\nP2 partner: responsible for networking and partnership building, identification and engagement of municipalities and CSOs, and the establishment of governance structures for each town network. P2 leads WP2 and the tasks T2.1, T3.3, T4.2. P2 contributes 24 person-months, 24 % of the budget, and 18 person-months in WP2, 3 in WP3, and 4 in WP4.\nThe division of tasks ensures that P1’s strengths in project coordination, content creation, and digital communication are complemented by P2’s local knowledge, administrative capacity, and ability to mobilise municipal and civil-society actors. Together they cover all aspects of the project: management, networking, content development, dissemination, and sustainability.\nParticipants and their collaboration\nNovosadski edukativni centar (P1) brings a team of five staff members with proven experience in informal and non-formal education, civic activism, human-rights training, and sustainability. P1’s staff will design campaign materials, run workshops, and manage the project’s financial and data aspects. P1 will also host the openaccess website and maintain social media channels, ensuring continuous engagement with citizens and stakeholders.\nPartner (P2) will provide local administrative support, access to municipal structures, and a network of local NGOs and universities. P2’s staff will identify potential town partners, negotiate and sign partnership agreements, and help establish governance structures for each network. P2 will also organise two public dissemination events (T4.2) and contribute to the impact evaluation (T3.3).\nThe collaboration is structured around the work packages: P1 will coordinate all activities, while P2 will focus on local engagement and partnership building. Regular joint meetings will be held every month during M1-M12 and every quarter during M13-M24 to monitor progress, share results, and adjust actions. The coordination meetings will be documented in the mid-term report (D1.3) and the final report (D1.4).\nContribution of each participant\nP1:\nProvides overall project coordination (WP1, T1.1), financial management (WP1, T1.2), and risk monitoring.\nDesigns multilingual campaign materials (WP3, T3.1), runs workshops and seminars (WP3, T3.2), and collects feedback (WP3, T3.3).\nMaintains the project website and social media (WP4, T4.1), organises public dissemination events (WP4, T4.2), and develops sustainability plans (WP4, T4.3).\nProduces all deliverables: D1.1, D1.2, D1.3, D1.4, D2.1, D2.2, D2.3, D2.4, D3.1, D3.2, D3.3, D3.4, D4.1, D4.2, D4.3, D4.4, D4.5.\nSupplies 40 person-months, 18 % of the budget, and the necessary infrastructure (office, IT, communication tools).\nP2:\nIdentifies and engages municipalities and CSOs (WP2, T2.1), negotiates and signs partnership agreements (WP2, T2.2), and establishes governance structures for each network (WP2, T2.3).\nContributes to the design of campaign materials (WP3, T3.1) and runs workshops in each town network (WP3, T3.2).\nCollects feedback and evaluates impact (WP3, T3.3).\nOrganises two public dissemination events (WP4, T4.2).\nSupplies 24 person-months, 24 % of the budget, and local facilities (meeting rooms, access to municipal data).\nBoth participants have a valid role and adequate resources to fulfil their responsibilities. P1’s coordination capacity and expertise in civic education complement P2’s local reach and administrative support, creating a synergistic partnership that will enable the project to meet its objectives of increasing citizen engagement, raising awareness of EU citizenship rights, and establishing functional town networks.",
+   "at": 1798110000000,
+   "edited": false
+  },
+  "f2_3": {
+   "title": "Project teams, staff and experts",
+   "text": "Project teams and staff\nThe project team for the Citizen Engagement Network (CENET) project will consist of staff from Novosadski edukativni centar (P1) and the yet-to-be-confirmed partner organisation (P2).\nProject Manager: 1 person (Novosadski edukativni centar, 12 person-months) Senior experts/advisors/researchers: 2 persons (Novosadski edukativni centar, 8 person-months; P2, 4 personmonths) Junior experts/advisors/researchers: 2 persons (Novosadski edukativni centar, 6 person-months; P2, 4 personmonths) Technical personnel: 1 person (Novosadski edukativni centar, 4 person-months) Administrative personnel: 1 person (Novosadski edukativni centar, 4 person-months) The project team will work together to implement the project as follows:\nThe Project Manager will oversee the overall project coordination and reporting (T1.1) and financial management and risk monitoring (T1.2).\nSenior experts/advisors/researchers will lead tasks such as designing multilingual campaign materials (T3.1), running workshops and seminars in each town network (T3.2), and collecting feedback and evaluating impact (T3.3).\nJunior experts/advisors/researchers will support tasks such as identifying and engaging municipalities and CSOs (T2.1), negotiating and signing partnership agreements (T2.2), and establishing governance structures for each network (T2.3).\nTechnical personnel will be responsible for maintaining the project website and social media (T4.1).\nAdministrative personnel will provide administrative support for the project.\nCVs of key staff members are available upon request.\nThe project team ensures a gender-balanced representation.\nOutside resources\nTo implement the project, we will rely on the expertise and resources of our partner organisation (P2), which will contribute 24 person-months to the project. We will also subcontract specific tasks, such as the organisation of public dissemination events (T4.2), to external experts.\nWe will ensure that subcontractors are aware of gender mainstreaming and non-discrimination mainstreaming.\nThe following table outlines the outside resources we will use:\nPartner organisation (P2): 24 person-months\nSubcontractors: to be confirmed\nWe will also establish partnerships with municipalities and CSOs to establish five functional town networks across at least two EU countries within 12 months (O3).\nThe partners will be involved in the project as follows:\nP1 (Novosadski edukativni centar) will lead WP1, WP3, and WP4, and will contribute 40 person-months to the project.\nP2 (partner to be confirmed) will lead WP2 and will contribute 24 person-months to the project.",
+   "at": 1798110000000,
+   "edited": false
+  },
+  "f2_4": {
+   "title": "Consortium management and decision-making",
+   "text": "The consortium is composed of two participants: Novosadski edukativni centar (P1, Serbia) acting as coordinator and a partner to be confirmed (P2) representing municipalities, local authorities, civil-society organisations and universities. The management structure follows the work-package (WP) allocation defined in the project plan.\nSteering Committee – The Steering Committee gathers the project coordinator (P1) and the partner lead (P2). It meets quarterly (every three months) via video conference and annually in person to review progress against the overall objectives (O1-O3) and to approve any major amendments to the work plan. Decisions are taken by consensus; if consensus cannot be reached, the coordinator has a casting vote.\nWP Leaders and Teams – Each WP has a designated leader who is responsible for day-to-day management, deliverable production and reporting:\nWP1 (Project Management and Coordination) – lead P1, covering tasks T1.1 and T1.2 from M1 to M24.\nWP2 (Networking and Partnership Building) – lead P2, covering tasks T2.1-T2.5 from M1 to M12.\nWP3 (Information Campaigns and Workshops) – lead P1, covering tasks T3.1-T3.4 from M1 to M12.\nWP4 (Communication, Dissemination and Exploitation) – lead P1, covering tasks T4.1-T4.5 from M13 to M24.\nWP leaders submit a monthly progress summary to the coordinator, who consolidates these into the monthly internal report and the quarterly Steering Committee briefing.\nDecision-making mechanisms – Operational decisions (e.g., allocation of person-months, scheduling of workshops, selection of campaign materials) are taken by the WP leader in consultation with the partner(s) involved in the same WP. Strategic decisions (e.g., changes to budget shares, re-allocation of tasks, amendment of deliverable dates) require approval by the Steering Committee. All decisions are recorded in the minutes of the relevant meeting and stored in the project’s data management system (see D1.1).\nCommunication – Regular communication is ensured through:\nA shared online workspace (project-wide document repository and instant-messaging channel) accessible to all partners from M1.\nMonthly virtual coordination meetings chaired by the coordinator (P1) to discuss progress, risks and upcoming activities.\nQuarterly Steering Committee meetings (video conference) for strategic review.\nA bi-monthly newsletter circulated to all partners summarising achievements, upcoming deadlines and any issues.\nThe project website (maintained under T4.1, D4.1) which publishes public updates, deliverables and contact information for external stakeholders.\nPlanning and control – The coordinator prepares a detailed Gantt chart linking each task (T1.1-T4.5) to its deliverable (D1.1-D4.5) and milestone (M6, M9, M12, M13, M14, M22, M24). This schedule is reviewed at each monthly meeting and adjusted if necessary, with any changes submitted to the Steering Committee for approval. Financial control follows the procedures set out in T1.2, with the coordinator producing the financial management report D1.4 at M12 and a final audit at project end. Risk monitoring is embedded in WP1;\nidentified risks are logged, assessed and mitigated through corrective actions agreed by the Steering Committee.\nReporting – The coordinator is responsible for the periodic reports required by the EU:\nMid-term project report D1.3 (M12) covering the first twelve months.\nFinal project report (to be prepared after M24, not listed among deliverables but required by the grant).\nFinancial management report D1.4 (M12) and the final financial statement at project close.\nAll reports are drafted by the coordinator, reviewed by the WP leaders, and approved by the Steering Committee before submission.\nSustainability and hand-over – After M24, the sustainability plan D4.4 will outline the institutionalisation of the five town networks within municipal structures and the role of P1 in maintaining the open-access website. The plan will be developed jointly by P1 and P2, ensuring that the governance structures established in WP2 (D2.3/ D2.4) are transferred to local stakeholders.",
+   "at": 1798110000000,
+   "edited": false
+  },
+  "f2_5": {
+   "title": "Project management, quality assurance and monitoring and evaluation strategy",
+   "text": "Project management is organised around WP1, led by Novosadski edukativni centar (P1). P1 will coordinate all work packages, maintain the project file, and produce the monthly coordination report (T1.1) and the financial management report (T1.2). The project will use a Gantt-chart based on the plan timeline (M1-M24) and a shared online project management tool (e.g., Trello or MS Project) to track task progress, deliverable status and personmonth allocation. Each task will have a dedicated owner, a deadline, and a quality check point. The project will hold a monthly virtual steering-committee meeting (P1 chair, P2 co-chair) to review progress, resolve risks and update the risk register. The risk register will be updated after each meeting and will include mitigation actions and responsible persons.\nQuality assurance will be ensured through a set of internal and external reviews. Internal reviews will be carried out by the project coordinator (P1) and the partner (P2) at the end of each work package. External reviews will be requested for the final deliverables D3.4 (impact evaluation report) and D4.4 (sustainability plan) by an independent evaluator with expertise in civic engagement and gender equality. All deliverables will be checked against the quality criteria defined in the Data Management Plan (D1.1) and the dissemination plan (D1.2). The project will use a checklist for each deliverable that includes completeness, accuracy, relevance, and accessibility.\nAny deviation will be documented in the quality audit log and corrective actions will be assigned to the responsible person.\nMonitoring and control will rely on the following mechanisms:\nMonthly coordination reports (T1.1): include progress on tasks, budget consumption, risk updates, and upcoming milestones.\nFinancial management reports (T1.2): audit of expenditures, comparison with the budget, and forecast of remaining costs.\nDeliverable status dashboard: a real-time dashboard will display the completion status of each deliverable (D1.1–D4.5) and highlight any delays.\nMid-term project report (D3.3): will be produced at M12 and will contain a detailed assessment of the first year’s achievements against the objectives.\nFinal project report (to be confirmed): will be produced at M24 and will summarise the overall impact, lessons learned and sustainability strategy.\nEvaluation methods and indicators\nThe evaluation will be carried out in two phases: a formative evaluation during the first 12 months and a summative evaluation at the end of the project. Both phases will use mixed methods (quantitative surveys, qualitative interviews, focus groups) and will be gender-responsive.\nObjective 1 – Increase citizen engagement (O1)\nIndicator\nUnit of measurement\nBaseline (to be\nTarget (M12)\nGender disaggregation\n20 %\nMale, female, non- confirmed)\nPercentage increase in\n% (to be confirmed) participation in local binary meetings, elections and civic events Number of new persons (to be confirmed) (to be confirmed) participants in town Male, female, nonbinary network meetings Data will be collected through attendance registers at each town network meeting and through a short online survey distributed after each event. The survey will ask respondents to indicate their gender identity, age, and whether they are a member of a marginalised group. The gender-disaggregated data will be analysed to detect any differential impact on women and other under-represented groups.\nObjective 2 – Raise awareness of EU citizenship rights (O2)\nIndicator\nUnit of measurement\nBaseline (to be\nTarget (M12)\nGender disaggregation\n5 000\nMale, female, non- confirmed)\nNumber of citizens persons (to be confirmed) reached through binary campaigns and workshops % of participants who % (to be confirmed) (to be confirmed) can correctly identify at Male, female, nonbinary least three EU citizenship rights The impact evaluation report (D3.4) will analyse pre- and post-campaign knowledge levels using a validated questionnaire. The questionnaire will be translated into the three campaign languages and will include a gender question. The analysis will compare the knowledge gains across gender groups.\nObjective 3 – Establish town networks (O3)\nIndicator\nUnit of measurement\nBaseline (to be\nTarget (M12)\nGender disaggregation confirmed)\nNumber of town networks\n0\n5\nN/A\n% (to be confirmed) (to be confirmed)\nWomen, minorities, networks with signed partnership agreements\n% of network members who are women or migrants, elderly belong to a marginalised group The governance structures report (D2.3) will include a demographic profile of network members. The report will be used to assess whether the networks are inclusive and whether women and other marginalised groups are represented in decision-making roles.\nGender equality and non-discrimination considerations\nAll data collection instruments will include a gender question and a question on disability status to ensure that the project monitors inclusion of women, men, non-binary persons, people with disabilities, migrants, and other vulnerable groups. The project will:\nUse gender-balanced speaker line-ups for all workshops and public events.\nProvide accessible venues and materials (e.g., large print, audio versions, sign language interpretation).\nOffer childcare during workshops to increase participation of mothers and caregivers.\nAnalyse gender gaps in participation and awareness and publish the findings in the impact evaluation report (D3.4).\nThe sustainability plan (D4.4) will include specific actions to institutionalise gender equality in the town networks, such as gender-balanced steering committees and gender-responsive budgeting.\nMonitoring and evaluation schedule\nMonth\nActivity\nResponsible\nDeliverable\nM3\nDesign of campaign materials\nP1\nD3.1\nP1, P2\nD3.3 (T3.1)\nM4\nLaunch of first campaign and first workshop\nM6\nData Management Plan (D1.1)\nP1\nD1.1\nM9\nSigned partnership\nP1\nD2.1, D2.2\nP1\nD3.3, D1.4\nP1\nD2.3 agreements (D2.1, D2.2)\nM12\nMid-term report (D3.3) and financial report (D1.4)\nM13\nGovernance structures report (D2.3)\nM14\nProject website live (D4.1)\nP1\nD4.1\nM18\nFirst public dissemination\nP2\nD4.3\nP2\nD4.3\nP1\nD4.4 event (D4.3)\nM22\nSecond public dissemination event (D4.3)\nM24\nFinal sustainability plan (D4.4)\nAll monitoring data will be stored in a secure shared drive with access rights defined in the Data Management Plan. The project will conduct a quarterly data quality audit to ensure completeness and accuracy of the genderdisaggregated data.\nImpact assessment\nThe impact assessment will be carried out by an external evaluator at M24. The evaluator will use the baseline data (to be confirmed) and the end-line data collected through the surveys and attendance registers to calculate the percentage change in citizen engagement, awareness of EU rights, and network participation. The evaluator will also analyse gender gaps and produce a gender-impact report that will be disseminated through the project website and at the final public event.\nSustainability and exploitation\nThe sustainability plan (D4.4) will outline how the town networks will be institutionalised within municipal structures and supported by local NGOs. It will include a gender-inclusive governance model, a budget for ongoing activities, and a plan for continuous training of network members. The plan will also describe how the open-access website will be maintained after the project and how the campaign materials will be updated and reused by other municipalities.\nThe dissemination plan (D1.2) will target policymakers, municipal officials, civil-society organisations, and the general public. It will use the project website, social media, newsletters, and the two public dissemination events (D4.3) to share results and best practices. All outputs will be made available in the three campaign languages and will be freely downloadable to maximise reach and impact.\n---",
+   "at": 1798110000000,
+   "edited": false
+  },
+  "f2_6": {
+   "title": "Cost effectiveness and financial management",
+   "text": "The Citizen Engagement Network (CENET) project is designed to achieve its objectives in a cost-effective manner.\nThe project involves two participants: Novosadski edukativni centar (P1) from Serbia, and a yet-to-be-confirmed partner (P2).\nThe project has a total effort of 64 person-months, with P1 contributing 40 person-months and P2 contributing 24 person-months.\nTo ensure cost-effectiveness, the project has the following measures:\nStaff profiles are adapted to the tasks to be performed. For instance, P1, with its extensive expertise in informal and non-formal education, civic activism, human-rights awareness, and environmental protection, is well-suited to lead WP1, WP3, and WP4.\nSubcontracting costs are estimated based on recent offers. Although specific subcontracting costs are not detailed, the project’s budget allocation reflects efficient resource utilization.\nCost categories and financial management\nStaff costs\nP1 contributes 40 person-months, with a significant portion dedicated to project management (WP1), information campaigns and workshops (WP3), and communication, dissemination, and exploitation (WP4).\nP2 contributes 24 person-months, primarily focused on networking and partnership building (WP2) and information campaigns and workshops (WP3).\nBudget allocation\nWP1 (Project Management and Coordination): 18% of the budget, led by P1 with 23 person-months.\nWP2 (Networking and Partnership Building): 24% of the budget, led by P2 with 18 person-months.\nWP3 (Information Campaigns and Workshops): 35% of the budget, led by P1 with 11 person-months.\nWP4 (Communication, Dissemination, and Exploitation): 24% of the budget, led by P1 with 12 person-months.\nFinancial management\nFinancial management and risk monitoring are led by P1 under T1.2, with 8 person-months allocated.\nA detailed financial management report (D1.4) will be submitted by M12, providing an audit and financial statements for the first year.\nAllocation and management of financial resources\nFinancial resources will be allocated based on the distribution and implementation of tasks across work packages. The project’s financial management plan ensures transparent and efficient use of resources, with regular monitoring and reporting.\nBy adopting these measures, the CENET project aims to achieve its objectives in the most cost-effective way, ensuring that financial resources are used efficiently to support the project’s goals.",
+   "at": 1798110000000,
+   "edited": false
+  },
+  "f2_7": {
+   "title": "Risk management",
+   "text": "Critical risks and risk management strategy\nThe Citizen Engagement Network (CENET) project aims to boost citizen participation and EU-citizenship rights awareness among marginalised groups. As with any project, there are risks and uncertainties that could impact its successful implementation. Below, we outline the critical risks, their potential impact and likelihood, and our proposed risk-mitigation measures.\nRisk 1: Delayed partnership agreements (T2.2, WP2)\nDescription: Delays in negotiating and signing partnership agreements with municipalities and civil society organisations could hinder the establishment of town networks.\nImpact: Medium\nLikelihood: Medium\nMitigation measures: Regular communication with potential partners, flexible negotiation timelines, and parallel processing of agreements to ensure timely completion.\nRisk 2: Insufficient citizen engagement (T3.2, WP3)\nDescription: The project may struggle to engage 5,000 citizens in information campaigns and workshops, especially if target groups are hard to reach.\nImpact: High\nLikelihood: Medium\nMitigation measures: Tailored marketing strategies, collaboration with local community leaders, and flexible workshop scheduling to accommodate different groups.\nRisk 3: Challenges in establishing governance structures (T2.3, WP2)\nDescription: Difficulty in establishing effective governance structures for each town network could impede project progress and sustainability.\nImpact: High\nLikelihood: Medium\nMitigation measures: Capacity-building for local partners, clear guidelines for governance structures, and iterative feedback loops to address challenges.\nRisk 4: Limited accessibility for marginalised groups (WP3)\nDescription: The project might inadvertently exclude marginalised groups due to accessibility barriers or lack of targeted outreach.\nImpact: High\nLikelihood: Medium\nMitigation measures: Inclusive design of campaign materials and workshops, targeted outreach to marginalised groups, and provision of accessible formats.\nRisk 5: Financial management and reporting challenges (T1.2, WP1)\nDescription: Inadequate financial management could lead to budget misallocations or difficulties in reporting.\nImpact: High\nLikelihood: Low\nMitigation measures: Regular financial monitoring, training for staff on financial management, and engagement of external financial expertise if needed.\nRisk 6: Sustainability of town networks after the project (WP4)\nDescription: Ensuring the long-term sustainability of town networks beyond the project duration could be challenging.\nImpact: High\nLikelihood: Medium\nMitigation measures: Development of a comprehensive sustainability plan, engagement of local stakeholders in network maintenance, and exploration of funding opportunities.\nRisk 7: Coordination and communication issues among partners (WP1, WP2) Description: Poor coordination and communication between partners could lead to delays or misunderstandings.\nImpact: Medium\nLikelihood: Medium\nMitigation measures: Regular partner meetings, clear communication channels, and project management tools for tracking progress.\nEach of these risks has been assessed for its potential impact and likelihood, and specific mitigation measures have been proposed to address them. By proactively managing these risks, we aim to ensure the successful implementation of the CENET project and its objectives.\n3. Impact",
+   "at": 1798110000000,
+   "edited": false
+  },
+  "f3_1": {
+   "title": "Impact and ambition",
+   "text": "Short-term effects (months 1-12)\nBy month 12 the project will have reached 5 000 citizens (target Q2) through the multilingual campaign materials (D3.1, D3.2) and the workshop package (D3.3). This will raise awareness of EU citizenship rights among a diverse audience that includes youth, women, migrants, people with disabilities and rural residents.\nThe citizen engagement indicator will show a 20 % increase (target Q1) in participation in local meetings, elections and civic events, measured through the impact evaluation report (D3.4) produced by the partner (P2) at month 13.\nFive functional town networks will be established (target Q3) by month 12, documented in the signed partnership agreements (D2.1, D2.2) and the governance structures report (D2.3, D2.4). These networks will bring together municipalities, civil-society organisations and universities from at least two EU countries, creating new channels for citizen dialogue.\nThe short-term results will directly benefit the identified target groups – children, youth, adults, teachers, youthworkers, people with fewer opportunities, women, minorities, migrants, the elderly, the unemployed and artists – by providing them with accessible information (flyers, videos and online content in three languages) and participatory spaces (workshops, town-network meetings). The gap between marginalised groups and mainstream civic participation will be reduced through tailored outreach and the inclusion of gender-balanced and disability-sensitive materials.\nMedium-term effects (months 13-24)\nThe project website and social media platform (D4.1, D4.2) will be live from month 14, offering continuous access to resources, best-practice guides and contact points for all network members. This digital hub will sustain the flow of information beyond the project’s life, supporting ongoing citizen engagement.\nTwo public dissemination events (D4.3) organised between months 18-22 will showcase results to local authorities, NGOs and policy makers, fostering policy uptake and encouraging replication of the town-network model in other regions.\nThe sustainability plan (D4.4, D4.5) completed by month 24 will outline concrete mechanisms for institutionalising the networks within municipal structures and local NGOs, ensuring that the 20 % increase in democratic participation is maintained and can be built upon.\nDuring the medium term, the target groups will experience a more stable environment for civic action: women and men, boys and girls, and people with disabilities will have equal opportunities to join network governance bodies, as the governance structures report (D2.3, D2.4) will embed gender-balanced representation and nondiscrimination clauses. This will further narrow the participation gap identified in the call (R1).\nLong-term effects (post-project)\nAfter month 24 the five town networks will be fully institutionalised, with P1 (Novosadski edukativni centar) providing ongoing coordination and maintaining the open-access website. The networks will continue to organise local citizen forums, monitor EU-citizenship rights implementation and feed lessons learned into national and EU-level policy dialogues.\nThe lasting impact will be a measurable, sustained increase in active democratic involvement across the participating towns, contributing to the broader CERV objective of stronger citizen engagement and better access to information for mobile EU citizens.\nBy embedding gender equality and non-discrimination mainstreaming into the network governance, the project will create a replicable model that other municipalities can adopt, leading to systemic change in how local authorities engage with diverse communities.\nContribution of activities to gap reduction\nWP2 (Networking and Partnership Building) – tasks T2.1-T2.5 (months 1-12) will identify and engage municipalities and CSOs, negotiate partnership agreements (D2.1, D2.2) and establish governance structures (D2.3, D2.4). This creates formal links between under-represented groups and decision-makers, directly addressing the lack of inclusive participation.\nWP3 (Information Campaigns and Workshops) – tasks T3.1-T3.4 (months 1-12) produce multilingual campaign materials (D3.1, D3.2) and deliver workshops (D3.3) that are specifically designed for women, migrants, people with disabilities and rural citizens, ensuring that information barriers are removed.\nWP4 (Communication, Dissemination and Exploitation) – tasks T4.1-T4.5 (months 13-24) maintain the digital platform, organise dissemination events (D4.3) and develop the sustainability plan (D4.4, D4.5), guaranteeing that the inclusive structures remain functional and visible beyond the project timeline.\nGender equality and non-discrimination mainstreaming\nAll deliverables that involve public communication (D3.1, D3.2, D4.1, D4.2) will be produced in three languages and will include gender-balanced imagery and accessibility features (e.g., subtitles, easy-read formats). The governance structures report (D2.3, D2.4) will contain a gender balance matrix and a disability inclusion checklist, ensuring that each town network’s decision-making body reflects the diversity of its citizenry. The impact evaluation report (D3.4) will disaggregate results by gender, age and disability status, allowing the consortium to monitor differentiated outcomes and adjust activities accordingly.\nInnovation and ambition\nCENET introduces a novel trans-national town-network model that combines physical workshops with a permanent digital hub, a combination not previously tested in the participating regions. The ambition is to move beyond isolated civic-education events (status quo) to a self-sustaining ecosystem where municipalities, NGOs and universities co-create citizen participation mechanisms. By delivering a fully operational network within 12 months and a sustainability framework for the following year, the project aims to set a new standard for crossborder civic engagement that can be scaled to other EU territories.",
+   "at": 1798110000000,
+   "edited": false
+  },
+  "f3_2": {
+   "title": "Communication, dissemination and visibility",
+   "text": "Communication, dissemination and visibility of funding\nThe Communication, Dissemination and Exploitation work package (WP4) is led by Novosadski edukativni centar (P1) and runs from M13 to M24. It is designed to maximise the reach and impact of the project results, to ensure visibility of EU funding and to promote gender equality and non-discrimination. The activities are structured around the deliverables D4.1–D4.5 and the tasks T4.1–T4.5.\nTarget audiences and dissemination channels\nCitizens (5 000 target) – reached through multilingual campaign materials (D3.1/D3.2) and workshops (D3.3).\nThe materials will be distributed in print and digital formats (flyers, short videos, infographics) in Serbian, English and German. The website (D4.1/D4.2) will host downloadable resources and a FAQ section.\nLocal authorities and municipal staff – engaged via signed partnership agreements (D2.1/D2.2) and governance structure reports (D2.3/D2.4). A dedicated section on the website will provide templates for local policy integration.\nCivil-society organisations and NGOs – invited to the two public dissemination events (D4.3) scheduled for M18 and M22. The events will be held in Novi Sad and in a partner municipality, with live streaming for remote participants.\nPolicymakers and EU institutions – briefings will be organised during the dissemination events and through a dedicated policy brief (to be confirmed) that summarises the impact evaluation (D3.4).\nGeneral public and media – the website will feature a news blog, press releases, and a media kit. Press releases will be distributed through the local press and the EU’s European Commission news portal.\nThe choice of channels is justified by the need to reach both digitally-savvy youth and older citizens who prefer physical materials. The website and social media will be optimised for accessibility (WCAG 2.1 AA compliance) to ensure inclusivity for persons with disabilities.\nVisibility of EU funding\nAll communication materials will prominently display the EU logo and the project title “Citizen Engagement Network (CENET)”. The website will host a dedicated “EU Funding” page that explains the role of the European Union in supporting the project. During the public events, a banner with the EU logo will be displayed, and a short speech by the project coordinator will acknowledge EU support. The project will also submit a final report to the European Commission that includes a section on visibility and outreach.\nGender equality and non-discrimination\nAll communication content will use gender-inclusive language and positive visual representations. The campaign videos and flyers will feature women, men, people with disabilities, migrants, and older adults in active, empowered roles. The design brief for the campaign materials (T3.1) explicitly requires that no stereotypical imagery is used. The website will include a “Diversity & Inclusion” page that outlines the project’s commitment to equality. The dissemination events will have a diversity statement in the agenda and will provide sign language interpretation and closed captioning.\nAccessibility\nThe project website (D4.1/D4.2) will be developed using responsive design and will meet WCAG 2.1 AA standards.\nAll downloadable PDFs will be tagged for screen readers. The public events will be held in venues with wheelchair access, and materials will be available in Braille and large print upon request. The project will also provide a short audio guide for visually impaired participants.\nMonitoring and evaluation of communication activities\nThe impact evaluation report (D3.4) will include a communication audit that measures reach (number of website visits, social media impressions, event attendance) and engagement (downloads, feedback forms). These metrics will be compared against the target of 5 000 citizens reached by M12. The sustainability plan (D4.4/D4.5) will outline how the communication strategy will be maintained after M24, ensuring long-term visibility of EU funding and continued promotion of gender equality and non-discrimination.\nSummary of key milestones and outputs\nM13–M14 – Launch of the project website and social media channels (D4.1/D4.2).\nM18–M22 – Two public dissemination events (D4.3), including live streaming and a press kit.\nM20–M24 – Development and publication of the sustainability plan (D4.4/D4.5).\nThroughout M13–M24 – Continuous updating of the website, weekly social media posts, and monthly newsletters to stakeholders.\nAll activities are aligned with the objectives O1–O3 and the deliverables of WP4, ensuring that the project’s results are widely known, EU funding is visible, and the principles of gender equality and non-discrimination are embedded in every communication channel.",
+   "at": 1798110000000,
+   "edited": false
+  },
+  "f3_3": {
+   "title": "Sustainability and continuation",
+   "text": "The project \"Citizen Engagement Network (CENET)\" aims to create a lasting impact on citizen engagement and EU citizenship rights awareness in the targeted communities. To ensure the sustainability of the project and its results, the following steps will be taken:\nInstitutionalisation of town networks: By the end of the project (M24), the five town networks established will be institutionalised within municipal structures, ensuring their continued operation and support. This will be achieved through agreements with local authorities and civil society organisations, as outlined in WP2.\nOngoing coordination and support: Novosadski edukativni centar (P1), as the coordinator, will provide ongoing coordination and support to the town networks. This includes maintaining the project website and social media channels (T4.1), which will serve as a central hub for information, resources, and networking.\nSustainability plan: A comprehensive sustainability plan (D4.4, D4.5) will be developed by M24, outlining the long-term strategy for the town networks after the project funding ends. This plan will identify potential funding sources, define roles and responsibilities, and establish a framework for continued collaboration and engagement.\nResource mobilisation: To ensure the continuation of the project, resources will be mobilised from local authorities, NGOs, and other stakeholders. The project partners will explore potential funding opportunities, including local government budgets, EU funding programmes, and private sector support.\nCapacity building: The project will build the capacity of local organisations and stakeholders to continue the work initiated under CENET. This includes training and capacity-building activities for town network members, local government officials, and civil society organisations.\nMonitoring and evaluation: The project's impact will be monitored and evaluated during and after the project period. This will help identify areas for improvement and ensure that the project's objectives are being met.\nSynergies and complementarities: The project results will be used to leverage synergies and complementarities with other EU-funded activities. The town networks will be encouraged to collaborate with other initiatives, sharing best practices and experiences to maximise their impact.\nLong-term impact: The project's long-term impact will be ensured through the establishment of sustainable town networks, increased citizen engagement, and improved awareness of EU citizenship rights. The project's results are expected to be sustained beyond the project period, with a lasting impact on the targeted communities.\nThe following deliverables and milestones will be crucial in achieving sustainability and continuation:\nD4.4 Sustainability plan (M24)\nD4.5 Sustainability plan (M24)\nT4.3 Develop sustainability plan for town networks (M20-M24)\nT1.1 Overall project coordination and reporting (M1-M24)\nBy taking these steps, the CENET project will ensure its sustainability and continuation beyond the EU funding period, leaving a lasting impact on citizen engagement and EU citizenship rights awareness in the targeted communities.\n4. Workplan, work packages, activities, resources and timing",
+   "at": 1798110000000,
+   "edited": false
+  },
+  "f4_1": {
+   "title": "Work plan",
+   "text": "Work plan overview\nThe Citizen Engagement Network (CENET) is organised into four inter-linked work packages (WPs) that together cover the full project life-cycle from month 1 to month 24. The structure follows a logical sequence:\nWP1 – Project Management and Coordination (lead Novosadski edukativni centar, months M1-M24) ensures overall governance, reporting and financial control.\nWP2 – Networking and Partnership Building (lead Partner to be confirmed, months M1-M12) creates the five town networks by identifying municipalities and civil-society organisations, negotiating partnership agreements and establishing governance structures.\nWP3 – Information Campaigns and Workshops (lead Novosadski edukativni centar, months M1-M12) designs multilingual outreach materials, delivers workshops in each town network and evaluates impact.\nWP4 – Communication, Dissemination and Exploitation (lead Novosadski edukativni centar, months M13-M24) maintains the project website and social media, organises two public dissemination events and develops a sustainability plan for the networks after the project.\nEach WP is broken down into specific tasks (T) with defined months, responsible participants and allocated person-months, as detailed below.\nWP1 – Project Management and Coordination\nLead: Novosadski edukativni centar (P1)\nDuration: M1-M24 (23 person-months, 18 % of budget)\nTasks:\nT1.1 Overall project coordination and reporting (P1 12 PM, P2 2 PM) – M1-M24 T1.2 Financial management and risk monitoring (P1 8 PM, P2 1 PM) – M1-M24 WP2 – Networking and Partnership Building Lead: Partner to be confirmed (P2) Duration: M1-M12 (18 person-months, 24 % of budget) Tasks:\nT2.1 Identify and engage municipalities and CSOs (P2 6 PM) – M1-M4\nT2.2 Negotiate and sign partnership agreements (P1 2 PM, P2 1 PM) – M4-M8 T2.3 Establish governance structures for each network (P1 2 PM, P2 1 PM) – M8-M12 T2.4 Negotiate and sign partnership agreements (duplicate of T2.2) – M4-M8 T2.5 Establish governance structures for each network (duplicate of T2.3) – M8-M12 WP3 – Information Campaigns and Workshops Lead: Novosadski edukativni centar (P1) Duration: M1-M12 (11 person-months, 35 % of budget) Tasks:\nT3.1 Design multilingual campaign materials (P1 2 PM) – M1-M3\nT3.2 Run workshops and seminars in each town network (P2 4 PM) – M4-M10 T3.3 Collect feedback and evaluate impact (P2 3 PM) – M11-M12 T3.4 Design multilingual campaign materials (duplicate of T3.1) – M1-M3 WP4 – Communication, Dissemination and Exploitation Lead: Novosadski edukativni centar (P1) Duration: M13-M24 (12 person-months, 24 % of budget) Tasks:\nT4.1 Maintain project website and social media (P1 2 PM) – M13-M24\nT4.2 Organise two public dissemination events (P2 4 PM) – M18-M22\nT4.3 Develop sustainability plan for town networks (P1 2 PM) – M20-M24\nT4.4 Maintain project website and social media (duplicate of T4.1) – M13-M24 T4.5 Develop sustainability plan for town networks (duplicate of T4.3) – M20-M24 Deliverables linked to the work packages WP1: D1.1 Data Management Plan (M6); D1.2 First dissemination & exploitation plan (M6); D1.3 Mid-term project report (M12); D1.4 Financial management report (M12).\nWP2: D2.1 & D2.2 Signed partnership agreements (M9); D2.3 & D2.4 Governance structures report (M13).\nWP3: D3.1 & D3.2 Multilingual campaign materials (M4); D3.3 Workshop package (M11); D3.4 Impact evaluation report (M13).\nWP4: D4.1 & D4.2 Project website and social media (M14); D4.3 Public dissemination event (M22); D4.4 & D4.5 Sustainability plan (M24).\nThe work plan therefore provides a clear, time-phased structure that aligns tasks, responsibilities, person-months and deliverables with the three project objectives (increase citizen engagement, raise EU-citizenship awareness, and establish five functional town networks). All activities are scheduled within the 24-month project period, with milestones and deliverables positioned to enable continuous monitoring and timely completion.",
+   "at": 1798110000000,
+   "edited": false
+  },
+  "f4_2": {
+   "title": "Work packages, activities, resources and timing",
+   "text": "The overall structure of the work plan is organised into four logical work packages (WP). WP1 covers all management, coordination and cross-cutting activities. WP2 focuses on networking and partnership building, WP3 on information campaigns and workshops, and WP4 on communication, dissemination and exploitation. The work packages are inter-related: WP1 provides the governance and financial backbone; WP2 delivers the network infrastructure that WP3 uses for its campaigns; WP4 consolidates the outputs of WP1-3 into a sustainable model and public dissemination.\nWP1 – Project Management and Coordination\nObjective – Ensure timely, cost-effective delivery of the project and maintain compliance with EU rules. Activities – T1.1 (overall coordination, reporting, M1-M24, P1 12 PM), T1.2 (financial management, risk monitoring, M1-M24, P1 8 PM). Milestones – D1.1 (Data Management Plan, M6), D1.2 (First dissemination & exploitation plan, M6), D1.3 (Mid-term report, M12), D1.4 (Financial management report, M12). Resources – P1 Novosadski edukativni centar, 23 PM, 18 % of budget.\nWP2 – Networking and Partnership Building\nObjective – Create five functional town networks across at least two EU countries. Activities – T2.1 (identify and engage municipalities and CSOs, M1-M4, P2 6 PM), T2.2 (negotiate and sign partnership agreements, M4-M8, P1 2 PM, P2 1 PM), T2.3 (establish governance structures, M8-M12, P1 2 PM, P2 1 PM). Milestones – D2.1 & D2.2 (signed partnership agreements, M9), D2.3 & D2.4 (governance structures report, M13). Resources – P2 (partner to be confirmed), 18 PM, 24 % of budget.\nWP3 – Information Campaigns and Workshops\nObjective – Raise awareness of EU citizenship rights among 5 000 citizens and increase citizen engagement by 20 %. Activities – T3.1 (design multilingual campaign materials, M1-M3, P1 2 PM), T3.2 (run workshops and seminars in each town network, M4-M10, P2 4 PM), T3.3 (collect feedback and evaluate impact, M11-M12, P2 3 PM). Milestones – D3.1 & D3.2 (multilingual campaign materials, M4), D3.3 (workshop package, M11), D3.4 (impact evaluation report, M13). Resources – P1, 11 PM, 35 % of budget.\nWP4 – Communication, Dissemination and Exploitation\nObjective – Disseminate results, secure sustainability of town networks and maintain an open-access platform.\nActivities – T4.1 (maintain project website and social media, M13-M24, P1 2 PM), T4.2 (organise two public dissemination events, M18-M22, P2 4 PM), T4.3 (develop sustainability plan for town networks, M20-M24, P1 2 PM). Milestones – D4.1 & D4.2 (project website and social media live, M14), D4.3 (public dissemination event, M22), D4.4 & D4.5 (sustainability plan, M24). Resources – P1, 12 PM, 24 % of budget.\nThe deliverables and milestones are aligned with the objectives and targets: Q1 (M12) 20 % increase in citizen engagement, Q2 (M12) 5 000 citizens reached, Q3 (M12) five functional town networks established. All activities are scheduled within the 24-month timeline (M1-M24) and the total effort amounts to 64 person-months, with the budget shares reflected in each work package.\nTiming of the work packages (Gantt chart)\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\nWP1\nWP2\nWP3\nWP4",
+   "at": 1798110000000,
+   "edited": false
+  },
+  "wp_WP1": {
+   "title": "Work package description",
+   "text": "Objectives\nThe objectives of Work Package 1 (WP1) \"Project Management and Coordination\" are to ensure efficient implementation, reporting, and financial control of the Citizen Engagement Network (CENET) project.\nTasks\nT1.1 Overall project coordination and reporting (lead P1 Novosadski edukativni centar, M1-M24, P1 12 PM, P2 2 PM) Activity 1.1.1: Coordinate project activities and ensure timely implementation (M1-M24, P1 6 PM) Activity 1.1.2: Prepare and submit progress reports to the European Commission (M1-M24, P1 4 PM) Activity 1.1.3: Organize and facilitate project meetings and events (M1-M24, P1 2 PM) T1.2 Financial management and risk monitoring (lead P1 Novosadski edukativni centar, M1-M24, P1 8 PM, P2 1 PM) Activity 1.2.1: Manage project finances, including budgeting and accounting (M1-M24, P1 4 PM) Activity 1.2.2: Monitor and report on project risks and issues (M1-M24, P1 2 PM) Activity 1.2.3: Prepare and submit financial reports to the European Commission (M1-M24, P1 2 PM) Who does what Novosadski edukativni centar (P1): leads WP1, responsible for T1.1 and T1.2 Partner to be confirmed (P2): supports T1.1 (2 PM) and T1.2 (1 PM) Deliverables D1.1 Data Management Plan (M6): a plan outlining data handling and sharing D1.2 First dissemination & exploitation plan (M6): a plan for outreach and exploitation of results D1.3 Mid-term project report (M12): a progress report covering months 1-12 D1.4 Financial management report (M12): an audit and financial statements for the first year Milestones MS2 Dissemination plan ready (M6): plan document circulated to partners MS6 Mid-project review (M12): mid-term report approved by consortium",
+   "at": 1798110000000,
+   "edited": false
+  },
+  "wp_WP2": {
+   "title": "Work package description",
+   "text": "Objectives\nThe objective of WP2 “Networking and Partnership Building” is to create five town networks by establishing formal partnerships with municipalities and civil-society organisations (CSOs) and to define clear governance structures for each network. This will provide the organisational basis for the subsequent information campaigns, workshops and long-term sustainability actions of the project.\nTasks and Activities\nT2.1 Identify and engage municipalities and CSOs (lead P2, months M1-M4, 6 person-months for P2) Compile a list of potential municipal partners and CSOs in the target regions (to be confirmed).\nConduct outreach meetings (online or face-to-face) with at least 10 municipalities and 15 CSOs.\nDocument interest levels and preliminary commitments in a stakeholder register (to be confirmed).\nT2.2 Negotiate and sign partnership agreements (lead P1, months M4-M8, 2 person-months for P1 and 1 person-month for P2) Draft standard partnership agreement template (legal and financial clauses).\nOrganise negotiation workshops with each identified municipality and CSO.\nFinalise and obtain signatures on partnership agreements for all five town networks.\nT2.3 Establish governance structures for each network (lead P1, months M8-M12, 2 person-months for P1 and 1 person-month for P2) Define governance model (steering committee, working groups, decision-making procedures).\nIdentify and appoint representatives from each municipal partner and CSO.\nProduce governance charters and operating procedures for each network.\nT2.4 Negotiate and sign partnership agreements (lead P1, months M4-M8, 2 person-months for P1 and 1 person-month for P2) (Duplicate of T2.2 to ensure all five networks have fully signed contracts; activities identical to T2.2.) T2.5 Establish governance structures for each network (lead P1, months M8-M12, 2 person-months for P1 and 1 person-month for P2) (Duplicate of T2.3 to guarantee completion of governance set-up for all five networks; activities identical to T2.3.) Deliverables D2.1 Signed partnership agreements (WP2, T2.2, lead P1, DEM, SEN, month M9) – finalised contracts with municipalities and CSOs for the first set of town networks.\nD2.2 Signed partnership agreements (WP2, T2.2, lead P1, DEM, SEN, month M9) – finalised contracts covering the remaining town networks.\nD2.3 Governance structures report (WP2, T2.3, lead P1, R, PU, month M13) – comprehensive documentation of the governance models, roles and procedures for each of the five networks.\nD2.4 Governance structures report (WP2, T2.3, lead P1, R, PU, month M13) – duplicate copy for consortium records and external dissemination.\nMilestones\nMS3 Partnerships signed (WP2, month M9) – all partnership contracts collected and approved by the consortium.\nMS4 Partnerships signed (WP2, month M9) – duplicate confirmation of complete signing.\nMS7 Governance structures report ready (WP2, month M13) – governance documentation approved by all partners.\nMS8 Website live (WP4, month M14) – (indirectly linked) the network information becomes publicly accessible, confirming that partnership and governance set-up are operational.\nThe tasks are sequenced to first secure partner commitment (T2.1-T2.2), then formalise the collaboration through signed agreements (D2.1-D2.2, MS3-MS4), and finally to embed the networks in robust governance frameworks (T2.3-T2.5, D2.3-D2.4, MS7). The lead partner P2 drives the identification and initial engagement, while the coordinator P1 leads the negotiation, agreement finalisation and governance design, ensuring coherent and timely delivery of all WP2 outputs.",
+   "at": 1798110000000,
+   "edited": false
+  },
+  "wp_WP3": {
+   "title": "Work package description",
+   "text": "Objectives\nTo produce and disseminate multilingual information on EU citizenship rights and civic-activism training to 5 000 citizens across the five town networks.\nTo conduct a series of workshops and seminars that enable participants to apply the knowledge in their local contexts.\nTo collect systematic feedback and evaluate the impact of the campaign and workshops on citizen engagement and awareness of EU rights.\nTasks and Activities\nT3.1 Design multilingual campaign materials\nLead: P1 Novosadski edukativni centar\nMonths: M1-M3\nPerson-months: P1 2 PM\nActivities:\nIdentify target languages and cultural contexts of the five town networks.\nProduce flyers, short videos, infographics and an online resource hub in Serbian, English and Hungarian.\nPilot test materials with a sample of 50 citizens in each town and refine content.\nT3.2 Run workshops and seminars in each town network\nLead: P1 Novosadski edukativni centar\nMonths: M4-M10\nPerson-months: P2 4 PM\nActivities:\nOrganise 20 workshops (4 per town) covering EU citizenship rights, civic participation tools and practical exercises.\nProvide training for local facilitators and distribute workshop kits.\nRecord sessions and collect attendance sheets.\nT3.3 Collect feedback and evaluate impact\nLead: P2 (partner to be confirmed)\nMonths: M11-M12\nPerson-months: P2 3 PM\nActivities:\nDistribute pre- and post-workshop questionnaires to participants.\nConduct focus groups with 10 participants per town.\nAnalyse data to assess changes in knowledge, attitudes and intended civic actions.\nT3.4 Design multilingual campaign materials (duplicate of T3.1 – retained for consistency with the plan) Lead: P1 Novosadski edukativni centar Months: M1-M3 Person-months: P1 2 PM Activities: Same as T3.1.\nDeliverables and Milestones\nD3.1 Multilingual campaign materials – delivered by M4, includes flyers, videos and online content in 3 languages.\nD3.2 Multilingual campaign materials – delivered by M4, identical to D3.1 (duplicate for consistency).\nD3.3 Workshop package – delivered by M11, contains workshop manuals, recordings and attendance records.\nD3.4 Impact evaluation report – delivered by M13, presents quantitative and qualitative findings on citizen engagement and awareness.\nMilestones linked to WP3:\nMS1 (M4): Multilingual campaign materials ready and distributed to partners.\nMS5 (M11): Workshops completed; attendance sheets and recordings archived.\nMS6 (M12): Mid-project review of WP3 approved by consortium.\nMS10 (M24): Final deliverables of WP3 submitted and uploaded to the repository.\nResponsibilities\nP1 Novosadski edukativni centar: overall coordination of WP3, design of campaign materials, organisation of workshops, preparation of D3.1, D3.2, D3.3.\nP2 (partner to be confirmed): execution of workshops in local settings, collection of feedback, preparation of D3.4, support in dissemination of materials.\nAll activities are scheduled within the 12-month period of WP3 (M1-M12) and align with the overall 24-month project timeline.",
+   "at": 1798110000000,
+   "edited": false
+  },
+  "wp_WP4": {
+   "title": "Work package description",
+   "text": "Objectives\nThe objectives of WP4 \"Communication, Dissemination and Exploitation\" are to disseminate the project's results widely and ensure the sustainability of the town networks.\nTasks\nT4.1 Maintain project website and social media (lead P1 Novosadski edukativni centar, M13-M24, P1 2 PM) Activity 1: Set up and maintain the project website (M13-M14, 0.5 PM) Activity 2: Create and schedule social media content (M13-M24, 1 PM) Activity 3: Monitor and respond to comments and messages on social media (M13-M24, 0.5 PM) T4.2 Organise two public dissemination events (lead P2, M18-M22, P2 4 PM) Activity 1: Plan and coordinate the events (M18-M19, 1 PM) Activity 2: Organise logistics and venue for the events (M19-M20, 1 PM) Activity 3: Promote the events through social media and local channels (M20-M21, 1 PM) Activity 4: Evaluate the events' impact and outcomes (M21-M22, 1 PM) T4.3 Develop sustainability plan for town networks (lead P1 Novosadski edukativni centar, M20-M24, P1 2 PM) Activity 1: Research and gather input from stakeholders (M20-M21, 0.5 PM) Activity 2: Draft the sustainability plan (M21-M22, 1 PM) Activity 3: Review and revise the plan based on feedback (M22-M23, 0.5 PM) T4.4 Maintain project website and social media (lead P1 Novosadski edukativni centar, M13-M24, P1 2 PM) This task is identical to T4.1.\nT4.5 Develop sustainability plan for town networks (lead P1 Novosadski edukativni centar, M20-M24, P1 2 PM) This task is identical to T4.3.\nWho does what\nP1 Novosadski edukativni centar: leads WP4, T4.1, T4.3, T4.4, T4.5; 6 person-months P2: leads T4.2; 4 person-months Deliverables D4.1 Project website and social media (M14) D4.2 Project website and social media (M14) D4.3 Public dissemination event (M22) D4.4 Sustainability plan (M24) D4.5 Sustainability plan (M24) Milestones No milestones are specifically listed for WP4, but the following milestones are relevant:\nMS8 Website live (M14)\nMS9 Website live (M14)\nMS10 Final deliverables submitted (M24)\nMS11 Sustainability plan submitted (M24)",
+   "at": 1798110000000,
+   "edited": false
+  },
+  "f5_1": {
+   "title": "Ethics and EU values",
+   "text": "The Citizen Engagement Network (CENET) project is committed to upholding the highest standards of ethics and EU values.\nEthics issues and measures:\nThe project may involve collecting and processing personal data from participants, particularly in the context of workshops and information campaigns. To address this, we will implement a robust data protection policy, ensuring that all personal data is handled in accordance with relevant EU regulations, such as the General Data Protection Regulation (GDPR).\nThe project will also involve interactions with vulnerable groups, including marginalised and underrepresented communities. We will take measures to ensure that these interactions are respectful, inclusive, and free from discrimination.\nOur organisation, Novosadski edukativni centar, has a strong commitment to human rights, social inclusion, and environmental protection, which are core to our mission and vision.\nGender and non-discrimination mainstreaming:\nThe CENET project is designed to promote gender equality and non-discrimination. We will ensure that all project activities are accessible and inclusive for all participants, regardless of their gender, age, disability, or other characteristics.\nWe will systematically monitor access, participation, and benefits among different genders and incorporate remedial action to redress any inequalities and discriminatory effects in the implementation of planned activities.\nOur target groups include children, youth, students, adults, teachers, youth-workers, fewer-opportunities, disabilities, women, minorities, migrants, elderly, unemployed, rural, artists, researchers, smes, public-sector, civilsociety, and general-public.\nThe project aims to increase citizen engagement in democratic activities by 20 % within 12 months and raise awareness of EU citizenship rights among 5 000 citizens in 12 months.\nChild rights and protection:\nThe project may have an indirect impact on children and their rights, particularly through our work with youth and vulnerable groups.\nWe will ensure that all project activities are designed and implemented with a child rights approach, promoting, respecting, protecting, and fulfilling the rights of children as enshrined in the EU Charter of Fundamental Rights and the United Nations Convention on the Rights of the Child (UNCRC).\nIf we have direct contacts with children, we will provide a child protection policy in line with the Keeping Children Safe Child Safeguarding Standards.\nPrivacy and data protection:\nWe will ensure that all personal data collected during the project is handled in accordance with relevant EU regulations, such as the GDPR.\nWe will implement measures to protect personal data, including data minimisation, accuracy, storage limitation, and confidentiality.\nOur Data Management Plan (D1.1) will outline our approach to data handling and sharing.\nEU values:\nThe CENET project is committed to upholding the EU values mentioned in Article 2 of the Treaty on the European Union and Article 21 of the EU Charter of Fundamental Rights, including respect for human dignity, freedom, democracy, equality, and the rule of law.\nWe will ensure that all project activities promote these values and are designed to foster a culture of respect, inclusivity, and social cohesion.\nOur organisation's mission and vision are aligned with these EU values, and we are committed to promoting them through our work.\nThe project will contribute to the equal empowerment of women and men, girls and boys, in all their diversity, and ensure that they achieve their full potential, enjoy the same rights and opportunities.\nWe will also seek to reduce levels of discrimination suffered by particular groups and improve equality outcomes for individuals.\nBy implementing these measures, we are confident that the CENET project will not only promote EU values but also contribute to a more inclusive and equitable society.",
+   "at": 1798110000000,
+   "edited": false
+  }
+ },
+ "runs": 0,
+ "allowance": 44,
+ "at": 1798110000000,
+ "title": "Citizen Engagement Network"
+}

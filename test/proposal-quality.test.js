@@ -11,9 +11,10 @@
 //       element, no unsupported claim (false-positive guard). Each failure type is then put into a copy of it.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { callRequirements, validatePlan, checkSections, traceMatrix, findingText, findingCounts, numbersIn, PV, FIXABLE } from "../site/org/plancheck.js";
-import { TEMPLATES, unitsOf, cleanPlan, participants, cleanFacts, documentModel, stripCode, checkDraft } from "../site/org/templates.js";
-import { planMessages, planDigest, sectionMessages, applyPlanPatch, repairMessages } from "../src/org/proposal.js";
+import { callRequirements, validatePlan, checkSections, traceMatrix, findingText, findingCounts, numbersIn, PV, FIXABLE, euMisclassified, isEU, consortiumState, sameTitle, personNames } from "../site/org/plancheck.js";
+import { TEMPLATES, unitsOf, cleanPlan, participants, cleanFacts, documentModel, stripCode, checkDraft, tplOf, exactShares, sameTask, finishPlan } from "../site/org/templates.js";
+import { planMessages, planDigest, sectionMessages, applyPlanPatch, repairMessages, callRulesOf } from "../src/org/proposal.js";
+import { profileBlock } from "../src/org/ideas.js";
 import { appPdfDoc, NO_LIGATURES } from "../site/org/apppdf.js";
 import { estTokens } from "../src/core.js";
 import { parseJsonObject, jsonProblem } from "../src/org/ai.js";
@@ -380,6 +381,168 @@ await t("PQ-25 a work package runs at least as long as its tasks (a task planned
   const p = cleanPlan(raw, { tpl: CSA, ps: d.participants, duration: 24, amount: 6000000 });
   assert.deepEqual([p.workPackages[1].start, p.workPackages[1].end, p.workPackages[1].monthsGiven], [1, 18, "M1-M6"]);
   assert.ok(!validatePlan({ ...d, plan: p }, CSA).some((f) => f.rule === "P_TASK_WIN" && f.args[2] === "WP2"));
+});
+
+// ---------- the CERV Networks of Towns draft of 24 December 2026 (test/fixtures/proposal-cerv-town-original.json) ----------
+const cerv = () => load("proposal-cerv-town-original.json");
+const cervUnits = (d) => unitsOf(tplOf(d), d.plan, "en");
+await t("PQ-26 the CERV draft: repeats, participant effort and shares, report names, leads, EU Member States, the consortium", () => {
+  const d = cerv(), tpl = tplOf(d);
+  const pl = validatePlan(d, tpl), se = checkSections(d, cervUnits(d));
+  const sim = pl.filter((f) => f.rule === "P_SIMILAR").map((f) => f.args.slice(0, 2).join("="));
+  assert.deepEqual(sim, ["T2.2=T2.4", "T2.3=T2.5", "T3.1=T3.4", "T4.1=T4.4", "T4.3=T4.5", "D2.1=D2.2", "D2.3=D2.4", "D3.1=D3.2", "D4.1=D4.2", "D4.4=D4.5", "MS3=MS4", "MS8=MS9"], "every repeat, and only the repeats");
+  assert.ok(pl.some((f) => f.rule === "P_LEAD_NO_PM" && f.args[0] === "T3.2"), "T3.2 led by P1, effort only P2");
+  assert.ok(pl.some((f) => f.rule === "P_CONSORTIUM" && f.args[0] === 4 && f.args[1] === 4), "four applicants from four countries (the applicant condition, not the activity countries)");
+  assert.ok(pl.some((f) => f.rule === "P_CONSORTIUM_EU" && f.args[0] === 2 && f.args[1] === 0), "two EU Member States; Serbia is not one");
+  const ch = checkDraft(d, {});
+  assert.equal(ch.find((c) => c.key === "consortiumCall").level, "bad"); assert.deepEqual(ch.find((c) => c.key === "consortiumEU"), { level: "bad", key: "consortiumEU", args: [2, 0] });
+  const eu = se.filter((f) => f.rule === "S_EU_MS");
+  assert.deepEqual(eu.map((f) => f.where), ["f1_1", "f1_3"]); assert.ok(eu.every((f) => f.cat === "contradiction" && f.args[0] === "Serbia"));
+  assert.ok(se.some((f) => f.rule === "S_ALL_LEAD" && f.where === "f1_1" && /T2\.1/.test(f.args[2])), "all tasks said to be led by the coordinator");
+  const sh = se.filter((f) => f.rule === "S_PART_SHARE_WP");
+  assert.deepEqual(sh.map((f) => [f.args[0], f.args[2]]), [["P1", "WP1"], ["P2", "WP2"]], "18 % and 24 % are WP1's and WP2's shares, not P1's and P2's");
+  const pm = se.filter((f) => f.rule === "S_PART_PM").map((f) => `${f.args[0]}${f.args[2]}:${f.args[1]}/${f.args[3]}`);
+  for (const x of ["P1 in WP1:23/20", "P1 in WP3:11/4", "P1 in WP4:12/8", "P2 in WP2:18/10", "P2 in WP3:3/7"]) assert.ok(pm.includes(x), x);
+  assert.ok(!se.some((f) => f.rule === "S_PART_PM" && f.args[2] === ""), "the right totals (40 and 24) are not flagged");
+  assert.ok(se.some((f) => f.rule === "S_PART_PM_SUM" && f.where === "f2_3" && f.args[0] === "P1" && f.args[1] === 34 && f.args[2] === 40), "the staff list of 2.3");
+  const dn = se.filter((f) => f.rule === "S_DEL_NAME");
+  assert.ok(dn.some((f) => f.cat === "contradiction" && f.args[0] === "D3.3" && /D1\.3/.test(f.args[3])), "the mid-term report cited as D3.3 (the workshop package)");
+  assert.ok(dn.some((f) => f.args[0] === "D1.4" && /final report/i.test(f.args[1])), "the final report cited as D1.4 (the financial report)");
+  assert.ok(se.some((f) => f.rule === "S_RESOURCE" && /five staff members/.test(f.args[0])), "a team size no source gives");
+  assert.ok(!se.some((f) => f.rule === "S_EXTERNAL" && /Citizen Engagement Network/.test(f.args[0])), "the project's own name is not an external network");
+  assert.ok(!se.some((f) => f.rule === "S_PM_REF" && /contribute 40/.test(f.quote)), "a participant's own total is not a work package's");
+});
+await t("PQ-27 repeats are left out of the plan with every reference moved; similar but different items stay", () => {
+  const raw = clone(cerv().plan);
+  for (const w of raw.workPackages) { delete w.pm; for (const t of w.tasks) { delete t.id; delete t.partners; } }
+  for (const d of raw.deliverables) delete d.id; for (const m of raw.milestones) delete m.id;
+  raw.deliverables.push({ wp: "WP2", task: "T2.4", name: "Partnership register", description: "", lead: "P1", type: "R", dissemination: "PU", month: 8 });
+  const ps = cerv().participants, p = cleanPlan(raw, { tpl: tplOf(cerv()), ps, duration: 24, amount: null });
+  assert.deepEqual(p.workPackages.map((w) => w.tasks.map((t) => t.title).length), [2, 3, 3, 3]);
+  assert.deepEqual(p.workPackages[1].tasks.map((t) => t.id), ["T2.1", "T2.2", "T2.3"]);
+  assert.equal(p.deliverables.find((x) => x.name === "Partnership register").task, "T2.2", "a reference to a repeated task moves to the task that stays");
+  assert.equal(p.deliverables.length, 13); assert.equal(p.milestones.length, 9);
+  assert.deepEqual(p.dropped.filter((x) => x.kind === "task").map((x) => `${x.id}>${x.as}`), ["T2.4>T2.2", "T2.5>T2.3", "T3.4>T3.1", "T4.4>T4.1", "T4.5>T4.3"]);
+  assert.deepEqual(p.workPackages[1].pm, { P2: 8, P1: 4 }, "the effort of repeated tasks is no longer counted twice");
+  const d = { ...cerv(), plan: p };
+  const f = validatePlan(d, tplOf(d));
+  assert.ok(f.some((x) => x.rule === "P_DUP_DROPPED") && !f.some((x) => x.rule === "P_SIMILAR"));
+  // legitimate items that only look alike stay
+  const T = (title, lead, months) => ({ title, lead, months, pm: { P1: 1 } });
+  const q = cleanPlan({ title: "x", objectives: [{ text: "a" }, { text: "b" }], workPackages: [
+    { title: "Pilots", lead: "P1", start: 1, end: 24, tasks: [T("Workshops in Novi Sad", "P1", "M3-M6"), T("Workshops in Szeged", "P1", "M3-M6"), T("Pilot 1", "P1", "M5-M10"), T("Pilot 2", "P1", "M5-M10"), T("Annual consortium meeting", "P1", "M1-M12"), T("Annual consortium meeting", "P1", "M13-M24")] },
+    { title: "Management", lead: "P1", start: 1, end: 24, tasks: [T("Coordination", "P1", "M1-M24")] }],
+    deliverables: [{ wp: "WP2", name: "Progress report", month: 12 }, { wp: "WP2", name: "Progress report", month: 24 }], milestones: [{ name: "Review", month: 12 }, { name: "Review", month: 24 }] }, { tpl: CSA, ps: [{ code: "P1", name: "A" }], duration: 24 });
+  assert.equal(q.workPackages[0].tasks.length, 6, "places, numbers and other years differ"); assert.equal(q.deliverables.length, 2); assert.equal(q.milestones.length, 2);
+  assert.ok(!q.dropped);
+  assert.ok(sameTitle("Design multilingual campaign materials", "Design of the multilingual campaign materials") && !sameTitle("Design campaign materials", "Test campaign materials"));
+});
+await t("PQ-28 the repair links a requirement to an existing task first and never adds a repeat", () => {
+  const d = load("proposal-valid-csa.json");
+  const msgs = repairMessages(d, CSA, [{ rule: "P_COV_MISSING", args: ["R1", "x"], fix: true }]);
+  assert.match(msgs[0].content, /first look at the plan's existing tasks/); assert.match(msgs[0].content, /Never add a task, deliverable or milestone that repeats one the plan already has/);
+  const w = d.plan.workPackages[1], t0 = w.tasks[0], n = w.tasks.length;
+  const r = applyPlanPatch(d, CSA, { tasks: [{ wp: w.id, title: t0.title, lead: t0.lead, months: t0.months, pm: { P1: 3 } }], deliverables: [{ wp: w.id, task: `T${w.id.slice(2)}.${n + 1}`, name: "Brand-new report", type: "R", month: t0.end }], cov: { R99: [`T${w.id.slice(2)}.${n + 1}`] } });
+  assert.equal(d.plan.workPackages[1].tasks.length, n, "the repeated task is not added");
+  assert.equal(d.plan.deliverables.find((x) => x.name === "Brand-new report").task, t0.id, "its deliverable moves to the existing task");
+  assert.deepEqual(d.plan.cov.R99, [t0.id], "the coverage moves to the existing task");
+  assert.equal(r.added, 2, "the new deliverable and the coverage count as added, the repeated task does not");
+});
+await t("PQ-29 budget shares add up to exactly 100", () => {
+  const ws = [{ share: 18 }, { share: 24 }, { share: 35 }, { share: 24 }];
+  assert.equal(exactShares(ws), 101); assert.deepEqual(ws.map((x) => x.share), [18, 24, 34, 24]);
+  const b = [{ share: 33.3 }, { share: 33.3 }, { share: 33.3 }]; exactShares(b); assert.equal(Math.round(b.reduce((t, x) => t + x.share, 0) * 10) / 10, 100);
+  const ok = [{ share: 40 }, { share: 60 }]; assert.equal(exactShares(ok), null); assert.deepEqual(ok.map((x) => x.share), [40, 60]);
+  const raw = clone(cerv().plan); for (const w of raw.workPackages) { delete w.pm; for (const t of w.tasks) delete t.id; }
+  raw.budget = [{ category: "Personnel", share: 61 }, { category: "Travel", share: 20 }, { category: "Other", share: 20 }];
+  const p = cleanPlan(raw, { tpl: tplOf(cerv()), ps: cerv().participants, duration: 24, amount: 300000 });
+  assert.equal(p.workPackages.reduce((t, w) => t + w.share, 0), 100); assert.equal(p.sharesGiven, 101);
+  assert.equal(p.budget.reduce((t, x) => t + x.share, 0), 100);
+  assert.equal(p.workPackages.reduce((t, w) => t + w.amount, 0), 300000, "amounts per work package add up to the requested amount");
+  assert.ok(validatePlan({ ...cerv(), plan: p }, tplOf(cerv())).some((f) => f.rule === "P_SHARES_RESCALED" && f.args[0] === 101));
+});
+await t("PQ-30 consortium: the call's own applicant condition; EU Member States and associated countries", () => {
+  const q = "− The application must involve at least four applicants (not being affiliated entity or associated partner) from at least four different eligible countries of which at least two are EU Member States.";
+  const ctx = { c: { id: "C1" }, d: { elig: { calls: { C1: { conditions: [{ type: "minApplicants", value: 4, quote: q }, { type: "minCountries", value: 2, quote: "− Activities must take place in at least two different eligible countries." }] } } } } };
+  const cr = callRulesOf(ctx, null, null);
+  assert.deepEqual([cr.minApplicants, cr.applicantCountries, cr.minEU, cr.minCountries], [4, 4, 2, 2]);
+  const facts = cleanFacts({ lang: "en", partners: "(partner to be confirmed) |  | municipalities |" }, tplOf(cerv()), null, null);
+  const ps = participants({ name: "NEC", country: "RS", orgType: "ngo" }, facts, tplOf(cerv()), null, cr.minApplicants);
+  assert.deepEqual(ps.map((x) => [x.code, !!x.placeholder, x.country]), [["P1", false, "RS"], ["P2", true, ""], ["P3", true, ""], ["P4", true, ""]], "placeholders up to the call's minimum, countries left open");
+  const st = (cs) => consortiumState({ participants: cs.map((c, i) => ({ code: "P" + (i + 1), name: "Org " + i, country: c })), callRules: cr });
+  assert.deepEqual([st(["Serbia", "Germany", "Austria", "Norway"]).eu, st(["Serbia", "Norway", "Ukraine", "Germany"]).eu], [2, 1]);
+  assert.ok(isEU("Germany") && isEU("DE") && !isEU("Serbia") && !isEU("RS") && !isEU("Norway"));
+  for (const x of ["The project will take place in Serbia and at least one other EU country.", "Partners from Serbia, an EU Member State, join.", "Two EU Member States, such as Germany and Serbia, take part."]) assert.equal(euMisclassified(x), "Serbia", x);
+  for (const x of ["Serbia is a country associated to CERV, not an EU Member State.", "Partners from Serbia and two EU Member States take part.", "Activities take place in Serbia and in two EU Member States.", "Serbia, a CERV associated country, and Germany."]) assert.equal(euMisclassified(x), null, x);
+});
+await t("PQ-31 profile values reach the AI as labels, never as internal codes", () => {
+  const p = { name: "NEC", orgType: "ngo", country: "RS", targetGroups: ["fewer-opportunities", "smes", "public-sector", "civil-society", "general-public"], activityAreas: ["human-rights", "civil-society"], partnerCountries: ["DE", "XK", "HU"] };
+  p._meta = Object.fromEntries(Object.keys(p).map((k) => [k, { source: "manual", trust: "member_declared" }]));
+  const b = profileBlock(p);
+  assert.match(b, /Target groups: People with fewer opportunities, SMEs and entrepreneurs, Public sector staff, Civil society organisations, General public/);
+  assert.match(b, /Areas of activity: human rights, civil society/); assert.match(b, /Countries of existing international partners: Germany, Kosovo, Hungary/); assert.match(b, /Country of establishment: Serbia \(RS\)/);
+  assert.ok(!/fewer-opportunities|public-sector|general-public|\bsmes\b/.test(b));
+  const d = cerv(), tpl = tplOf(d);
+  const m = planMessages({ tpl, call: "Title: Networks of Towns", profile: b, idea: { title: "CENET" }, facts: d.facts, ps: d.participants, rules: null, callMax: null, cur: "EUR", reqs: [], callRules: d.callRules, part: 1 });
+  assert.ok(m[1].content.includes("People with fewer opportunities") && !m[1].content.includes("fewer-opportunities"));
+});
+await t("PQ-32 the consistent drafts stay clean under the new checks (no false positives)", () => {
+  const v = load("proposal-valid-csa.json");
+  const fs = [...validatePlan(v, CSA), ...checkSections(v, units(v))];
+  assert.deepEqual(fs.map((f) => f.rule), []);
+  const d4 = load("proposal-d4g-reviewed.json"); d4.requirements = callRequirements(d4.callText.x);
+  const nf = [...validatePlan(d4, CSA), ...checkSections(d4, units(d4))].filter((f) => /^(?:P_SIMILAR|P_LEAD_NO_PM|P_CONSORTIUM_EU|S_EU_MS|S_PART_SHARE|S_PART_PM|S_ALL_LEAD|P_SHARES_RESCALED|P_DUP_DROPPED)$/.test(f.rule));
+  assert.deepEqual(nf.map((f) => f.rule), [], "the Data4Grids regression draft has none of these problems");
+});
+
+// ---------- problems seen in an Erasmus+ Capacity Building draft of 24 December 2026, put into the consistent draft ----------
+const withText = () => {
+  const d = valid(), add = (k, t) => (d.sections[k].text += "\n" + t);
+  add("wp_WP1", "Tasks and activities\nT1.1 Coordination and reporting (lead P1, M1-M36, 14 person-months).\nPrepare the kick-off and the consortium agreement – 4 PM.\nRun the steering meetings – 6 PM.\nPrepare the periodic reports – 5 PM.\nT1.2 Data management plan and FAIR data (lead P2, M1-M36, 6 person-months).\nDraft the plan based on T1.1 results – 3 PM.\nUpdate the plan – 3 PM.\nPolitecnico Nordico (P2) allocates 6 PM across the tasks.\nThe steering committee meets monthly.");
+  add("s31", "Omterra (P1) receives 28 % of the total budget. Omterra will appoint Ana Kovač as the Project Manager. Politecnico Nordica (P2) leads the methods work. A Quality Management Plan (D1.1, M6) sets the review rules. The project has key milestones at months 12, 18, 24 and 33. The steering committee meets quarterly. The modules are published as D3.2 Open-source module release by P2, now (WP3, M30).");
+  return d;
+};
+await t("PQ-33 no false contradictions: a month at the end of a cut, activities that are part of their task, a participant's budget share", () => {
+  const d = withText(), f = checkSections(d, units(d));
+  for (const r of ["S_DEL_MONTH", "S_MS_MONTH", "S_PM_WP_TOTAL", "S_PM_WP_SUM", "S_PART_SHARE_WP", "S_PART_SHARE"]) assert.ok(!f.some((x) => x.rule === r), r);
+  assert.deepEqual(f.filter((x) => x.rule === "S_PM_ACT_SUM").map((x) => x.args), [["T1.1", 15, 14]], "T1.1's activities give 15 PM, the task has 14; T1.2's give 6");
+  const d2 = withText(); d2.sections.s31.text = d2.sections.s31.text.replace("(WP3, M30)", "(WP3, M29)");
+  assert.ok(checkSections(d2, units(d2)).some((x) => x.rule === "S_DEL_MONTH" && x.args[1] === "M29"), "a wrong month is still found");
+});
+await t("PQ-34 invented names, another spelling of a participant, a report under another code, milestone months, meetings", () => {
+  const d = withText(), f = checkSections(d, units(d));
+  assert.deepEqual(f.filter((x) => x.rule === "S_PERSON").map((x) => x.args[0]), ["Ana Kovač"]);
+  assert.ok(f.some((x) => x.rule === "S_PART_NAME" && x.args[1] === "Politecnico Nordica"));
+  assert.ok(f.some((x) => x.rule === "S_DEL_NAME" && x.args[0] === "D1.1" && x.args[1] === "Quality Management Plan"), "D1.1 is the data management plan");
+  assert.ok(f.some((x) => x.rule === "S_MS_LIST" && x.cat === "contradiction"), "a milestone at M24 that the plan does not have");
+  assert.ok(f.some((x) => x.rule === "S_MEETING_FREQ" && x.args[0] === "steering committee"));
+  const c = checkSections(cerv(), cervUnits(cerv()));
+  assert.ok(c.some((x) => x.rule === "S_MEETING_FREQ" && x.args[0] === "steering committee"), "CERV: the steering committee meets quarterly and monthly");
+  assert.ok(personNames("Project Manager: [Name not provided], Omterra").length === 0 && personNames("The Project Manager (P1) will report").length === 0);
+  assert.deepEqual(checkSections(valid(), units(valid())).map((x) => x.rule), [], "the consistent draft stays clean");
+});
+await t("PQ-36 lump sums are not reported as costs; a centrally managed Erasmus+ action reports to EACEA", () => {
+  const d = cerv(); d.callRules = { ...d.callRules, lumpSum: true };
+  d.sections.f2_6.text += "\nQuarterly external financial reports and financial statements will be audited quarterly. A 10 % contingency line covers travel.";
+  const f = checkSections(d, cervUnits(d)).filter((x) => x.rule === "S_LUMPSUM").map((x) => x.args[0].toLowerCase());
+  assert.ok(f.includes("quarterly external financial reports") && f.includes("contingency line"), f.join("; "));
+  const d0 = cerv(); d0.callRules = { ...d0.callRules, lumpSum: false }; d0.facts = { ...d0.facts, lumpSumFunding: false };
+  d0.sections.f2_6.text += "\nA 10 % contingency line covers travel.";
+  assert.ok(!checkSections(d0, cervUnits(d0)).some((x) => x.rule === "S_LUMPSUM"), "not for a grant on actual costs");
+  const e = cerv(); e.call = { ...e.call, id: "ERASMUS-YOUTH-2027-CB-NE" }; e.sections.f3_2.text += "\nThe final report is submitted to the Erasmus+ National Agency.";
+  assert.ok(checkSections(e, cervUnits(e)).some((x) => x.rule === "S_AGENCY"));
+  const n = cerv(); n.call = { ...n.call, id: "ERASMUS-NA-2027-KA220-2027-03-09" }; n.sections.f3_2.text += "\nThe final report is submitted to the Erasmus+ National Agency.";
+  assert.ok(!checkSections(n, cervUnits(n)).some((x) => x.rule === "S_AGENCY"), "a national-agency action does");
+});
+await t("PQ-35 consortium rules that could not be read are said so; partner kinds written without columns are partners to find", () => {
+  const d = cerv(); d.callRules = {};
+  assert.equal(checkDraft(d, {}).find((c) => c.key === "consortiumUnknown").level, "warn");
+  assert.ok(!checkDraft(cerv(), {}).some((c) => c.key === "consortiumUnknown"), "CERV's conditions were read");
+  const f = cleanFacts({ partners: "Youth organisations in partner countries: training and capacity building\nLocal authorities in partner countries: partnership and project development\nGrad Novi Sad | Serbia | public body | host" }, TEMPLATES["HE-CSA"] || {}, {}, null);
+  assert.deepEqual(f.partners.map((p) => p.name), ["(partner to be confirmed)", "(partner to be confirmed)", "Grad Novi Sad"]);
+  assert.ok(/Youth organisations/.test(f.partners[0].type));
+  const ps = participants({ name: "Omterra", country: "Germany" }, f, null, null, 4);
+  assert.equal(ps.filter((x) => x.placeholder).length, 2); assert.equal(ps.length, 4);
 });
 
 console.log(`\n${pass} passed`);

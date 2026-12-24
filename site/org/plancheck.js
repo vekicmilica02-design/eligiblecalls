@@ -704,8 +704,10 @@ export function checkSections(draft, units) {
       if (QUAL.test(pre) || /\b(?:first|initial|remaining|additional|further)\b/i.test(m[2])) continue;
       if (wpOnly) { if (!/^(?:work packages?|deliverables?|milestones?|partners?|participants?|beneficiaries)/.test(noun)) { const key = nounKey(noun); if (!counts.has(key)) counts.set(key, []); counts.get(key).push({ n, u, sx, noun }); } continue; }
       if (/^work packages?/.test(noun)) { if (n !== wps.length) push("contradiction", "S_COUNT_PLAN", [n, noun, wps.length], u, sx, { expected: String(wps.length) }); continue; }
-      if (/^deliverables?/.test(noun)) { if (n !== (p.deliverables || []).length && !/\bWP\d/.test(sx)) push("review", "S_COUNT_PLAN", [n, noun, (p.deliverables || []).length], u, sx); continue; }
-      if (/^milestones?/.test(noun)) { if (n !== (p.milestones || []).length) push("review", "S_COUNT_PLAN", [n, noun, (p.milestones || []).length], u, sx); continue; }
+      // in a work package's own part a count is that work package's ("2 deliverables (D1.1, D1.2)")
+      const ownWp = u && u.ref && wps.some((w) => w.id === u.ref) ? u.ref : null;
+      if (/^deliverables?/.test(noun)) { const all = (p.deliverables || []).length, own = ownWp ? (p.deliverables || []).filter((d) => d.wp === ownWp).length : null; if (n !== all && n !== own && !/\bWP\d/.test(sx)) push("review", "S_COUNT_PLAN", [n, noun, own ?? all], u, sx); continue; }
+      if (/^milestones?/.test(noun)) { const all = (p.milestones || []).length, own = ownWp ? (p.milestones || []).filter((m) => (m.wps || []).includes(ownWp)).length : null; if (n !== all && n !== own) push("review", "S_COUNT_PLAN", [n, noun, own ?? all], u, sx); continue; }
       if (/^(?:partners?|participants?|beneficiaries)/.test(noun)) { if (/\bconsortium\b|\bpartners? (?:from|in)\b|\bbrings together\b/i.test(sx) && n !== ps.length && n < 20) push("contradiction", "S_COUNT_PLAN", [n, noun, ps.length], u, sx, { expected: String(ps.length) }); continue; }
       const key = nounKey(noun);
       if (!counts.has(key)) counts.set(key, []);
@@ -925,6 +927,9 @@ export function checkSections(draft, units) {
         else if (who.length && !tcode && (/\b(?:across|over|in total|altogether|allocat\w*)\b/i.test(sx) || who.some((x) => pmHits.some((m) => Math.abs(parseNum(m[1]) - ((wps.find((w) => w.id === thisWp).pm || {})[x.code] || 0)) <= 0.01)))) { /* not a part */ }
         else for (const m of pmHits) {
           const v = parseNum(m[1]); if (v === null) continue;
+          // the work package's own total named among its tasks ("... and 9 person-months" for WP1 of 9) is not a part
+          const wpTotal = wpPm(wps.find((w) => w.id === thisWp) || {});
+          if (Math.abs(v - wpTotal) <= 0.01 && /\bwork package\b|\bWP\d|\btotal\b|\boverall\b|\bin all\b/i.test(sx) && !(curTask && !taskPmSeen.has(curTask) && head)) continue;
           // the task's own effort (its first figure), then the figures of its activities ("– 0.5 PM"), which are part of it
           const tk = curTask && tasks.find((t) => t.id === curTask);
           // the task's heading named again with the same figure is not one of its activities

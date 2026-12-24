@@ -521,6 +521,19 @@ await t("PQ-34 invented names, another spelling of a participant, a report under
   assert.ok(personNames("Project Manager: [Name not provided], Omterra").length === 0 && personNames("The Project Manager (P1) will report").length === 0);
   assert.deepEqual(checkSections(valid(), units(valid())).map((x) => x.rule), [], "the consistent draft stays clean");
 });
+await t("PQ-36 lump sums are not reported as costs; a centrally managed Erasmus+ action reports to EACEA", () => {
+  const d = cerv(); d.callRules = { ...d.callRules, lumpSum: true };
+  d.sections.f2_6.text += "\nQuarterly external financial reports and financial statements will be audited quarterly. A 10 % contingency line covers travel.";
+  const f = checkSections(d, cervUnits(d)).filter((x) => x.rule === "S_LUMPSUM").map((x) => x.args[0].toLowerCase());
+  assert.ok(f.includes("quarterly external financial reports") && f.includes("contingency line"), f.join("; "));
+  const d0 = cerv(); d0.callRules = { ...d0.callRules, lumpSum: false }; d0.facts = { ...d0.facts, lumpSumFunding: false };
+  d0.sections.f2_6.text += "\nA 10 % contingency line covers travel.";
+  assert.ok(!checkSections(d0, cervUnits(d0)).some((x) => x.rule === "S_LUMPSUM"), "not for a grant on actual costs");
+  const e = cerv(); e.call = { ...e.call, id: "ERASMUS-YOUTH-2027-CB-NE" }; e.sections.f3_2.text += "\nThe final report is submitted to the Erasmus+ National Agency.";
+  assert.ok(checkSections(e, cervUnits(e)).some((x) => x.rule === "S_AGENCY"));
+  const n = cerv(); n.call = { ...n.call, id: "ERASMUS-NA-2027-KA220-2027-03-09" }; n.sections.f3_2.text += "\nThe final report is submitted to the Erasmus+ National Agency.";
+  assert.ok(!checkSections(n, cervUnits(n)).some((x) => x.rule === "S_AGENCY"), "a national-agency action does");
+});
 await t("PQ-35 consortium rules that could not be read are said so; partner kinds written without columns are partners to find", () => {
   const d = cerv(); d.callRules = {};
   assert.equal(checkDraft(d, {}).find((c) => c.key === "consortiumUnknown").level, "warn");

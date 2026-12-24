@@ -905,6 +905,8 @@ export function checkSections(draft, units) {
           const v = parseNum(m[1]); if (v === null) continue;
           // the task's own effort (its first figure), then the figures of its activities ("– 0.5 PM"), which are part of it
           const tk = curTask && tasks.find((t) => t.id === curTask);
+          // the task's heading named again with the same figure is not one of its activities
+          if (tk && head && "T" + head === curTask && taskPmSeen.get(curTask) === v) continue;
           if (tk && taskPmSeen.has(curTask)) {
             const own = Object.values(tk.pm || {}).reduce((a, b) => a + (+b || 0), 0);
             if (v <= own + 0.01) { const a = actPm.get(curTask) || { sum: 0, n: 0, sx: [] }; a.sum += v; a.n++; a.sx.push(sx); actPm.set(curTask, a); continue; }

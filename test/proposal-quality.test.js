@@ -365,6 +365,7 @@ await t("PQ-24 a plan answer that is not strict JSON is repaired, never guessed;
   assert.deepEqual(parseJsonObject('{"s": "x, }", "u": "https://a.eu/x,y"}'), { s: "x, }", u: "https://a.eu/x,y" }, "strings are left as they are");
   assert.equal(parseJsonObject('{"title": "D4G", "workPackages": [{"id": "WP1"'), null, "a cut answer is not completed");
   assert.deepEqual(parseJsonObject('{"t": "the "Data4Grids" platform, open", "pm": 12 PM, "share": 20%, "q": \u201chi, there\u201d}'), { t: 'the "Data4Grids" platform, open', pm: "12 PM", share: "20%", q: "hi, there" }, "quotation marks inside a text, values without quotes");
+  assert.deepEqual(parseJsonObject('{"budget": [{"category": "Personnel", "share": 60, "note": }, {"category": "Travel", "share": 40}}], "licence": null}'), { budget: [{ category: "Personnel", share: 60, note: null }, { category: "Travel", share: 40 }], licence: null }, "a value left out, a closing bracket of the wrong kind");
   assert.match(jsonProblem('{"title": "D4G"'), /^object not closed/);
   assert.deepEqual(parseJsonObject('{"t": "the "x" {brace}", "w": [{"a": 1}]'), { t: 'the "x" {brace}', w: [{ a: 1 }] }, "a forgotten last bracket after a closed list");
   assert.equal(parseJsonObject('{"w": [{"a": 1}, {"b": [1, 2'), null, "an answer cut inside a value is not closed");

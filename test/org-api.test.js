@@ -1343,7 +1343,10 @@ await t("full application: plan, then one unit at a time; tables and amounts by 
   const checks = checkDraft(full, { callMax: he.f });
   assert.equal(checks[0].key, "unitsDone");
   assert.ok(checks.find((c) => c.key === "dmp" && c.level === "ok")); assert.ok(checks.find((c) => c.key === "pmWp"));
-  assert.deepEqual(checks.find((c) => c.key === "consortiumHE").args, [3, 2], "3 participants but only 2 countries");
+  // the call's own consortium condition (its eligibility entry) decides when the data has it; else the template's
+  const cons = checks.find((c) => c.key === "consortiumCall" || c.key === "consortiumHE");
+  if (full.callRules && full.callRules.minApplicants) assert.deepEqual([cons.key, cons.level, cons.args.slice(2)], ["consortiumCall", "bad", [3, 2]], "3 participants but only 2 countries");
+  else assert.deepEqual(cons.args, [3, 2], "3 participants but only 2 countries");
   assert.ok(checks.find((c) => c.key === "tbc"));
   const L = new Proxy({ money: (n) => String(n), lv: { low: "low", medium: "medium", high: "high" } }, { get: (o, k) => (k in o ? o[k] : String(k)) });
   const model = documentModel(full, L);
@@ -1397,6 +1400,97 @@ await t("full application: plan, then one unit at a time; tables and amounts by 
     assert.ok(!cm.some((b) => b.h === 3 && /^Table 3\.1/.test(b.text)), "Horizon table numbers only in Horizon Part B");
     assert.ok(checkDraft(cd, {}).some((c) => c.key === "pages"));
   }
+});
+
+await t("Project Generator quality: the call's requirements, the plan check before writing, one repair with additions only", async () => {
+  const { TEMPLATES, unitsOf } = await import("../site/org/templates.js");
+  const { _resetForms } = await import("../src/org/proposal.js"); _resetForms();
+  const { _resetCallFiles } = await import("../src/org/callfile.js"); _resetCallFiles(); _resetIdeasIndex();
+  const CID = "HORIZON-CL5-2027-07-D3-28";
+  NOW += 864e5;
+  const u = await signIn("planner@example.org"), adm = await signIn("admin@example.org");
+  const o = (await call("POST", "/api/orgs", { cookie: u, body: { name: "Omterra" } })).j.id;
+  await call("PUT", `/api/orgs/${o}/profile`, { cookie: u, body: { profile: { name: "Omterra", orgType: "company", country: "DE", description: "Engineering company for grid automation." }, baseVersion: 1 } });
+  const uid = env.DB._db.prepare("SELECT id FROM users WHERE email = ?").get("planner@example.org").id;
+  await call("POST", `/api/admin/users/${uid}/access`, { cookie: adm, body: { action: "grant", days: 30 } });
+  env.DB._db.prepare("INSERT INTO project_ideas (id, org_id, batch_id, call_id, rank, idea, match, lang, profile_version, call_title, created_by, created_at, updated_at) VALUES ('iq', ?, 'b', ?, 1, ?, ?, 'en', 2, 't', ?, ?, ?)")
+    .run(o, CID, JSON.stringify({ title: "Data4Grids", concept: "c", problem: "p", objectives: ["o"], gp: GATE_POLICY }), JSON.stringify({ score: 80, status: "eligible" }), uid, NOW, NOW);
+  const T = (title, lead, months, pm) => ({ title, lead, months, pm });
+  const plan = { title: "Data4Grids", acronym: "D4G", durationMonths: 24, summary: "s", objectives: [{ text: "Community", indicator: "members", target: "40 by M12" }, { text: "Modules", indicator: "modules", target: "4 by M20" }],
+    workPackages: [{ title: "WP1 Management", lead: "P1", start: 1, end: 24, share: 10, tasks: [T("Coordination", "P1", "M1-M24", { P1: 12 }), T("Data management and FAIR stewardship", "P1", "M1-M24", { P1: 4 })] },
+      { title: "Community of practice and innovation hubs", lead: "P1", start: 1, end: 24, share: 45, tasks: [T("Community of practice of grid operators and research", "P1", "M1-M12", { P1: 60 }), T("Innovation hubs", "P1", "M6-M24", { P1: 80 })] },
+      { title: "Open-source tools", lead: "P1", start: 3, end: 22, share: 45, tasks: [T("Blueprints for simulation and forecasting", "P1", "M3-M12", { P1: 80 }), T("Open-source modules and digital twins", "P1", "M8-M20", { P1: 120 })] }],
+    deliverables: [{ wp: "WP1", task: "T1.2", name: "Data management plan", type: "DMP", month: 6 }, { wp: "WP1", task: "T1.1", name: "Final report", type: "R", month: 24 }, { wp: "WP2", task: "T2.1", name: "Charter", type: "R", month: 6 }, { wp: "WP3", task: "T3.2", name: "Module release", type: "OTHER", month: 20 }],
+    milestones: [{ name: "Community launched", wps: ["WP2"], month: 12 }], risks: [{ risk: "r", wps: ["WP2"] }],
+    budget: [{ category: "Personnel", share: 70 }, { category: "Indirect costs", share: 30 }], cov: { R1: ["T2.1"], R2: ["T3.1"], R3: ["T3.2"], R7: ["T2.1"], R9: ["T2.2"], R12: ["T3.2"] },
+    targets: [{ what: "open-source modules released", n: 4, month: 20, task: "T3.2" }], licence: "EUPL-1.2", hosting: "GitHub", sustainability: { text: "P1 keeps the repositories", who: ["P1"] } };
+  const patch = { tasks: [{ wp: "WP2", title: "Contribution to the BRIDGE initiative and other European initiatives", lead: "P1", months: "M2-M24", pm: { P1: 6 } }, { wp: "WP2", title: "Showcases of grid operators and research", lead: "P1", months: "M10-M24", pm: { P1: 10 } }],
+    deliverables: [{ wp: "WP2", task: "T2.4", name: "Showcase report", type: "R", month: 23 }, { wp: "WP3", task: "T3.1", name: "Blueprints for grid data methods", type: "R", month: 12 }],
+    cov: { R13: ["T2.3"], R8: ["T2.3"], R10: ["T2.4"], R11: ["T3.1"], R4: ["T3.2"], R5: ["T1.2"], R6: ["T3.2"], R1: ["T1.1"] } };
+  aiAnswer = (input) => /You plan a complete application/.test(input.messages[0].content) ? JSON.stringify(plan)
+    : /ADDITIONS ONLY/.test(input.messages[0].content) ? JSON.stringify(patch)
+    : "### Sub\n\nA paragraph of this part of the application, written from the plan. ".repeat(6);
+  const facts = { lang: "en", durationMonths: 24, amount: 6000000, partners: "(partner to be confirmed) |  | University faculty, Germany | research" };
+  let r = await call("POST", `/api/orgs/${o}/ideas/iq/proposal`, { cookie: u, body: { facts } });
+  assert.equal(r.status, 200, JSON.stringify(r.j));
+  const d = r.j.proposal;
+  assert.equal(d.pv, 3); assert.equal(d.template, "HE-CSA");
+  assert.equal(d.requirements.length, 13, "read from the call file's full topic text");
+  assert.ok(d.requirements.some((x) => x.kind === "initiative" && /BRIDGE/.test(x.text)));
+  assert.match(aiSeen.at(-1).messages[1].content, /R13 \[initiative\] Selected projects are expected to contribute to the BRIDGE initiative/, "the plan request sees every requirement");
+  assert.deepEqual([d.callRules.minApplicants, d.callRules.minCountries, d.callRules.lumpSum], [3, 3, true]);
+  assert.equal(d.participants[1].placeholder, true, "a pre-filled partner line is a place to fill");
+  assert.deepEqual(d.plan.workPackages[1].pm, { P1: 140 }, "work package effort is the sum of its tasks");
+  assert.equal(d.plan.workPackages[0].title, "Management");
+  assert.ok(d.sources.profile.includes("Omterra"));
+  const pc = r.j.planCheck;
+  assert.ok(pc && !pc.repaired && pc.findings.some((f) => f.rule === "P_COV_MISSING" && f.args[0] === "R13" && f.fix));
+  assert.ok(pc.findings.some((f) => f.rule === "P_CONSORTIUM"));
+  // the repair: one request, additions only
+  const left0 = (await call("GET", "/api/me/ai", { cookie: u })).j.left;
+  r = await call("POST", `/api/orgs/${o}/ideas/iq/proposal/plan`, { cookie: u, body: {} });
+  assert.equal(r.status, 200, JSON.stringify(r.j));
+  assert.equal(r.j.repaired, true); assert.ok(r.j.added >= 8);
+  assert.match(aiSeen.at(-1).messages[0].content, /ADDITIONS ONLY/);
+  assert.ok(estTokens(aiSeen.at(-1).messages.map((m) => m.content).join("\n")) <= 5000, "the repair request fits the per-minute room with its answer");
+  const after = (await call("GET", `/api/orgs/${o}/ideas/iq/proposal`, { cookie: u })).j.proposal;
+  assert.deepEqual(after.plan.workPackages[1].tasks.map((x) => x.id), ["T2.1", "T2.2", "T2.3", "T2.4"]);
+  assert.equal(after.plan.workPackages[1].tasks[0].title, d.plan.workPackages[1].tasks[0].title, "existing tasks unchanged");
+  assert.deepEqual(after.plan.cov.R1, ["T2.1"], "an existing coverage is kept");
+  assert.deepEqual(after.plan.cov.R13, ["T2.3"]);
+  assert.ok(after.plan.deliverables.some((x) => x.name === "Showcase report" && x.id === "D2.2"));
+  assert.ok(!after.planCheck.findings.some((f) => f.rule === "P_COV_MISSING"), "every requirement has a task now");
+  assert.ok(after.planCheck.findings.some((f) => f.rule === "P_CONSORTIUM"), "the consortium stays flagged: no partner is invented");
+  assert.equal(after.runs, 1); assert.equal((await call("GET", "/api/me/ai", { cookie: u })).j.left, left0, "within the draft's allowance");
+  // a second request changes nothing
+  r = await call("POST", `/api/orgs/${o}/ideas/iq/proposal/plan`, { cookie: u, body: {} });
+  assert.equal(r.j.repaired, false);
+  // the parts are written from the repaired plan; after the first part the plan is no longer changed
+  const units = unitsOf(TEMPLATES["HE-CSA"], after.plan, "en").map((x) => x.key);
+  r = await call("POST", `/api/orgs/${o}/ideas/iq/proposal/section`, { cookie: u, body: { key: "s32" } });
+  assert.equal(r.status, 200, JSON.stringify(r.j));
+  const sys = aiSeen.at(-1).messages[0].content, usr = aiSeen.at(-1).messages[1].content;
+  assert.match(sys, /single source of truth/); assert.match(sys, /Give no staff numbers \(FTE\)/);
+  assert.match(usr, /Participants \(the only organisations of the project\)/); assert.match(usr, /P2 \(partner to be confirmed\): identity, country, staff and facilities not confirmed/);
+  assert.match(usr, /Licence: EUPL-1\.2/);
+  assert.ok(estTokens(aiSeen.at(-1).messages.map((m) => m.content).join("\n")) <= 7000);
+  for (const k of ["s12a", "s21", "wp_WP2"]) {
+    r = await call("POST", `/api/orgs/${o}/ideas/iq/proposal/section`, { cookie: u, body: { key: k } });
+    assert.equal(r.status, 200, k);
+    assert.ok(estTokens(aiSeen.at(-1).messages.map((m) => m.content).join("\n")) <= 7000, k + " fits the per-minute room");
+    if (k === "s21") assert.match(aiSeen.at(-1).messages[1].content, /R13 \[initiative\][^\n]*-> T2\.3/);
+  }
+  env.DB._db.prepare("UPDATE project_ideas SET proposal = json_set(proposal, '$.planCheck.repaired', json('false')) WHERE id = 'iq'").run();
+  r = await call("POST", `/api/orgs/${o}/ideas/iq/proposal/plan`, { cookie: u, body: {} });
+  assert.deepEqual([r.status, r.j.error], [409, "plan_in_use"], "codes the written parts use do not move");
+  // Remediation 12 (X5): a draft stamped with another gate policy is not model input again
+  env.DB._db.prepare("UPDATE project_ideas SET proposal = json_set(proposal, '$.gp', 'old') WHERE id = 'iq'").run();
+  r = await call("POST", `/api/orgs/${o}/ideas/iq/proposal/plan`, { cookie: u, body: {} });
+  assert.deepEqual([r.status, r.j.error], [409, "stale_artifact"]);
+  // a viewer cannot change the plan
+  const v = await signIn("viewer-q@example.org");
+  assert.equal((await call("POST", `/api/orgs/${o}/ideas/iq/proposal/plan`, { cookie: v, body: {} })).status === 200, false);
+  assert.ok(units.length >= 10);
 });
 
 await t("statute read from a PDF: words broken at line ends, Cyrillic text, summaries with several quotes are saved", async () => {

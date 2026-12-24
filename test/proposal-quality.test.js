@@ -1,0 +1,362 @@
+// node test/proposal-quality.test.js  (no network)
+// Project Generator quality (December 2026): call requirements read from the call's own text, the plan as the single
+// source of truth, the plan check before writing, the check of the written parts against the plan and each other, the
+// plan repair (additions only), the prompts and the application PDF.
+//
+// Fixtures:
+//   test/fixtures/proposal-d4g-reviewed.json  the draft reviewed on 21 December 2026 (HORIZON-CL5-2027-07-D3-28): its
+//       plan tables and part texts as the old generator wrote them, read back from its PDF. Every problem the review
+//       found by hand must be detected.
+//   test/fixtures/proposal-valid-csa.json     a consistent draft for the same call: no contradiction, no missing plan
+//       element, no unsupported claim (false-positive guard). Each failure type is then put into a copy of it.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { callRequirements, validatePlan, checkSections, traceMatrix, findingText, findingCounts, numbersIn, PV, FIXABLE } from "../site/org/plancheck.js";
+import { TEMPLATES, unitsOf, cleanPlan, participants, cleanFacts, documentModel, stripCode, checkDraft } from "../site/org/templates.js";
+import { planMessages, planDigest, sectionMessages, applyPlanPatch, repairMessages } from "../src/org/proposal.js";
+import { appPdfDoc, NO_LIGATURES } from "../site/org/apppdf.js";
+import { estTokens } from "../src/core.js";
+
+let pass = 0;
+const t = async (name, fn) => { try { await fn(); pass++; console.log("ok  ", name); } catch (e) { console.log("FAIL", name); throw e; } };
+const load = (f) => JSON.parse(readFileSync(new URL("./fixtures/" + f, import.meta.url), "utf8"));
+const callFile = (id) => JSON.parse(readFileSync(new URL(`../site/org/call/${id.replace(/[^A-Za-z0-9._-]/g, "_")}.json`, import.meta.url), "utf8"));
+const CSA = TEMPLATES["HE-CSA"];
+const units = (d) => unitsOf(CSA, d.plan, "en");
+const rules = (list) => list.map((f) => f.rule);
+const has = (list, rule, where) => list.some((f) => f.rule === rule && (!where || f.where === where));
+const clone = (x) => JSON.parse(JSON.stringify(x));
+const D3 = "HORIZON-CL5-2027-07-D3-28";
+
+// ---------- requirements of the call ----------
+await t("PQ-01 the requirements are read from the call's own topic text, BRIDGE as a named initiative", () => {
+  const f = callFile(D3);
+  assert.ok(f.text && f.text.length > 2000, "the call file carries the full topic text (ingest/call_files.py)");
+  const rs = callRequirements(f.text);
+  assert.equal(rs.length, 13);
+  assert.equal(rs.filter((r) => r.kind === "outcome").length, 6, "six expected outcomes");
+  assert.equal(rs.filter((r) => r.kind === "scope").length, 6, "six scope items");
+  const b = rs.find((r) => /BRIDGE/.test(r.text));
+  assert.equal(b.kind, "initiative");
+  for (const w of [/innovation hubs/, /Showcase targeted cooperation/, /blueprints/, /digital twins/, /FAIR/, /industrialization of shared methods/, /AI-powered tools/, /international initiatives/]) assert.ok(rs.some((r) => w.test(r.text)), String(w));
+  assert.ok(rs.every((r) => /^R\d+$/.test(r.id) && r.label.length <= 112));
+});
+await t("PQ-02 the parser is not written for one call: another programme's text gives its own requirements, none gives a review finding", () => {
+  const cerv = callRequirements(callFile("CERV-2026-CITIZENS-REM-HISTMIGRATION").text || "");
+  assert.ok(cerv.length >= 4 && !cerv.some((r) => /BRIDGE/.test(r.text)));
+  assert.deepEqual(callRequirements(""), []);
+  const generic = callRequirements("Expected Outcome:\nProjects are expected to contribute to:\n- More resilient supply chains for critical raw materials;\n- Shorter permitting procedures.\nScope:\nProposals should cooperate with the EIT RawMaterials community and the ERMA alliance.\n- Develop decision tools for permitting authorities.");
+  assert.deepEqual(generic.map((r) => r.kind), ["outcome", "outcome", "initiative", "scope"]);
+  const d = clone(load("proposal-valid-csa.json")); d.requirements = [];
+  assert.ok(has(validatePlan(d, CSA), "P_REQS_NONE"));
+});
+
+// ---------- the reviewed draft: every problem found by hand is detected ----------
+await t("PQ-03 reviewed draft, plan check: requirements without tasks (incl. BRIDGE), deliverables, DMP, consortium, effort against 6 MEUR", () => {
+  const d = load("proposal-d4g-reviewed.json");
+  d.requirements = callRequirements(d.callText.x);
+  const f = validatePlan(d, CSA);
+  const cov = f.filter((x) => x.rule === "P_COV_MISSING");
+  assert.equal(cov.length, 13, "no requirement has a task in the old plan");
+  assert.ok(cov.some((x) => /BRIDGE/.test(x.args[1])) && cov.find((x) => /BRIDGE/.test(x.args[1])).severity === "high");
+  assert.equal(f.filter((x) => x.rule === "P_DELIV_FEW").length, 6, "one deliverable per work package");
+  assert.ok(has(f, "P_DMP"), "D6.1 'Dissemination Plan' typed DMP is not a data management plan");
+  assert.ok(has(f, "P_DEL_TYPE_DMP") && has(f, "P_DEL_TYPE") && has(f, "P_DEL_SEN") && has(f, "P_FINAL_DEL"));
+  const cons = f.find((x) => x.rule === "P_CONSORTIUM");
+  assert.deepEqual(cons.args, [3, 3, 1, 1], "three placeholders: one known entity, one known country");
+  assert.equal(f.filter((x) => x.rule === "P_PH_COUNTRY").length, 3, "a country written in a placeholder's description is not confirmed");
+  const cost = f.find((x) => x.rule === "P_COST_PM");
+  assert.ok(cost && cost.args[2] > 50000 && cost.severity === "high", "6,000,000 EUR x 60% / 61 PM");
+  assert.ok(has(f, "P_LICENCE") && has(f, "P_HOSTING"));
+  assert.ok(f.filter((x) => x.fix).length >= 19, "the gaps additions can close are marked for the repair request");
+});
+await t("PQ-04 reviewed draft, written parts: every contradiction of the review", () => {
+  const d = load("proposal-d4g-reviewed.json");
+  d.requirements = callRequirements(d.callText.x);
+  const f = checkSections(d, units(d));
+  // person-months of the work package texts against table 3.1a
+  assert.ok(has(f, "S_PM_WP_TOTAL", "wp_WP2") && has(f, "S_PM_WP_TOTAL", "wp_WP3") && has(f, "S_PM_WP_SUM", "wp_WP6"));
+  assert.ok(f.find((x) => x.rule === "S_PM_WP_SUM" && x.where === "wp_WP3").args[1] > 40, "WP3 text: 41+ PM against 20");
+  // full-time staff in 3.2 against the effort table
+  assert.equal(f.filter((x) => x.rule === "S_FTE").length, 5);
+  // staff percentages of 3.1 against the person-month shares
+  assert.equal(f.filter((x) => x.rule === "S_STAFF_SHARE").length, 6);
+  // module and repository counts against the plan's targets, datasets across the plan's own texts
+  assert.ok(f.some((x) => x.rule === "S_COUNT" && x.where === "s23" && x.args[0] === 3 && /module/.test(x.args[1])));
+  assert.ok(f.some((x) => x.rule === "S_COUNT" && x.where === "s23" && x.args[0] === 5 && /repositor/.test(x.args[1])));
+  assert.ok(f.some((x) => x.rule === "S_COUNT_MIX" && x.args[0] === "dataset"), "MS4 '5 datasets' against WP6 '2 datasets'");
+  // licences and hosting
+  assert.ok(has(f, "S_LICENCE_MIX") && has(f, "S_LICENCE_PERM") && has(f, "S_HOSTING_MIX"));
+  // D6.1 at M6 described as the final technical report
+  assert.ok(f.some((x) => x.rule === "S_FINAL_EARLY" && x.args[0] === "D6.1" && x.where === "s12a"));
+  // partner roles: P3 a university and lead of WP2 and D2.1 in 3.2; the participant list makes it a grid operator
+  assert.ok(f.some((x) => x.rule === "S_KIND" && x.args[0] === "P3"));
+  assert.ok(f.some((x) => x.rule === "S_LEAD" && /^P3/.test(x.args[0]) && x.args[1] === "WP2"));
+  assert.ok(f.some((x) => x.rule === "S_DEL_LEAD" && /^P3/.test(x.args[0]) && x.args[1] === "D2.1"));
+  assert.ok(has(f, "S_NEW_WP", "s32"), "'a dedicated gender-responsiveness work package'");
+  // labels, names, Gantt chart
+  assert.ok(f.some((x) => x.rule === "S_CODE" && x.args[0] === "M3.1") && f.some((x) => x.rule === "S_CODE" && x.args[0] === "M5.1"));
+  assert.ok(f.some((x) => x.rule === "S_PARTNER_NAME" && x.args[0] === "Omkara"));
+  assert.ok(has(f, "S_GANTT", "s31"));
+});
+await t("PQ-05 reviewed draft: unsupported numbers, baselines, resources and services", () => {
+  const d = load("proposal-d4g-reviewed.json");
+  d.requirements = callRequirements(d.callText.x);
+  const f = checkSections(d, units(d));
+  const txt = f.filter((x) => x.cat === "unsupported").map((x) => x.args.join(" ") + " | " + x.quote).join("\n");
+  assert.ok(f.some((x) => x.rule === "S_NUMBER_FACT" && /5 000/.test(x.args[0]) && x.where === "s21"), "the 5,000-interaction baseline presented as recorded");
+  for (const n of ["1 200", "200", "150", "100", "5 000", "1 M"]) assert.ok(new RegExp("\\b" + n.replace(" ", "\\s") + "\\b").test(txt), n);
+  assert.ok(f.some((x) => x.rule === "S_RESOURCE" && /HPC/.test(x.args[0])) && f.some((x) => x.rule === "S_RESOURCE" && /German Research Center/.test(x.args[0])));
+  assert.ok(f.some((x) => x.rule === "S_EXTERNAL" && /EOSSR/.test(x.args[0])));
+  assert.ok(f.filter((x) => x.cat === "unsupported").every((x) => x.quote && x.source), "each with the statement and the source of truth");
+});
+
+// ---------- the consistent draft: no false positives ----------
+await t("PQ-06 a consistent draft passes: no contradiction, missing element, unsupported claim or check item", () => {
+  const d = load("proposal-valid-csa.json");
+  assert.deepEqual(findingCounts(validatePlan(d, CSA)), { contradiction: 0, missing: 0, unsupported: 0, review: 0 });
+  assert.deepEqual(findingCounts(checkSections(d, units(d))), { contradiction: 0, missing: 0, unsupported: 0, review: 0 });
+  const tm = traceMatrix(d, units(d));
+  assert.equal(tm.length, 13); assert.ok(tm.every((r) => r.covered && r.wps.length && r.partners.length && r.sections.length));
+  const br = tm.find((r) => r.kind === "initiative");
+  assert.deepEqual([br.tasks, br.wps, br.partners], [["T2.1"], ["WP2"], ["Omterra"]]);
+  assert.ok(br.outputs.includes("D2.1") && br.sections.includes("s22"));
+});
+
+// ---------- each failure type put into the consistent draft ----------
+const valid = () => load("proposal-valid-csa.json");
+const write = (d, key, text) => { d.sections[key].text = text; return d; };
+await t("PQ-07 contradictory person-months", () => {
+  const d = write(valid(), "wp_WP3", valid().sections.wp_WP3.text + "\nIn total WP3 uses 260 person-months.");
+  const f = checkSections(d, units(d));
+  assert.deepEqual(f.find((x) => x.rule === "S_PM_WP_TOTAL").args, ["WP3", 260, 230]);
+  const d2 = clone(valid()); d2.sections.s31.text += " WP3 needs 120 person-months.";
+  assert.ok(checkSections(d2, units(d2)).some((x) => x.rule === "S_PM_REF" && x.args[0] === "WP3"));
+  const d3 = clone(valid()); d3.sections.s32.text += " Rete Elettrica Sud assigns 9 FTE to the project.";
+  assert.ok(checkSections(d3, units(d3)).some((x) => x.rule === "S_FTE" && x.args[0] === "P3"));
+});
+await t("PQ-08 conflicting partner roles", () => {
+  const d = write(valid(), "s32", "Rete Elettrica Sud, a university, leads WP3 and will deliver D3.2. Politecnico Nordico leads WP2.");
+  const f = checkSections(d, units(d));
+  assert.ok(f.some((x) => x.rule === "S_KIND" && x.args[0] === "P3"));
+  assert.ok(f.some((x) => x.rule === "S_LEAD" && /^P3/.test(x.args[0]) && x.args[1] === "WP3"));
+  assert.ok(f.some((x) => x.rule === "S_LEAD" && /^P2/.test(x.args[0]) && x.args[1] === "WP2"));
+  assert.ok(f.some((x) => x.rule === "S_DEL_LEAD" && x.args[1] === "D3.2"));
+  const d2 = write(valid(), "wp_WP2", valid().sections.wp_WP2.text.replace("T2.2 Innovation hubs and experimentation spaces (lead Rete Elettrica Sud", "T2.2 Innovation hubs and experimentation spaces (lead Omterra"));
+  assert.ok(checkSections(d2, units(d2)).some((x) => x.rule === "S_LEAD" && x.args[1] === "T2.2"));
+});
+await t("PQ-09 different module counts across sections", () => {
+  const d = write(valid(), "s21", valid().sections.s21.text.replace("the 6 modules (target by M30)", "the 5 modules (target by M30)"));
+  const f = checkSections(d, units(d));
+  assert.ok(f.some((x) => x.rule === "S_COUNT" && x.where === "s21" && x.args[0] === 5));
+  const d2 = clone(valid()); d2.plan.targets = [];
+  d2.sections.s21.text = d2.sections.s21.text.replace("the 6 modules", "the 5 modules");
+  assert.ok(checkSections(d2, units(d2)).some((x) => x.rule === "S_COUNT_MIX" && x.args[0] === "module"), "without a target: the sections disagree with each other");
+  const d3 = clone(valid()); d3.sections.s21.text += " The first two modules are released at M18.";
+  assert.ok(!checkSections(d3, units(d3)).some((x) => /^S_COUNT/.test(x.rule)), "a partial count ('first two') is not a contradiction");
+});
+await t("PQ-10 conflicting software licences and code hosting", () => {
+  const d = write(valid(), "s22", valid().sections.s22.text.replace("under the EUPL-1.2 licence", "under the GPL-3.0 licence") + " Code is also mirrored on GitLab.");
+  const f = checkSections(d, units(d));
+  assert.ok(f.some((x) => x.rule === "S_LICENCE" && x.args[0] === "GPL-3"));
+  assert.ok(f.some((x) => x.rule === "S_HOSTING" && x.args[0] === "GitLab"));
+  const d2 = clone(valid()); d2.plan.licence = null; d2.sections.s12c.text += " Modules are released under a permissive licence.";
+  assert.ok(checkSections(d2, units(d2)).some((x) => x.rule === "S_LICENCE_PERM"));
+});
+await t("PQ-11 incorrect deliverable and milestone dates, months after the end, final outputs due early", () => {
+  const d = write(valid(), "s12c", valid().sections.s12c.text.replace("(D1.1, M6)", "(D1.1, M9)") + " The final report D2.1 closes the project. The showcases end at M40. MS2 (M20) publishes the blueprints.");
+  const f = checkSections(d, units(d));
+  assert.ok(f.some((x) => x.rule === "S_DEL_MONTH" && x.args[0] === "D1.1" && x.args[2] === 6));
+  assert.ok(f.some((x) => x.rule === "S_MONTH" && x.args[0] === "40"));
+  assert.ok(f.some((x) => x.rule === "S_FINAL_EARLY" && x.args[0] === "D2.1"));
+  assert.ok(f.some((x) => x.rule === "S_MS_MONTH" && x.args[0] === "MS2"));
+  const p = clone(valid()); p.plan.deliverables.find((x) => x.id === "D3.2").month = 8;   // before T3.2 starts (M10)
+  const pf = validatePlan(p, CSA);
+  assert.ok(pf.some((x) => x.rule === "P_DEL_EARLY" && x.args[0] === "D3.2"));
+  p.plan.milestones[0].month = 40; p.plan.deliverables.find((x) => x.id === "D2.1").task = "T3.1";
+  const pf2 = validatePlan(p, CSA);
+  assert.ok(pf2.some((x) => x.rule === "P_MS_WIN") && pf2.some((x) => x.rule === "P_DEL_TASK_WP"));
+});
+await t("PQ-12 missing BRIDGE or other call requirements", () => {
+  const d = valid(); delete d.plan.cov.R13; d.plan.cov.R9 = ["T9.9"];
+  const f = validatePlan(d, CSA);
+  const b = f.find((x) => x.rule === "P_COV_MISSING" && x.args[0] === "R13");
+  assert.ok(b && /BRIDGE/.test(b.args[1]) && b.fix && b.severity === "high");
+  assert.ok(f.some((x) => x.rule === "P_COV_BADREF" && x.args[1] === "T9.9") && f.some((x) => x.rule === "P_COV_MISSING" && x.args[0] === "R9"));
+  const tm = traceMatrix(d, units(d));
+  assert.equal(tm.find((r) => r.id === "R13").covered, false);
+  const w = valid(); w.plan.cov.R12 = ["T1.1"];   // digital twins mapped to coordination
+  assert.ok(validatePlan(w, CSA).some((x) => (x.rule === "P_COV_MGMT" || x.rule === "P_COV_WEAK") && x.args[0] === "R12"));
+});
+await t("PQ-13 unsupported numerical claims; targets presented as results; numbers from the sources pass", () => {
+  const d = write(valid(), "s21", valid().sections.s21.text + " The modules will cut planning time by 25% and reach 1,200 users. Based on our baseline of 5 000 interactions recorded last year, the community grows fast. Omterra has 12 R&D sites and HPC clusters in Munich.");
+  const f = checkSections(d, units(d));
+  const u = f.filter((x) => x.cat === "unsupported");
+  assert.ok(u.some((x) => /25%/.test(x.args[0])) && u.some((x) => /1,200/.test(x.args[0])));
+  assert.ok(u.some((x) => x.rule === "S_NUMBER_FACT" && /5 000/.test(x.args[0])));
+  assert.ok(u.some((x) => x.rule === "S_RESOURCE" && /12 R&D sites|HPC|Munich/.test(x.args[0])));
+  const ok = write(valid(), "s21", valid().sections.s21.text + " The 60 members by M12 and the 6 modules by M30 are targets of the plan; the use of the modules by other operators is (to be confirmed).");
+  assert.equal(checkSections(ok, units(ok)).filter((x) => x.cat === "unsupported").length, 0);
+  assert.ok(numbersIn("6,000,000 EUR and 1 500 users; 1.2 million").has(1500) && numbersIn("1.2 million").has(1200000));
+});
+await t("PQ-14 incorrect partner countries; countries of unconfirmed partners", () => {
+  const d = write(valid(), "s32", "Politecnico Nordico, a university in Spain, leads WP3. Omterra from Germany coordinates.");
+  const f = checkSections(d, units(d));
+  assert.ok(f.some((x) => x.rule === "S_COUNTRY" && /^P2/.test(x.args[0]) && x.args[1] === "Spain" && x.args[2] === "Italy"));
+  assert.ok(!f.some((x) => x.rule === "S_COUNTRY" && /^P1/.test(x.args[0])));
+  const r = load("proposal-d4g-reviewed.json"); r.requirements = [];
+  r.sections.s32.text = "P3, a grid operator in France, runs the field trials.";
+  assert.ok(checkSections(r, units(r)).some((x) => x.rule === "S_COUNTRY_PH" && x.args[0] === "P3"), "a placeholder has no confirmed country");
+});
+await t("PQ-15 budget and effort inconsistencies", () => {
+  const d = valid();
+  for (const w of d.plan.workPackages) for (const tk of w.tasks) for (const k of Object.keys(tk.pm)) tk.pm[k] = 2;
+  for (const w of d.plan.workPackages) { const pm = {}; for (const tk of w.tasks) for (const [k, v] of Object.entries(tk.pm)) pm[k] = (pm[k] || 0) + v; w.pm = pm; }
+  const f = validatePlan(d, CSA);
+  assert.ok(f.some((x) => x.rule === "P_COST_PM" && x.severity === "high"), "6 MEUR for a few dozen person-months");
+  const d2 = valid(); d2.plan.workPackages[0].share = 30;
+  const f2 = validatePlan(d2, CSA);
+  assert.ok(f2.some((x) => x.rule === "P_SHARE_SUM" && x.args[0] === 120));
+  assert.ok(f2.some((x) => x.rule === "P_SHARE_EFFORT" && x.args[0] === "WP1"), "WP1: 30% of the budget, about 3% of the effort");
+  const d3 = valid(); d3.plan.workPackages[0].pmGiven = 50;
+  assert.ok(validatePlan(d3, CSA).some((x) => x.rule === "P_PM_GIVEN"));
+  const d4 = write(valid(), "s31", valid().sections.s31.text + " WP2 receives 40% of the budget.");
+  assert.ok(checkSections(d4, units(d4)).some((x) => x.rule === "S_SHARE" && x.args[0] === "WP2" && x.args[2] === 25));
+});
+await t("PQ-16 duplicate codes and labels; unknown codes; Gantt chart said to be missing", () => {
+  assert.equal(stripCode("WP1 Project Management"), "Project Management");
+  assert.equal(stripCode("D1.1 D1.1 Project Management Plan"), "Project Management Plan");
+  assert.equal(stripCode("M4.1 Dissemination Plan Finalised"), "Dissemination Plan Finalised");
+  assert.equal(stripCode("Task 2.1 – Define membership"), "Define membership");
+  assert.equal(stripCode("5G grid pilots"), "5G grid pilots");
+  const d = write(valid(), "s31", valid().sections.s31.text + " The Gantt chart (to be inserted) shows WP5 and D7.1, MS9 and T3.7.");
+  const f = checkSections(d, units(d));
+  assert.ok(has(f, "S_GANTT", "s31"));
+  for (const c of ["WP5", "D7.1", "MS9", "T3.7"]) assert.ok(f.some((x) => x.rule === "S_CODE" && x.args[0] === c), c);
+  const d2 = write(valid(), "s22", valid().sections.s22.text + " Omterrra will host the portal.");
+  assert.ok(checkSections(d2, units(d2)).some((x) => x.rule === "S_PARTNER_NAME" && x.args[0] === "Omterrra"));
+});
+
+// ---------- the plan: one source of truth ----------
+const PS = [{ code: "P1", name: "Omterra", country: "Germany", type: "Large company", role: "coordinator", applicant: true }, { code: "P2", name: "(partner to be confirmed)", country: "", type: "", role: "", placeholder: true }];
+await t("PQ-17 cleanPlan: task effort adds up to the work package; given totals that differ are kept for the check; codes stripped; coverage, targets, choices", () => {
+  const raw = {
+    title: "X", durationMonths: 24, objectives: [{ text: "O1 a" }, { text: "b" }],
+    workPackages: [{ title: "WP1 Management", lead: "P1", start: 1, end: 24, pm: { P1: 30 }, share: 20, tasks: [{ title: "T1.1 Coordination", lead: "P1", months: "M1-M24", pm: { P1: 8 } }, { title: "Reporting", lead: "P2", months: "M3–M24", pm: { P1: 2, P2: 3, P9: 4 } }] },
+      { title: "Tools", lead: "P2", start: 3, end: 20, share: 80, tasks: [{ title: "Build", lead: "P2", months: "M3-M18", pm: { P2: 20 } }, { title: "Test", lead: "P1", months: "M12-M20" }] }],
+    deliverables: [{ wp: "WP1", task: "T1.1", name: "D1.1 Plan", type: "dmp", month: 6 }, { wp: "WP2", task: "Task 2.1", name: "Release", type: "other", month: 18 }],
+    milestones: [{ name: "MS1 Start", wps: ["WP1"], month: 3 }],
+    cov: { R1: ["T2.1", "t2.2", "x"], R2: "T1.1, T1.2", Bad: ["T1.1"] }, targets: [{ what: "modules", n: "3", month: 18, task: "T2.1" }, { what: "", n: 4 }], licence: "null", hosting: "GitHub", sustainability: { text: "P1 keeps it", who: ["P1", "P7"] },
+  };
+  const p = cleanPlan(raw, { tpl: CSA, ps: PS, duration: 24, amount: 1000000 });
+  assert.deepEqual(p.workPackages[0].pm, { P1: 10, P2: 3 }, "sum of the tasks, unknown participants dropped");
+  assert.equal(p.workPackages[0].pmGiven, 30, "the model's own total differs: kept for the plan check");
+  assert.equal(p.workPackages[0].title, "Management"); assert.equal(p.workPackages[0].tasks[0].title, "Coordination");
+  assert.deepEqual([p.workPackages[0].tasks[1].start, p.workPackages[0].tasks[1].end], [3, 24]);
+  assert.deepEqual(p.deliverables.map((d) => [d.id, d.name, d.task, d.type]), [["D1.1", "Plan", "T1.1", "DMP"], ["D2.1", "Release", "T2.1", "OTHER"]]);
+  assert.equal(p.milestones[0].name, "Start");
+  assert.deepEqual(p.cov, { R1: ["T2.1", "T2.2"], R2: ["T1.1", "T1.2"] });
+  assert.deepEqual(p.targets, [{ what: "modules", n: 3, month: 18, task: "T2.1", id: "Q1" }]);
+  assert.equal(p.licence, null); assert.equal(p.hosting, "GitHub"); assert.deepEqual(p.sustainability.who, ["P1"]);
+  assert.deepEqual(p.workPackages.map((w) => w.amount), [200000, 800000], "the requested amount by budget share");
+  const f = validatePlan({ pv: PV, plan: p, participants: PS, requirements: [], facts: { amount: 1000000 }, callRules: {}, call: {} }, CSA);
+  assert.ok(f.some((x) => x.rule === "P_PM_GIVEN" && x.args[0] === "WP1") && f.some((x) => x.rule === "P_TASK_PM" && x.args[0] === "T2.2"));
+});
+await t("PQ-18 plan repair: additions only, numbering continues, coverage filled, nothing removed; the prompt asks for additions", () => {
+  const d = valid();
+  delete d.plan.cov.R13; d.plan.deliverables = d.plan.deliverables.filter((x) => x.id !== "D4.2");
+  const before = validatePlan(d, CSA);
+  assert.ok(before.some((x) => x.rule === "P_COV_MISSING") && before.some((x) => x.rule === "P_DELIV_FEW" && x.args[0] === "WP4"));
+  const msg = repairMessages(d, CSA, before);
+  assert.match(msg[0].content, /ADDITIONS ONLY/); assert.match(msg[0].content, /WP2: next task code T2\.4/);
+  assert.match(msg[1].content, /R13 \[initiative\] Selected projects are expected to contribute to the BRIDGE initiative/);
+  const tasksBefore = JSON.stringify(d.plan.workPackages.map((w) => w.tasks.map((x) => [x.id, x.title])));
+  const { added } = applyPlanPatch(d, CSA, { tasks: [{ wp: "WP2", title: "Contribution to BRIDGE working groups", lead: "P1", months: "M3-M36", pm: { P1: 4 } }, { wp: "WP9", title: "stray" }],
+    deliverables: [{ wp: "WP4", task: "T4.2", name: "Exploitation and sustainability plan", lead: "P1", type: "R", month: 34 }], cov: { R13: ["T2.4"], R1: ["T1.1"] } });
+  assert.equal(added, 3);
+  assert.equal(d.plan.workPackages[1].tasks[3].id, "T2.4");
+  assert.equal(JSON.stringify(d.plan.workPackages.map((w) => w.tasks.slice(0, w.id === "WP2" ? 3 : 9).map((x) => [x.id, x.title]))), tasksBefore, "existing tasks unchanged");
+  assert.deepEqual(d.plan.cov.R1, ["T2.1"], "an existing coverage is not replaced");
+  assert.deepEqual(d.plan.cov.R13, ["T2.4"]);
+  assert.equal(d.plan.workPackages[1].pm.P1, 44, "the new task's effort is in the work package total");
+  assert.ok(!validatePlan(d, CSA).some((x) => x.fix));
+});
+
+// ---------- prompts ----------
+await t("PQ-19 the plan prompt carries the requirements, the coverage rule, task effort, targets and the effort band; it fits the per-minute room", () => {
+  const f = callFile(D3), reqs = callRequirements(f.text);
+  const facts = cleanFacts({ lang: "en", durationMonths: 24, amount: 6000000, partners: "(partner to be confirmed) |  | University faculty, Germany | research" }, CSA, null, 6000000);
+  const ps = participants({ name: "Omterra", country: "Germany", orgType: "company" }, facts, CSA, null);
+  const head = "### HORIZON-CL5-2027-07-D3-28\nTitle: Community of practice\n";
+  const call = head + "Requirements of the call:\n" + reqs.map((r) => `${r.id} [${r.kind}] ${r.text}`).join("\n");
+  const m = planMessages({ tpl: CSA, call, profile: "Name: Omterra\n".repeat(60), idea: { title: "D4G" }, facts, ps, rules: null, callMax: 6000000, cur: "EUR", reqs, callRules: { minApplicants: 3, minCountries: 3, lumpSum: true } });
+  const sys = m[0].content, user = m[1].content;
+  assert.match(sys, /single source of truth/); assert.match(sys, /"cov"/); assert.match(sys, /T<work package>\.<n>/);
+  assert.match(sys, /"pm": \{"P1": 3, "P2": 1\}/); assert.match(sys, /3,000-15,000 EUR per person-month/); assert.match(sys, /at least 3 independent legal entities from 3/);
+  assert.match(sys, /"targets"/); assert.match(sys, /"licence"/); assert.match(sys, /lump sum/);
+  assert.match(user, /R13 \[initiative\] Selected projects are expected to contribute to the BRIDGE initiative/);
+  assert.match(user, /P2: \(partner to be confirmed\), country not confirmed/);
+  assert.ok(7000 - estTokens(m.map((x) => x.content).join("\n")) - 200 >= 2400, "room for the plan answer");
+});
+await t("PQ-20 every part gets the whole plan with participants, leads, effort, deliverables, targets and its requirements; roles per part", () => {
+  const d = valid();
+  for (const u of units(d)) {
+    const dg = planDigest(d, u, 6000);
+    assert.ok(dg.length <= 6000);
+    for (const w of [/Participants \(the only organisations/, /P2 Politecnico Nordico, Italy; type: University/, /Work packages \(tasks with months and person-months/, /Deliverables \(the only ones\)/, /Targets \(the only quantities/, /Licence: EUPL-1\.2/]) assert.match(dg, w, u.key + " " + w);
+  }
+  assert.match(planDigest(d, units(d).find((u) => u.key === "s21"), 6000), /R13 \[initiative\][^\n]*-> T2\.1; outputs D2\.1/);
+  assert.match(planDigest(d, units(d).find((u) => u.key === "wp_WP3"), 6000), /R11 \[scope\]/);
+  assert.doesNotMatch(planDigest(d, units(d).find((u) => u.key === "wp_WP3"), 6000), /R13 \[initiative\]/, "a work package sees its own requirements");
+  const ph = load("proposal-d4g-reviewed.json"); ph.pv = PV;
+  assert.match(planDigest(ph, units(ph).find((u) => u.key === "s32"), 6000), /P3 \(partner to be confirmed\): identity, country, staff and facilities not confirmed/);
+  const s32 = sectionMessages({ tpl: CSA, unit: units(d).find((u) => u.key === "s32"), draft: d, call: "CALL", profile: "P", others: null });
+  assert.match(s32[0].content, /Give no staff numbers \(FTE\), facilities, infrastructure, commitments or earlier projects/);
+  assert.match(s32[0].content, /single source of truth/); assert.match(s32[0].content, /never as a result already achieved/);
+  const s31 = sectionMessages({ tpl: CSA, unit: units(d).find((u) => u.key === "s31"), draft: d, call: "CALL", profile: "P", others: null });
+  assert.match(s31[0].content, /never write that they are missing or to be inserted/);
+  const wp = sectionMessages({ tpl: CSA, unit: units(d).find((u) => u.key === "wp_WP2"), draft: d, call: "CALL", profile: "P", others: null });
+  assert.match(wp[0].content, /T2\.1 Community set-up[^;]*P1 30 PM, P3 10 PM/); assert.match(wp[0].content, /140 person-months in total/);
+  // an older draft (before plan v3) keeps the earlier prompt
+  const old = load("proposal-d4g-reviewed.json"); delete old.pv;
+  assert.doesNotMatch(sectionMessages({ tpl: CSA, unit: units(old).find((u) => u.key === "s32"), draft: old, call: "C", profile: "P", others: null })[0].content, /single source of truth/);
+});
+
+// ---------- document ----------
+await t("PQ-21 the PDF: ligatures off (fi, fl as letters), Gantt rows from the plan, tables without doubled codes", () => {
+  const d = load("proposal-d4g-reviewed.json");
+  d.plan.workPackages[0].title = "WP1 Project Management"; d.plan.deliverables[0].name = "D1.1 Project Management Plan"; d.plan.milestones[1].name = "M4.1 Dissemination Plan Finalised";
+  const L = new Proxy({ money: (n) => String(n), lv: { low: "low", medium: "medium", high: "high" } }, { get: (o, k) => (k in o ? o[k] : String(k)) });
+  const doc = appPdfDoc(d, L, (n) => String(n));
+  assert.deepEqual(doc.defaultStyle.fontFeatures, NO_LIGATURES); assert.equal(NO_LIGATURES.liga, false);
+  const model = documentModel(d, L);
+  const g = model.find((b) => b.gantt);
+  assert.deepEqual(g.gantt.rows, d.plan.workPackages.map((w) => ({ label: w.id, start: w.start, end: w.end })));
+  const t31a = model.find((b) => b.table && b.table.head.includes("wpTitle") && b.table.head.includes("pm"));
+  assert.equal(t31a.table.rows[0][1], "Project Management");
+  const t31c = model.find((b) => b.table && b.table.head.includes("delName"));
+  assert.equal(t31c.table.rows[0][1], "Project Management Plan");
+  const t31d = model.find((b) => b.table && b.table.head.includes("msName"));
+  assert.equal(t31d.table.rows[1][1], "Dissemination Plan Finalised");
+  const t31f = model.find((b) => b.table && b.table.head.includes("totalPm"));
+  assert.equal(t31f.table.rows.at(-1).at(-1), "61", "staff effort total from the plan");
+});
+await t("PQ-22 the consortium check uses the call's own condition, not the template's minimum", () => {
+  const d = load("proposal-d4g-reviewed.json");
+  const c = checkDraft(d, {}).find((x) => x.key === "consortiumCall");
+  assert.deepEqual([c.level, c.args], ["bad", [3, 3, 1, 1]]);
+  const v = valid();
+  assert.equal(checkDraft(v, {}).find((x) => x.key === "consortium").level, "ok");
+});
+await t("PQ-23 findings read in English and Serbian; every rule has both texts", () => {
+  const d = load("proposal-d4g-reviewed.json"); d.requirements = callRequirements(d.callText.x);
+  const all = [...validatePlan(d, CSA), ...checkSections(d, units(d))];
+  for (const f of all) {
+    const en = findingText(f, "en"), sr = findingText(f, "sr");
+    assert.ok(en && en !== f.rule && !/\{\d\}/.test(en), f.rule + " en");
+    assert.ok(sr && sr !== f.rule && !/\{\d\}/.test(sr), f.rule + " sr");
+  }
+  for (const r of FIXABLE) assert.ok(findingText({ rule: r, args: ["x", "y", "z"] }, "sr") !== r, r);
+});
+
+console.log(`\n${pass} passed`);

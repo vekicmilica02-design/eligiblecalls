@@ -287,7 +287,12 @@ export function jsonProblem(text) {
   if (end < 0) return "object not closed";
   const body = repairJson(s.slice(start, end + 1));
   try { JSON.parse(body); return "object at " + start + " ok"; }
-  catch (e) { const m = /position (\d+)/.exec(String(e.message)); const at = m ? +m[1] : -1; return `invalid at ${at} of ${body.length}` + (at >= 0 ? ` (char ${JSON.stringify(body[at])} after ${JSON.stringify(body.slice(Math.max(0, at - 1), at))})` : ""); }
+  catch (e) {
+    const msg = String(e.message || ""), m = /position (\d+)/.exec(msg), at = m ? +m[1] : -1;
+    // the parser's own words without the quoted answer text; the character at the place, when it names one
+    const words = msg.replace(/"(?:[^"\\]|\\.)*"/g, "...").slice(0, 60);
+    return `invalid at ${at} of ${body.length}: ${words}` + (at >= 0 ? ` (char ${JSON.stringify(body[at])})` : "");
+  }
 }
 // Index of the brace that closes the object opened at start (strings in either quote skipped), or -1.
 function objectEnd(s, start) {
@@ -306,12 +311,15 @@ function objectEnd(s, start) {
 export function repairJson(s) {
   let out = "", i = 0;
   const n = s.length;
-  const word = /[A-Za-z_$][\w$.\-/]*/y;
   while (i < n) {
     const ch = s[i];
     if (ch === '"' || ch === "'") {
       let j = i + 1, str = "";
-      for (; j < n && s[j] !== ch; j++) {
+      // a quote mark is the end of the string only when a comma, colon, bracket or the end follows it; otherwise it is
+      // a quotation inside the text (the "D4G" platform) and is escaped
+      const ends = (k) => { let m = k + 1; while (m < n && /[ \t\r]/.test(s[m])) m++; return m >= n || /[,:}\]\n]/.test(s[m]); };
+      for (; j < n && !(s[j] === ch && ends(j)); j++) {
+        if (s[j] === ch) { str += ch === '"' ? '\\"' : "'"; continue; }
         if (s[j] === "\\" && j + 1 < n) { str += s[j] + s[j + 1]; j++; continue; }
         str += s[j] === "\n" ? "\\n" : s[j] === "\r" ? "" : s[j] === "\t" ? "\\t" : ch === "'" && s[j] === '"' ? '\\"' : s[j];
       }
@@ -333,11 +341,17 @@ export function repairJson(s) {
       if (!/[[{,]$/.test(out.trimEnd())) out += ",";
       i++; continue;
     }
-    if (/[eE]/.test(ch) && /[0-9.]$/.test(out) && /[-+0-9]/.test(s[i + 1] || "")) { out += ch; i++; continue; }   // 1e5
-    if (/[A-Za-z_$]/.test(ch)) {
-      word.lastIndex = i; const m = word.exec(s); const w = m[0];
-      out += ["true", "false", "null"].includes(w) ? w : JSON.stringify(w);
-      i += w.length; continue;
+    if (ch === "\u201c") {   // a string in typographic quotes
+      const e = s.indexOf("\u201d", i + 1);
+      if (e > i) { out += JSON.stringify(s.slice(i + 1, e)); i = e + 1; continue; }
+    }
+    if (!/[\s{}[\],:]/.test(ch)) {
+      // a bare value or key: a number or literal as it is, anything else (P1, M1-M24, 12 PM, 20%, EUR 6M) as a string
+      let j = i;
+      while (j < n && !/[,}\]:\n]/.test(s[j])) j++;
+      const tok = s.slice(i, j).trim();
+      out += /^-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?$/.test(tok) || ["true", "false", "null"].includes(tok) ? tok : JSON.stringify(tok.replace(/^[\u2018\u2019]+|[\u2018\u2019]+$/g, ""));
+      i = j; continue;
     }
     if (ch === "}" || ch === "]") out = out.replace(/,\s*$/, "");   // a comma left before it by a comment
     out += ch; i++;

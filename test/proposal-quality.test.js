@@ -364,6 +364,7 @@ await t("PQ-24 a plan answer that is not strict JSON is repaired, never guessed;
   assert.deepEqual(parseJsonObject("{'t': 'It\\'s', // note\n \"s\": \"line1\nline2\", \"x\": [1, ..., 2, /* c */ ], \"n\": 1e3}"), { t: "It's", s: "line1\nline2", x: [1, 2], n: 1000 });
   assert.deepEqual(parseJsonObject('{"s": "x, }", "u": "https://a.eu/x,y"}'), { s: "x, }", u: "https://a.eu/x,y" }, "strings are left as they are");
   assert.equal(parseJsonObject('{"title": "D4G", "workPackages": [{"id": "WP1"'), null, "a cut answer is not completed");
+  assert.deepEqual(parseJsonObject('{"t": "the "Data4Grids" platform, open", "pm": 12 PM, "share": 20%, "q": \u201chi, there\u201d}'), { t: 'the "Data4Grids" platform, open', pm: "12 PM", share: "20%", q: "hi, there" }, "quotation marks inside a text, values without quotes");
   assert.equal(jsonProblem('{"title": "D4G"'), "object not closed");
   assert.equal(jsonProblem("no braces"), "no object");
   const d = load("proposal-d4g-reviewed.json");

@@ -1,5 +1,6 @@
 {
  "programme": "Erasmus+",
+ "schema": 2,
  "guideYear": 2027,
  "callYear": 2027,
  "guideVersion": "Version 1 of 18.11.2026",
@@ -10,7 +11,7 @@
  },
  "countriesUrl": "https://erasmus-plus.ec.europa.eu/programme-guide/part-a/eligible-countries",
  "nationalAgenciesUrl": "https://erasmus-plus.ec.europa.eu/about-erasmus/contacts/national-agencies",
- "retrieved": "2026-12-01",
+ "retrieved": "2026-12-24",
  "notice": "Preliminary self-assessment aid. Evaluators score against the official guide of the call year; the guide prevails.",
  "actions": [
   {
@@ -759,7 +760,27 @@
       "In a second step, for proposals that are proposed by the Evaluation committee for funding (and the reserve list), the EU Delegation(s) in the relevant eligible third country(ies) not associated to the Programme will be consulted.",
       "Only projects that have passed successfully the consultation of the EU Delegation(s) will be maintained for an EU funding, within the limits of the available budget per region."
      ],
-     "pdfVerified": true
+     "pdfVerified": true,
+     "eligibility": {
+      "title": "Eligibility criteria",
+      "who": {
+       "text": "In order to be eligible, applicants (beneficiaries and affiliated entities, if applicable) must be (public or private) legal entities falling under the following categories:\nhigher education institutions (HEIs) or organisations of HEIs\norganisations or institutions active in the labour market or in the fields of education, training and youth\nThese entities must be established in one of the eligible countries:\nan EU Member State\na third country associated to the Programme\na third country not associated to the Programme from an eligible region. The eligible regions covered by this action are Regions 1, 2 , 3, 5a, 6, 7a, 8a, 9, 10 and 11.\nCoordinator\nAmong the entities described above, only higher education institutions (HEIs) or organisations of HEIs can be coordinators of a CBHE application.\nGeneral rules for HEIs\nHEIs located in an EU Member State or in a third country associated to the Programme must hold a valid Erasmus Charter for Higher Education (ECHE).\nHEIs established in eligible third countries not associated to the Programme must be recognised as such by the competent authorities, with their affiliated entities (if any). They have to offer full study programmes leading to higher education degrees and recognised diplomas at tertiary education qualifications level.\nfor the initiative ‘Support for Palestinian digital higher education ecosystem’, the coordinator must be from Palestine"
+      },
+      "consortium": {
+       "text": "The following minimum composition must be respected:\nNational projects (open only for Regions 2 , 3, 5a, 6, 7a, 8a, 9):\nat least 2 EU Member States or third countries associated to the Programme\neach of these countries must involve at least 1 HEI\nonly 1 eligible third country not associated to the Programme\ninvolving at least 2 HEIs 3\nStrand 3 projects must also involve the national competent authority (e.g. ministry) responsible for higher education in the country\nThe number of participating organisations from third countries not associated to the Programme must be equal to or higher than the number of participating organisations from EU Member States and third countries associated to the Programme.\nMulti-country projects (open for all eligible regions):\nat least 2 EU Member States or third countries associated to the Programme\neach of these countries must involve at least 1 HEI\nat least 2 eligible third countries not associated to the Programme\nfor this minimum number of countries, each country must involve at least 2 HEIs . Third countries not associated to the programme can be from the same region (regional projects) or from different regions (cross-regional projects).\nStrand 3 projects must also involve the national competent authorities (e.g. ministry) responsible for higher education in the third countries not associated to the Programme involved\nthe number of participating organisations from third countries not associated to the Programme must be equal to or higher than the number of participating organisations from EU Member States and third countries associated to the Programme.\nGeneral rules for all consortia\nIn relation to compliance with the minimum criteria on the composition of the consortium described above, an organisation of HEIs will not be considered as a HEI\naffiliated entities and associated partners do not count towards the consortium composition"
+      },
+      "duration": {
+       "text": "Strand 1 and 2 projects should normally last 24 or 36 months. Strand 3 projects should normally last 36 or 48 months. Extensions are possible, if duly justified and through an amendment.",
+       "months": [
+        24,
+        36,
+        48
+       ]
+      },
+      "lumpSum": {
+       "text": "What are the funding rules? This action follows a lump sum funding model."
+      }
+     }
     }
    ],
    "strands": {
@@ -985,7 +1006,43 @@
       "If this does not allow to determine the priority, a further prioritisation can be done by considering the overall project portfolio and the creation of positive synergies between projects, or other factors related to the objectives of the call. These factors will be documented in the panel report."
      ],
      "procedure": [],
-     "pdfVerified": true
+     "pdfVerified": true,
+     "eligibility": {
+      "title": "Which are the criteria to be met to apply for a capacity building project in the field of VET?",
+      "who": {
+       "text": "In order to be eligible, the applicants (beneficiaries and affiliated entities, if applicable) must:\nbe legal entities (public or private bodies)\nbe active in the VET field or in the labour market\nParticipating organisations can be, for example (non-exhaustive list):\nVET providers\ncompanies, industry, other employers or sector representative organisations\nnational/regional qualification authorities\nemployment services\nresearch institutes\ninnovation agencies\nregional development authorities\ninternational organisations\nnational training and apprenticeship funds\nand must be established in one of the eligible countries, i.e. EU Member State, third country associated to the Programme, third country not associated to the Programme from an eligible region.\nThe eligible regions covered by this action are Regions 1, 2 , 3, 9, 10 and 11 (please see Part A of this Guide).\nThe coordinator must be an organisation active in VET. It applies on behalf of all participating organisations involved in the project. It cannot be an affiliated entity.\nOrganisations from third countries not associated to the Programme cannot be coordinators.\nOther entities may participate in other consortium roles, such as associated partners .\nException : organisations from Belarus and Russia are not eligible to participate in this action as associated partners."
+      },
+      "consortium": {
+       "text": "Proposals must be submitted by a consortium of at least 4 applicants (beneficiaries, not affiliated entities or associated partners) from at least 3 eligible countries:\nat least 2 EU Member States or third countries associated to the Programme;\neach of these participating countries must involve at least 1 organisation\nat least 1 eligible third country not associated to the Programme:\nat least 2 organisations from the participating eligible third country/countries not associated to the Programme from the same region\norganisations from different eligible regions cannot participate in the same projects. Cross-regional projects are not eligible.\nThe consortium must include at least one VET provider at secondary education level (ISCED level 3).\nThe number of organisations from EU Member States and third countries associated to the Programme may not be higher than the number of organisations from eligible third countries not associated to the Programme.\nAffiliated entities and associated partners do not count for the consortium composition.\n(Geographic location) Venue of the activities\nActivities must take place in the countries of the organisations participating in the project.\nIf duly justified in relation to the objectives or implementation of the project:\nActivities can also take place at the seat of an Institution of the European Union, even if in the project there are no participating organisations from the country that hosts the Institution.\nActivities involving sharing and promotion of results can also take place at relevant thematic transnational events/conferences in other EU Member States or third countries associated to the Programme or eligible third countries not associated to the Programme.",
+       "minApplicants": 4,
+       "minCountries": 3,
+       "parts": [
+        {
+         "n": 2,
+         "group": "third",
+         "countries": 1,
+         "sameRegion": true,
+         "text": "at least 2 organisations from the participating eligible third country/countries not associated to the Programme from the same region"
+        }
+       ]
+      },
+      "duration": {
+       "text": "Projects should normally last 36 months (extensions are possible, if duly justified and through an amendment of the grant agreement).",
+       "months": [
+        36
+       ]
+      },
+      "maxGrant": {
+       "text": "The maximum EU grant per project is EUR 500 000 Financial support to third parties in the form of grants or prizes is not allowed.",
+       "values": [
+        500000
+       ],
+       "eur": 500000
+      },
+      "lumpSum": {
+       "text": "How is the project lump sum determined? Applicants must fill in a detailed budget table according to the application form, taking into account the following points: the budget should be detailed as necessary by beneficiary/ies and organised in coherent work packages (for example divided into ‘project management’, ‘training’, ‘organisation of events’, ‘mobility preparation and implementation’, ‘com"
+      }
+     }
     }
    ]
   },
@@ -1147,7 +1204,51 @@
       "If this does not allow to determine the priority, a further prioritisation can be done by considering the overall project portfolio and the creation of positive synergies between projects, or other factors related to the objectives of the call. These factors will be documented in the panel report."
      ],
      "procedure": [],
-     "pdfVerified": true
+     "pdfVerified": true,
+     "eligibility": {
+      "title": "Which are the criteria to be met to apply for a Capacity Building project in the field of youth?",
+      "who": {
+       "text": "In order to be eligible, the applicants (beneficiaries and affliated entities, if applicable) must be\nlegal entities:\nNGOs (including European Youth NGOs and national Youth Councils) working in the field of youth or public bodies at local, regional or national level working in the field of youth\nother public or private organisations may also participate but not as coordinator\nlegally established in an EU Member STate or third country associated to the Programme, or in third countries not associated to the Programme from regions 1 (Western Balkans), Region 2 ( Neighbourhood East) 6 , Region 3 (South Mediterranean countries) or region 9 (Sub-Saharan Africa). Please note that organisations from Sub-Saharan African countries are eligible to participate, but not as coordinators. Please also see section \" Eligible Countries \" in Part A of Programme Guide.\nThe same organisation cannot submit more than one application under this call for proposals as the coordinator."
+      },
+      "consortium": {
+       "text": "Proposals must be submitted by a consortium of at least 4 applicants (beneficiaries, not affiliated entities), which complies with the following conditions:\nminimum 1 legal entity from an EU Member State or third country associated to the Programme;\nminimum 2 legal entities from 2 different eligible third countries not associated to the Programme belonging to the same eligible Region mentioned above in “Who can apply”.\nOrganisations from different eligible regions cannot participate in the same projects. Cross-regional projects are not eligible.\nAffiliated entities and associated partners do not count for the consortium composition.",
+       "minApplicants": 4,
+       "parts": [
+        {
+         "n": 1,
+         "group": "programme",
+         "countries": 1,
+         "text": "minimum 1 legal entity from an EU Member State or third country associated to the Programme"
+        },
+        {
+         "n": 2,
+         "group": "third",
+         "countries": 2,
+         "sameRegion": true,
+         "text": "minimum 2 legal entities from 2 different eligible third countries not associated to the Programme belonging to the same eligible Region mentioned above in “Who can apply”."
+        }
+       ],
+       "minCountries": 3
+      },
+      "duration": {
+       "text": "Projects should normally last 12, 24 or 36 months (extensions are possible, if duly justified and through an amendment).",
+       "months": [
+        12,
+        24,
+        36
+       ]
+      },
+      "maxGrant": {
+       "text": "Projects targeting regions 1, 2 and 3 : the maximum EU contribution per project is EUR 300.000. Projects targeting Region 9 (Sub-Saharan Africa) : the maximum EU contribution per project is EUR 450 000, including the Youth Exchanges and Youth Participation Activities.",
+       "values": [
+        300000,
+        450000
+       ]
+      },
+      "lumpSum": {
+       "text": "This means that it will reimburse a fixed amount, based on a lump sum or financing not linked to costs."
+      }
+     }
     }
    ]
   },
@@ -1288,7 +1389,32 @@
       "If this does not allow to determine the priority, a further prioritisation can be done by considering the overall project portfolio and the creation of positive synergies between projects, or other factors related to the objectives of the call. These factors will be documented in the panel report."
      ],
      "procedure": [],
-     "pdfVerified": true
+     "pdfVerified": true,
+     "eligibility": {
+      "title": "Which are the criteria to be met to apply for a capacity building project in the field of sport?",
+      "who": {
+       "text": "In order to be eligible, the applicants (beneficiaries and affiliated entities, if applicable) must:\nbe legal entities (public or private, bodies) active in the field of sport\nbe established in an EU Member State or third country associated to the Programme or in a third country not associated to the Programme from Region 1 (Western Balkans) or Region 2\n(Neighbourhood East) 2\nThe coordinator of the consortium must be a non-for-profit organisation.\nSuch organisations can, for example, be:\na public body in charge of sport at local, regional or national level\na sport organisation at local, regional, national, European or international level\na National Olympic Committee or National Sport confederation\nan organisation representing the 'sport for all' movement\nan organisation active in the field of physical activity promotion\nan organisation representing the active leisure sector\nIn order to avoid granting legitimacy or reputational benefit through sport to Russia, which is responsible for the war of aggression against Ukraine , and to ensure that the objective of the action of promoting integrity and values in sport is not compromised as well as to protect the reputation of the programme and the use of EU funds, the following entities are not eligible to participate in this action in any capacity:\ninternational sport governing bodies that authorise Russian athletes to compete in sport events under full national representation, including the use of the national flag, anthem and other symbols\nentities that organise sport events in which Russian athletes participate under full national representation, including the use of the national flag, anthem and other symbols"
+      },
+      "consortium": {
+       "text": "Capacity Building projects are transnational and involve at least 4 organisations from minimum 3 countries and respect the following conditions.\na minimum of 1 and a maximim of 2 organisations from different EU Member States or third countries associated to the Programme. If 2 organisations are involved, they cannot be from the same EU Member State or third country associated to the Programme.\na minimum of 2 organisations from at least 1 eligible third country not associated to the Programme from Region 1 (Western Balkans) or Region 2 (Neighbourhood East)\nThe number of organisations from EU Member States and third countries associated to the Programme cannot be higher than the number of organisations from third countries not associated to the Programme. Affiliated entities and associated partners do not count for the consortium composition.",
+       "minApplicants": 4,
+       "minCountries": 3
+      },
+      "duration": {
+       "text": "Capacity Building projects should normally last between 12 and 36 months. The duration must be chosen at application stage, based on the objective of the project and on the type of activities foreseen over time. Extensions are possible if duly justified and through an amendment of the Grant Agreement.",
+       "months": [
+        12,
+        36
+       ],
+       "range": [
+        12,
+        36
+       ]
+      },
+      "lumpSum": {
+       "text": "What are the funding rules? This action follows a lump sum funding model."
+      }
+     }
     }
    ]
   },
@@ -1482,7 +1608,32 @@
       "In cases where two or more applications receive the same total score (ex aequo cases), priority will first be given to the highest score for \"relevance of the project\", followed by “impact”."
      ],
      "procedure": [],
-     "pdfVerified": true
+     "pdfVerified": true,
+     "eligibility": {
+      "title": "Which are the criteria to be met to apply for a cooperation partnership?",
+      "who": {
+       "text": "Any participating organisation established in an EU Member State or third country associated to the Programme can be the applicant/coordinator. This organisation applies on behalf of all participating organisations involved in the project.\nIn order to be eligible, applicant/coordinator organisations must have been legally established at least 2 years before the application deadline.\nFor Partnerships in the fields of education and training or youth, which are submitted by European NGOs and managed by the European Education and Culture Executive Agency (EACEA) the applicant coordinator must be a European NGO\nactive in the field of education and training or youth.\nThe European body/secretariat of the European NGO applies on behalf of the European NGO.\nIn order to avoid granting legitimacy or reputational benefit through sport to Russia, which is responsible for the war of aggression against Ukraine , and to ensure that the objective of the action of promoting integrity and values in sport is not compromised as well as to protect the reputation of the programme and the use of EU funds, the following entities are not eligible to participate in this action in any capacity:\ninternational sport governing bodies that authorise Russian athletes to compete in sport events under full national representation, including the use of the national flag, anthem and other symbols\nentities that organise sport events in which Russian athletes participate under full national representation, including the use of the national flag, anthem and other symbols\nWhich types of organisations are eligible to participate in the project?\nAny public or private organisation, established in an EU Member State or third country associated to the Programme or in any third country not associated to the Programme in regions 1 to 3 (see section “ Eligible Countries ” in Part A of this Guide) can participate in a Cooperation Partnership .\nException : organisations from Belarus (Region 2) are not eligible to participate in this action.\nOrganisations established in EU Member States and third countries associated to the Programme can either participate as the coordinator of the project or as a partner organisation.\nOrganisations in third countries not associated to the Programme cannot participate as project coordinators.\nIrrespective of the field impacted by the project, Cooperation Partnerships are open to any type of organisation active in any field of education, training, youth, sport or other socio"
+      },
+      "consortium": {
+       "text": "A Cooperation Partnership is a transnational project and must involve minimum three organisations from three different EU Member States or third countries associated to the Programme.\nThere is no maximum number of participating organisations in one partnership.\nAll participating organisations must be identified at the time of applying for a grant.\nFor applications submitted to National Agencies in the fields of school education, vocational education and training, adult education and youth, the same organisation (one OID) cannot be involved in more than 10 applications overall per deadline,\neither as applicant or partner 4 .\nAs a general rule, Cooperation Partnerships target the cooperation between organisations established in EU Member States or third countries associated to the Programme.\nHowever, organisations from third countries not associated to the Programme (regions 1 to 3, with the exception of Belarus) can be involved as partners (not as applicants), if their participation brings an essential added value to the project and as long as the minimum participation from three organisations from three different EU Member States or third countries associated to the Programme is fulfilled.",
+       "minApplicants": 3,
+       "minCountries": 3
+      },
+      "duration": {
+       "text": "Between 12 and 36 months.\nThe duration has to be chosen at application stage, based on the objectives of the project and on the type of activities planned over time.\nThe duration of a Cooperation Partnership may be extended, upon justified request by the beneficiary and with the agreement of the National or Executive Agency, provided that the total duration does not exceed 36 months. In such a case, the total grant will not change.",
+       "months": [
+        12,
+        36
+       ],
+       "range": [
+        12,
+        36
+       ]
+      },
+      "lumpSum": {
+       "text": "When planning their projects, the applicant organisations - together with their project partners - will need to choose the most appropriate lump sum amount to cover the costs of their projects, based on their needs and objectives."
+      }
+     }
     }
    ]
   },
@@ -1628,7 +1779,32 @@
       "In cases where two or more applications receive the same total score (ex aequo cases), priority will first be given to the highest score for \"relevance of the project\", followed by “impact”."
      ],
      "procedure": [],
-     "pdfVerified": true
+     "pdfVerified": true,
+     "eligibility": {
+      "title": "What are the criteria to be met to apply for a small-scale partnership?",
+      "who": {
+       "text": "Any participating organisation established in an EU Member State or third country associated to the Programme can be the applicant. This organisation applies on behalf of all participating organisations involved in the project .\nFor applications submitted to National Agencies in the fields of school education, vocational education and training, adult education and youth, an organisation can apply only once per deadline.\nIn order to avoid granting legitimacy or reputational benefit through sport to Russia, which is responsible for the war of aggression against Ukraine , and to ensure that the objective of the action of promoting integrity and values in sport is not compromised as well as to protect the reputation of the programme and the use of EU funds, the following entities are not eligible to participate in this action in any capacity:\ninternational sport governing bodies that authorise Russian athletes to compete in sport events under full national representation, including the use of the national flag, anthem and other symbols\nentities that organise sport events in which Russian athletes participate under full national representation, including the use of the national flag, anthem and other symbols\nWhich types of organisations are eligible to participate in the project?\nAny public or private organisation , established in an EU Member State or third country associated to the Programme (see section \"Eligible Countries\" in Part A of this Guide) can participate in a Small-scale Partnership .\nIrrespective of the field impacted by the project, Small-scale Partnerships are open to any type of organisation active in any field of education, training, youth, sport or other socio-economic sectors as well as to organisations carrying out activities that are transversal to different fields (e.g. local, regional and national authorities, recognition and validation centres, chambers of commerce, trade organisations, guidance centres, cultural and sport organisations).\nDepending on the priority and the objectives addressed by the project, Small-scale Partnerships should involve the most appropriate and diverse range of partners in order to benefit from their different experiences, profiles and specific expertise."
+      },
+      "consortium": {
+       "text": "A Small-scale Partnership is transnational and involves minimum two organisations from two different EU Member States or third countries associated to the Programme.\nThere is no maximum number of participating organisations in one partnership.\nAll participating organisations must be identified at the time of applying for a grant.\nFor applications submitted to National Agencies in the fields of school education, vocational education and training, adult education and youth, the same organisation (one OID) cannot be involved in more than 5 applications overall per deadline,\neither as applicant or partner 5 .",
+       "minApplicants": 2,
+       "minCountries": 2
+      },
+      "duration": {
+       "text": "Between 6 and 24 months.\nThe duration must be chosen at application stage, based on the objectives of the project and on the type of activities planned over time.\nIn exceptional cases, the duration of a Small-scale Partnership may be extended, upon request of the beneficiary and with the agreement of the National Agency, with up to 6 months. In this case, the total grant will not change. In all cases, projects must end not later than 31 August 2024.",
+       "months": [
+        6,
+        24
+       ],
+       "range": [
+        6,
+        24
+       ]
+      },
+      "lumpSum": {
+       "text": "When planning their projects, the applicant organisations - together with their project partners - will need to choose the most appropriate lump sum amount to cover the costs of their projects, based on their needs and objectives."
+      }
+     }
     }
    ]
   },
@@ -1799,7 +1975,34 @@
       "If this does not allow to determine the priority, a further prioritisation can be done by considering the overall project portfolio and the creation of positive synergies between projects, or other factors related to the objectives of the call. These factors will be documented in the panel report."
      ],
      "procedure": [],
-     "pdfVerified": true
+     "pdfVerified": true,
+     "eligibility": {
+      "title": "Which are the criteria to be met when applying for Centres of Vocational Excellence?",
+      "who": {
+       "text": "In order to be eligible, the applicants (beneficiaries and affiliated entities, if applicable) must:\nbe legal entities (public or private bodies)\nbe established in one of the eligible countries, i.e EU Member State or third country associated to the Programme)\nbe active in the field of vocational education and training or in the world of work\nOrganisations active in the field of vocational education and training or in the world of work from third countries not associated to the Programme in Regions 1 to 3 may also participate - as beneficiaries or affiliated entities but not as the coordinator . Organisations from other third countries not associated to the Programme may participate as associated partners.\nException : organisations from Belarus (Region 2) are not eligible to participate in this action.\nParticipating organisations can be, for example (non-exhaustive list):\nVET providers\nVET provider representative organisations\nCompanies, industry, other employers or sector representative organisations\nNational/regional qualification authorities\nResearch institutes\nInnovation agencies\nRegional development authorities\nInternational organisations active in the VET field"
+      },
+      "consortium": {
+       "text": "The partnership must include at least 8 applicants (beneficiaries) from a minimum of 4 EU Member States or third countries associated to the Programme.\nEach of these EU Member State or third country associated to the Programme must include:\nat least 1 enterprise, industry, other employers or sector representative organisation, and at least 1 vocational education and training provider (at secondary and/or tertiary level)\nAffiliated entities and associated partners do not count in this minimum configuration of the consortium. They cannot be the coordinating organisation.\nThe coordinating organisation must be from an EU Member State or a third country associated to the Programme.\nOrganisations from eligible third countries not associated to the Programme from regions 1 to 3 can also participate as beneficiaries or affiliated entities, to the extent it is demonstrated that their participation brings an essential added value to the project. Organisations from other third countries not associated to the Programme may participate as associated partners.\nException : organisations from Belarus (Region 2) and Russia are not eligible to participate in this action as beneficiaries, affiliated entities or associated partners.\nEligible activities\nThe applicant must address 3 clusters of activities (providing details on the concrete actions and deliverables). For each cluster, a minimum number of activities must be selected from the list below:\nat least 4 activities under Cluster 1 – Teaching and learning,\nat least 3 activities under Cluster 2 – Cooperation and partnership, and at least 2 activities under Cluster 3 – Governance and funding.\nThe Clusters are described below in the section “Setting up a project”.",
+       "minApplicants": 8,
+       "minCountries": 4
+      },
+      "duration": {
+       "text": "Projects should normally last 48 months (extensions are possible, if duly justified and through an amendment of the grant agreement).",
+       "months": [
+        48
+       ]
+      },
+      "maxGrant": {
+       "text": "The maximum EU grant per project is EUR 4 000 000 for topic 1 and EUR 1 500 000 for topic 2.",
+       "values": [
+        4000000
+       ],
+       "eur": 4000000
+      },
+      "lumpSum": {
+       "text": "What are the funding rules? This action follows a lump sum funding model."
+      }
+     }
     },
     {
      "key": "COVE-TOP2",
@@ -1937,7 +2140,34 @@
       "If this does not allow to determine the priority, a further prioritisation can be done by considering the overall project portfolio and the creation of positive synergies between projects, or other factors related to the objectives of the call. These factors will be documented in the panel report."
      ],
      "procedure": [],
-     "pdfVerified": true
+     "pdfVerified": true,
+     "eligibility": {
+      "title": "Which are the criteria to be met to apply for European Community of Practice for Erasmus+ Centres of Vocational Excellence?",
+      "who": {
+       "text": "In order to be eligible, the applicants (beneficiaries and affiliated entities, if applicable) must:\nbe legal entities (public or private bodies)\nbe established in one of the eligible countries, i.e., EU Member State or third country associated to the Programme)\nbe active in the field of vocational education and training\nOrganisations from third countries not associated to the Programme may participate as associated partners.\nException : organisations from Belarus (Region 2) and Russia (Region 4) are not eligible to participate in this action.\nParticipating organisations can be, for example (non-exhaustive list):\nVET providers\nVET provider representative organisations\nCompanies, industry, other employers or sector representative organisations\nNational/regional qualification authorities\nResearch institutes\nInnovation agencies\nRegional development authorities\nInternational organisations active in the VET field"
+      },
+      "consortium": {
+       "text": "The partnership must include at least 8 applicants (beneficiaries) from a minimum of 4 EU Member States or third countries associated to the Programme.\nEach of these EU Member States or third countries associated to the Programme must include at least 1 organisation active in the field of vocational education and training (at secondary and/or tertiary level).\nAffiliated entities and associated partners do not count in this minimum configuration of the consortium. They cannot be the coordinating organisation.\nThe coordinating organisation must be from an EU Member State or a third country associated to the Programme.\nException : organisations from Belarus and Russia are not eligible to participate in this action as beneficiaries, affiliated entities or associated partners.\nEligible activities\nSee description of the topic.",
+       "minApplicants": 8,
+       "minCountries": 4
+      },
+      "duration": {
+       "text": "Projects should normally last 48 months (extensions are possible, if duly justified and through an amendment of the grant agreement).",
+       "months": [
+        48
+       ]
+      },
+      "maxGrant": {
+       "text": "The maximum EU grant per project is EUR 4 000 000 for topic 1 and EUR 1 500 000 for topic 2.",
+       "values": [
+        4000000
+       ],
+       "eur": 4000000
+      },
+      "lumpSum": {
+       "text": "What are the funding rules? This action follows a lump sum funding model."
+      }
+     }
     }
    ]
   },
@@ -2159,7 +2389,27 @@
       "Ex-aequo proposals will be prioritised according to the scores they have been awarded for the award criterion ‘Relevance’. When these scores are equal, priority will be based on their scores for the criterion ‘Quality of the project design and implementation’. When these scores are equal, priority will be based on their scores for the criterion ‘Impact’. If this does not allow to determine the priority, a further prioritisation can be done by considering the overall project portfolio and the creation of positive synergies between projects, or other factors related to the objectives of the call. These factors will be documented in the panel report."
      ],
      "procedure": [],
-     "pdfVerified": true
+     "pdfVerified": true,
+     "eligibility": {
+      "title": "Which are the criteria to be met to apply for Erasmus Mundus Joint Masters?",
+      "who": {
+       "text": "In order to be eligible, the applicants (beneficiaries and full affiliated entities) must:\nbe legal entities (public or private bodies)\nbe Higher Education Institutions (HEIs) established in one of the eligible countries, i.e.an EU Member State, third country associated to the Programme or an eligible third country not associated to the Programme.\nHEIs established in an EU Member State or third country associated to the Programme must be holders of the ECHE certificate (Erasmus Charter for Higher Education).\nAn ECHE is not required for participating HEIs from third countries not associated to the Programme, but they will have to commit to its principles.\nAssociations or organisations of HEIs, public or private organisations (including their affiliated entities) that contribute directly and actively to the delivery of EMJM (Erasmus Mundus Joint Masters), established in an EU Member State, third country associated to the Programme or in an eligible third country not associated to the Programme, may also participate but not as coordinator.\nAdditionally, the EMJM study programme may also benefit from the involvement of associated partners (optional).\nAt application stage 2\nfull partner HEIs must demonstrate to have fulfilled the external Quality Assurance (QA) requirements of their jurisdiction for the joint programme. This can result either (i) from having successfully implemented the European Approach for Quality Assurance of Joint Programmes (if national legislation allows), (ii) or be based on a specific accreditation/evaluation of the joint programme, (iii) or of each national component on the basis of which the EMJM is composed.\nException : organisations from Belarus (Region 2) and Russia (Region 4) are not eligible to participate in this action in any capacity."
+      },
+      "consortium": {
+       "text": "Proposals must be submitted by a consortium of at least 3 HEIs (beneficiaries; not affiliated entities) from 3 different countries, of which at least 2 different EU Member States and/or third countries associated to the Programme.",
+       "minApplicants": 3,
+       "minCountries": 3
+      },
+      "duration": {
+       "text": "Projects should normally last 74 months (extensions are possible, if duly justified and through an amendment).\nPreviously funded Erasmus Mundus Joint Master Degrees (EMJMDs) and Joint Masters (EMJMs) can only apply for renewal at the earliest the year before the contract ends. Exception: EMJMs selected in 2022 are eligible to apply provided that their ongoing contract ends before 31 March 2029. In no circumstance can two editions of a Master funded by two different grant agreements start in the same academic year.",
+       "months": [
+        74
+       ]
+      },
+      "lumpSum": {
+       "text": "The lump sum contribution will cover the costs directly linked to the activities necessary to set up the new Master programme, such as meetings and conferences, studies/surveys, accreditation/evaluation process, etc."
+      }
+     }
     },
     {
      "key": "EMDM",
@@ -2293,7 +2543,22 @@
       "Ex-aequo proposals will be prioritised according to the scores they have been awarded for the award criterion ‘Relevance’. When these scores are equal, priority will be based on their scores for the criterion ‘Quality of the project design and implementation’. When these scores are equal, priority will be based on their scores for the criterion ‘Impact’. If this does not allow to determine the priority, a further prioritisation can be done by considering the overall project portfolio and the creation of positive synergies between projects, or other factors related to the objectives of the call. These factors will be documented in the panel report."
      ],
      "procedure": [],
-     "pdfVerified": true
+     "pdfVerified": true,
+     "eligibility": {
+      "title": "Which are the criteria to be met to apply for Erasmus Mundus Design Measures?",
+      "who": {
+       "text": "In order to be eligible, the applicants must be:\nlegal entities\nhigher education institutions (HEIs) established in one of the eligible countries, i.e. an EU Member State or third country associated to the Programme\nmust be holders of the ECHE certificate (Erasmus Charter for Higher Education)"
+      },
+      "duration": {
+       "text": "Projects should normally last 15 months (extensions are possible, if duly justified and through an amendment).",
+       "months": [
+        15
+       ]
+      },
+      "lumpSum": {
+       "text": "The lump sum contribution will cover the costs directly linked to the activities necessary to set up the new Master programme, such as meetings and conferences, studies/surveys, accreditation/evaluation process, etc."
+      }
+     }
     }
    ]
   },
@@ -2546,7 +2811,27 @@
       "If this does not allow to determine the priority, a further prioritisation can be done by considering the overall project portfolio and the creation of positive synergies between projects, or other factors related to the objectives of the call. These factors will be documented in the panel report."
      ],
      "procedure": [],
-     "pdfVerified": true
+     "pdfVerified": true,
+     "eligibility": {
+      "title": "Which are the criteria to be met to apply for Alliances for Innovation?",
+      "who": {
+       "text": "The applicants (beneficiaries and affiliated entities, if applicable) must be:\npublic or private organisations established in an EU Member state of third country associated to the Programme such as\nhigher education institutions\nsmall and medium-sized or large enterprises (including social enterprises)\nresearch institutes\nVET providers, or networks of VET providers\nnon-governmental organisations\npublic bodies at local, regional or national level\norganisations active in education, training and youth\nintermediaries that represent education, training or youth organisations or enterprises\naccreditation, certification, recognition or qualification bodies\nChambers of commerce, industry or labour, chambers of skilled crafts\nEuropean or national social partners\nhospitals or other care institutions, including long-term care\nauthorities responsible for education, training or employment at regional or national level\nemployment services\nnational statistics offices\neconomic development agencies\nsectoral or professional associations\nsector skills councils\nbodies providing career guidance, professional counselling, information services and employment services\nOrganisations from third countries not associated to the Programme in Regions 1 -to 3 may also participate as full beneficiaries, affiliated entities or associated partners, but not as the coordinator. Organisations from other third countries not associated to the Programme can only participate as associated partners.\nException : organisations from Belarus (Region 2) are not eligible to participate in this action.\nHigher education institutions established in an EU Member State or third country associated to the Programme must hold a valid Erasmus Charter for Higher Education (ECHE). An ECHE is not required for participating HEIs in third countries not associated to the Programme."
+      },
+      "consortium": {
+       "text": "Alliances for Education and Enterprises\nmust cover at least 4 EU Member States or third countries associated to the Programme, involving a minimum of 8 applicants (beneficiaries, not affiliated entities)\nthe consortium must include at least 4 labour market actors (industries, enterprises or companies, or representative intermediary organisations, such as chambers, trade unions or trade associations) and at least 4 education and training providers (VET and HEIs), as applicants (beneficiaries, not affiliated entities)\nthere should be at least one HE institution and one VET provider involved as applicants (beneficiaries, not affiliated entities) in each proposal\nOrganisations from eligible third countries not associated to the Programme from regions 1 to 3 can also participate as beneficiaries or affiliated entities, to the extent it is demonstrated that their participation brings an essential added value to the project. Organisations from other third countries not associated to the Programme may participate as associated partners.\nAffiliated entities and associated partners do not count towards the minimum eligibility criteria for the consortium composition, and cannot be coordinators.\nException : organisations from Belarus and Russia are not eligible to participate in this action as beneficiaries, affiliated entities or associated partners.",
+       "minApplicants": 8
+      },
+      "duration": {
+       "text": "Projects should normally last 24 or 36 months. (extensions are possible, if duly justified and through an amendment).\nThe duration has to be chosen at application stage, based on the objective of the project and on the type of activities planned over time.",
+       "months": [
+        24,
+        36
+       ]
+      },
+      "lumpSum": {
+       "text": "What are the funding rules? This action follows a lump sum funding model."
+      }
+     }
     },
     {
      "key": "ALL-INNO-2",
@@ -2803,7 +3088,27 @@
       "If this does not allow to determine the priority, a further prioritisation can be done by considering the overall project portfolio and the creation of positive synergies between projects, or other factors related to the objectives of the call. These factors will be documented in the panel report."
      ],
      "procedure": [],
-     "pdfVerified": true
+     "pdfVerified": true,
+     "eligibility": {
+      "title": "Which are the criteria to be met to apply for Alliances for Innovation?",
+      "who": {
+       "text": "The applicants (beneficiaries and affiliated entities, if applicable) must be:\npublic or private organisations established in an EU Member state of third country associated to the Programme such as\nhigher education institutions\nsmall and medium-sized or large enterprises (including social enterprises)\nresearch institutes\nVET providers, or networks of VET providers\nnon-governmental organisations\npublic bodies at local, regional or national level\norganisations active in education, training and youth\nintermediaries that represent education, training or youth organisations or enterprises\naccreditation, certification, recognition or qualification bodies\nChambers of commerce, industry or labour, chambers of skilled crafts\nEuropean or national social partners\nhospitals or other care institutions, including long-term care\nauthorities responsible for education, training or employment at regional or national level\nemployment services\nnational statistics offices\neconomic development agencies\nsectoral or professional associations\nsector skills councils\nbodies providing career guidance, professional counselling, information services and employment services\nOrganisations from third countries not associated to the Programme in Regions 1 -to 3 may also participate as full beneficiaries, affiliated entities or associated partners, but not as the coordinator. Organisations from other third countries not associated to the Programme can only participate as associated partners.\nException : organisations from Belarus (Region 2) are not eligible to participate in this action.\nHigher education institutions established in an EU Member State or third country associated to the Programme must hold a valid Erasmus Charter for Higher Education (ECHE). An ECHE is not required for participating HEIs in third countries not associated to the Programme."
+      },
+      "consortium": {
+       "text": "Alliances for Education and Enterprises\nmust cover at least 4 EU Member States or third countries associated to the Programme, involving a minimum of 8 applicants (beneficiaries, not affiliated entities)\nthe consortium must include at least 4 labour market actors (industries, enterprises or companies, or representative intermediary organisations, such as chambers, trade unions or trade associations) and at least 4 education and training providers (VET and HEIs), as applicants (beneficiaries, not affiliated entities)\nthere should be at least one HE institution and one VET provider involved as applicants (beneficiaries, not affiliated entities) in each proposal\nOrganisations from eligible third countries not associated to the Programme from regions 1 to 3 can also participate as beneficiaries or affiliated entities, to the extent it is demonstrated that their participation brings an essential added value to the project. Organisations from other third countries not associated to the Programme may participate as associated partners.\nAffiliated entities and associated partners do not count towards the minimum eligibility criteria for the consortium composition, and cannot be coordinators.\nException : organisations from Belarus and Russia are not eligible to participate in this action as beneficiaries, affiliated entities or associated partners.",
+       "minApplicants": 8
+      },
+      "duration": {
+       "text": "Projects should normally last 24 or 36 months. (extensions are possible, if duly justified and through an amendment).\nThe duration has to be chosen at application stage, based on the objective of the project and on the type of activities planned over time.",
+       "months": [
+        24,
+        36
+       ]
+      },
+      "lumpSum": {
+       "text": "What are the funding rules? This action follows a lump sum funding model."
+      }
+     }
     }
    ]
   },
@@ -2942,7 +3247,274 @@
       "If this does not allow to determine the priority, a further prioritisation can be done by considering the overall project portfolio and the creation of positive synergies between projects, or other factors related to the objectives of the call. These factors will be documented in the panel report."
      ],
      "procedure": [],
-     "pdfVerified": true
+     "pdfVerified": true,
+     "eligibility": {
+      "title": "Eligibility criteria",
+      "who": {
+       "text": "The applicants (beneficiaries and affiliated entities, if applicable) must be legal entities (public or private bodies) and may fall under the following categories:\nentities active in the field of higher education or youth (non-formal education)\nyouth organisations\nhigher education institutions, associations or organisations of higher education institutions, as well as legally recognised national or international rector, teacher or student organisations\nApplicants (beneficiaries and affiliated entities, if applicable) must be established in one of the eligible countries, i.e.:\nan EU Member State\na third country associated to the Programme, or a third country not associated to the Programme from an eligible region. The eligible regions covered by this action are Regions 1, 2 , 3 and 9 (see section ‘ Eligible countries ’ in part A of this Guide).\nThe coordinating organisation must be a youth organisation or higher education institutation and be legally established and located in an EU Member State or third country associated to the Programme. The coordinating organisation applies on behalf of all participating organisations involved in the project. It cannot be an affiliated entity. Organisations from third countries not associated to the Programme cannot be coordinators.\nOther entities may participate in other consortium roles, such as associated partners. Exception : organisations from Belarus and Russia are not eligible to participate in this action as associated partners.\nOther entities may participate in other consortium roles, such as associated partners, subcontractors, third parties giving in-kind contributions, etc. Affiliated entities are not eligible for funding."
+      },
+      "consortium": {
+       "text": "Proposals must be submitted by a consortium of at least 6 applicants (beneficiaries, not affiliated entities), which complies with the following conditions:\nminimum 6 independent entities (beneficiaries, not affiliated entities) from 6 different eligible countries\nminimum 3 higher education institutions or youth organisations from 3 EU Member States and third countries associated to the Programme and 3 higher education institutions or youth organisations from 3 different eligible third countries not associated to the Programme belonging to the same eligible region\norganisations from different eligible regions cannot participate in the same project. Cross-regional projects are not eligible\nthe number of organisations from EU Member States and third countries associated to the Programme must not be higher than the number of organisations from third countries not associated to the Programme\nonly beneficiaries (not affiliated entities) count for the consortium composition\nAssociated partners do not count for the consortium composition.",
+       "minApplicants": 6,
+       "minCountries": 6,
+       "parts": [
+        {
+         "n": 3,
+         "group": "third",
+         "countries": 3,
+         "sameRegion": true,
+         "text": "minimum 3 higher education institutions or youth organisations from 3 EU Member States and third countries associated to the Programme and 3 higher education institutions or youth organisations from 3 different eligible third countries not associated to the Programme belonging to the same eligible region"
+        }
+       ]
+      },
+      "duration": {
+       "text": "Projects should normally last 36 months (extensions are possible, if duly justified and through an amendment of the grant agreement).",
+       "months": [
+        36
+       ]
+      },
+      "maxGrant": {
+       "text": "The maximum EU grant per project is EUR 500 000.",
+       "values": [
+        500000
+       ],
+       "eur": 500000
+      },
+      "lumpSum": {
+       "text": "What are the funding rules? This action follows a lump sum funding model."
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "TEACH-ACA",
+   "name": {
+    "en": "Erasmus+ Teacher Academies",
+    "sr": "Erasmus+ akademije za nastavnike"
+   },
+   "url": "https://erasmus-plus.ec.europa.eu/programme-guide/part-b/key-action-2/erasmus-teacher-academies",
+   "sets": [
+    {
+     "key": "TEACH-ACA",
+     "label": "The following award criteria apply:",
+     "topics": [
+      "^ERASMUS-EDU-2027-PEX-TEACH-ACA$"
+     ],
+     "pageTopicIds": [
+      "ERASMUS-EDU-2027-PEX-TEACH-ACA"
+     ],
+     "criteria": [
+      {
+       "id": "c1",
+       "name": "Relevance of the project",
+       "max": 20,
+       "aspects": [
+        {
+         "text": "Relevance for the objectives of the call : the extent to which the proposal is in line with the call objectives and establishes an effective partnership to improve initial and continuing teacher education by addressing gaps in pre-service teacher training and in-service teacher education, in particular for novice teachers, and/or school leaders’ education, and the extent to which the proposal reaches those groups."
+        },
+        {
+         "label": "EU Values",
+         "text": "the proposal is relevant for the respect and promotion of shared EU values, such as respect for human dignity, freedom, democracy, equality, the rule of law and respect for human rights, as well as fighting any sort of discrimination."
+        },
+        {
+         "label": "Needs analysis",
+         "text": "the extent to which the proposal is based on a comprehensive needs analysis of each ecosystem represented by the partnership, with clearly defined and realistic goals derived from that analysis"
+        },
+        {
+         "label": "Innovative approach",
+         "text": "the proposal clearly describes the advanced methods and techniques and added value of the project results. The project leads to innovative results and solutions for its field in general, or for the geographical context in which the project is implemented (e.g. content; outputs produced, working methods applied, organisations and persons involved or targeted)"
+        },
+        {
+         "label": "European added value",
+         "text": "the proposal clearly demonstrates the added value at individual, institutional and systemic levels, generated through results that would be difficult to attain by the partners acting without European cooperation, and a clear European added value within the existing landscape of Teacher Academies."
+        }
+       ],
+       "min": 15,
+       "pdfPage": 266
+      },
+      {
+       "id": "c2",
+       "name": "Quality of the project design and implementation",
+       "max": 30,
+       "aspects": [
+        {
+         "text": "Work plan"
+        },
+        {
+         "text": "The proposal presents a coherent set of activities to meet the identified needs and lead to the expected results; resources assigned to work packages are in line with their objectives and deliverables; there are appropriate phases for preparation, implementation, monitoring, exploitation, evaluation and dissemination"
+        },
+        {
+         "text": "Activities"
+        },
+        {
+         "text": "The work to be carried out under mandatory activities and minimum one focus area are clearly described in terms of their expected outcomes/deliverables, their concrete contribution to the relevant work packages, and to the overall objectives of the project."
+        },
+        {
+         "text": "Methodology"
+        },
+        {
+         "text": "The clarity and feasibility of the methodology proposed and its appropriateness for producing the expected results."
+        },
+        {
+         "text": "Co-creation"
+        },
+        {
+         "text": "There is a clear and concrete plan to involve pre-service, novice and in-service teachers and/or school leaders in design and implementation of activities."
+        },
+        {
+         "text": "Management"
+        },
+        {
+         "text": "The coordinator shows high-quality management, the ability to coordinate transnational networks and leadership in complex environments and establishes solid management arrangements. Timelines, organisation, tasks and responsibilities are well defined and realistic. A clear set of Key Performance Indicators, and a timeline for their assessment and achievement are defined."
+        },
+        {
+         "text": "Budget"
+        },
+        {
+         "text": "The proposal is cost-effective and allocates appropriate and justified resources to each activity."
+        },
+        {
+         "text": "Quality control"
+        },
+        {
+         "text": "Control measures (continuous quality evaluation, peer reviews, benchmarking activities, etc.) and quality indicators ensure that the project implementation is of high quality and cost efficient. Challenges and risks to the project are clearly identified and addressed with appropriate mitigating actions."
+        }
+       ],
+       "min": 16,
+       "pdfPage": 267
+      },
+      {
+       "id": "c3",
+       "name": "Quality of the partnership and the cooperation arrangements",
+       "max": 20,
+       "aspects": [
+        {
+         "text": "Configuration"
+        },
+        {
+         "text": "The project involves complementary organisations with the necessary profile, competence, experience and expertise to successfully deliver all aspects of the project and:"
+        },
+        {
+         "text": "the role of each partner is clearly defined"
+        },
+        {
+         "text": "schools have a proportional role in the project"
+        },
+        {
+         "text": "local, regional or national authorities or coordination bodies responsible for school education are involved in the project to support the system level impact and recognition"
+        },
+        {
+         "text": "the proposal explains how the partnership is reciprocal and mutually beneficial and has a long-term perspective"
+        },
+        {
+         "text": "the partnership includes a range of actors at local/regional and national levels appropriate to create sustainable national ecosystems to support excellence in teacher education"
+        },
+        {
+         "text": "at the European level, the partnership connects these national ecosystems into a broader, geographically diverse transnational partnership"
+        },
+        {
+         "text": "Geographical coverage"
+        },
+        {
+         "text": "the partnership is coordinated by an organisation from a country underrepresented in the Academies co-funded since 2021"
+        },
+        {
+         "text": "4"
+        },
+        {
+         "text": "the partnership includes organisations from countries underrepresented in the Academies funded since 2021"
+        },
+        {
+         "text": "5"
+        },
+        {
+         "text": "Collaboration"
+        },
+        {
+         "text": "Decision-making and communication between the participating organisations, participants and any other relevant stakeholder are clearly and reasonably described."
+        }
+       ],
+       "min": 11,
+       "pdfPage": 267
+      },
+      {
+       "id": "c4",
+       "name": "Impact",
+       "max": 30,
+       "aspects": [
+        {
+         "text": "Impact"
+        },
+        {
+         "text": "The proposal demonstrates the potential impact of the project:"
+        },
+        {
+         "text": "on participating organisations, their staff and learners, during and after the project lifetime"
+        },
+        {
+         "text": "systemic impact on pre-service and in-service teacher education, in particular for novice teachers, and/or on school leaders’ education at local, regional, national and/or European level"
+        },
+        {
+         "text": "the proposal includes clearly defined targets and indicators to monitor progress and assess the expected impact (short- and long-term)"
+        },
+        {
+         "text": "Sharing and use of results"
+        },
+        {
+         "text": "The proposal provides a clear plan for the dissemination of results, and includes appropriate targets, activities, relevant timing, tools and channels to ensure that the results and benefits will be spread effectively to stakeholders, policy makers, schools, pupils, etc. within and after the project’s lifetime; the proposal demonstrates how the outcomes of the project will be used by the partners and other stakeholders. It provides means to measure usage of results during and after the project."
+        },
+        {
+         "text": "Sustainability"
+        },
+        {
+         "text": "The proposal includes the design of a long-term action plan to further roll-out project deliverables after the project has finished. This plan must be based on sustained partnerships between members of the consortium. It should include the identification of appropriate governance structures, as well as plans for scalability and financial sustainability, including the identification of financial resources (European, national and private) to ensure that the results and benefits achieved will have long-term sustainability."
+        }
+       ],
+       "min": 16,
+       "pdfPage": 268
+      }
+     ],
+     "threshold": {
+      "total": 75,
+      "max": 100,
+      "perCriterion": "explicit",
+      "sentence": "To be considered for funding, applications must score at least 75 points (out of 100 points in total) and must reach a minimum score for each of the four award criteria: a minimum 15 points for “Relevance of the project”, a minimum 16 points for “Quality of the project design and implementation”, a minimum 11 points for “Quality of the partnership and the cooperation arrangements”, and a minimum 16 points for “Impact”.",
+      "conflicts": [],
+      "pdfPage": 268
+     },
+     "tieBreak": [
+      "In cases where two or more applications have received the same total score (ex aequo cases), priority will be given based on the number of organisations established in underrepresented countries as defined for this action, coordination by an organisation established in such a country being considered first, followed by scores awarded under the award criterion ‘relevance’, then ‘quality of the project design and implementation’ and then ‘impact’. If priority still cannot be determined, further prioritisation may be based on the overall project portfolio, the creation of positive synergies between projects, and other factors related to the objectives of the call. These factors will be documented in the Evaluation Committee report."
+     ],
+     "procedure": [],
+     "pdfVerified": true,
+     "eligibility": {
+      "title": "Eligibility criteria",
+      "who": {
+       "text": "In order to be eligible, the coordinator must be a public or private higher education institution providing initial teacher education (ISCED 0-4) and holding an Erasmus Charter for Higher Education.\nThe coordinator cannot submit more than one application under this call for proposals.\nIn order to be eligible, other beneficiaries and affiliated entities (if any) must be one of the following legal entities (public or private bodies):\nteacher education institutions providing initial teacher education and/or continuing professional development for teachers (including VET teachers), school leaders and early childhood education and care teachers, educators and leaders at ISCED levels 0-4; if they are HEIs, they must be holders of the Erasmus Charter for Higher Education\nlocal, regional and national authorities and coordination bodies responsible for school education (including ministries or similar public bodies, as well as local, regional and national bodies responsible for teacher education and training, continuing professional development of teachers, and defining teachers’ qualifications standards)\nassociations of teachers, school leaders and school education staff, teachers and education staff unions, parents’ associations\nschools providing general education at pre-primary, primary or secondary level (including secondary schools providing initial vocational education and training, and organisations providing early childhood education and care).\nAll participating organisations must be established in an EU Member State or a third country associated to the Programme (see section “Eligible Countries” in Part A of this Guide).\nOther types of organisations established in EU Member States and third countries associated to the Programme may participate as associated partners.\nOrganisations from Regions 1 and 2 (except Belarus – see Part A of this Guide) may participate as associated partners."
+      },
+      "consortium": {
+       "text": "The consortium must include at least 9 organisations from at least 3 different EU Member States or third countries associated to the Programme.\nFor each EU Member State or third country associated to the Programme represented in the consortium, there must be\nat least one higher education institution providing initial teacher education and holding an Erasmus Charter for Higher Education\nat least one local, regional or national authority or coordination body responsible for school education\nat least one school providing general education at pre-primary, primary or secondary level (including initial VET and ECEC)\nIn addition, if relevant, the consortium may include a provider of in-service teacher education.\nEligible activities\nProposals must address mandatory activities and at least one focus area.\nThe mandatory activities and the focus areas are described below in the section “Setting up a project”.",
+       "minApplicants": 9,
+       "minCountries": 3
+      },
+      "duration": {
+       "text": "Projects should normally last 36 months (extensions are possible, if duly justified and through an amendment of the grant agreement).",
+       "months": [
+        36
+       ]
+      },
+      "maxGrant": {
+       "text": "Maximum EU grant per project is EUR 1 500 000.",
+       "values": [
+        1500000
+       ],
+       "eur": 1500000
+      },
+      "lumpSum": {
+       "text": "What are the funding rules? This action follows a lump sum funding model."
+      }
+     }
     }
    ]
   },
@@ -3087,7 +3659,26 @@
       "If this does not allow to determine the priority, a further prioritisation can be done by considering the overall project portfolio and the creation of positive synergies between projects, or other factors related to the objectives of the call. These factors will be documented in the panel report."
      ],
      "procedure": [],
-     "pdfVerified": true
+     "pdfVerified": true,
+     "eligibility": {
+      "title": "Which are the criteria to be met to apply for non-for-profit European Sport Events?",
+      "who": {
+       "text": "In order to be eligible, the applicants (beneficiaries and affiliated entities, if applicable) must:\nbe legal entities (public or private bodies)\nbe established in an EU Member State or third country associated to the Programme\nbe active in the field of sport\nFor example, such organisation can be (non-exhaustive list):\na public body in charge of sport at local, regional or national level\na sport organisation at local, regional, national, European or international level\na National Olympic Committee or National Sport confederation\nan organisation representing the 'sport for all' movement\nan organisation active in the field of physical activity promotion\nan organisation representing the active leisure sector\nan organisation active in the field of education, training or youth\nIn order to avoid granting legitimacy or reputational benefit through sport to Russia, which is responsible for the war of aggression against Ukraine , and to ensure that the objective of the action of promoting integrity and values in sport is not compromised as well as to protect the reputation of the programme and the use of EU funds, the following entities are not eligible to participate in this action in any capacity:\ninternational sport governing bodies that authorise Russian athletes to compete in sport events under full national representation, including the use of the national flag, anthem and other symbols\nentities that organise sport events in which Russian athletes participate under full national representation, including the use of the national flag, anthem and other symbols"
+      },
+      "consortium": {
+       "text": "A Not-for-profit European Sport Event is transnational and involves:\nEuropean local events (Type I) : at least 3 organisations from 3 countries and at most 5 organisations from 5 countries which are EU Member States or third countries associated to the Programme\nEuropean local events (Type II) : a minimum of 6 organisations coming from 6 different EU Member States or third countries associated to the Programme\nIn Type I and Type II projects, affiliated entities and associated partners do not count for the consortium composition.\nEuropean-wide events : a minimum of 10 organisations (1 single applicant + 9 participating organisations presented as associated partners) coming from 10 different EU Member States and third countries associated to the Programme\nLarge-Scale European events : a minimum of 15 organisations (1 single applicant + 14 participating organisations presented as associated partners) coming from 15 different EU Member States and third countries associated to the Programme\nThe consortium composition must meet the requirement for the grant requested.\nEligible activities\nFor the European local events (Type I and II) not-for-profit sport events must take place in each EU Member State or third country associated to the Programme involved in the project.\nFor the European-wide event , a single sport event taking place in the country where the coordinator is established unless duly justified in the application. In this case, the event can take place in the country where one of the participating organisations is established.\nFor the Large-Scale European event , the activities must take place in an EU Member State or in a third country associated to the Programme. The sport event must showcase a minimum of 7 different sports and must include activities implemented throughout the year following the event, to ensure its legacy in terms of societal benefits (e.g. social, educational, environmental, health) and promotion of inclusion through sport."
+      },
+      "duration": {
+       "text": "Pprojects should normally last 12 or 18 months, based on the objective of the project and on the type of activities foreseen over time. Extensions are possible, if duly justified and through an amendment of the grant agreement.",
+       "months": [
+        12,
+        18
+       ]
+      },
+      "lumpSum": {
+       "text": "The amount of the fixed lump sum depends on the number of events and number of organisations involved in the project."
+      }
+     }
     }
    ]
   },
@@ -3220,7 +3811,27 @@
       "If this does not allow to determine the priority, a further prioritisation can be done by considering the overall project portfolio and the creation of positive synergies between projects, or other factors related to the objectives of the call. These factors will be documented in the panel report."
      ],
      "procedure": [],
-     "pdfVerified": true
+     "pdfVerified": true,
+     "eligibility": {
+      "title": "Which are the criteria to be met to apply for the European youth together grassroots action?",
+      "who": {
+       "text": "In order to be eligible, the applicants (beneficiaries and affiliated entities, if applicable) must be:\nlegal entities established in an EU Member State or third country associated to the Programme:\nNGOs (including European Youth NGOs and national Youth Councils) working in the field of Youth\npublic authorities at local, regional or national level\nfor-profit organisations may also participate but not as coordinator\nBeneficiaries can, for example, be:\na non-profit organisation, association, NGO (including European Youth NGOs)\na national Youth Council\na public authority at local, regional or national level\nan education or research institution\na foundation\nThe same organisation cannot submit as coordinator more than one application under this call for proposal."
+      },
+      "consortium": {
+       "text": "Proposals must be submitted by a consortium of minimum of 5 applicants (beneficiaries, not affiliated entities) from at least 5 EU Member States and/or third countries associated to the Programme.\nAssociated partners are allowed. Affiliated entities and associated partners do not count towards the minimum eligibility criteria for the consortium composition.",
+       "minApplicants": 5,
+       "minCountries": 5
+      },
+      "duration": {
+       "text": "Projects should normally last 24 months (extensions are possible, if duly justified and through an amendment).",
+       "months": [
+        24
+       ]
+      },
+      "lumpSum": {
+       "text": "This means that it will reimburse a fixed amount, based on a lump sum or financing not linked to costs."
+      }
+     }
     }
    ]
   },
@@ -3406,7 +4017,29 @@
       "If this does not allow to determine the priority, a further prioritisation can be done by considering the overall project portfolio and the creation of positive synergies between projects, or other factors related to the objectives of the call. These factors will be documented in the panel report."
      ],
      "procedure": [],
-     "pdfVerified": true
+     "pdfVerified": true,
+     "eligibility": {
+      "title": "Which are the criteria to be met to apply for Jean Monnet teaching and research action?",
+      "who": {
+       "text": "In order to be eligible, the applicants (beneficiaries and affiliated entities, if applicable) must be\na higher education institution (HEI) and established in an EU Member State, third country associated to the Programme or third country not associated to the Programme\nHEIs established in EU Member States and third countries associated to the Programme must be holders of the ECHE certificate (Erasmus Charter for Higher Education).\nOnly applications by single applicants are allowed.\nException : organisations from Belarus (Region 2) are not eligible to participate in this action.\nEligible activities\nA Jean Monnet Module must be taught for a minimum of 40 teaching hours per academic year in the field of European Union studies (as described above).\nTeaching hours are taken to include direct contact hours in the context of group lectures, seminars, tutorials and may include any of the aforementioned in a distance learning format, but do not include individual instruction and/or supervision. For Modules, summer courses are eligible."
+      },
+      "duration": {
+       "text": "Projects should normally last 36 months (extensions are possible, if duly justified and through an amendment of the grant agreement).",
+       "months": [
+        36
+       ]
+      },
+      "maxGrant": {
+       "text": "The maximum EU contribution per project is EUR 100 000 How is the project lump sum determined? Applicants must fill in a detailed budget table according to the application form, taking into account the following points: the budget should be detailed as necessary in coherent work packages (for example divided into ‘project management’, ‘training’, ‘organisation of events’, ‘mobility preparation and implementation’, ‘communication and dissemination’, ‘quality assurance’, etc.",
+       "values": [
+        100000
+       ],
+       "eur": 100000
+      },
+      "lumpSum": {
+       "text": "Quantitative indicators number of higher education institutions enhancing the EU dimension of the disciplines they cover number of EU topics introduced in the teaching and research of faculties/departments where the EU angle is not usually developed - beyond the subjects typically known for their EU association number of students reached by the Jean Monnet actions number of new Chair Holders numbe"
+      }
+     }
     },
     {
      "key": "JM-CHAIR",
@@ -3584,7 +4217,29 @@
       "If this does not allow to determine the priority, a further prioritisation can be done by considering the overall project portfolio and the creation of positive synergies between projects, or other factors related to the objectives of the call. These factors will be documented in the panel report."
      ],
      "procedure": [],
-     "pdfVerified": true
+     "pdfVerified": true,
+     "eligibility": {
+      "title": "Which are the criteria to be met to apply for Jean Monnet teaching and research action?",
+      "who": {
+       "text": "In order to be eligible, the applicants (beneficiaries and affiliated entities, if applicable) must be\na higher education institution (HEI) and established in an EU Member State, third country associated to the Programme or third country not associated to the Programme\nHEIs established in EU Member States and third countries associated to the Programme must be holders of the ECHE certificate (Erasmus Charter for Higher Education).\nOnly applications by single applicants are allowed.\nException : organisations from Belarus (Region 2) are not eligible to participate in this action.\nEligible activities\nA Jean Monnet Module must be taught for a minimum of 40 teaching hours per academic year in the field of European Union studies (as described above).\nTeaching hours are taken to include direct contact hours in the context of group lectures, seminars, tutorials and may include any of the aforementioned in a distance learning format, but do not include individual instruction and/or supervision. For Modules, summer courses are eligible."
+      },
+      "duration": {
+       "text": "Projects should normally last 36 months (extensions are possible, if duly justified and through an amendment of the grant agreement).",
+       "months": [
+        36
+       ]
+      },
+      "maxGrant": {
+       "text": "The maximum EU contribution per project is EUR 100 000 How is the project lump sum determined? Applicants must fill in a detailed budget table according to the application form, taking into account the following points: the budget should be detailed as necessary in coherent work packages (for example divided into ‘project management’, ‘training’, ‘organisation of events’, ‘mobility preparation and implementation’, ‘communication and dissemination’, ‘quality assurance’, etc.",
+       "values": [
+        100000
+       ],
+       "eur": 100000
+      },
+      "lumpSum": {
+       "text": "Quantitative indicators number of higher education institutions enhancing the EU dimension of the disciplines they cover number of EU topics introduced in the teaching and research of faculties/departments where the EU angle is not usually developed - beyond the subjects typically known for their EU association number of students reached by the Jean Monnet actions number of new Chair Holders numbe"
+      }
+     }
     },
     {
      "key": "JM-COE",
@@ -3768,7 +4423,29 @@
       "If this does not allow to determine the priority, a further prioritisation can be done by considering the overall project portfolio and the creation of positive synergies between projects, or other factors related to the objectives of the call. These factors will be documented in the panel report."
      ],
      "procedure": [],
-     "pdfVerified": true
+     "pdfVerified": true,
+     "eligibility": {
+      "title": "Which are the criteria to be met to apply for Jean Monnet teaching and research action?",
+      "who": {
+       "text": "In order to be eligible, the applicants (beneficiaries and affiliated entities, if applicable) must be\na higher education institution (HEI) and established in an EU Member State, third country associated to the Programme or third country not associated to the Programme\nHEIs established in EU Member States and third countries associated to the Programme must be holders of the ECHE certificate (Erasmus Charter for Higher Education).\nOnly applications by single applicants are allowed.\nException : organisations from Belarus (Region 2) are not eligible to participate in this action.\nEligible activities\nA Jean Monnet Module must be taught for a minimum of 40 teaching hours per academic year in the field of European Union studies (as described above).\nTeaching hours are taken to include direct contact hours in the context of group lectures, seminars, tutorials and may include any of the aforementioned in a distance learning format, but do not include individual instruction and/or supervision. For Modules, summer courses are eligible."
+      },
+      "duration": {
+       "text": "Projects should normally last 36 months (extensions are possible, if duly justified and through an amendment of the grant agreement).",
+       "months": [
+        36
+       ]
+      },
+      "maxGrant": {
+       "text": "The maximum EU contribution per project is EUR 100 000 How is the project lump sum determined? Applicants must fill in a detailed budget table according to the application form, taking into account the following points: the budget should be detailed as necessary in coherent work packages (for example divided into ‘project management’, ‘training’, ‘organisation of events’, ‘mobility preparation and implementation’, ‘communication and dissemination’, ‘quality assurance’, etc.",
+       "values": [
+        100000
+       ],
+       "eur": 100000
+      },
+      "lumpSum": {
+       "text": "Quantitative indicators number of higher education institutions enhancing the EU dimension of the disciplines they cover number of EU topics introduced in the teaching and research of faculties/departments where the EU angle is not usually developed - beyond the subjects typically known for their EU association number of students reached by the Jean Monnet actions number of new Chair Holders numbe"
+      }
+     }
     }
    ]
   },
@@ -3910,7 +4587,23 @@
       "If this does not allow to determine the priority, a further prioritisation can be done by considering the overall project portfolio and the creation of positive synergies between projects, or other factors related to the objectives of the call. These factors will be documented in the panel report."
      ],
      "procedure": [],
-     "pdfVerified": true
+     "pdfVerified": true,
+     "eligibility": {
+      "title": "For Jean Monnet Networks on internal policy : in order to be eligible for an Erasmus+ grant, project proposals must comply with the following criteria. / For Jean Monnet Networks on external policy - EU-Ukraine-Moldova : in order to be eligible for an Erasmus+ grant, project proposals must comply with the following criteria. / For Jean Monnet Networks on external policy – EU-Canada, including also the thematic field of critical raw minerals : in order to be eligible for an Erasmus+ grant, project proposals must comply with the following criteria:",
+      "ambiguous": true,
+      "who": {
+       "text": "In order to be eligible, the applicants (beneficiaries and affiliated entities, if applicable) must:\nbe a higher education institution (HEI) established in an EU Member State or third country associated to the Erasmus+ Programme\nbe holders of a the ECHE certificate (Erasmus Charter for Higher Education)\nNota Bene : The designated European institutions (identified in the Regulation establishing the Erasmus+ Programme) pursuing an aim of European interest are not eligible to apply under this Action.\n\nIn order to be eligible, the applicants (coordinators and partners), beneficiaries and affiliated entities, if applicable) must be higher education institutions (HEI) established in EU Member State and/or third countries associated to the Erasmus+ Programme and/or Ukraine (region 2). HEIs established in Moldova (Region 2) may also participate, but not as coordinators.\nHEI established in an EU Member States and third country associated to the Erasmus+ Programme must be holders of the ECHE certificate (Erasmus Charter for Higher Education).\nOrganisations from Belarus (Region 2) and the Russian Federation (Region 4) are not eligible to participate in this action.\nNota Bene : The designated European institutions (identified in the Regulation establishing the Erasmus+ Programme) pursuing an aim of European interest are not eligible to apply under this Action.\n\nIn order to be eligible, the applicants (beneficiaries and affiliated entities, if applicable) must be higher education institutions (HEIs) established in EU Member States and/or third countries associated with the Erasmus+ Programme and/or Canada (region 12).\nHEI established in an EU Member States and third country associated with the Erasmus+ Programme must be holders of the ECHE Certificate (Erasmus Charter for Higher Education).\nOrganisations from Belarus (Region 2) and the Russian Federation (Region 4) are not eligible to participate in this action.\nNota Bene : The designated European institutions (identified in the Regulation establishing the Erasmus+ Programme) pursuing an aim of European interest are not eligible to apply under this Action."
+      },
+      "consortium": {
+       "text": "Proposals must be submitted by a consortium of at least 12 applicants which complies with the following condition:\nminimum 7 entities from different EU Member States and/or third countries associated to the Erasmus+ Programme.\nOnly beneficiaries (not affiliated entities) count for the consortium composition.\n\nProposals must be submitted by a consortium of at least 10 applicants (beneficiaries, not affiliated entities) which complies with the following conditions:\nminimum 5 entities from Ukraine (Region 2)\nthe coordinator has to be established in an EU Member State or a third country associated with the Erasmus+ Programme or in Ukraine (region 2)\nOnly beneficiaries (not affiliated entities) count for the consortium composition.\n\nProposals must be submitted by a consortium of at least 9 applicants (beneficiaries, not affiliated entities) which complies with the following conditions:\nminimum 3 entities from Canada (Region 12)\nthe coordinator has to be established in an EU Member State or a third country associated with the Erasmus+ Programme or in Canada (region 12)\nOnly beneficiaries (not affiliated entities) count for the consortium composition."
+      },
+      "duration": {
+       "text": "Projects should normally last 36 months (extensions are possible, if duly justified and through an amendment of the grant agreement).\n\nProjects should normally last 36 months (extensions are possible, if duly justified and through an amendment of the grant agreement).\n\nProjects should normally last 36 months (extensions are possible, if duly justified and through an amendment of the grant agreement)."
+      },
+      "lumpSum": {
+       "text": "What are the funding rules? This action follows a lump sum funding model."
+      }
+     }
     }
    ]
   },
@@ -4096,7 +4789,42 @@
       "If this does not allow to determine the priority, a further prioritisation can be done by considering the overall project portfolio and the creation of positive synergies between projects, or other factors related to the objectives of the call. These factors will be documented in the panel report."
      ],
      "procedure": [],
-     "pdfVerified": true
+     "pdfVerified": true,
+     "eligibility": {
+      "title": "Which are the criteria to be met to apply for Jean Monnet Networks in other fields of education and training?",
+      "who": {
+       "text": "In order to be elgible, the applicants (beneficiaries and affilated entities, if applicable) must be:\na school, VET institution (ISCED 1 - 4) or higher education institution, must be a holder of an ECHE certificate and provide initial and/or in service training to teachers of schools and/or VET institution (ISCED 1 - 4)\nestablished in an EU Member State or third country associated to the Programme"
+      },
+      "consortium": {
+       "text": "Proposals must be submitted by a consortium of at least 6 applicants which complies with the following conditions:\nminimum 3 entities from different EU Member States and/or third countries associated to the Programme\nminimum 4 schools and/or VET providers (ISCED 1 - 4)\nmaximum 2 higher education institutions providing initial and/or in-service training to teachers of schools and/or VET institution (ISCED 1 – 4)\nOnly beneficiaries (not affiliated entities) count for the consortium composition.",
+       "minApplicants": 6,
+       "parts": [
+        {
+         "n": 3,
+         "group": "programme",
+         "countries": 3,
+         "text": "minimum 3 entities from different EU Member States and/or third countries associated to the Programme"
+        }
+       ],
+       "minCountries": 3
+      },
+      "duration": {
+       "text": "Projects should normally last 36 months (extensions are possible, if duly justified and through an amendment of the grant agreement).",
+       "months": [
+        36
+       ]
+      },
+      "maxGrant": {
+       "text": "Maximum EU contribution per project is EUR 300 000 How is the project lump sum determined? Applicants must fill in a detailed budget table according to the application form, taking into account the following points: the budget should be detailed as necessary by beneficiary/-ies and organised in coherent work packages (for example divided into ‘project management’, ‘training’, ‘organisation of events’, ‘mobility preparation and implementation’, ‘communication and dissemination’, ‘quality assurance’, etc.",
+       "values": [
+        300000
+       ],
+       "eur": 300000
+      },
+      "lumpSum": {
+       "text": "What are the funding rules? This action follows a lump sum funding model."
+      }
+     }
     }
    ]
   },
@@ -4225,7 +4953,29 @@
       "If this does not allow to determine the priority, a further prioritisation can be done by considering the overall project portfolio and the creation of positive synergies between projects, or other factors related to the objectives of the call. These factors will be documented in the panel report."
      ],
      "procedure": [],
-     "pdfVerified": true
+     "pdfVerified": true,
+     "eligibility": {
+      "title": "Which are the criteria to be met to apply for Jean Monnet Learning EU initiatives?",
+      "who": {
+       "text": "In order to be eligible, the applicants (beneficiaries and affiliated entities, if applicable) must be:\nschool or vocational education and training institution (VET) (ISCED 1 – 4)\nestablished in an EU Member State or third country associated to the Programme\nOnly applications by single applicants are allowed.\nEligible activities\nA Jean Monnet Learning EU initiative must be implemented for a minimum of 40 teaching hours per school year for three consecutive years on EU based subjects."
+      },
+      "duration": {
+       "text": "Projects should normally last 36 months (extensions are possible, if duly justified and through an amendment of the grant agreement).",
+       "months": [
+        36
+       ]
+      },
+      "maxGrant": {
+       "text": "The maximum EU grant per project is EUR 35 000 .",
+       "values": [
+        35000
+       ],
+       "eur": 35000
+      },
+      "lumpSum": {
+       "text": "What are the funding rules? This action follows a lump sum funding model."
+      }
+     }
     }
    ]
   },
@@ -4408,24 +5158,32 @@
       "If this does not allow to determine the priority, a further prioritisation can be done by considering the overall project portfolio and the creation of positive synergies between projects, or other factors related to the objectives of the call. These factors will be documented in the panel report."
      ],
      "procedure": [],
-     "pdfVerified": true
+     "pdfVerified": true,
+     "eligibility": {
+      "title": "Which are the criteria to be met to apply for Jean Monnet teacher training?",
+      "who": {
+       "text": "In order to be eligible, the applicants (beneficiaries and affiliated entities, if applicable) must be:\na higher education institution providing initial and/or in service training to teachers of schools and/or VET institutions (ISCED 1 - 4) and holders of the ECHE certificate, or a teacher training / education institution or agency providing initial and/or in service training to teachers in schools and/or VET institutions (ISCED 1 - 4).\nApplicants must be established in an EU Member State or third country associated to the Programme.\nOnly applications by single applicants are allowed."
+      },
+      "duration": {
+       "text": "Projects should normally last 36 months (extensions are possible, if duly justified and through an amendment of the grant agreement).",
+       "months": [
+        36
+       ]
+      },
+      "maxGrant": {
+       "text": "Maximum EU contribution per project is EUR 300 000 How is the project lump sum determined? Applicants must fill in a detailed budget table according to the application form, taking into account the following points: the budget should be detailed as necessary by beneficiary/-ies and organised in coherent work packages (for example divided into ‘project management’, ‘training’, ‘organisation of events’, ‘mobility preparation and implementation’, ‘communication and dissemination’, ‘quality assurance’, etc.",
+       "values": [
+        300000
+       ],
+       "eur": 300000
+      },
+      "lumpSum": {
+       "text": "What are the funding rules? This action follows a lump sum funding model."
+      }
+     }
     }
    ]
   }
  ],
- "unavailable": [
-  {
-   "id": "TEACH-ACA",
-   "name": {
-    "en": "Erasmus+ Teacher Academies",
-    "sr": "Erasmus+ akademije za nastavnike"
-   },
-   "url": "https://erasmus-plus.ec.europa.eu/programme-guide/part-b/key-action-2/erasmus-teacher-academies",
-   "topics": [
-    "^ERASMUS-EDU-2027-PEX-TEACH-ACA$"
-   ],
-   "reason": "page_unavailable",
-   "detail": "The guide page for this action could not be opened."
-  }
- ]
+ "unavailable": []
 }

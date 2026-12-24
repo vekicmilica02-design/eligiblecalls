@@ -159,7 +159,10 @@ export function consortiumState(draft) {
   const eu = known.filter((x) => isEU(x.country)).length;
   // the countries the applicants must come from (the call's applicant condition), not where activities take place
   const minC = cr.applicantCountries || cr.minCountries || null;
-  return { minApplicants: cr.minApplicants || null, minCountries: minC, minEU: cr.minEU || null, eu, known: known.length, countries: countries.length, placeholders: ps.filter((x) => x.placeholder).map((x) => x.code) };
+  // the parts of the consortium the guide states ("minimum 2 legal entities from 2 different eligible third countries
+  // not associated to the Programme"): how many of each the known participants give
+  const parts = (cr.parts || []).map((pt) => { const m = known.filter((x) => erasmusGroup(x.country) === pt.group); return { ...pt, known: m.length, knownCountries: uniq(m.map((x) => String(x.country).toLowerCase())).length }; });
+  return { minApplicants: cr.minApplicants || null, minCountries: minC, minEU: cr.minEU || null, eu, known: known.length, countries: countries.length, placeholders: ps.filter((x) => x.placeholder).map((x) => x.code), parts };
 }
 // EU Member States, by English and Serbian name (and ISO code); every other eligible country (associated countries
 // such as Serbia, Norway or Ukraine) is not one.
@@ -168,6 +171,11 @@ const EU27 = ["Austria", "Belgium", "Bulgaria", "Croatia", "Cyprus", "Czechia", 
   "Austrija", "Belgija", "Bugarska", "Hrvatska", "Kipar", "Češka", "Danska", "Estonija", "Finska", "Francuska", "Nemačka", "Grčka", "Mađarska", "Irska", "Italija", "Letonija", "Litvanija", "Luksemburg", "Malta", "Holandija", "Poljska", "Portugalija", "Rumunija", "Slovačka", "Slovenija", "Španija", "Švedska"];
 const NON_EU = ["Serbia", "Montenegro", "North Macedonia", "Albania", "Bosnia and Herzegovina", "Kosovo", "Ukraine", "Moldova", "Georgia", "Armenia", "Türkiye", "Turkey", "Norway", "Iceland", "Liechtenstein", "Switzerland", "United Kingdom", "Faroe Islands",
   "Srbija", "Srbiji", "Crna Gora", "Severna Makedonija", "Albanija", "Bosna i Hercegovina", "Ukrajina", "Moldavija", "Gruzija", "Jermenija", "Turska", "Norveška", "Island", "Lihtenštajn", "Švajcarska", "Ujedinjeno Kraljevstvo"];
+// Erasmus+ "EU Member States and third countries associated to the Programme" (Programme Guide 2027, Part A, Eligible
+// countries): the EU 27 and Iceland, Liechtenstein, North Macedonia, Norway, Serbia, Switzerland and Türkiye.
+const ERASMUS_ASSOC = ["IS", "LI", "MK", "NO", "RS", "CH", "TR", "Iceland", "Liechtenstein", "North Macedonia", "Norway", "Serbia", "Switzerland", "Türkiye", "Turkey",
+  "Island", "Lihtenštajn", "Severna Makedonija", "Norveška", "Srbija", "Švajcarska", "Turska"].map((x) => x.toLowerCase());
+export const erasmusGroup = (c) => { const v = String(c || "").trim(); if (!v) return null; return isEU(v) || ERASMUS_ASSOC.includes(v.toLowerCase()) ? "programme" : "third"; };
 export const isEU = (c) => { const v = String(c || "").trim(); return EU27_ISO.includes(v.toUpperCase()) || EU27.some((n) => n.toLowerCase() === v.toLowerCase()); };
 const NON_EU_RE = new RegExp("\\b(" + NON_EU.map((c) => c.replace(/ /g, "\\s+")).join("|") + ")\\b");
 const EU_CLAIM = [
@@ -237,6 +245,7 @@ const MSG = {
     P_AMOUNT: "The requested amount is not set; the call states up to {0} EUR per project.",
     P_OVERMAX: "The requested amount {0} EUR is above the call's {1} EUR per project.",
     P_CONSORTIUM: "The call needs at least {0} independent legal entities from {1} different countries; known so far: {2} entities from {3} countries.",
+    P_CONSORTIUM_PART: "The consortium needs: {0}. Known so far: {1} such organisations from {2} countries.",
     P_PLACEHOLDER: "{0} is a place for a partner: its identity and country are not confirmed.",
     P_PH_COUNTRY: "{0}: the country written in its description ({1}) is not a confirmed country.",
     P_TARGET_TASK: "Target {0} names {1}, which is not a task of the plan.",
@@ -336,6 +345,7 @@ const MSG = {
     P_AMOUNT: "Traženi iznos nije unet; poziv navodi do {0} EUR po projektu.",
     P_OVERMAX: "Traženi iznos {0} EUR je veći od iznosa poziva od {1} EUR po projektu.",
     P_CONSORTIUM: "Poziv traži najmanje {0} nezavisnih pravnih lica iz {1} različitih zemalja; za sada je poznato {2} lica iz {3} zemalja.",
+    P_CONSORTIUM_PART: "Konzorcijum mora da ima: {0}. Za sada poznato: {1} takvih organizacija iz {2} zemalja.",
     P_PLACEHOLDER: "{0} je mesto za partnera: njegov identitet i zemlja nisu potvrđeni.",
     P_PH_COUNTRY: "{0}: zemlja navedena u opisu ({1}) nije potvrđena.",
     P_TARGET_TASK: "Cilj {0} navodi {1}, što nije zadatak plana.",
@@ -502,6 +512,7 @@ export function validatePlan(draft, tpl) {
   const cs = consortiumState(draft);
   if (cs.minEU && cs.eu < cs.minEU) out.push(F("missing", "P_CONSORTIUM_EU", [cs.minEU, cs.eu], { severity: "high", source: "call conditions" }));
   if (cs.minApplicants && (cs.known < cs.minApplicants || cs.countries < (cs.minCountries || 0))) out.push(F("missing", "P_CONSORTIUM", [cs.minApplicants, cs.minCountries || cs.minApplicants, cs.known, cs.countries], { severity: "high", source: "call conditions" }));
+  for (const pt of cs.parts || []) if (pt.known < pt.n || pt.knownCountries < pt.countries) out.push(F("missing", "P_CONSORTIUM_PART", [pt.text, pt.known, pt.knownCountries], { severity: "high", source: (draft.callRules || {}).source || "call conditions" }));
   for (const x of ps.filter((y) => y.placeholder)) {
     out.push(F("missing", "P_PLACEHOLDER", [x.code]));
     const c = countryIn(`${x.type || ""} ${x.role || ""}`);

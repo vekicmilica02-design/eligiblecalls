@@ -254,7 +254,13 @@ const S = {
       fTeam: "Team and key staff (roles, expertise; no personal data you do not want in the text)", fTrack: "Previous projects and results of your organisation and partners", fExtra: "Other facts the text must use (pilots, data, infrastructure, letters of support, policy links)",
       fGo: "Write the application", fCancel: "Cancel", fields: { school: "School education", vet: "Vocational education and training", adult: "Adult education", youth: "Youth", higher: "Higher education" },
       planning: "Planning objectives, work packages, deliverables and amounts…", planFixing: "Checking the plan against the call and closing its gaps…", planFixFail: "The plan could not be completed automatically; its gaps are listed below. Writing continues.",
-      qc: { title: "Consistency check", lede: "The platform compares every written part with the plan (the single source of truth) and with the other parts, and looks for numbers and facts no source gives. Nothing is changed automatically: check each item.",
+      pf: { title: "Find partners in EU project data", lede: "(organisations from Horizon Europe projects)", country: "Countries", kind: "Kind", go: "Suggest partners", pick: "Choose at least one country.", searching: "Searching…",
+        found: (n) => `${n} organisations, the closest to this idea first.`, none: "No organisation with matching projects in these countries.", exp: (n, c) => `${n} Horizon Europe project${n === 1 ? "" : "s"}${c ? `, coordinator of ${c}` : ""}`,
+        same: (n) => `${n} in the same part of Horizon Europe`, words: "matching words", coord: "coordinator", site: "website", add: "Add as a partner", added: "Added to the partners field.", role: "role to be agreed",
+        note: "Source: CORDIS open data on Horizon Europe projects (European Commission, CC BY 4.0). These are suggestions from public project data: contact the organisation yourself; nothing is sent to it. Erasmus+ project data will follow.",
+        kinds: { any: "Any kind", university: "University", research: "Research organisation", company: "Company", public: "Public body", other: "Other (NGO, association, foundation)" } },
+      qc: { fixTitle: "Fix the items of a part", fixLede: "The part is written again once, with only the sentences these items concern corrected; values no source gives become (to be confirmed). It uses 1 AI action per part. Check the result: the text from before can be put back.", fixN: (n) => `${n} item${n === 1 ? "" : "s"}`, fixBtn: "Fix this part (1 AI action)", fixing: "Correcting this part…", fixedN: (a, b) => `Corrected: ${a} item${a === 1 ? "" : "s"} before, ${b} after.`, fixNone: "Nothing to correct in this part.", undo: (t) => `Put back the text of ${t} from before the correction`,
+        title: "Consistency check", lede: "The platform compares every written part with the plan (the single source of truth) and with the other parts, and looks for numbers and facts no source gives. Nothing is changed automatically: check each item.",
         plan: "Plan check (before writing)", sections: "Written parts", none: "No problems found.", counts: (c) => `${c.contradiction} contradiction(s), ${c.missing} missing, ${c.unsupported} unsupported claim(s), ${c.review} to check`,
         statement: "Statement", expected: "Expected", source: "Source of truth", where: "Where", repaired: (n) => `The plan was completed once before writing (${n} addition(s)).`,
         trace: "Call requirements and where the plan carries them out", req: "Requirement", wp: "Work package", tasks: "Tasks", who: "Responsible", outputs: "Outputs", parts: "Parts", notCovered: "not covered", kinds: { outcome: "expected outcome", scope: "scope", initiative: "initiative", condition: "condition" } },
@@ -282,6 +288,8 @@ const S = {
         consortiumEP: (mo, mc, n, c) => `The action needs at least ${mo} organisations from ${mc} different countries (EU Member States or third countries associated to the Programme); ${n} from ${c} countries are named.`,
         consortiumCall: (mo, mc, n, c) => `The call needs at least ${mo} independent legal entities from ${mc} different countries; ${n} with ${c} confirmed countries are named (partners to be confirmed do not count).`,
         consortiumUnknown: (n) => `The call's conditions on the number of partners and countries could not be read from its documents. The draft has ${n} participants; check the minimum in the call document.`,
+        durationGuide: (m, r) => `Duration ${m} months: within the Programme Guide's durations for this action (${r} months).`,
+        durationGuideOff: (m, r) => `Duration ${m} months: the Programme Guide gives ${r} months for this action.`,
         consortiumEU: (m, n) => `The call needs at least ${m} applicants from EU Member States; ${n} named so far (associated countries such as Serbia are eligible but are not EU Member States).`,
         dmp: (id, m) => `Data management plan: ${id}, month ${m}.`, dmpMissing: "No data management plan deliverable by month 6 (required for funded proposals).", pmWp: (id) => `Project management work package: ${id}.`, pmWpMissing: "No project management work package (the template advises one).",
         overMax: (a, m) => `The requested amount ${a} EUR is above the call's ${m} EUR per project.`, lumpSum: (a) => `Lump sum: ${a} EUR.`, lumpSumMissing: (l) => `Choose one of the lump sums: ${l.join(", ")} EUR.`,
@@ -564,7 +572,13 @@ const S = {
       fTeam: "Tim i ključno osoblje (uloge, stručnost; bez ličnih podataka koje ne želite u tekstu)", fTrack: "Prethodni projekti i rezultati vaše organizacije i partnera", fExtra: "Druge činjenice koje tekst mora da koristi (pilot-projekti, podaci, infrastruktura, pisma podrške, veza sa javnim politikama)",
       fGo: "Napiši prijavu", fCancel: "Otkaži", fields: { school: "Školsko obrazovanje", vet: "Stručno obrazovanje i obuka", adult: "Obrazovanje odraslih", youth: "Mladi", higher: "Visoko obrazovanje" },
       planning: "Planiraju se ciljevi, radni paketi, isporuke i iznosi…", planFixing: "Plan se proverava u odnosu na poziv i dopunjuje…", planFixFail: "Plan nije mogao automatski da se dopuni; njegovi nedostaci su navedeni ispod. Pisanje se nastavlja.",
-      qc: { title: "Provera doslednosti", lede: "Platforma poredi svaki napisani deo sa planom (jedinim izvorom istine) i sa ostalim delovima i traži brojeve i činjenice koje nijedan izvor ne navodi. Ništa se ne menja automatski: proverite svaku stavku.",
+      pf: { title: "Pronađite partnere u podacima o EU projektima", lede: "(organizacije iz projekata programa Horizont Evropa)", country: "Države", kind: "Vrsta", go: "Predloži partnere", pick: "Izaberite bar jednu državu.", searching: "Pretraga…",
+        found: (n) => `Organizacija: ${n}, najbliže ovoj ideji prve.`, none: "U ovim državama nema organizacije sa sličnim projektima.", exp: (n, c) => `projekata Horizonta Evropa: ${n}${c ? `, koordinator u ${c}` : ""}`,
+        same: (n) => `u istom delu Horizonta Evropa: ${n}`, words: "reči koje se poklapaju", coord: "koordinator", site: "veb-sajt", add: "Dodaj kao partnera", added: "Dodato u polje partnera.", role: "uloga po dogovoru",
+        note: "Izvor: CORDIS otvoreni podaci o projektima Horizonta Evropa (Evropska komisija, CC BY 4.0). Ovo su predlozi iz javnih podataka o projektima: organizaciju kontaktirate sami; njoj se ništa ne šalje. Podaci o Erasmus+ projektima biće dodati.",
+        kinds: { any: "Bilo koja vrsta", university: "Univerzitet", research: "Istraživačka organizacija", company: "Preduzeće", public: "Javno telo", other: "Ostalo (udruženje, fondacija)" } },
+      qc: { fixTitle: "Ispravka stavki jednog dela", fixLede: "Deo se piše ponovo jednom, a ispravljaju se samo rečenice na koje se stavke odnose; vrednosti koje nijedan izvor ne navodi postaju (potrebno potvrditi). Troši se 1 AI akcija po delu. Proverite rezultat: tekst od pre ispravke može da se vrati.", fixN: (n) => `stavki: ${n}`, fixBtn: "Ispravi ovaj deo (1 AI akcija)", fixing: "Ispravljanje ovog dela…", fixedN: (a, b) => `Ispravljeno: stavki pre ${a}, posle ${b}.`, fixNone: "U ovom delu nema šta da se ispravi.", undo: (t) => `Vrati tekst dela ${t} od pre ispravke`,
+        title: "Provera doslednosti", lede: "Platforma poredi svaki napisani deo sa planom (jedinim izvorom istine) i sa ostalim delovima i traži brojeve i činjenice koje nijedan izvor ne navodi. Ništa se ne menja automatski: proverite svaku stavku.",
         plan: "Provera plana (pre pisanja)", sections: "Napisani delovi", none: "Nisu pronađeni problemi.", counts: (c) => `protivrečnosti: ${c.contradiction}, nedostaje: ${c.missing}, nepotkrepljenih tvrdnji: ${c.unsupported}, za proveru: ${c.review}`,
         statement: "Tvrdnja", expected: "Očekivano", source: "Izvor istine", where: "Gde", repaired: (n) => `Plan je jednom dopunjen pre pisanja (dodataka: ${n}).`,
         trace: "Zahtevi poziva i gde ih plan izvršava", req: "Zahtev", wp: "Radni paket", tasks: "Zadaci", who: "Odgovoran", outputs: "Rezultati", parts: "Delovi", notCovered: "nije pokriveno", kinds: { outcome: "očekivani ishod", scope: "obuhvat", initiative: "inicijativa", condition: "uslov" } },
@@ -592,6 +606,8 @@ const S = {
         consortiumEP: (mo, mc, n, c) => `Akcija traži najmanje ${mo} organizacije iz ${mc} različite države (države članice EU ili treće zemlje pridružene Programu). Navedeno organizacija: ${n}; različitih država: ${c}.`,
         consortiumCall: (mo, mc, n, c) => `Poziv traži najmanje ${mo} nezavisnih pravnih lica iz ${mc} različitih zemalja; navedeno je ${n}, sa ${c} potvrđenih zemalja (partneri koje treba potvrditi se ne računaju).`,
         consortiumUnknown: (n) => `Uslovi poziva o broju partnera i država nisu mogli da se pročitaju iz njegovih dokumenata. Nacrt ima ${n} učesnika; proverite najmanji broj u dokumentu poziva.`,
+        durationGuide: (m, r) => `Trajanje ${m} meseci: u okviru trajanja koje Vodič kroz program predviđa za ovu akciju (${r} meseci).`,
+        durationGuideOff: (m, r) => `Trajanje ${m} meseci: Vodič kroz program za ovu akciju predviđa ${r} meseci.`,
         consortiumEU: (m, n) => `Poziv traži najmanje ${m} podnosilaca iz država članica EU; za sada je navedeno ${n} (pridružene zemlje kao što je Srbija su prihvatljive, ali nisu članice EU).`,
         dmp: (id, m) => `Plan upravljanja podacima: ${id}, mesec ${m}.`, dmpMissing: "Nema isporuke plana upravljanja podacima do 6. meseca (obavezan za finansirane predloge).", pmWp: (id) => `Radni paket za upravljanje projektom: ${id}.`, pmWpMissing: "Nema radnog paketa za upravljanje projektom (obrazac ga preporučuje).",
         overMax: (a, m) => `Traženi iznos ${a} EUR je veći od ${m} EUR po projektu koliko navodi poziv.`, lumpSum: (a) => `Paušalni iznos: ${a} EUR.`, lumpSumMissing: (l) => `Izaberite jedan od paušalnih iznosa: ${l.join(", ")} EUR.`,
@@ -3387,10 +3403,51 @@ function factsForm(x, tpl, prev) {
         <label class="opt app-f wide"><input type="checkbox" name="lumpSumFunding"${f.lumpSumFunding ? " checked" : ""}><span>${esc(T("app.fLumpTopic"))} ${why("lumpSumFunding")}</span></label>
         ${tpl.key !== "HE-CSA" ? `<div class="app-f"><span>${esc(T("app.fTrl"))}</span><div class="oi-row">${esc(T("app.fTrlStart"))} ${sel("trlStart", trl, f.trl && f.trl.start)} ${esc(T("app.fTrlEnd"))} ${sel("trlEnd", trl, f.trl && f.trl.end)}</div>${sg && sg.trl ? `<span class="fine sugg">${esc(T("app.trlCall", sg.trl.text))}</span>` : ""}</div>` : ""}`}
       <label class="app-f wide"><span>${esc(T("app.fPartners"))}</span><textarea name="partners" rows="4" maxlength="6000" placeholder="${esc(T("app.fPartnersPh"))}">${esc(partners)}</textarea>${why("partners")}${min > 1 ? `<span class="fine">${esc(T("app.fPartnersHint", min))}</span>` : ""}</label>
+      ${partnerFinderHTML(x, call)}
       ${ta("team", T("app.fTeam"), f.team)}${ta("track", T("app.fTrack"), f.track)}${ta("extra", T("app.fExtra"), f.extra)}
     </div>
     <div class="oi-row"><button type="submit" class="btn">${esc(T("app.fGo"))}</button><button type="button" class="btn ghost" data-act="appcancel">${esc(T("app.fCancel"))}</button></div>
   </form>`;
+}
+// Partner suggestions (src/org/partners.js): organisations from Horizon Europe projects in the countries the applicant
+// picks among the call's eligible ones, ranked for this idea; "Add" writes a line into the partners field.
+const PF_KINDS = ["", "university", "research", "company", "public", "other"];
+function partnerFinderHTML(x, call) {
+  const elig = call && call.eligibility ? Object.entries(call.eligibility).filter(([, e]) => e && (e[0] === "Y" || e[0] === "P")).map(([cc]) => cc) : [];
+  const ccs = (elig.length ? elig : (EC.TAX.countries || []).map((c) => c.id)).map((cc) => [cc, ccName(cc)]).sort((a, b) => a[1].localeCompare(b[1]));
+  const id = esc(x.id);
+  return `<details class="app-f wide pf" data-pf><summary><b>${esc(T("app.pf.title"))}</b> <span class="fine">${esc(T("app.pf.lede"))}</span></summary>
+    <div class="oi-row"><label>${esc(T("app.pf.country"))} <select data-pfcc id="pfcc-${id}" multiple size="4">${ccs.map(([cc, n]) => `<option value="${esc(cc)}">${esc(n)}</option>`).join("")}</select></label>
+      <label>${esc(T("app.pf.kind"))} <select data-pfkind>${PF_KINDS.map((k) => `<option value="${k}">${esc(T("app.pf.kinds")[k || "any"])}</option>`).join("")}</select></label>
+      <button type="button" class="btn quiet" data-pfgo>${esc(T("app.pf.go"))}</button><span class="fine" data-pfmsg role="status"></span></div>
+    <p class="fine">${esc(T("app.pf.note"))}</p><ol class="pf-list" data-pflist></ol></details>`;
+}
+function bindPartnerFinder(form, x) {
+  const box = form.querySelector("[data-pf]"); if (!box) return;
+  const kindWord = (k) => T("app.pf.kinds")[k] || k;
+  box.querySelector("[data-pfgo]").addEventListener("click", async (ev) => {
+    const ccs = [...box.querySelector("[data-pfcc]").selectedOptions].map((o) => o.value).slice(0, 6), m = box.querySelector("[data-pfmsg]"), list = box.querySelector("[data-pflist]");
+    if (!ccs.length) { m.textContent = T("app.pf.pick"); return; }
+    ev.currentTarget.disabled = true; m.textContent = T("app.pf.searching"); list.innerHTML = "";
+    try {
+      const r = await api("GET", `/orgs/${ST.org.id}/ideas/${x.id}/partners?country=${encodeURIComponent(ccs.join(","))}&kind=${encodeURIComponent(box.querySelector("[data-pfkind]").value)}`);
+      m.textContent = r.partners.length ? T("app.pf.found", r.partners.length) : T("app.pf.none");
+      list.innerHTML = r.partners.map((p, i) => `<li><b>${esc(p.name)}</b>${p.short ? ` (${esc(p.short)})` : ""} · ${esc(ccName(p.country))}${p.city ? ", " + esc(p.city) : ""} · ${esc(kindWord(p.kind))}${p.sme ? " · SME" : ""}
+        <br><span class="fine">${esc(T("app.pf.exp", p.projects, p.coordinated))}${p.sameArea ? " · " + esc(T("app.pf.same", p.sameArea)) : ""}${p.matched.length ? " · " + esc(T("app.pf.words")) + ": " + esc(p.matched.join(", ")) : ""}</span>
+        <br><span class="fine">${p.recent.map((q) => `<a href="${esc(q.link)}" target="_blank" rel="noopener">${esc(q.acronym || q.title)}</a> (${esc(q.year)}${q.coordinator ? ", " + esc(T("app.pf.coord")) : ""})`).join(" · ")}${p.url ? ` · <a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(T("app.pf.site"))}</a>` : ""}</span>
+        <br><button type="button" class="linkbtn" data-pfadd="${i}">${esc(T("app.pf.add"))}</button></li>`).join("");
+      list.querySelectorAll("[data-pfadd]").forEach((b) => b.addEventListener("click", () => {
+        const p = r.partners[+b.dataset.pfadd], ta = form.elements.partners;
+        const line = `${p.name} | ${ccName(p.country)} | ${kindWord(p.kind)} | ${T("app.pf.role")}`;
+        // an open place ("(partner to be confirmed) | | type |") is filled before a new line is added
+        const lines = String(ta.value || "").split("\n").filter((l) => l.trim());
+        const open = lines.findIndex((l) => /^\s*\(?\s*partner to be confirmed\s*\)?\s*\|/i.test(l));
+        if (open >= 0) { const parts = lines[open].split("|").map((v) => v.trim()); lines[open] = [p.name, ccName(p.country), parts[2] || kindWord(p.kind), parts[3] || T("app.pf.role")].join(" | "); } else lines.push(line);
+        ta.value = lines.join("\n"); b.replaceWith(Object.assign(document.createElement("span"), { className: "fine", textContent: T("app.pf.added") }));
+      }));
+    } catch (e) { m.textContent = errText(e); }
+    ev.currentTarget.disabled = false;
+  });
 }
 // Warnings under the duration and amount fields, updated while the applicant types.
 function factsWarn(form, x, tpl) {
@@ -3434,19 +3491,26 @@ const numArg = (a) => (Array.isArray(a) ? a.map(numArg) : typeof a === "number" 
 // Consistency check (site/org/plancheck.js): the plan check before writing, the written parts against the plan and
 // each other, and the call's requirements with the tasks that carry them out. Shown only; nothing is changed.
 const QC_LEVEL = { contradiction: "bad", missing: "bad", unsupported: "warn", review: "warn" };
-function qcHTML(d, tpl, units) {
+function qcHTML(d, tpl, units, can = false) {
   if ((d.pv || 0) < PV) return "";
   const lang = L(), title = (k) => { const u = units.find((y) => y.key === k); return u ? unitTitle(u, d) : k; };
   const planF = validatePlan(d, tpl), secF = checkSections(d, units);
   const item = (f) => `<li class="chk-${QC_LEVEL[f.cat]}"><b>${esc(catLabel(f.cat, lang))}</b> · ${esc(f.where === "plan" ? T("app.qc.plan") : title(f.where))}: ${esc(findingText(f, lang))}`
     + `${f.quote ? `<br><span class="fine">${esc(T("app.qc.statement"))}: “${esc(f.quote)}”</span>` : ""}${f.expected ? `<br><span class="fine">${esc(T("app.qc.expected"))}: ${esc(String(f.expected))}${f.source ? " · " + esc(T("app.qc.source")) + ": " + esc(f.source) : ""}</span>` : ""}</li>`;
   const block = (head, list) => `<p><b>${esc(head)}</b> · <span class="fine">${list.length ? esc(T("app.qc.counts", findingCounts(list))) : esc(T("app.qc.none"))}</span></p>${list.length ? `<ul class="app-checks">${sortFindings(list).map(item).join("")}</ul>` : ""}`;
+  // "Fix this": one rewrite per part that corrects the items listed for it (1 AI action), with the text before kept
+  const byUnit = units.filter((u) => d.sections[u.key] && d.sections[u.key].text).map((u) => [u, secF.filter((f) => f.where === u.key).length]).filter(([, n]) => n);
+  const undoable = units.filter((u) => d.sections[u.key] && d.sections[u.key].prev && d.sections[u.key].fixed);
+  const fixes = can && (byUnit.length || undoable.length) ? `<div class="app-qcfix"><p><b>${esc(T("app.qc.fixTitle"))}</b> <span class="fine">${esc(T("app.qc.fixLede"))}</span></p><ul>`
+    + byUnit.map(([u, n]) => `<li data-qcunit="${esc(u.key)}">${esc(title(u.key))}: ${esc(T("app.qc.fixN", n))} <button type="button" class="btn quiet" data-qcfix="${esc(u.key)}">${esc(T("app.qc.fixBtn"))}</button> <span class="fine" data-qcmsg role="status"></span></li>`).join("")
+    + undoable.filter((u) => !byUnit.some(([y]) => y.key === u.key)).map((u) => `<li data-qcunit="${esc(u.key)}">${esc(title(u.key))}: ${esc(T("app.qc.fixedN", d.sections[u.key].fixed.before, d.sections[u.key].fixed.after))} <span class="fine" data-qcmsg role="status"></span></li>`).join("")
+    + `</ul>${undoable.length ? `<p class="fine">${undoable.map((u) => `<button type="button" class="linkbtn" data-qcundo="${esc(u.key)}">${esc(T("app.qc.undo", title(u.key)))}</button>`).join(" · ")}</p>` : ""}</div>` : "";
   const tm = traceMatrix(d, units), ps = d.participants || [];
   const trace = tm.length ? `<details class="app-trace"><summary><b>${esc(T("app.qc.trace"))}</b> <span class="fine">(${tm.filter((r) => r.covered).length}/${tm.length})</span></summary><div class="tw"><table class="oi-t app-tt"><thead><tr><th>${esc(T("app.qc.req"))}</th><th>${esc(T("app.qc.wp"))}</th><th>${esc(T("app.qc.tasks"))}</th><th>${esc(T("app.qc.who"))}</th><th>${esc(T("app.qc.outputs"))}</th><th>${esc(T("app.qc.parts"))}</th></tr></thead><tbody>`
     + tm.map((r) => `<tr><td><b>${esc(r.id)}</b> <span class="fine">${esc(T("app.qc.kinds")[r.kind] || r.kind)}</span><br>${esc(r.label)}</td><td>${esc(r.wps.join(", ") || "")}</td><td>${r.covered ? esc(r.tasks.join(", ")) : `<span class="chk-bad">${esc(T("app.qc.notCovered"))}</span>`}</td><td>${esc(r.partners.join(", "))}</td><td>${esc(r.outputs.join("; "))}</td><td>${esc(r.sections.map(title).join("; "))}</td></tr>`).join("")
     + `</tbody></table></div></details>` : "";
   return `<div class="app-qc"><h4>${esc(T("app.qc.title"))}</h4><p class="fine">${esc(T("app.qc.lede"))}</p>${d.planCheck && d.planCheck.repaired ? `<p class="fine">${esc(T("app.qc.repaired", d.planCheck.added || 0))}</p>` : ""}
-    ${block(T("app.qc.plan"), planF)}${block(T("app.qc.sections"), secF)}${trace}</div>`;
+    ${block(T("app.qc.plan"), planF)}${block(T("app.qc.sections"), secF)}${fixes}${trace}</div>`;
 }
 // One request before writing: the plan check's gaps that additions can close are sent back to the model once
 // (src/org/proposal.js repairPlan). A per-minute limit is waited out like for a part; any other failure leaves the
@@ -3473,7 +3537,7 @@ function viewerHTML(x, tpl, d) {
     <div class="oi-row"><button type="button" class="btn" data-act="apppdf"><span class="pdf-ic" aria-hidden="true">PDF</span> ${esc(T("app.pdf"))}</button><button type="button" class="btn quiet" data-act="appdocx">${esc(T("app.docx"))}</button>${missing && can ? `<button type="button" class="btn quiet" data-act="appcont">${esc(T("app.cont"))}</button>` : ""}</div>
     <p class="note">${esc(tpl.kind === "partb" ? T("app.heNote") : T("app.declaration") + " " + T("app.formLimits"))}</p>
     <h4>${esc(T("app.checks"))}</h4><ul class="app-checks">${checks.map((c) => `<li class="chk-${c.level}">${esc(T("app.chk." + c.key, ...c.args.map(numArg)))}</li>`).join("")}</ul>
-    ${qcHTML(d, tpl, units)}
+    ${qcHTML(d, tpl, units, can)}
     ${tbcListHTML(d, units, can)}
     <div class="app-units">${units.map((u) => unitHTML(u, d, tpl, can)).join("")}</div>
   </div>`;
@@ -3537,6 +3601,7 @@ function drawApp(card, x, tpl) {
   const cont = body.querySelector('[data-act="appcont"]');
   if (cont) cont.addEventListener("click", async () => { cont.disabled = true; const d2 = await planStep(card, x, d); await writeMissing(card, x, tpl, d2); drawApp(card, x, tpl); redrawEval(card, x); });
   bindTbc(card, x, tpl, d, body);
+  bindQcFix(card, x, tpl, d, body);
   body.querySelectorAll(".app-unit").forEach((det) => {
     const key = det.dataset.unit, u = unitsOf(tpl, d.plan, d.facts.lang).find((y) => y.key === key), um = det.querySelector("[data-umsg]");
     const redraw = () => { syncDraft(x, d); const n = document.createElement("div"); n.innerHTML = unitHTML(u, d, tpl, premium() && canEdit()); const fresh = n.firstElementChild; fresh.open = true; det.replaceWith(fresh); drawApp(card, x, tpl); redrawEval(card, x); const again = card.querySelector(`.app-unit[data-unit="${CSS.escape(key)}"]`); if (again) again.open = true; };
@@ -3566,6 +3631,37 @@ function drawApp(card, x, tpl) {
       });
     });
   });
+}
+// "Fix this" in the consistency check: one rewrite of a part that corrects the items listed for it, then the check again
+// (src/org/proposal.js writeSection with fix). "Undo" puts back the text from before the correction.
+function bindQcFix(card, x, tpl, d, body) {
+  body.querySelectorAll("[data-qcfix]").forEach((b) => b.addEventListener("click", async () => {
+    const key = b.dataset.qcfix, li = b.closest("li"), m = li.querySelector("[data-qcmsg]");
+    body.querySelectorAll("[data-qcfix]").forEach((y) => { y.disabled = true; });
+    for (let attempt = 0; ; attempt++) {
+      opState(m, "generating", T("app.qc.fixing"));
+      try {
+        const r = await api("POST", `/orgs/${ST.org.id}/ideas/${x.id}/proposal/section`, { key, fix: true });
+        d.sections[key] = r.section; syncDraft(x, d); drawApp(card, x, tpl); redrawEval(card, x);
+        const nm = card.querySelector(`[data-qcunit="${CSS.escape(key)}"] [data-qcmsg]`);
+        if (nm) nm.textContent = r.skipped ? T("app.qc.fixNone") : T("app.qc.fixedN", r.before, r.after);
+        return;
+      } catch (e) {
+        if (e.message === "ai_busy" && attempt < 4) { for (let s2 = 30; s2 > 0; s2 -= 5) { opState(m, "generating", T("app.busyWait", s2)); await sleep(5000); } continue; }
+        if (serverHiccup(e) && attempt < 2) { await retryWait(m, "generating"); continue; }
+        opState(m, "failed", errText(e)); body.querySelectorAll("[data-qcfix]").forEach((y) => { y.disabled = false; }); return;
+      }
+    }
+  }));
+  body.querySelectorAll("[data-qcundo]").forEach((b) => b.addEventListener("click", async () => {
+    const key = b.dataset.qcundo, prev = d.sections[key] && d.sections[key].prev;
+    if (!prev) return;
+    b.disabled = true;
+    try {
+      const r = await api("PATCH", `/orgs/${ST.org.id}/ideas/${x.id}/proposal`, tpl.kind === "form" ? { key, answers: prev.answers || {} } : { key, text: prev.text });
+      d.sections[key] = r.section; syncDraft(x, d); drawApp(card, x, tpl); redrawEval(card, x);
+    } catch (e) { b.disabled = false; b.textContent = errText(e); }
+  }));
 }
 // The list of places to fill in: open a place in its part, fill it in, or jump from a marker in the text to the list.
 function bindTbc(card, x, tpl, d, body) {
@@ -3619,6 +3715,7 @@ function bindApp(card, x) {
     body.querySelector('[data-act="appcancel"]').addEventListener("click", () => { body.innerHTML = ""; drawApp(card, x, tpl); });
     form.addEventListener("input", () => factsWarn(form, x, tpl));
     factsWarn(form, x, tpl);
+    bindPartnerFinder(form, x);
     form.addEventListener("submit", async (ev) => {
       ev.preventDefault();
       const ws = factsWarn(form, x, tpl);

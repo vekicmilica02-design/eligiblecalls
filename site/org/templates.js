@@ -17,7 +17,7 @@
 // Erasmus+ forms show each field's character limit only in the online form; the limits are not published in the
 // templates, so the page shows the length of every answer and the applicant checks it against the form.
 import { trustedProfile } from "./schema.js";
-import { sameTitle, isEU } from "./plancheck.js";
+import { sameTitle, isEU, erasmusGroup } from "./plancheck.js";
 
 const clip = (s, n) => { s = String(s ?? "").replace(/[ \t]+/g, " ").trim(); return s.length > n ? s.slice(0, n - 1) + "…" : s; };
 
@@ -349,12 +349,24 @@ export const factsText = (f) => f.partners.map((p) => [p.name, p.country, p.type
 // Participants: the applicant (P1) and the partners named by the applicant, then placeholders up to the minimum the
 // programme requires. Codes P1..Pn are what the plan and every section refer to.
 const PH_NAME = /^\s*\(?\s*(?:partner to be confirmed|potrebno potvrditi|partner koji treba potvrditi|to be confirmed)\s*\)?\s*$/i;
-export function participants(profile, facts, tpl, rules, callMin = 0) {
+export function participants(profile, facts, tpl, rules, callMin = 0, parts = null) {
   const ps = [{ code: "P1", name: (profile && profile.name) || "(applicant organisation)", country: (profile && profile.country) || "", type: (profile && profile.orgType) || "", role: facts.role === "partner" ? "partner" : "coordinator", applicant: true }];
   // A partner line the page pre-filled from the idea ("(partner to be confirmed) |  | type |") names no organisation:
   // it is a place to fill, like the placeholders below, and its country is not confirmed.
   facts.partners.forEach((p, i) => ps.push({ code: "P" + (i + 2), name: p.name, country: p.country, type: p.type, role: p.role, named: true, ...(PH_NAME.test(p.name) ? { placeholder: true } : {}) }));
   const min = Math.max(tpl ? tpl.minParticipants || 0 : 0, rules && rules.minOrganisations ? rules.minOrganisations : 0, +callMin || 0);
+  // the parts of the consortium the call states: open places get the kind of partner each part still needs
+  // ("organisation from an eligible third country not associated to the Programme"), never a country of their own
+  const open = ps.filter((x) => x.placeholder);
+  for (const pt of parts || []) {
+    let need = Math.max(0, (+pt.n || 0) - ps.filter((x) => !x.placeholder && erasmusGroup(x.country) === pt.group).length);
+    const kind = pt.group === "third" ? "organisation from an eligible third country not associated to the Programme" + (pt.sameRegion ? " (same region as the other such partners)" : "") : "organisation from an EU Member State or a third country associated to the Programme";
+    while (need-- > 0) {
+      const x = open.shift();
+      if (x) x.type = x.type ? `${x.type}; ${kind}` : kind;
+      else ps.push({ code: "P" + (ps.length + 1), name: "(partner to be confirmed)", country: "", type: kind, role: "", placeholder: true });
+    }
+  }
   while (ps.length < min) ps.push({ code: "P" + (ps.length + 1), name: "(partner to be confirmed)", country: "", type: "", role: "", placeholder: true });
   return ps;
 }
@@ -589,6 +601,8 @@ export function checkDraft(draft, { rules, callMax } = {}) {
     if (cr.minApplicants > 1) out.push(named >= cr.minApplicants && countries.size >= minC ? { level: "ok", key: "consortium", args: [named, countries.size] } : { level: "bad", key: "consortiumCall", args: [cr.minApplicants, cr.applicantCountries || cr.minCountries || cr.minApplicants, named, countries.size] });
     // EU Member States among the applicants: an associated country (Serbia, Norway, Ukraine...) is eligible but is not one
     if (cr.minEU > 0) { const eu = ps.filter((x) => !x.placeholder && isEU(x.country)).length; out.push({ level: eu >= cr.minEU ? "ok" : "bad", key: "consortiumEU", args: [cr.minEU, eu] }); }
+    // the duration the guide gives for the action ("12, 24 or 36 months", "between 12 and 36 months")
+    if (cr.months && cr.months.length && f.durationMonths) { const ok = cr.range ? f.durationMonths >= cr.range[0] && f.durationMonths <= cr.range[1] : cr.months.includes(+f.durationMonths); out.push({ level: ok ? "ok" : "warn", key: ok ? "durationGuide" : "durationGuideOff", args: [f.durationMonths, cr.range ? cr.range.join("-") : cr.months.join(", ")] }); }
     // no consortium condition read from the call: the applicant checks it in the call document (never a guess here)
     if (!(cr.minApplicants > 1) && !(tpl.minParticipants > 1) && ps.length > 1) out.push({ level: "warn", key: "consortiumUnknown", args: [ps.length] });
     else if (!(cr.minApplicants > 1) && tpl.minParticipants > 1) out.push(named >= 3 && countries.size >= 3 ? { level: "ok", key: "consortium", args: [named, countries.size] } : { level: "warn", key: "consortiumHE", args: [named, countries.size] });

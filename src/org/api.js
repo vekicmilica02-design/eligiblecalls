@@ -12,7 +12,7 @@ import { fetchSiteDocument, onboardState } from "./onboard.js";
 import { generateIdeas, listIdeas, updateIdea, explainFit, improveIdea, translateIdea } from "./ideas.js";
 import { listProjects, createProject, getProject, updateProject, developProject, getRevision, deleteProject } from "./projects.js";
 import { requireAccess, accessOf, isAdmin, userAccessRoute, adminRoute } from "./access.js";
-import { makeProposal, getProposal, writeSection, editDraft } from "./proposal.js";
+import { makeProposal, getProposal, writeSection, editDraft, repairPlan } from "./proposal.js";
 import { evaluateIdea } from "./evaluate.js";
 import { resolveIdentity, profileIdentity, sourceIdentity, sourceKey, conflictRecord, releasedParts, identityConflicts, documentDecision, anchorsOf, identityRev, nextIdentityRev } from "./identity.js";
 import { latestRun, latestRunId, runComplete, documentStates, dropOldFingerprints, documentEvidence, confirmable, memberConfirmedTags, MAX_CONFIRMATIONS, namesDigest, apvOf } from "./doctrust.js";
@@ -590,6 +590,11 @@ export async function handleApi({ request, env, now = Date.now(), fetchImpl = fe
         await requireAccess(db, user, "proposal", now);
         const cur = await currentProfile(db, m);
         return await writeSection({ env, db, org: m, user, profile: gateProfile(cur.profile), ideaId: parts[3], body, now, fetchImpl, waitUntil, url: request.url });
+      }
+      // Plan check and one repair of the plan before any part is written (site/org/plancheck.js, src/org/proposal.js).
+      if (parts[3] && parts[4] === "proposal" && parts[5] === "plan" && M === "POST") {
+        await requireAccess(db, user, "proposal", now);
+        return await repairPlan({ env, db, org: m, user, ideaId: parts[3], body, now, fetchImpl, waitUntil });
       }
       if (parts[3] && parts[4] === "proposal" && !parts[5] && M === "PATCH") return await editDraft({ db, org: m, ideaId: parts[3], body, now });
       if (parts[3] && parts[4] === "proposal" && !parts[5]) {

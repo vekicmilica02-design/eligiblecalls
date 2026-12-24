@@ -78,21 +78,35 @@
     },
     {
       "file": "src/org/proposal.js",
-      "line": 94,
+      "line": 96,
       "agent": "proposal",
       "class": "gated",
       "inputs": "G1; G5 stamped idea and draft; G3 applicant facts (pre-filled from G1 only, IA-01)"
     },
     {
       "file": "src/org/proposal.js",
-      "line": 223,
+      "line": 386,
       "agent": "proposal",
       "class": "gated",
       "inputs": "G1; G5 stamped idea and draft; G3 applicant facts (pre-filled from G1 only, IA-01)"
     },
     {
       "file": "src/org/proposal.js",
-      "line": 357,
+      "line": 396,
+      "agent": "proposal",
+      "class": "gated",
+      "inputs": "G5 the plan of the first answer (work packages and tasks, written from G1 and G3, cleaned by code); participant codes, names and types (G1, G3); the call's requirements (public call text)"
+    },
+    {
+      "file": "src/org/proposal.js",
+      "line": 513,
+      "agent": "proposal",
+      "class": "gated",
+      "inputs": "G5 stamped draft (its plan, written from G1 and G3); the call's requirements (public call text); the plan check's findings (computed by code from the draft)"
+    },
+    {
+      "file": "src/org/proposal.js",
+      "line": 646,
       "agent": "proposal",
       "class": "gated",
       "inputs": "G1; G5 stamped idea and draft; G3 applicant facts (pre-filled from G1 only, IA-01)"

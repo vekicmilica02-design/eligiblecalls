@@ -37,7 +37,11 @@ def load(rel, default=None):
         return default
 
 
-def call_file(c, index, crit, forms, elig):
+TEXT_MAX = 12000
+LUMP = re.compile(r"form of a lump sum|lump sum grant|funded (?:as|through) a lump sum", re.I)
+
+
+def call_file(c, index, crit, forms, elig, texts=None, conds=None):
     cid = c["id"]
     out = {
         "countries": index.get("countries", []),
@@ -47,6 +51,16 @@ def call_file(c, index, crit, forms, elig):
         "forms": None,
         "elig": None,
     }
+    # The full topic text (expected outcomes, scope, mandatory initiatives) from site/data/calls.json. The index keeps
+    # an excerpt of about 700 characters only, and the application writer must see every requirement of the call
+    # (src/org/proposal.js reads the requirements from this text, site/org/plancheck.js callRequirements).
+    t = (texts or {}).get(cid)
+    if t:
+        out["text"] = t[:TEXT_MAX]
+    # Lump sum funding, from the call's conditions (same wording as callLumpSum in site/org/templates.js).
+    cond = (conds or {}).get(cid) or ""
+    if LUMP.search(cond):
+        out["lumpSum"] = True
     e = (crit.get("calls") or {}).get(cid) if crit else None
     if e:
         fws = {}
@@ -74,12 +88,16 @@ def main():
     crit = load("org/criteria.json", {})
     forms = load("org/forms.json", {})
     elig = load("org/eligibility.json", {})
+    full = load("data/calls.json", {})
+    rows = full if isinstance(full, list) else (full.get("calls") or [])
+    texts = {r["id"]: r.get("description") or "" for r in rows if isinstance(r, dict) and r.get("id") and r.get("description")}
+    conds = {r["id"]: r.get("conditions") or "" for r in rows if isinstance(r, dict) and r.get("id") and r.get("conditions")}
     os.makedirs(OUT, exist_ok=True)
     keep, written = set(), 0
     for c in index["calls"]:
         name = file_name(c["id"])
         keep.add(name)
-        body = json.dumps(call_file(c, index, crit, forms, elig), ensure_ascii=False, separators=(",", ":"))
+        body = json.dumps(call_file(c, index, crit, forms, elig, texts, conds), ensure_ascii=False, separators=(",", ":"))
         path = os.path.join(OUT, name)
         try:
             with open(path, encoding="utf-8") as f:

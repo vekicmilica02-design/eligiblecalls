@@ -343,9 +343,12 @@ export const factsText = (f) => f.partners.map((p) => [p.name, p.country, p.type
 
 // Participants: the applicant (P1) and the partners named by the applicant, then placeholders up to the minimum the
 // programme requires. Codes P1..Pn are what the plan and every section refer to.
+const PH_NAME = /^\s*\(?\s*(?:partner to be confirmed|potrebno potvrditi|partner koji treba potvrditi|to be confirmed)\s*\)?\s*$/i;
 export function participants(profile, facts, tpl, rules) {
   const ps = [{ code: "P1", name: (profile && profile.name) || "(applicant organisation)", country: (profile && profile.country) || "", type: (profile && profile.orgType) || "", role: facts.role === "partner" ? "partner" : "coordinator", applicant: true }];
-  facts.partners.forEach((p, i) => ps.push({ code: "P" + (i + 2), name: p.name, country: p.country, type: p.type, role: p.role, named: true }));
+  // A partner line the page pre-filled from the idea ("(partner to be confirmed) |  | type |") names no organisation:
+  // it is a place to fill, like the placeholders below, and its country is not confirmed.
+  facts.partners.forEach((p, i) => ps.push({ code: "P" + (i + 2), name: p.name, country: p.country, type: p.type, role: p.role, named: true, ...(PH_NAME.test(p.name) ? { placeholder: true } : {}) }));
   const min = Math.max(tpl ? tpl.minParticipants || 0 : 0, rules && rules.minOrganisations ? rules.minOrganisations : 0);
   while (ps.length < min) ps.push({ code: "P" + (ps.length + 1), name: "(partner to be confirmed)", country: "", type: "", role: "", placeholder: true });
   return ps;
@@ -356,45 +359,111 @@ const ints = (v, lo, hi) => { const n = Math.round(+v); return Number.isFinite(n
 const arr = (v, n) => (Array.isArray(v) ? v : []).filter((x) => x && typeof x === "object").slice(0, n);
 const strs = (v, n, len) => (Array.isArray(v) ? v : typeof v === "string" && v ? [v] : []).map((x) => clip(x, len)).filter(Boolean).slice(0, n);
 const TYPES = ["R", "DEM", "DEC", "DATA", "DMP", "ETHICS", "SECURITY", "OTHER"];
-export function cleanPlan(a, { tpl, ps, duration, amount }) {
-  if (!a || typeof a !== "object") return null;
+// A title the model started with its own code ("WP1 Project management", "D1.1 Plan", "M1.1 Launch"): the code is
+// drawn in its own column, so it is left out of the title.
+const CODE_HEAD = /^\s*(?:WP|T|Task|D|MS|M|A|O|Q|R)\s?\d{1,2}(?:\.\d{1,2})*\s*[:.–—-]?\s+(?=\S)/i;
+export const stripCode = (s) => { let t = String(s || ""); for (let i = 0; i < 3 && CODE_HEAD.test(t); i++) t = t.replace(CODE_HEAD, ""); return t; };
+const NOT_SET = /^\s*(?:null|none|n\/a|tbd|tbc|to be (?:decided|confirmed|defined)|\(to be confirmed\)|unknown|-)\s*$/i;
+const TASK_CODE = (v) => { const m = String(v || "").trim().match(/^(?:T|Task\s?)(\d{1,2})\.(\d{1,2})$/i); return m ? `T${+m[1]}.${+m[2]}` : null; };
+// Plan items, cleaned one by one (also used for the additions of the plan repair request, src/org/proposal.js).
+export function planItems({ tpl, ps, duration }) {
   const codes = new Set(ps.map((p) => p.code));
   const code = (c) => (codes.has(String(c || "").trim()) ? String(c).trim() : "P1");
+  const dur = duration;
+  const mo = (v, d) => Math.min(dur, Math.max(1, ints(v, 1, 200) || d));
+  const pmOf = (o) => { const pm = {}; if (o && typeof o === "object") for (const [k, v] of Object.entries(o)) { const n = +v; if (codes.has(k) && n > 0 && n < 500) pm[k] = Math.round(n * 10) / 10; } return pm; };
+  const task = (t, id, w) => {
+    const title = clip(stripCode(t.title), 200);
+    if (!title) return null;
+    const m = String(t.months || "").match(/M?\s*(\d{1,3})\s*(?:[-–]|to)\s*M?\s*(\d{1,3})/i);
+    let start = ints(t.start, 1, 200) || (m ? +m[1] : null), end = ints(t.end, 1, 200) || (m ? +m[2] : null);
+    if (start && end && end < start) [start, end] = [end, start];
+    const pm = pmOf(t.pm);
+    return { id, title, lead: code(t.lead), months: start && end ? `M${start}-M${end}` : clip(t.months, 20), ...(start && end ? { start, end } : {}), pm, partners: Object.keys(pm) };
+  };
+  const deliverable = (d, wpOf) => ({ wp: wpOf(d.wp), task: TASK_CODE(d.task), name: clip(stripCode(d.name), 160), description: clip(d.description, 300), lead: code(d.lead), type: TYPES.includes(String(d.type).toUpperCase()) ? String(d.type).toUpperCase() : "R", dissemination: String(d.dissemination).toUpperCase() === "SEN" ? "SEN" : "PU", month: mo(d.month, dur) });
+  const milestone = (m, wpOf) => ({ name: clip(stripCode(m.name), 160), wps: strs(m.wps, 6, 8).map(wpOf), month: mo(m.month, dur), verification: clip(m.verification, 240) });
+  const target = (q) => { const n = +q.n; return q && clip(q.what, 160) && n > 0 && n < 1e9 ? { what: clip(q.what, 160), n: Math.round(n * 100) / 100, month: ints(q.month, 1, 200) || null, task: TASK_CODE(q.task) } : null; };
+  return { code, codes, mo, pmOf, task, deliverable, milestone, target };
+}
+export function cleanPlan(a, { tpl, ps, duration, amount }) {
+  if (!a || typeof a !== "object") return null;
   const D = ints(a.durationMonths, 1, 96) || duration || 24;
   const dur = duration || D;
-  const mo = (v, d) => Math.min(dur, Math.max(1, ints(v, 1, 200) || d));
+  const it = planItems({ tpl, ps, duration: dur });
+  const { code, codes, mo } = it;
   const p = {
     title: clip(a.title, 200), acronym: clip(String(a.acronym || "").replace(/[^\w\-+& ]/g, ""), 20), durationMonths: dur, summary: clip(a.summary, 1600),
-    objectives: arr(a.objectives, 8).map((o, i) => ({ id: "O" + (i + 1), text: clip(o.text, 400), indicator: clip(o.indicator, 240), target: clip(o.target, 160) })).filter((o) => o.text),
+    objectives: arr(a.objectives, 8).map((o, i) => ({ id: "O" + (i + 1), text: clip(stripCode(o.text), 400), indicator: clip(o.indicator, 240), target: clip(o.target, 160) })).filter((o) => o.text),
     targetGroups: arr(a.targetGroups, 8).map((g) => ({ group: clip(g.group, 160), reach: clip(g.reach, 120) })).filter((g) => g.group),
   };
   p.workPackages = arr(a.workPackages, 9).map((w, i) => {
     const start = mo(w.start, 1), end = Math.max(start, mo(w.end, dur));
-    const pm = {}; if (w.pm && typeof w.pm === "object") for (const [k, v] of Object.entries(w.pm)) { const n = +v; if (codes.has(k) && n > 0 && n < 500) pm[k] = Math.round(n * 10) / 10; }
-    return { id: "WP" + (i + 1), title: clip(w.title, 160), lead: code(w.lead), start, end, pm, share: Math.max(0, +w.share || 0),
-      objectives: strs(w.objectives, 5, 300), tasks: arr(w.tasks, 8).map((t, j) => ({ id: `T${i + 1}.${j + 1}`, title: clip(t.title, 200), lead: code(t.lead), months: clip(t.months, 20) })).filter((t) => t.title) };
+    const tasks = arr(w.tasks, 8).map((t, j) => it.task(t, `T${i + 1}.${j + 1}`, w)).filter(Boolean);
+    return { id: "WP" + (i + 1), title: clip(stripCode(w.title), 160), lead: code(w.lead), start, end, pm: it.pmOf(w.pm), share: Math.max(0, +w.share || 0),
+      ...(clip(w.costNote, 200) && !NOT_SET.test(w.costNote) ? { costNote: clip(w.costNote, 200) } : {}),
+      objectives: strs(w.objectives, 5, 300), tasks: tasks.map((t, j) => ({ ...t, id: `T${i + 1}.${j + 1}` })) };
   }).filter((w) => w.title);
   if (tpl && tpl.key === "KA220" && p.workPackages[0]) p.workPackages[0].title = "Project management";
   const wpIds = new Set(p.workPackages.map((w) => w.id));
   const wpOf = (v) => (wpIds.has(String(v || "").toUpperCase()) ? String(v).toUpperCase() : p.workPackages[0] ? p.workPackages[0].id : "WP1");
-  p.deliverables = arr(a.deliverables, 30).map((d) => ({ wp: wpOf(d.wp), name: clip(d.name, 160), description: clip(d.description, 300), lead: code(d.lead), type: TYPES.includes(String(d.type).toUpperCase()) ? String(d.type).toUpperCase() : "R", dissemination: String(d.dissemination).toUpperCase() === "SEN" ? "SEN" : "PU", month: mo(d.month, dur) })).filter((d) => d.name)
-    .sort((x, y) => x.wp.localeCompare(y.wp, "en", { numeric: true }) || x.month - y.month);
-  const per = {}; for (const d of p.deliverables) { per[d.wp] = (per[d.wp] || 0) + 1; d.id = `D${d.wp.slice(2)}.${per[d.wp]}`; }
-  p.milestones = arr(a.milestones, 15).map((m) => ({ name: clip(m.name, 160), wps: strs(m.wps, 6, 8).map(wpOf), month: mo(m.month, dur), verification: clip(m.verification, 240) })).filter((m) => m.name)
-    .sort((x, y) => x.month - y.month).map((m, i) => ({ id: "MS" + (i + 1), ...m }));
+  p.deliverables = arr(a.deliverables, 30).map((d) => it.deliverable(d, wpOf)).filter((d) => d.name);
+  p.milestones = arr(a.milestones, 15).map((m) => it.milestone(m, wpOf)).filter((m) => m.name);
   p.risks = arr(a.risks, 12).map((r) => ({ risk: clip(r.risk, 260), likelihood: lvl(r.likelihood), severity: lvl(r.severity), wps: strs(r.wps, 6, 8).map(wpOf), mitigation: clip(r.mitigation, 400) })).filter((r) => r.risk);
-  p.activities = arr(a.activities, 16).map((x, i) => ({ id: "A" + (i + 1), wp: wpOf(x.wp), title: clip(x.title, 160), venue: clip(x.venue, 120), start: mo(x.start, 1), end: mo(x.end, dur), lead: code(x.lead),
+  p.activities = arr(a.activities, 16).map((x, i) => ({ id: "A" + (i + 1), wp: wpOf(x.wp), title: clip(stripCode(x.title), 160), venue: clip(x.venue, 120), start: mo(x.start, 1), end: mo(x.end, dur), lead: code(x.lead),
     participants: strs(x.participants, 15, 6).filter((c) => codes.has(c)), share: Math.max(0, +x.share || 0), results: clip(x.results, 300), participantsNo: clip(x.participantsNo, 120) })).filter((x) => x.title);
   for (const x of p.activities) if (x.end < x.start) x.end = x.start;
   p.budget = arr(a.budget, 10).map((b) => ({ category: clip(b.category, 120), share: Math.max(0, +b.share || 0), note: clip(b.note, 240) })).filter((b) => b.category && b.share > 0);
   normaliseShares(p.budget);
-  splitAmounts(p, tpl, amount);
+  // Plan v3 (site/org/plancheck.js): where each call requirement is answered, the quantitative targets, licence, code
+  // hosting, sustainability, and recorded exceptions to the plan rules.
+  const cov = {};
+  if (a.cov && typeof a.cov === "object") for (const [k, v] of Object.entries(a.cov)) { if (!/^R\d{1,2}$/.test(k)) continue; cov[k] = uniqStr((Array.isArray(v) ? v : String(v || "").split(/[,;\s]+/)).map(TASK_CODE).filter(Boolean)).slice(0, 6); }
+  p.cov = cov;
+  p.targets = arr(a.targets, 16).map(it.target).filter(Boolean);
+  p.licence = typeof a.licence === "string" && clip(a.licence, 80) && !NOT_SET.test(a.licence) ? clip(a.licence, 80) : null;
+  p.hosting = typeof a.hosting === "string" && clip(a.hosting, 120) && !NOT_SET.test(a.hosting) ? clip(a.hosting, 120) : null;
+  const su = a.sustainability && typeof a.sustainability === "object" ? a.sustainability : typeof a.sustainability === "string" ? { text: a.sustainability } : null;
+  p.sustainability = su && clip(su.text, 600) ? { text: clip(su.text, 600), who: strs(su.who, 6, 6).filter((c) => codes.has(c)) } : null;
+  p.exceptions = arr(a.exceptions, 6).map((e) => ({ rule: clip(e.rule, 40), wp: wpIds.has(String(e.wp || "").toUpperCase()) ? String(e.wp).toUpperCase() : null, why: clip(e.why, 240) })).filter((e) => e.rule && e.why);
+  finishPlan(p, { tpl, amount });
   const missing = [];
   if (!p.title) missing.push("title");
   if (p.objectives.length < 2) missing.push("objectives");
   if (tpl && !["HE-RIA-IA-S1", "KA210"].includes(tpl.key) && p.workPackages.length < 2) missing.push("workPackages");
   if (tpl && tpl.key === "KA210" && !p.activities.length) missing.push("activities");
   if (missing.length) return { incomplete: missing };
+  return p;
+}
+const uniqStr = (a) => [...new Set(a)];
+// Codes, sums and amounts the plan's tables show, computed by code: deliverables numbered within their work package
+// by month, milestones by month; a work package's person-months are the sum of its tasks' (when the tasks give
+// person-months; what the model gave for the work package is kept as pmGiven for the plan check when it differs).
+export function finishPlan(p, { tpl, amount }) {
+  p.deliverables.sort((x, y) => x.wp.localeCompare(y.wp, "en", { numeric: true }) || x.month - y.month);
+  const per = {}; for (const d of p.deliverables) { per[d.wp] = (per[d.wp] || 0) + 1; d.id = `D${d.wp.slice(2)}.${per[d.wp]}`; }
+  p.milestones = p.milestones.map(({ id, ...m }) => m).sort((x, y) => x.month - y.month).map((m, i) => ({ id: "MS" + (i + 1), ...m }));
+  const dur = +p.durationMonths || 0;
+  for (const w of p.workPackages) {
+    // A work package runs at least as long as its tasks (the Gantt chart and the month checks read its months): a task
+    // planned or added outside the months the work package states widens them, within the project.
+    const spans = (w.tasks || []).map((t) => /M?\s*(\d+)\s*[-\u2013]\s*M?\s*(\d+)/.exec(String(t.months || ""))).filter(Boolean).map((m) => [+m[1], +m[2]]).filter(([a, b]) => a >= 1 && b >= a && (!dur || b <= dur));
+    if (spans.length && +w.start && +w.end) {
+      const a = Math.min(+w.start, ...spans.map((x) => x[0])), b = Math.max(+w.end, ...spans.map((x) => x[1]));
+      if (a !== +w.start || b !== +w.end) { w.monthsGiven = `M${w.start}-M${w.end}`; w.start = a; w.end = b; }
+    }
+    const fromTasks = {};
+    for (const t of w.tasks || []) for (const [k, v] of Object.entries(t.pm || {})) fromTasks[k] = Math.round(((fromTasks[k] || 0) + v) * 10) / 10;
+    if (Object.keys(fromTasks).length) {
+      const given = Object.values(w.pmGivenBy || w.pm || {}).reduce((t, x) => t + x, 0);
+      const sum = Object.values(fromTasks).reduce((t, x) => t + x, 0);
+      if (!w.pmGivenBy && given) w.pmGivenBy = w.pm;
+      if (given && Math.abs(given - sum) > 0.5) w.pmGiven = Math.round(given * 10) / 10; else delete w.pmGiven;
+      w.pm = fromTasks;
+    }
+  }
+  (p.targets || []).forEach((q, i) => (q.id = "Q" + (i + 1)));
+  splitAmounts(p, tpl, amount);
   return p;
 }
 function lvl(v) { v = String(v || "").toLowerCase(); return ["low", "medium", "high"].includes(v) ? v : "medium"; }
@@ -414,6 +483,14 @@ function exactSplit(total, weights) {
 }
 export function splitAmounts(p, tpl, amount) {
   if (!amount || !tpl) return;
+  if (tpl.programme !== "erasmus") {
+    // Horizon Europe and other grants: the requested amount by the work packages' budget shares, when they add up to
+    // 100 (the plan check flags shares that do not, src: site/org/plancheck.js P_SHARE_SUM).
+    const s = p.workPackages.reduce((t, w) => t + (+w.share || 0), 0);
+    if (s > 0 && Math.abs(s - 100) <= 1) exactSplit(amount, p.workPackages.map((w) => w.share)).forEach((v, i) => (p.workPackages[i].amount = v));
+    else for (const w of p.workPackages) delete w.amount;
+    return;
+  }
   if (tpl.key === "KA210") {
     exactSplit(amount, p.activities.map((x) => x.share)).forEach((v, i) => (p.activities[i].amount = v));
   } else if (tpl.key === "KA220") {
@@ -440,7 +517,7 @@ const TBC = /\((?:to be confirmed|potrebno potvrditi|partner to be confirmed)\)/
 export function checkDraft(draft, { rules, callMax } = {}) {
   const tpl = tplOf(draft);
   if (!tpl) return [];
-  const out = [], f = draft.facts || {}, p = draft.plan || {}, ps = draft.participants || [];
+  const out = [], f = draft.facts || {}, p = draft.plan || {}, ps = (draft.participants || []).map((x) => (PH_NAME.test(x.name || "") ? { ...x, placeholder: true } : x));
   const units = unitsOf(tpl, draft.plan, f.lang);
   const missing = units.filter((u) => !(draft.sections && draft.sections[u.key] && draft.sections[u.key].text));
   out.push(missing.length ? { level: "bad", key: "unitsMissing", args: [missing.length, units.length] } : { level: "ok", key: "unitsDone", args: [units.length] });
@@ -448,10 +525,11 @@ export function checkDraft(draft, { rules, callMax } = {}) {
     const pages = estimatePages(draft), lim = tpl.pageLimit ? (f.lumpSumFunding ? tpl.pageLimit.lumpSum : tpl.pageLimit.standard) : null;
     out.push(lim ? { level: pages > lim ? "bad" : "ok", key: "pages", args: [pages, lim] } : { level: "warn", key: "pagesUnknown", args: [pages] });
     const countries = new Set(ps.filter((x) => !x.placeholder && x.country).map((x) => String(x.country).toLowerCase()));
-    if (tpl.minParticipants > 1) {
-      const named = ps.filter((x) => !x.placeholder).length;
-      out.push(named >= 3 && countries.size >= 3 ? { level: "ok", key: "consortium", args: [named, countries.size] } : { level: "warn", key: "consortiumHE", args: [named, countries.size] });
-    }
+    const cr = draft.callRules || {};
+    const named = ps.filter((x) => !x.placeholder).length;
+    // The call's own consortium condition (its eligibility entry) decides; without one, the template's minimum.
+    if (cr.minApplicants > 1) out.push(named >= cr.minApplicants && countries.size >= (cr.minCountries || 1) ? { level: "ok", key: "consortium", args: [named, countries.size] } : { level: "bad", key: "consortiumCall", args: [cr.minApplicants, cr.minCountries || cr.minApplicants, named, countries.size] });
+    else if (tpl.minParticipants > 1) out.push(named >= 3 && countries.size >= 3 ? { level: "ok", key: "consortium", args: [named, countries.size] } : { level: "warn", key: "consortiumHE", args: [named, countries.size] });
     if (tpl.basis !== "form" && tpl.basis !== undefined) out.push({ level: "warn", key: tpl.basis === "criteria" ? "basisCriteria" : "basisGeneral", args: [] });
     if (tpl.tables) {
       const dmp = (p.deliverables || []).find((d) => d.type === "DMP");
@@ -564,18 +642,18 @@ function workPlanTables(draft, L, name, style = "he") {
   const T = (code, label) => ({ h: 3, text: style === "he" ? `Table ${code}: ${label}` : label });
   const pmOf = (w) => Object.values(w.pm || {}).reduce((t, x) => t + x, 0);
   out.push({ h: 3, text: L.gantt }, { gantt: { months: p.durationMonths || 24, rows: (p.workPackages || []).map((w) => ({ label: w.id, start: w.start, end: w.end })) } });
-  out.push(T("3.1a", L.t31a), { table: { head: [L.wpNo, L.wpTitle, L.leadNo, L.leadName, L.pm, L.startM, L.endM], rows: (p.workPackages || []).map((w) => [w.id, w.title, w.lead, name(w.lead), fmt1(pmOf(w)), "M" + w.start, "M" + w.end]), widths: ["8%", "*", "8%", "20%", "9%", "9%", "9%"] } });
+  out.push(T("3.1a", L.t31a), { table: { head: [L.wpNo, L.wpTitle, L.leadNo, L.leadName, L.pm, L.startM, L.endM], rows: (p.workPackages || []).map((w) => [w.id, stripCode(w.title), w.lead, name(w.lead), fmt1(pmOf(w)), "M" + w.start, "M" + w.end]), widths: ["8%", "*", "8%", "20%", "9%", "9%", "9%"] } });
   out.push(T("3.1b", L.t31b));
   for (const w of p.workPackages || []) {
-    out.push({ table: { head: [L.wpNo, w.id, L.leadName, name(w.lead)], rows: [[L.wpTitle, { colSpan: 3, text: toLatin(w.title) }, "", ""], [L.startEnd, { colSpan: 3, text: `M${w.start}–M${w.end}` }, "", ""], [L.objectives, { colSpan: 3, text: (w.objectives || []).join("\n") }, "", ""]], widths: ["18%", "*", "18%", "*"] } });
+    out.push({ table: { head: [L.wpNo, w.id, L.leadName, name(w.lead)], rows: [[L.wpTitle, { colSpan: 3, text: toLatin(stripCode(w.title)) }, "", ""], [L.startEnd, { colSpan: 3, text: `M${w.start}–M${w.end}` }, "", ""], [L.objectives, { colSpan: 3, text: (w.objectives || []).join("\n") }, "", ""]], widths: ["18%", "*", "18%", "*"] } });
     const t = S["wp_" + w.id] && S["wp_" + w.id].text;
     out.push({ h: 4, text: L.descWork });
-    const bl = t ? blocksOf(tidyText(t, { title: "Work package description", part: w.title })) : [];
+    const bl = t ? blocksOf(tidyText(t, { title: "Work package description", part: stripCode(w.title) })) : [];
     if (!bl.length) out.push({ p: L.tbc, missing: true });
     for (const b of bl) out.push(b.h ? { h: 5, text: b.text } : b);
   }
-  out.push(T("3.1c", L.t31c), { table: { head: [L.no, L.delName, L.shortDesc, L.wpNo, L.leadName, L.type, L.dissem, L.month], rows: (p.deliverables || []).map((d) => [d.id, d.name, d.description || "", d.wp, name(d.lead), d.type, d.dissemination, String(d.month)]), widths: ["7%", "17%", "*", "7%", "14%", "8%", "8%", "7%"] } });
-  out.push(T("3.1d", L.t31d), { table: { head: [L.no, L.msName, L.relWp, L.dueMonth, L.verification], rows: (p.milestones || []).map((m) => [m.id, m.name, m.wps.join(", "), String(m.month), m.verification || ""]), widths: ["8%", "26%", "12%", "10%", "*"] } });
+  out.push(T("3.1c", L.t31c), { table: { head: [L.no, L.delName, L.shortDesc, L.wpNo, L.leadName, L.type, L.dissem, L.month], rows: (p.deliverables || []).map((d) => [d.id, stripCode(d.name), d.description || "", d.wp, name(d.lead), d.type, d.dissemination, String(d.month)]), widths: ["7%", "17%", "*", "7%", "14%", "8%", "8%", "7%"] } });
+  out.push(T("3.1d", L.t31d), { table: { head: [L.no, L.msName, L.relWp, L.dueMonth, L.verification], rows: (p.milestones || []).map((m) => [m.id, stripCode(m.name), m.wps.join(", "), String(m.month), m.verification || ""]), widths: ["8%", "26%", "12%", "10%", "*"] } });
   out.push(T("3.1e", L.t31e), { table: { head: [L.riskDesc, L.wpsInvolved, L.mitigation], rows: (p.risks || []).map((r) => [`${r.risk} (${L.likelihood}: ${L.lv[r.likelihood]}; ${L.severity}: ${L.lv[r.severity]})`, r.wps.join(", "), r.mitigation || ""]), widths: ["38%", "14%", "*"] } });
   const wps = p.workPackages || [];
   const effRows = ps.map((x) => [`${x.code} ${toLatin(x.name)}`, ...wps.map((w) => fmt1(w.pm[x.code] || 0)), fmt1(wps.reduce((t, w) => t + (w.pm[x.code] || 0), 0))]);

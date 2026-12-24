@@ -1427,12 +1427,17 @@ await t("Project Generator quality: the call's requirements, the plan check befo
   const patch = { tasks: [{ wp: "WP2", title: "Contribution to the BRIDGE initiative and other European initiatives", lead: "P1", months: "M2-M24", pm: { P1: 6 } }, { wp: "WP2", title: "Showcases of grid operators and research", lead: "P1", months: "M10-M24", pm: { P1: 10 } }],
     deliverables: [{ wp: "WP2", task: "T2.4", name: "Showcase report", type: "R", month: 23 }, { wp: "WP3", task: "T3.1", name: "Blueprints for grid data methods", type: "R", month: 12 }],
     cov: { R13: ["T2.3"], R8: ["T2.3"], R10: ["T2.4"], R11: ["T3.1"], R4: ["T3.2"], R5: ["T1.2"], R6: ["T3.2"], R1: ["T1.1"] } };
-  aiAnswer = (input) => /You plan a complete application/.test(input.messages[0].content) ? JSON.stringify(plan)
+  // The first plan answer is cut at the output limit (a reasoning model spends part of it): it is refused and asked again
+  // with the larger limit, never read as a plan.
+  let planAsks = 0;
+  aiAnswer = (input) => /You plan a complete application/.test(input.messages[0].content) ? (++planAsks === 1 ? JSON.stringify(plan).slice(0, 900) : JSON.stringify(plan))
     : /ADDITIONS ONLY/.test(input.messages[0].content) ? JSON.stringify(patch)
     : "### Sub\n\nA paragraph of this part of the application, written from the plan. ".repeat(6);
   const facts = { lang: "en", durationMonths: 24, amount: 6000000, partners: "(partner to be confirmed) |  | University faculty, Germany | research" };
   let r = await call("POST", `/api/orgs/${o}/ideas/iq/proposal`, { cookie: u, body: { facts } });
   assert.equal(r.status, 200, JSON.stringify(r.j));
+  assert.equal(planAsks, 2, "a cut plan answer is asked again");
+  { const asks = aiSeen.filter((x) => /You plan a complete application/.test(x.messages[0].content)).slice(-2); assert.ok(asks[1].max_tokens > asks[0].max_tokens, "with the larger output limit"); }
   const d = r.j.proposal;
   assert.equal(d.pv, 3); assert.equal(d.template, "HE-CSA");
   assert.equal(d.requirements.length, 13, "read from the call file's full topic text");

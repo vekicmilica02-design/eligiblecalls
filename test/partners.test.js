@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { rankPartners, termsOf, suggestPartners, _resetPartners, partnerCacheState } from "../src/org/partners.js";
+import { placePartner, placeRequirements, participants, cleanFacts } from "../site/org/templates.js";
 
 let pass = 0;
 const t = async (name, fn) => { try { await fn(); pass++; console.log("ok  ", name); } catch (e) { console.log("FAIL", name); throw e; } };
@@ -82,6 +83,52 @@ await t("loading: only the countries searched are read, once; the memory cache i
   const st = partnerCacheState();
   assert.ok(st.bytes <= 12e6, "the cache stays within its budget: " + st.bytes);
   assert.deepEqual(st.files, ["FR"], "after the search the least recently used countries leave memory first");
+});
+
+await t("adding a suggested partner: an open place is filled only when the organisation meets its country, type and other stated requirements", () => {
+  const ta = "(partner to be confirmed) |  | University research groups, EU: grid planning and operation expertise | \n(partner to be confirmed) |  | Grid operators, EU: access to grid data | \n(partner to be confirmed) |  | Software development companies, EU: open-source software development expertise | ";
+  const add = (p, names, country) => placePartner(ta, p, { names, country });
+  const places = (txt) => txt.split("\n").filter((l) => /^\(partner to be confirmed\)/.test(l));
+  // the case found in validation: a Serbian research institute and the place "University research groups, EU"
+  const pupin = add({ name: "INSTITUT MIHAJLO PUPIN", country: "RS", kind: "research" }, ["Serbia", "Srbija"], "Serbia");
+  assert.equal(pupin.filled, false); assert.deepEqual(pupin.why.sort(), ["country", "kind"]);
+  assert.deepEqual(places(pupin.text), places(ta), "every open place is unchanged");
+  assert.match(pupin.text.split("\n").pop(), /^INSTITUT MIHAJLO PUPIN \| Serbia \| research \| role to be agreed, not yet confirmed$/);
+  // country mismatch alone: a Swiss university and a place for EU university research groups
+  const eth = add({ name: "ETH Zurich", country: "CH", kind: "university" }, ["Switzerland"], "Switzerland");
+  assert.equal(eth.filled, false); assert.deepEqual(eth.why, ["country"]); assert.deepEqual(places(eth.text), places(ta));
+  // organisation type mismatch alone: an Austrian research organisation and a university place
+  const ait = add({ name: "AIT", country: "AT", kind: "research" }, ["Austria"], "Austria");
+  assert.equal(ait.filled, false); assert.deepEqual(ait.why, ["kind"]); assert.deepEqual(places(ait.text), places(ta));
+  // both met: an Austrian university fills the university place, keeps its description, stays unconfirmed
+  const tu = add({ name: "TU Wien", country: "AT", kind: "university" }, ["Austria"], "Austria");
+  assert.equal(tu.filled, true);
+  assert.equal(tu.text.split("\n")[0], "TU Wien | Austria | University research groups, EU: grid planning and operation expertise | role to be agreed, not yet confirmed");
+  assert.equal(places(tu.text).length, 2);
+  // a company fills the company place, not the grid operators' place (a kind the platform cannot check)
+  const soft = add({ name: "Soft GmbH", country: "DE", kind: "company", sme: true }, ["Germany"], "Germany");
+  assert.equal(soft.filled, true); assert.match(soft.text.split("\n")[2], /^Soft GmbH \| Germany \| Software development companies, EU/);
+  assert.match(soft.text.split("\n")[1], /^\(partner to be confirmed\) \|  \| Grid operators/);
+  // a named country; Erasmus+ groups and regions; the same-region requirement is never filled
+  const ua = "(partner to be confirmed) | Ukraine | NGO | ";
+  assert.equal(placePartner(ua, { name: "X", country: "MD", kind: "other" }, { names: ["Moldova"] }).filled, false);
+  assert.equal(placePartner(ua, { name: "X", country: "UA", kind: "other" }, { names: ["Ukraine", "Ukrajina"] }).filled, true);
+  const prog = "(partner to be confirmed) |  | organisation from an EU Member State or a third country associated to the Programme | ";
+  assert.equal(placePartner(prog, { name: "X", country: "RS", kind: "other" }, { names: ["Serbia"] }).filled, true, "Serbia is associated");
+  assert.equal(placePartner(prog, { name: "X", country: "UA", kind: "other" }, { names: ["Ukraine"] }).filled, false);
+  const third = "(partner to be confirmed) |  | organisation from an eligible third country not associated to the Programme (same region as the other such partners) | ";
+  const tr = placePartner(third, { name: "X", country: "UA", kind: "other" }, { names: ["Ukraine"] });
+  assert.equal(tr.filled, false); assert.deepEqual(tr.why, ["unchecked"]);
+  assert.deepEqual(placeRequirements("(partner to be confirmed) |  | SMEs from the Western Balkans | ").regions, [1]);
+  assert.equal(placePartner("(partner to be confirmed) |  | SMEs from the Western Balkans | ", { name: "X", country: "AL", kind: "company", sme: false }, { names: ["Albania"] }).filled, false, "SME required");
+  // a place with no stated requirement is filled; no open place: a new line
+  assert.equal(placePartner("(partner to be confirmed) |  |  | ", { name: "X", country: "RS", kind: "other" }, { names: ["Serbia"] }).filled, true);
+  const none = placePartner("Org A | Serbia | NGO | lead", { name: "X", country: "HU", kind: "other" }, { names: ["Hungary"], country: "Hungary" });
+  assert.equal(none.filled, false); assert.equal(none.text, "Org A | Serbia | NGO | lead\nX | Hungary | other | role to be agreed, not yet confirmed");
+  // the added partner is an ordinary named participant of the idea: no confirmation or verification of any kind
+  const ps = participants({ name: "Omterra", country: "Germany" }, cleanFacts({ partners: pupin.text }, {}, {}, null), { minParticipants: 1 });
+  const added = ps.find((x) => x.name === "INSTITUT MIHAJLO PUPIN");
+  assert.ok(added && !("verified" in added) && !("trust" in added) && !("confirmedAt" in added) && /not yet confirmed/.test(added.role));
 });
 
 await t("the published files: every country file is listed in the index and small enough for the server", () => {

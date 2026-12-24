@@ -443,7 +443,15 @@ export function finishPlan(p, { tpl, amount }) {
   p.deliverables.sort((x, y) => x.wp.localeCompare(y.wp, "en", { numeric: true }) || x.month - y.month);
   const per = {}; for (const d of p.deliverables) { per[d.wp] = (per[d.wp] || 0) + 1; d.id = `D${d.wp.slice(2)}.${per[d.wp]}`; }
   p.milestones = p.milestones.map(({ id, ...m }) => m).sort((x, y) => x.month - y.month).map((m, i) => ({ id: "MS" + (i + 1), ...m }));
+  const dur = +p.durationMonths || 0;
   for (const w of p.workPackages) {
+    // A work package runs at least as long as its tasks (the Gantt chart and the month checks read its months): a task
+    // planned or added outside the months the work package states widens them, within the project.
+    const spans = (w.tasks || []).map((t) => /M?\s*(\d+)\s*[-\u2013]\s*M?\s*(\d+)/.exec(String(t.months || ""))).filter(Boolean).map((m) => [+m[1], +m[2]]).filter(([a, b]) => a >= 1 && b >= a && (!dur || b <= dur));
+    if (spans.length && +w.start && +w.end) {
+      const a = Math.min(+w.start, ...spans.map((x) => x[0])), b = Math.max(+w.end, ...spans.map((x) => x[1]));
+      if (a !== +w.start || b !== +w.end) { w.monthsGiven = `M${w.start}-M${w.end}`; w.start = a; w.end = b; }
+    }
     const fromTasks = {};
     for (const t of w.tasks || []) for (const [k, v] of Object.entries(t.pm || {})) fromTasks[k] = Math.round(((fromTasks[k] || 0) + v) * 10) / 10;
     if (Object.keys(fromTasks).length) {

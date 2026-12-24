@@ -374,5 +374,12 @@ await t("PQ-24 a plan answer that is not strict JSON is repaired, never guessed;
   const cut = JSON.stringify(d.plan).slice(0, 3000);
   assert.equal(cleanPlan(parseJsonObject(cut), { tpl: CSA, ps: d.participants, duration: 24, amount: 6000000 }), null);
 });
+await t("PQ-25 a work package runs at least as long as its tasks (a task planned or added later widens its months)", () => {
+  const d = load("proposal-d4g-reviewed.json");
+  const raw = { ...d.plan, workPackages: d.plan.workPackages.map((w, i) => (i === 1 ? { ...w, start: 1, end: 6, tasks: [...w.tasks, { title: "Showcases", lead: "P1", months: "M10-M18", pm: { P1: 2 } }] } : w)) };
+  const p = cleanPlan(raw, { tpl: CSA, ps: d.participants, duration: 24, amount: 6000000 });
+  assert.deepEqual([p.workPackages[1].start, p.workPackages[1].end, p.workPackages[1].monthsGiven], [1, 18, "M1-M6"]);
+  assert.ok(!validatePlan({ ...d, plan: p }, CSA).some((f) => f.rule === "P_TASK_WIN" && f.args[2] === "WP2"));
+});
 
 console.log(`\n${pass} passed`);

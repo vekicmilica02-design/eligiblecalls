@@ -333,7 +333,11 @@ export function cleanFacts(f, tpl, rules, callMax) {
   if (tpl && tpl.programme === "erasmus" && ERASMUS_FIELDS[f.field] && (!rules || !rules.fields || rules.fields.includes(f.field))) out.field = f.field;
   for (const k of ["start", "end"]) { const t = Math.round(num(f.trl && f.trl[k]) || 0); if (t >= 1 && t <= 9) out.trl[k] = t; }
   // partners: one per line "name | country | type | expertise and role" (the form), or objects
-  const rows = Array.isArray(f.partners) ? f.partners : String(f.partners || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean).map((l) => { const [name, country, type, role] = l.split("|").map((x) => x.trim()); return { name, country, type, role }; });
+  const rows = Array.isArray(f.partners) ? f.partners : String(f.partners || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean).map((l) => {
+    // a line without columns that describes a kind of partner ("Youth organisations in ...: training") is that kind of
+    // partner, still to be found, not an organisation's name
+    if (!l.includes("|") && (/:/.test(l) || l.length > 80 || /^(?:an?\s+)?\w+\s+(?:organi[sz]ations|authorities|universities|companies|NGOs|schools|municipalities)\b/i.test(l))) return { name: "(partner to be confirmed)", country: "", type: l, role: "" };
+    const [name, country, type, role] = l.split("|").map((x) => x.trim()); return { name, country, type, role }; });
   for (const p of rows.slice(0, 15)) {
     if (!p || !clip(p.name, 160)) continue;
     out.partners.push({ name: clip(p.name, 160), country: clip(p.country, 60), type: clip(p.type, 120), role: clip(p.role, 400) });
@@ -585,7 +589,9 @@ export function checkDraft(draft, { rules, callMax } = {}) {
     if (cr.minApplicants > 1) out.push(named >= cr.minApplicants && countries.size >= minC ? { level: "ok", key: "consortium", args: [named, countries.size] } : { level: "bad", key: "consortiumCall", args: [cr.minApplicants, cr.applicantCountries || cr.minCountries || cr.minApplicants, named, countries.size] });
     // EU Member States among the applicants: an associated country (Serbia, Norway, Ukraine...) is eligible but is not one
     if (cr.minEU > 0) { const eu = ps.filter((x) => !x.placeholder && isEU(x.country)).length; out.push({ level: eu >= cr.minEU ? "ok" : "bad", key: "consortiumEU", args: [cr.minEU, eu] }); }
-    else if (tpl.minParticipants > 1) out.push(named >= 3 && countries.size >= 3 ? { level: "ok", key: "consortium", args: [named, countries.size] } : { level: "warn", key: "consortiumHE", args: [named, countries.size] });
+    // no consortium condition read from the call: the applicant checks it in the call document (never a guess here)
+    if (!(cr.minApplicants > 1) && !(tpl.minParticipants > 1) && ps.length > 1) out.push({ level: "warn", key: "consortiumUnknown", args: [ps.length] });
+    else if (!(cr.minApplicants > 1) && tpl.minParticipants > 1) out.push(named >= 3 && countries.size >= 3 ? { level: "ok", key: "consortium", args: [named, countries.size] } : { level: "warn", key: "consortiumHE", args: [named, countries.size] });
     if (tpl.basis !== "form" && tpl.basis !== undefined) out.push({ level: "warn", key: tpl.basis === "criteria" ? "basisCriteria" : "basisGeneral", args: [] });
     if (tpl.tables) {
       const dmp = (p.deliverables || []).find((d) => d.type === "DMP");

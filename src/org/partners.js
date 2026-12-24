@@ -28,9 +28,12 @@ export const termsOf = (t) => (String(t || "").toLowerCase().match(/[a-z][a-z-]{
 const KINDS = new Set(["university", "research", "company", "public", "other"]);
 // score: the weight of each word the idea shares with the organisation's projects; then experience in the call's own
 // programme part (same topic prefix) and in Horizon Europe as a whole.
-export function rankPartners(orgs, { query, callId = "", kind = "", idf = {}, exclude = [], limit = 10 }) {
+// The idea's words count fully; the call's words (its title and text) count a third, since much of a call text is
+// general wording that any project shares.
+export function rankPartners(orgs, { query, extra = "", callId = "", kind = "", idf = {}, exclude = [], limit = 10 }) {
   const q = new Map();
-  for (const w of termsOf(query)) q.set(w, (q.get(w) || 0) + 1);
+  for (const w of termsOf(query)) q.set(w, Math.min(3, (q.get(w) || 0) + 1));
+  for (const w of termsOf(extra)) q.set(w, Math.min(3, (q.get(w) || 0) + 1 / 3));
   const part = String(callId).split("-").slice(0, 2).join("-");   // HORIZON-CL5, CERV-2027 is not a Horizon part
   const out = [];
   for (const o of orgs) {
@@ -39,10 +42,11 @@ export function rankPartners(orgs, { query, callId = "", kind = "", idf = {}, ex
     const ts = o.terms.split(" ");
     let s = 0;
     const hits = [];
-    for (const w of ts) if (q.has(w)) { s += (idf[w] || 1) * Math.min(3, q.get(w)); hits.push(w); }
+    for (const w of ts) if (q.has(w)) { s += (idf[w] || 1) * q.get(w); hits.push(w); }
     if (!s) continue;
     const same = /^HORIZON-/.test(callId) ? o.projects.filter((p) => p.topic && p.topic.startsWith(part + "-")).length : 0;
-    s += same * 1.5 + Math.log1p(o.n) * 0.8 + (o.coord ? 0.5 : 0);
+    // experience multiplies the match: an organisation with many projects in the field is a surer partner
+    s *= (1 + 0.15 * Math.log1p(o.n)) * (1 + 0.12 * same) * (o.coord ? 1.05 : 1);
     out.push({ o, s, hits, same });
   }
   out.sort((a, b) => b.s - a.s);
@@ -63,13 +67,13 @@ export async function suggestPartners({ env, db, orgId, ideaId, url }) {
   const draft = (() => { try { return row.proposal ? JSON.parse(row.proposal) : null; } catch { return null; } })();
   const cd = row.call_id ? await callData(env, url, row.call_id).catch(() => null) : null;
   const txt = (v) => (Array.isArray(v) ? v.map(txt).join(" ") : v && typeof v === "object" ? Object.values(v).map(txt).join(" ") : String(v || ""));
-  // the idea counts twice: it says what the project does; the call says what it must address
-  const ideaText = [idea.title, idea.concept, idea.problem, idea.solution, idea.objectives, idea.activities, draft && draft.plan && draft.plan.summary].map(txt).join(" ");
-  const query = [ideaText, ideaText, row.call_title, cd && cd.text ? cd.text.slice(0, 3000) : ""].join(" ");
+  // the idea says what the project does; the call (its title and text) what it must address
+  const query = [idea.title, idea.title, idea.concept, idea.problem, idea.solution, idea.objectives, idea.activities, draft && draft.plan && draft.plan.summary].map(txt).join(" ");
+  const extra = [row.call_title, cd && cd.text ? cd.text.slice(0, 3000) : ""].join(" ");
   const exclude = draft ? (draft.participants || []).map((p) => p.name) : [];
   const per = await Promise.all(ccs.map((cc) => country(env, url, cc)));
   const orgs = per.flatMap((f) => (f ? f.orgs.map((o) => ({ ...o, cc: f.country })) : []));
-  const ranked = rankPartners(orgs, { query, callId: row.call_id || "", kind, idf: idx.idf || {}, exclude, limit: 12 });
+  const ranked = rankPartners(orgs, { query, extra, callId: row.call_id || "", kind, idf: idx.idf || {}, exclude, limit: 12 });
   return json({
     source: idx.source, countries: ccs, kind: kind || null,
     partners: ranked.map(({ o, hits, same }) => ({ id: o.id, name: o.name, short: o.short || null, country: o.cc, city: o.city, kind: o.kind, sme: !!o.sme, url: o.url || null,

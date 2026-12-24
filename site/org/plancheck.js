@@ -209,6 +209,10 @@ addRegion(4, ["RU", "Russia", "Russian Federation", "Rusija"]);
 addRegion(9, ["AO", "BJ", "BW", "BF", "BI", "CM", "CV", "CF", "TD", "KM", "CG", "CD", "CI", "DJ", "GQ", "ER", "ET", "SZ", "GA", "GM", "GH", "GN", "GW", "KE", "LS", "LR", "MG", "MW", "ML", "MR", "MU", "MZ", "NA", "NE", "NG", "RW", "ST", "SN", "SC", "SL", "SO", "ZA", "SS", "SD", "TZ", "TG", "UG", "ZM", "ZW",
   "Angola", "Benin", "Botswana", "Burkina Faso", "Burundi", "Cameroon", "Cabo Verde", "Cape Verde", "Central African Republic", "Chad", "Comoros", "Congo", "Democratic Republic of the Congo", "Côte d'Ivoire", "Côte d’Ivoire", "Ivory Coast", "Djibouti", "Equatorial Guinea", "Eritrea", "Ethiopia", "Eswatini", "Gabon", "Gambia", "Ghana", "Guinea", "Guinea-Bissau", "Kenya", "Lesotho", "Liberia", "Madagascar", "Malawi", "Mali", "Mauritania", "Mauritius", "Mozambique", "Namibia", "Niger", "Nigeria", "Rwanda", "Sao Tome and Principe", "Senegal", "Seychelles", "Sierra Leone", "Somalia", "South Africa", "South Sudan", "Sudan", "Tanzania", "Togo", "Uganda", "Zambia", "Zimbabwe"]);
 export const erasmusRegion = (c) => REGION_OF[String(c || "").trim().toLowerCase()] || null;
+// Country names (English and Serbian) a text names: EU Member States, other European countries and the third
+// countries of Regions 1 to 4 and 9. Used to read a country requirement from a partner place's description.
+const NAMED = [...new Set([...EU27, ...NON_EU, ...Object.keys(REGION_OF).filter((k) => k.length > 2)].map((x) => x.toLowerCase()))].sort((a, b) => b.length - a.length);
+export const countriesIn = (text) => { const t = " " + String(text || "").toLowerCase() + " "; return NAMED.filter((n) => new RegExp("[^\\p{L}]" + n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "[^\\p{L}]", "u").test(t)); };
 const ISO_OF = { belarus: "BY", belorusija: "BY" };
 const iso2 = (c) => { const v = String(c || "").trim(); return /^[A-Za-z]{2}$/.test(v) ? v.toUpperCase() : ISO_OF[v.toLowerCase()] || null; };
 // a participant that is not a beneficiary: an associated partner or an affiliated entity, by its role or type

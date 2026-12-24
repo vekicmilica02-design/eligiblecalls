@@ -133,4 +133,31 @@ except SystemExit:
     pass
 ok("guide version line read, and refused when missing")
 
+# --- eligibility of the EACEA actions: consortium, duration, maximum grant ---
+def page(name):
+    return open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", "erasmus-guide-2027", name), encoding="utf-8").read()
+def cons(name):
+    return [(b.get("consortium", {}).get("minApplicants"), b.get("consortium", {}).get("minCountries")) for b in G.eligibility_blocks(page(name))]
+assert cons("key-action-2_capacity-building-vet.txt") == [(4, 3)]
+assert cons("key-action-2_cooperation-partnerships.txt") == [(3, 3)]
+assert cons("key-action-2_small-scale-partnerships.txt") == [(2, 2)]
+assert cons("key-action-2_erasmus-mundus-action.txt") == [(3, 3), (None, None)], "Joint Masters, then Design Measures (no consortium section)"
+assert cons("key-action-2_capacity-building-higher-education.txt") == [(None, None)], "national and multi-country projects differ: no number is guessed"
+assert G.eligibility_blocks(page("key-action-2_cooperation-partnerships.txt"))[0]["duration"]["range"] == [12, 36]
+assert G.funding_of(page("key-action-2_capacity-building-vet.txt"))["maxGrant"]["eur"] == 500000
+cb = "\n".join(["Which are the criteria to be met to apply for a Capacity Building project in the field of youth?", "Who can apply?", "NGOs working in the field of youth", "Consortium composition (Number and profile of participating organisation)",
+    "Proposals must be submitted by a consortium of at least 4 applicants (beneficiaries, not affiliated entities), which complies with the following conditions:",
+    "minimum 1 legal entity from an EU Member State or third country associated to the Programme;",
+    "minimum 2 legal entities from 2 different eligible third countries not associated to the Programme belonging to the same eligible Region mentioned above in “Who can apply”.",
+    "Duration of the project", "Projects should normally last 12, 24 or 36 months (extensions are possible, if duly justified and through an amendment).", "Where to apply?", "To the European Education and Culture Executive Agency (EACEA).",
+    "Projects targeting regions 1, 2 and 3 : the maximum EU contribution per project is EUR 300.000."])
+e = G.eligibility_for_sets(cb, [{}])[0]
+assert (e["consortium"]["minApplicants"], e["consortium"]["minCountries"]) == (4, 3)
+assert [(p["n"], p["group"], p["countries"], p.get("sameRegion", False)) for p in e["consortium"]["parts"]] == [(1, "programme", 1, False), (2, "third", 2, True)]
+assert e["duration"]["months"] == [12, 24, 36] and e["maxGrant"]["values"] == [300000]
+types = "\n".join(["What are the criteria to be met?", "Number and profile of participating organisations", "A European Sport Event involves:",
+    "European local events (Type I) : at least 3 organisations from 3 countries", "European local events (Type II) : a minimum of 6 organisations coming from 6 different countries"])
+assert "minApplicants" not in G.eligibility_blocks(types)[0]["consortium"], "several kinds of project: no number"
+ok("eligibility of EACEA actions: consortium minimums and parts where stated plainly, duration, maximum grant; none guessed")
+
 print(f"erasmus guide: {passed} passed")

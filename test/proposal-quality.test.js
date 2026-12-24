@@ -521,6 +521,38 @@ await t("PQ-34 invented names, another spelling of a participant, a report under
   assert.ok(personNames("Project Manager: [Name not provided], Omterra").length === 0 && personNames("The Project Manager (P1) will report").length === 0);
   assert.deepEqual(checkSections(valid(), units(valid())).map((x) => x.rule), [], "the consistent draft stays clean");
 });
+await t("PQ-36 lump sums are not reported as costs; a centrally managed Erasmus+ action reports to EACEA", () => {
+  const d = cerv(); d.callRules = { ...d.callRules, lumpSum: true };
+  d.sections.f2_6.text += "\nQuarterly external financial reports and financial statements will be audited quarterly. A 10 % contingency line covers travel.";
+  const f = checkSections(d, cervUnits(d)).filter((x) => x.rule === "S_LUMPSUM").map((x) => x.args[0].toLowerCase());
+  assert.ok(f.includes("quarterly external financial reports") && f.includes("contingency line"), f.join("; "));
+  const d0 = cerv(); d0.callRules = { ...d0.callRules, lumpSum: false }; d0.facts = { ...d0.facts, lumpSumFunding: false };
+  d0.sections.f2_6.text += "\nA 10 % contingency line covers travel.";
+  assert.ok(!checkSections(d0, cervUnits(d0)).some((x) => x.rule === "S_LUMPSUM"), "not for a grant on actual costs");
+  const e = cerv(); e.call = { ...e.call, id: "ERASMUS-YOUTH-2027-CB-NE" }; e.sections.f3_2.text += "\nThe final report is submitted to the Erasmus+ National Agency.";
+  assert.ok(checkSections(e, cervUnits(e)).some((x) => x.rule === "S_AGENCY"));
+  const n = cerv(); n.call = { ...n.call, id: "ERASMUS-NA-2027-KA220-2027-03-09" }; n.sections.f3_2.text += "\nThe final report is submitted to the Erasmus+ National Agency.";
+  assert.ok(!checkSections(n, cervUnits(n)).some((x) => x.rule === "S_AGENCY"), "a national-agency action does");
+});
+await t("PQ-37 Erasmus+ EACEA actions: the Programme Guide's consortium, parts, duration and lump sum reach the plan and the checks", () => {
+  const f = JSON.parse(readFileSync(new URL("../site/org/call/ERASMUS-YOUTH-2027-CB-NE.json", import.meta.url), "utf8"));
+  assert.ok(f.guide && f.guide.action === "CB-YOUTH", "the call file carries the guide's eligibility of its action");
+  const cr = callRulesOf({ d: { elig: f.elig, guide: f.guide }, c: f.call, full: f.text, cur: "EUR" }, {}, null);
+  assert.equal(cr.minApplicants, 4); assert.equal(cr.minCountries, 3); assert.equal(cr.lumpSum, true); assert.deepEqual(cr.months, [12, 24, 36]);
+  assert.match(cr.source, /Programme Guide 2027/); assert.deepEqual(cr.parts.map((p) => [p.n, p.group, p.countries]), [[1, "programme", 1], [2, "third", 2]]);
+  const facts = cleanFacts({ partners: "Youth organisations in partner countries: training\nLocal authorities in partner countries: partnerships" }, {}, {}, null);
+  const ps = participants({ name: "Org", country: "Serbia" }, facts, { minParticipants: 1 }, null, cr.minApplicants, cr.parts);
+  assert.equal(ps.length, 4, "Serbia counts for the EU or associated part; two placeholders for the third-country part; one more up to 4");
+  assert.equal(ps.filter((x) => /not associated to the Programme/.test(x.type || "")).length, 2);
+  const d = cerv(); d.callRules = cr; d.call = { ...d.call, id: "ERASMUS-YOUTH-2027-CB-NE" }; d.participants = ps; d.facts = { ...d.facts, durationMonths: 30 };
+  const pl = validatePlan(d, tplOf(d));
+  assert.ok(pl.some((x) => x.rule === "P_CONSORTIUM_PART" && /not associated/.test(x.args[0]) && x.args[1] === 0), "no known partner from a third country not associated");
+  assert.ok(!pl.some((x) => x.rule === "P_CONSORTIUM_PART" && /associated to the Programme$/.test(x.args[0])), "the Serbian applicant gives the other part");
+  assert.equal(checkDraft(d, {}).find((c) => c.key === "durationGuideOff").args[0], 30);
+  assert.ok(!checkDraft(d, {}).some((c) => c.key === "consortiumUnknown"), "the guide's numbers replace the unread call conditions");
+  const m = planMessages({ tpl: tplOf(d), call: "Title: CB", profile: "", idea: { title: "x" }, facts: d.facts, ps, rules: null, callMax: null, cur: "EUR", reqs: [], callRules: cr, part: 1 });
+  assert.ok(m[0].content.includes("minimum 2 legal entities from 2 different eligible third countries"), "the model reads the guide's consortium text");
+});
 await t("PQ-35 consortium rules that could not be read are said so; partner kinds written without columns are partners to find", () => {
   const d = cerv(); d.callRules = {};
   assert.equal(checkDraft(d, {}).find((c) => c.key === "consortiumUnknown").level, "warn");

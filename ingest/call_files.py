@@ -41,7 +41,22 @@ TEXT_MAX = 12000
 LUMP = re.compile(r"form of a lump sum|lump sum grant|funded (?:as|through) a lump sum", re.I)
 
 
-def call_file(c, index, crit, forms, elig, texts=None, conds=None):
+def guide_sets(guides):
+    """(compiled topic patterns, entry) for each set of each EACEA action in the Erasmus+ Programme Guide files."""
+    out = []
+    for g in guides:
+        for a in g.get("centralised") or []:
+            for st in a.get("sets") or []:
+                e = st.get("eligibility")
+                if not e:
+                    continue
+                pats = [re.compile(r) for r in st.get("topics") or []]
+                out.append((pats, {"action": a["id"], "actionName": a.get("name"), "set": st["key"], "setName": st.get("name"), "url": a.get("url"),
+                                   "guideYear": g.get("guideYear"), "guideVersion": g.get("guideVersion"), **e}))
+    return out
+
+
+def call_file(c, index, crit, forms, elig, texts=None, conds=None, gsets=None):
     cid = c["id"]
     out = {
         "countries": index.get("countries", []),
@@ -74,6 +89,12 @@ def call_file(c, index, crit, forms, elig, texts=None, conds=None):
         names = fc.get("forms", [])
         files = {f: forms["forms"][f] for f in names if f in (forms.get("forms") or {})} if len(names) <= 4 else {}
         out["forms"] = {"calls": {cid: fc}, "forms": files}
+    # Erasmus+ actions run by EACEA: their eligibility in the Programme Guide (who can apply, the consortium, the
+    # duration, the maximum grant), read by ingest/erasmus_guide.py. The call documents of these actions are not read.
+    for pats, g in gsets or []:
+        if any(p.search(cid) for p in pats):
+            out["guide"] = g
+            break
     el = (elig.get("calls") or {}).get(cid) if elig else None
     if el:
         out["elig"] = {"calls": {cid: el}, "frameworks": elig.get("frameworks") or {}}
@@ -92,12 +113,19 @@ def main():
     rows = full if isinstance(full, list) else (full.get("calls") or [])
     texts = {r["id"]: r.get("description") or "" for r in rows if isinstance(r, dict) and r.get("id") and r.get("description")}
     conds = {r["id"]: r.get("conditions") or "" for r in rows if isinstance(r, dict) and r.get("id") and r.get("conditions")}
+    guides = []
+    for name in sorted(os.listdir(os.path.join(SITE, "org"))):
+        if re.fullmatch(r"erasmus-\d{4}\.json", name):
+            g = load("org/" + name)
+            if g:
+                guides.append(g)
+    gsets = guide_sets(guides)
     os.makedirs(OUT, exist_ok=True)
     keep, written = set(), 0
     for c in index["calls"]:
         name = file_name(c["id"])
         keep.add(name)
-        body = json.dumps(call_file(c, index, crit, forms, elig, texts, conds), ensure_ascii=False, separators=(",", ":"))
+        body = json.dumps(call_file(c, index, crit, forms, elig, texts, conds, gsets), ensure_ascii=False, separators=(",", ":"))
         path = os.path.join(OUT, name)
         try:
             with open(path, encoding="utf-8") as f:

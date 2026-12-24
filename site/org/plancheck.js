@@ -159,7 +159,10 @@ export function consortiumState(draft) {
   const eu = known.filter((x) => isEU(x.country)).length;
   // the countries the applicants must come from (the call's applicant condition), not where activities take place
   const minC = cr.applicantCountries || cr.minCountries || null;
-  return { minApplicants: cr.minApplicants || null, minCountries: minC, minEU: cr.minEU || null, eu, known: known.length, countries: countries.length, placeholders: ps.filter((x) => x.placeholder).map((x) => x.code) };
+  // the parts of the consortium the guide states ("minimum 2 legal entities from 2 different eligible third countries
+  // not associated to the Programme"): how many of each the known participants give
+  const parts = (cr.parts || []).map((pt) => { const m = known.filter((x) => erasmusGroup(x.country) === pt.group); return { ...pt, known: m.length, knownCountries: uniq(m.map((x) => String(x.country).toLowerCase())).length }; });
+  return { minApplicants: cr.minApplicants || null, minCountries: minC, minEU: cr.minEU || null, eu, known: known.length, countries: countries.length, placeholders: ps.filter((x) => x.placeholder).map((x) => x.code), parts };
 }
 // EU Member States, by English and Serbian name (and ISO code); every other eligible country (associated countries
 // such as Serbia, Norway or Ukraine) is not one.
@@ -168,6 +171,11 @@ const EU27 = ["Austria", "Belgium", "Bulgaria", "Croatia", "Cyprus", "Czechia", 
   "Austrija", "Belgija", "Bugarska", "Hrvatska", "Kipar", "Češka", "Danska", "Estonija", "Finska", "Francuska", "Nemačka", "Grčka", "Mađarska", "Irska", "Italija", "Letonija", "Litvanija", "Luksemburg", "Malta", "Holandija", "Poljska", "Portugalija", "Rumunija", "Slovačka", "Slovenija", "Španija", "Švedska"];
 const NON_EU = ["Serbia", "Montenegro", "North Macedonia", "Albania", "Bosnia and Herzegovina", "Kosovo", "Ukraine", "Moldova", "Georgia", "Armenia", "Türkiye", "Turkey", "Norway", "Iceland", "Liechtenstein", "Switzerland", "United Kingdom", "Faroe Islands",
   "Srbija", "Srbiji", "Crna Gora", "Severna Makedonija", "Albanija", "Bosna i Hercegovina", "Ukrajina", "Moldavija", "Gruzija", "Jermenija", "Turska", "Norveška", "Island", "Lihtenštajn", "Švajcarska", "Ujedinjeno Kraljevstvo"];
+// Erasmus+ "EU Member States and third countries associated to the Programme" (Programme Guide 2027, Part A, Eligible
+// countries): the EU 27 and Iceland, Liechtenstein, North Macedonia, Norway, Serbia, Switzerland and Türkiye.
+const ERASMUS_ASSOC = ["IS", "LI", "MK", "NO", "RS", "CH", "TR", "Iceland", "Liechtenstein", "North Macedonia", "Norway", "Serbia", "Switzerland", "Türkiye", "Turkey",
+  "Island", "Lihtenštajn", "Severna Makedonija", "Norveška", "Srbija", "Švajcarska", "Turska"].map((x) => x.toLowerCase());
+export const erasmusGroup = (c) => { const v = String(c || "").trim(); if (!v) return null; return isEU(v) || ERASMUS_ASSOC.includes(v.toLowerCase()) ? "programme" : "third"; };
 export const isEU = (c) => { const v = String(c || "").trim(); return EU27_ISO.includes(v.toUpperCase()) || EU27.some((n) => n.toLowerCase() === v.toLowerCase()); };
 const NON_EU_RE = new RegExp("\\b(" + NON_EU.map((c) => c.replace(/ /g, "\\s+")).join("|") + ")\\b");
 const EU_CLAIM = [
@@ -237,6 +245,7 @@ const MSG = {
     P_AMOUNT: "The requested amount is not set; the call states up to {0} EUR per project.",
     P_OVERMAX: "The requested amount {0} EUR is above the call's {1} EUR per project.",
     P_CONSORTIUM: "The call needs at least {0} independent legal entities from {1} different countries; known so far: {2} entities from {3} countries.",
+    P_CONSORTIUM_PART: "The consortium needs: {0}. Known so far: {1} such organisations from {2} countries.",
     P_PLACEHOLDER: "{0} is a place for a partner: its identity and country are not confirmed.",
     P_PH_COUNTRY: "{0}: the country written in its description ({1}) is not a confirmed country.",
     P_TARGET_TASK: "Target {0} names {1}, which is not a task of the plan.",
@@ -266,6 +275,8 @@ const MSG = {
     S_PART_NAME: "{0} is written \"{1}\"; the participant list names it \"{2}\".",
     S_MS_LIST: "Milestones in {0}; the plan's milestones are due in {1}.",
     S_MEETING_FREQ: "The {0} meets {1} here and {2} in {3}.",
+    S_LUMPSUM: "\"{0}\": a lump-sum grant is paid for completed work packages, not for costs; check that this cost reporting is needed.",
+    S_AGENCY: "This action is managed centrally by the European Education and Culture Executive Agency (EACEA), not by a National Agency.",
     S_PM_REF: "{0}: {1} person-months in the text; the plan gives {2}.",
     S_FTE: "{0}: {1} FTE is about {2} person-months over {3} months; the plan gives {0} {4} person-months.",
     S_SHARE: "{0} is given {1}% of the budget; the plan gives {2}%.",
@@ -334,6 +345,7 @@ const MSG = {
     P_AMOUNT: "Traženi iznos nije unet; poziv navodi do {0} EUR po projektu.",
     P_OVERMAX: "Traženi iznos {0} EUR je veći od iznosa poziva od {1} EUR po projektu.",
     P_CONSORTIUM: "Poziv traži najmanje {0} nezavisnih pravnih lica iz {1} različitih zemalja; za sada je poznato {2} lica iz {3} zemalja.",
+    P_CONSORTIUM_PART: "Konzorcijum mora da ima: {0}. Za sada poznato: {1} takvih organizacija iz {2} zemalja.",
     P_PLACEHOLDER: "{0} je mesto za partnera: njegov identitet i zemlja nisu potvrđeni.",
     P_PH_COUNTRY: "{0}: zemlja navedena u opisu ({1}) nije potvrđena.",
     P_TARGET_TASK: "Cilj {0} navodi {1}, što nije zadatak plana.",
@@ -363,6 +375,8 @@ const MSG = {
     S_PART_NAME: "{0} je napisan kao \"{1}\"; spisak učesnika ga navodi kao \"{2}\".",
     S_MS_LIST: "Prekretnice u {0}; prekretnice plana su u {1}.",
     S_MEETING_FREQ: "{0}: sastanci su ovde {1}, a u delu {3} {2}.",
+    S_LUMPSUM: "\"{0}\": paušalni grant se isplaćuje za završene radne pakete, ne za troškove; proverite da li je ovo izveštavanje o troškovima potrebno.",
+    S_AGENCY: "Ovom akcijom upravlja centralno Izvršna agencija za obrazovanje i kulturu (EACEA), a ne nacionalna agencija.",
     S_PM_REF: "{0}: {1} čovek-meseci u tekstu; plan navodi {2}.",
     S_FTE: "{0}: {1} FTE je oko {2} čovek-meseci za {3} meseci; plan za {0} navodi {4} čovek-meseci.",
     S_SHARE: "{0} ima {1}% budžeta; plan navodi {2}%.",
@@ -498,6 +512,7 @@ export function validatePlan(draft, tpl) {
   const cs = consortiumState(draft);
   if (cs.minEU && cs.eu < cs.minEU) out.push(F("missing", "P_CONSORTIUM_EU", [cs.minEU, cs.eu], { severity: "high", source: "call conditions" }));
   if (cs.minApplicants && (cs.known < cs.minApplicants || cs.countries < (cs.minCountries || 0))) out.push(F("missing", "P_CONSORTIUM", [cs.minApplicants, cs.minCountries || cs.minApplicants, cs.known, cs.countries], { severity: "high", source: "call conditions" }));
+  for (const pt of cs.parts || []) if (pt.known < pt.n || pt.knownCountries < pt.countries) out.push(F("missing", "P_CONSORTIUM_PART", [pt.text, pt.known, pt.knownCountries], { severity: "high", source: (draft.callRules || {}).source || "call conditions" }));
   for (const x of ps.filter((y) => y.placeholder)) {
     out.push(F("missing", "P_PLACEHOLDER", [x.code]));
     const c = countryIn(`${x.type || ""} ${x.role || ""}`);
@@ -628,6 +643,7 @@ const PERSON_RES = [
   new RegExp(`\\b(${NM} ${NM})\\s*\\(P\\d{1,2}\\)`, "g"),
 ];
 const NOT_NAME = new Set("Project Programme Quality Risk Data Work Package Task Steering Management Team Board Committee Assurance Financial Technical Scientific Communication Dissemination Senior Junior Lead Partner Partners Coordinator Manager Officer General Assembly Advisory Executive Youth Club Department Projects Local National European Union The This Each All Our Their Its Mid Final Annual Monthly".split(" "));
+const LUMP_COST = /\bcontingency (?:line|reserve|budget|fund)\b|\bactual costs?\b|\bcost[- ]type table\b|\b(?:quarterly|monthly|interim|external)\s+(?:external\s+)?financial (?:reports?|statements?)\b|\bfinancial statements\b|\baudit(?:ed|s)?\s+(?:quarterly|of (?:the )?(?:costs|expenditure))\b/i;
 // Meetings: which body, and how often ("the Steering Committee meets quarterly", "monthly coordination meetings")
 const MEET_BODY = [["steering", /\bsteering[- ](?:committee|board|group)\b/i], ["assembly", /\bgeneral assembly\b/i], ["pmt", /\bproject management (?:team|board|committee)\b|\bPMT\b/],
   ["consortium", /\bconsortium meetings?\b/i], ["coordination", /\bcoordination (?:team|meetings?|committee)\b/i]];
@@ -700,6 +716,8 @@ export function checkSections(draft, units) {
   { const pu = { key: "plan", title2: "Plan" };
     for (const t of [...(p.objectives || []).map((o) => o.text + " " + o.target), ...wps.flatMap((w) => w.objectives || []), ...(p.deliverables || []).map((d) => d.name + ". " + d.description), ...(p.milestones || []).map((m) => m.name + ". " + m.verification)]) countIn(t, pu, true); }
   const meetings = [];
+  const lumpSum = !!((draft.callRules || {}).lumpSum || (draft.facts || {}).lumpSumFunding);
+  const cid = String((draft.call || {}).id || ""), central = /^ERASMUS-/.test(cid) && !/^ERASMUS-NA-/.test(cid);
   for (const u0 of units) {
     const s = S[u0.key];
     const text = s ? (s.text || Object.values(s.answers || {}).join("\n")) : "";
@@ -709,6 +727,10 @@ export function checkSections(draft, units) {
     const sents = sentencesOf(text.replace(/^\s*(?:###|-)\s+/gm, ""));
     // EU Member States: a non-EU country (an eligible associated country such as Serbia) counted as an EU country
     for (const sx of sents) { const c = euMisclassified(sx); if (c) push("contradiction", "S_EU_MS", [c], u, sx, { source: "EU membership" }); }
+    // lump-sum grants pay for completed work packages, not costs: cost reporting promised in the text is to be checked
+    if (lumpSum) for (const sx of sents) { const m = sx.match(LUMP_COST); if (m && !/\b(?:no|not|instead of|rather than|without)\b[^.;]{0,25}$/i.test(sx.slice(0, m.index))) push("review", "S_LUMPSUM", [m[0]], u, sx, { source: "call: lump sum" }); }
+    // a centrally managed Erasmus+ action (EACEA) has no National Agency in its reporting
+    if (central) for (const sx of sents) if (/\b(?:submit\w*|report\w*|sent|send|deliver\w*|approv\w*|contract\w*|grant agreement)\b[^.;]{0,70}\bNational Agenc|\bNational Agenc\w*\b[^.;]{0,40}\b(?:approv\w*|contract\w*|grant|monitor\w*)/i.test(sx)) push("review", "S_AGENCY", [], u, sx, { source: "call: managed by EACEA" });
     // how often the same body meets
     for (const sx of sents) {
       const b = meetingBody(sx), f = b && meetingFreq(sx);

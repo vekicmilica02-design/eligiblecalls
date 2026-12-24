@@ -128,7 +128,7 @@ export async function complete({ env, userId, messages, agent = "other", maxOut 
       if (accept && !accept(text)) throw new ProviderError("bad_answer", 0, "answer refused by the caller's check, " + text.length + " chars");
       const cut = whole && typeof run.truncated === "function" && run.truncated();
       const why = cut ? "truncated" : check ? check(text) : null;
-      if (why) throw new ProviderError("bad_answer", 0, `unusable answer (${String(why).slice(0, 40)}), ${text.length} chars, ${u.out} tokens out of ${lim}`);
+      if (why) throw new ProviderError("bad_answer", 0, `unusable answer (${String(why).slice(0, 120)}), ${text.length} chars, ${u.out} tokens out of ${lim}`);
       return { text, provider: run.provider, model: run.model, keep: () => (key ? cachePut(db, cacheOrg, key, agent, text, run.model, now, days) : Promise.resolve()) };
     } catch (e) {
       errs.push(e);
@@ -261,34 +261,86 @@ export function readingAnswerProblem(text) {
   return null;
 }
 
-// First JSON object in a model answer (models sometimes wrap it in a code fence or add a sentence).
+// First JSON object in a model answer (models sometimes wrap it in a code fence or add a sentence). An object that is
+// not strict JSON gets one repair (repairJson); a braced word in a sentence before the object is skipped.
 export function parseJsonObject(text) {
   const s = String(text || "");
-  const start = s.indexOf("{");
-  if (start < 0) return null;
-  let depth = 0, inStr = false, esc = false;
-  for (let i = start; i < s.length; i++) {
-    const ch = s[i];
-    if (inStr) { if (esc) esc = false; else if (ch === "\\") esc = true; else if (ch === '"') inStr = false; continue; }
-    if (ch === '"') inStr = true;
-    else if (ch === "{") depth++;
-    else if (ch === "}" && --depth === 0) {
-      const body = s.slice(start, i + 1);
-      try { return JSON.parse(body); } catch { /* a comma before a closing bracket is the only repair tried */ }
-      try { return JSON.parse(dropTrailingCommas(body)); } catch { return null; }
-    }
+  let from = 0;
+  for (let tries = 0; tries < 4; tries++) {
+    const start = s.indexOf("{", from);
+    if (start < 0) return null;
+    const end = objectEnd(s, start);
+    if (end < 0) return null;   // cut: an object inside it is never taken for the answer
+    const body = s.slice(start, end + 1);
+    try { return JSON.parse(body); } catch { /* repaired below */ }
+    try { return JSON.parse(repairJson(body)); } catch { /* the next object after this one */ }
+    from = end + 1;
   }
   return null;
 }
-// Removes a comma that stands right before "}" or "]" outside strings (a frequent slip in long model answers).
-function dropTrailingCommas(s) {
-  let out = "", inStr = false, esc = false;
-  for (let i = 0; i < s.length; i++) {
+// Why an answer gives no JSON object, without its text (for the provider failure log): no brace, an object never
+// closed (cut), or the first place strict JSON fails after the repair.
+export function jsonProblem(text) {
+  const s = String(text || ""), start = s.indexOf("{");
+  if (start < 0) return "no object";
+  const end = objectEnd(s, start);
+  if (end < 0) return "object not closed";
+  const body = repairJson(s.slice(start, end + 1));
+  try { JSON.parse(body); return "object at " + start + " ok"; }
+  catch (e) { const m = /position (\d+)/.exec(String(e.message)); const at = m ? +m[1] : -1; return `invalid at ${at} of ${body.length}` + (at >= 0 ? ` (char ${JSON.stringify(body[at])} after ${JSON.stringify(body.slice(Math.max(0, at - 1), at))})` : ""); }
+}
+// Index of the brace that closes the object opened at start (strings in either quote skipped), or -1.
+function objectEnd(s, start) {
+  let depth = 0, q = null, esc = false;
+  for (let i = start; i < s.length; i++) {
     const ch = s[i];
-    if (inStr) { out += ch; if (esc) esc = false; else if (ch === "\\") esc = true; else if (ch === '"') inStr = false; continue; }
-    if (ch === '"') { inStr = true; out += ch; continue; }
-    if (ch === ",") { let j = i + 1; while (j < s.length && /\s/.test(s[j])) j++; if (s[j] === "}" || s[j] === "]") continue; }
-    out += ch;
+    if (q) { if (esc) esc = false; else if (ch === "\\") esc = true; else if (ch === q) q = null; continue; }
+    if (ch === '"') q = ch;
+    else if (ch === "{") depth++;
+    else if (ch === "}" && --depth === 0) return i;
+  }
+  return -1;
+}
+// The usual slips of long model answers, outside strings: comments, a comma before a closing bracket, "..." in place
+// of items, single-quoted strings, keys and plain words without quotes (M6, T2.1); inside strings: raw line breaks.
+export function repairJson(s) {
+  let out = "", i = 0;
+  const n = s.length;
+  const word = /[A-Za-z_$][\w$.\-/]*/y;
+  while (i < n) {
+    const ch = s[i];
+    if (ch === '"' || ch === "'") {
+      let j = i + 1, str = "";
+      for (; j < n && s[j] !== ch; j++) {
+        if (s[j] === "\\" && j + 1 < n) { str += s[j] + s[j + 1]; j++; continue; }
+        str += s[j] === "\n" ? "\\n" : s[j] === "\r" ? "" : s[j] === "\t" ? "\\t" : ch === "'" && s[j] === '"' ? '\\"' : s[j];
+      }
+      out += '"' + (ch === "'" ? str.replace(/\\'/g, "'") : str) + '"';
+      i = j + 1; continue;
+    }
+    if (ch === "/" && s[i + 1] === "/") { while (i < n && s[i] !== "\n") i++; continue; }
+    if (ch === "/" && s[i + 1] === "*") { const e = s.indexOf("*/", i + 2); i = e < 0 ? n : e + 2; continue; }
+    if (ch === "." && s.startsWith("...", i)) { i += 3; continue; }
+    if (ch === ",") {
+      let j = i + 1;
+      for (;;) {
+        while (j < n && /\s/.test(s[j])) j++;
+        if (s.startsWith("...", j)) { j += 3; continue; }
+        if (s[j] === ",") { j++; continue; }
+        break;
+      }
+      if (s[j] === "}" || s[j] === "]") { i = j; continue; }
+      if (!/[[{,]$/.test(out.trimEnd())) out += ",";
+      i++; continue;
+    }
+    if (/[eE]/.test(ch) && /[0-9.]$/.test(out) && /[-+0-9]/.test(s[i + 1] || "")) { out += ch; i++; continue; }   // 1e5
+    if (/[A-Za-z_$]/.test(ch)) {
+      word.lastIndex = i; const m = word.exec(s); const w = m[0];
+      out += ["true", "false", "null"].includes(w) ? w : JSON.stringify(w);
+      i += w.length; continue;
+    }
+    if (ch === "}" || ch === "]") out = out.replace(/,\s*$/, "");   // a comma left before it by a comment
+    out += ch; i++;
   }
   return out;
 }

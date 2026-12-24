@@ -7,7 +7,7 @@
 import { roleGuard, stillAllowed } from "./roleguard.js";
 import { sealMessages, gateProfile, GATE_POLICY } from "./modelgate.js";
 import { nextDeadline, srRule, estTokens } from "../core.js";
-import { complete, parseJsonObject } from "./ai.js";
+import { complete, parseJsonObject, jsonProblem } from "./ai.js";
 import { HttpError, json } from "./http.js";
 import { callBlock, profileBlock, ideaForModel } from "./ideas.js";
 import { loadGuidesFor } from "./evaluate.js";
@@ -344,7 +344,7 @@ async function startDraft({ env, db, org, user, profile, row, tpl, rubric, d, bo
   // The plan is one JSON object: an answer cut at the output limit (the free models' hidden reasoning shares that limit)
   // or one that is not a usable plan is refused and the next provider is asked; Workers AI gets a larger limit once.
   const planOf = (t) => cleanPlan(parseJsonObject(t), { tpl, ps, duration: facts.durationMonths, amount: facts.amount });
-  const planProblem = (t) => { const p = planOf(t); return !p ? "no plan object" : p.incomplete ? "incomplete plan" : null; };
+  const planProblem = (t) => { const p = planOf(t); return !p ? "no plan object: " + jsonProblem(t) : p.incomplete ? "incomplete plan: " + String(p.incomplete).slice(0, 60) : null; };
   const r = await complete({ env, userId: user.id, messages: sealMessages(messages), agent: "proposal", maxOut: Math.max(2400, GROQ_ROOM - estTokens(messages.map((m) => m.content).join("\n")) - 200), maxOutLong: PLAN_OUT_LONG, whole: true, check: planProblem, now, fetchImpl, waitUntil, prefer: "fast" });
   const plan = planOf(r.text);
   if (!plan || plan.incomplete) throw new HttpError(502, "ai_bad_answer", plan ? { incomplete: plan.incomplete } : {});

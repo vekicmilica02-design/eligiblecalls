@@ -11,7 +11,7 @@
 //       element, no unsupported claim (false-positive guard). Each failure type is then put into a copy of it.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { callRequirements, validatePlan, checkSections, traceMatrix, findingText, findingCounts, numbersIn, PV, FIXABLE, euMisclassified, isEU, consortiumState, sameTitle, personNames } from "../site/org/plancheck.js";
+import { callRequirements, validatePlan, checkSections, traceMatrix, findingText, findingCounts, numbersIn, PV, FIXABLE, euMisclassified, isEU, consortiumState, sameTitle, personNames, erasmusGroup, erasmusRegion, notBeneficiary } from "../site/org/plancheck.js";
 import { TEMPLATES, unitsOf, cleanPlan, participants, cleanFacts, documentModel, stripCode, checkDraft, tplOf, exactShares, sameTask, finishPlan } from "../site/org/templates.js";
 import { planMessages, planDigest, sectionMessages, applyPlanPatch, repairMessages, callRulesOf } from "../src/org/proposal.js";
 import { profileBlock } from "../src/org/ideas.js";
@@ -554,6 +554,58 @@ await t("PQ-37 Erasmus+ EACEA actions: the Programme Guide's consortium, parts, 
   assert.ok(!checkDraft(d, {}).some((c) => c.key === "consortiumUnknown"), "the guide's numbers replace the unread call conditions");
   const m = planMessages({ tpl: tplOf(d), call: "Title: CB", profile: "", idea: { title: "x" }, facts: d.facts, ps, rules: null, callMax: null, cur: "EUR", reqs: [], callRules: cr, part: 1 });
   assert.ok(m[0].content.includes("minimum 2 legal entities from 2 different eligible third countries"), "the model reads the guide's consortium text");
+});
+await t("PQ-38 Erasmus+ eligibility against the Programme Guide 2027: beneficiaries only, regions, EU and associated countries, unmatched actions", () => {
+  const rulesOf = (id, rules = null, tpl = {}) => { const f = callFile(id); return callRulesOf({ d: { elig: f.elig, guide: f.guide }, c: f.call, full: f.text, cur: "EUR" }, tpl, rules); };
+  const planOf = (id, cr, ps) => { const d = cerv(); d.callRules = cr; d.call = { ...d.call, id }; d.participants = ps.map((x, i) => ({ code: "P" + (i + 1), ...x })); return validatePlan(d, tplOf(d)); };
+  const rules = (pl) => pl.filter((x) => /^P_(?:CONSORTIUM|GUIDE)/.test(x.rule)).map((x) => x.rule).sort();
+  // associated countries (Part A): Serbia, by any of its names, and the United Kingdom from 2027; Serbia is not an EU Member State
+  for (const c of ["Serbia", "RS", "Srbija", "Republic of Serbia", "United Kingdom", "UK", "Norway", "Türkiye", "Germany"]) assert.equal(erasmusGroup(c), "programme", c);
+  for (const c of ["Ukraine", "Albania", "Kosovo", "Moldova", "Egypt", "Kenya", "Russia"]) assert.equal(erasmusGroup(c), "third", c);
+  assert.equal(isEU("Serbia"), false); assert.ok(euMisclassified("The applicant is based in Serbia, an EU Member State."));
+  assert.deepEqual(["Albania", "Ukraine", "Moldova", "Tunisia", "Kenya", "Russia"].map(erasmusRegion), [1, 2, 2, 3, 9, 4]);
+  assert.ok(notBeneficiary({ role: "associated partner" }) && notBeneficiary({ type: "affiliated entity of P1" }) && notBeneficiary({ role: "pridruženi partner" }));
+  assert.ok(!notBeneficiary({ type: "organisation from an EU Member State or a third country associated to the Programme" }), "an associated country is not an associated partner");
+  // CB-YOUTH: at least 4 beneficiaries; 1 from an EU Member State or associated country; 2 from 2 different non-associated countries of one region
+  const cy = rulesOf("ERASMUS-YOUTH-2027-CB-NE");
+  assert.equal(cy.minApplicants, 4); assert.deepEqual(cy.regions, [1, 2, 3, 9]);
+  const P1 = { name: "Udruzenje Novi Sad", country: "Serbia" };
+  assert.deepEqual(rules(planOf("ERASMUS-YOUTH-2027-CB-NE", cy, [P1, { name: "A", country: "Ukraine" }, { name: "B", country: "Moldova" }, { name: "C", country: "Georgia" }])), [], "Serbia gives the EU or associated part; three Region 2 countries");
+  assert.deepEqual(rules(planOf("ERASMUS-YOUTH-2027-CB-NE", cy, [P1, { name: "A", country: "Ukraine" }, { name: "B", country: "Albania" }, { name: "C", country: "Germany" }])), ["P_CONSORTIUM_PART", "P_CONSORTIUM_REGION"], "Region 2 and Region 1 in one project");
+  assert.deepEqual(rules(planOf("ERASMUS-YOUTH-2027-CB-NE", cy, [P1, { name: "A", country: "Ukraine" }, { name: "B", country: "Ukraine" }, { name: "C", country: "Germany" }])), ["P_CONSORTIUM_PART"], "two organisations from one third country");
+  assert.deepEqual(rules(planOf("ERASMUS-YOUTH-2027-CB-NE", cy, [P1, { name: "A", country: "Ukraine" }, { name: "B", country: "Moldova" }, { name: "C", country: "Germany", role: "associated partner" }])), ["P_CONSORTIUM", "P_CONSORTIUM_NONBEN"], "an associated partner does not count towards the 4");
+  assert.deepEqual(rules(planOf("ERASMUS-YOUTH-2027-CB-NE", cy, [P1, { name: "A", country: "Ukraine" }, { name: "B", country: "Moldova" }, { name: "C", country: "Russia" }])), ["P_CONSORTIUM_OFFREGION"], "Region 4 is not named by the action");
+  assert.deepEqual(rules(planOf("ERASMUS-YOUTH-2027-CB-NE", cy, [{ name: "X", country: "United Kingdom" }, { name: "A", country: "Ukraine" }, { name: "B", country: "Moldova" }, { name: "C", country: "Armenia" }])), [], "a UK applicant gives the EU or associated part");
+  const pp = participants({ name: "Org", country: "Serbia" }, cleanFacts({ partners: "Org UA | Ukraine | NGO | partner\nOrg DE | Germany | NGO | associated partner" }, {}, {}, null), { minParticipants: 1 }, null, cy.minApplicants, cy.parts);
+  assert.equal(pp.filter((x) => !notBeneficiary(x)).length, 4, "places are added for beneficiaries, not counting the associated partner");
+  // Cooperation Partnership (EACEA): 3 organisations from 3 different EU Member States or associated countries; non-associated partners of Regions 1 to 3 do not count; Belarus is excluded
+  const cp = rulesOf("ERASMUS-YOUTH-2027-PCOOP-ENGO");
+  assert.equal(cp.countGroup, "programme"); assert.deepEqual(cp.regions, [1, 2, 3]); assert.deepEqual(cp.regionExcept, ["BY"]); assert.ok(!cp.onlyProgramme);
+  assert.deepEqual(rules(planOf("ERASMUS-YOUTH-2027-PCOOP-ENGO", cp, [{ name: "A", country: "Belgium" }, { name: "B", country: "Serbia" }, { name: "C", country: "Norway" }, { name: "D", country: "Ukraine" }])), []);
+  assert.deepEqual(rules(planOf("ERASMUS-YOUTH-2027-PCOOP-ENGO", cp, [{ name: "A", country: "Belgium" }, { name: "B", country: "Serbia" }, { name: "D", country: "Ukraine" }])), ["P_CONSORTIUM", "P_CONSORTIUM_GROUP"], "Ukraine does not count towards the 3");
+  assert.deepEqual(rules(planOf("ERASMUS-YOUTH-2027-PCOOP-ENGO", cp, [{ name: "A", country: "Belgium" }, { name: "B", country: "Serbia" }, { name: "C", country: "Norway" }, { name: "D", country: "Belarus" }])), ["P_CONSORTIUM_OFFREGION"]);
+  // national-agency Cooperation Partnership (KA220): the Guide's rules for the action count EU and associated countries only
+  const ka220 = callRulesOf({ d: {}, c: { id: "ERASMUS-NA-2027-KA220-2027-03-09" }, full: "", cur: "EUR" }, { programme: "erasmus" }, { minOrganisations: 3, minCountries: 3, applicantCountries: "EU27+ASSOC", nonAssociated: true });
+  assert.equal(ka220.countGroup, "programme"); assert.ok(!ka220.onlyProgramme && !ka220.guideMissing);
+  // Small-scale Partnership: 2 organisations from 2 different EU Member States or associated countries; open to those only
+  const ss = rulesOf("ERASMUS-SPORT-2027-SSCP");
+  assert.equal(ss.minApplicants, 2); assert.equal(ss.countGroup, "programme"); assert.equal(ss.onlyProgramme, true);
+  assert.deepEqual(rules(planOf("ERASMUS-SPORT-2027-SSCP", ss, [{ name: "A", country: "Serbia" }, { name: "B", country: "Croatia" }])), []);
+  assert.deepEqual(rules(planOf("ERASMUS-SPORT-2027-SSCP", ss, [{ name: "A", country: "Serbia" }, { name: "B", country: "Montenegro" }])), ["P_CONSORTIUM", "P_CONSORTIUM_GROUP", "P_CONSORTIUM_THIRD"]);
+  const ka210 = callRulesOf({ d: {}, c: { id: "ERASMUS-NA-2027-KA210-2027-03-09" }, full: "", cur: "EUR" }, { programme: "erasmus" }, { minOrganisations: 2, minCountries: 2, applicantCountries: "EU27+ASSOC", nonAssociated: false });
+  assert.ok(ka210.onlyProgramme);
+  // Capacity building in sport: "a minimum of 1 ... organisations from different EU Member States" is not the 4-organisation minimum
+  assert.ok(!rulesOf("ERASMUS-SPORT-2027-CB").countGroup);
+  // no matched rule: a warning, no number
+  const un = rulesOf("ERASMUS-EDU-2027-POL-EXP-T02-AI");
+  assert.ok(un.guideMissing && !un.minApplicants && !un.parts); assert.equal(un.minCountries, 2); assert.match(un.source, /^Call document/, "the countries come from the call document itself");
+  assert.deepEqual(rules(planOf("ERASMUS-EDU-2027-POL-EXP-T02-AI", un, [P1])), ["P_GUIDE_NONE"]);
+  const m = planMessages({ tpl: tplOf(cerv()), call: "Title: x", profile: "", idea: { title: "x" }, facts: cerv().facts, ps: [], rules: null, callMax: null, cur: "EUR", reqs: [], callRules: un, part: 1 });
+  assert.ok(m[0].content.includes("no confirmed consortium minimum") && !/needs at least \d+ independent/.test(m[0].content));
+  // rules the Guide gives per project type (CBHE, Jean Monnet Networks): a warning, no number, no region or country rule from the mixed text
+  const cb = rulesOf("ERASMUS-EDU-2027-CBHE-REGION-1"), jm = rulesOf("ERASMUS-JMO-2027-NETWORKS-HEI-EU-EDU-CUL");
+  assert.ok(cb.guideNoNumbers && !cb.minApplicants); assert.ok(jm.guideNoNumbers && !jm.minApplicants && !jm.regions && !jm.onlyProgramme);
+  assert.deepEqual(rules(planOf("ERASMUS-JMO-2027-NETWORKS-HEI-EU-EDU-CUL", jm, [P1, { name: "U", country: "Ukraine" }])), ["P_GUIDE_NONUM"]);
 });
 await t("PQ-35 consortium rules that could not be read are said so; partner kinds written without columns are partners to find", () => {
   const d = cerv(); d.callRules = {};

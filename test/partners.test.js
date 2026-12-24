@@ -6,7 +6,7 @@ import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { rankPartners, termsOf, suggestPartners, _resetPartners } from "../src/org/partners.js";
+import { rankPartners, termsOf, suggestPartners, _resetPartners, partnerCacheState } from "../src/org/partners.js";
 
 let pass = 0;
 const t = async (name, fn) => { try { await fn(); pass++; console.log("ok  ", name); } catch (e) { console.log("FAIL", name); throw e; } };
@@ -62,6 +62,26 @@ await t("endpoint: the idea and the call text as the query, countries from the d
   assert.deepEqual(r.partners.map((p) => p.name), ["CENTAR ZA MLADE"], "grid companies do not match a youth idea");
   assert.equal(r.partners[0].recent[0].link, "https://cordis.europa.eu/project/id/1"); assert.equal(r.partners[0].recent[0].coordinator, true);
   await assert.rejects(suggestPartners({ env, db, orgId: "o", ideaId: "i", url: "https://x.test/p?country=" }), /country_required/);
+});
+
+await t("loading: only the countries searched are read, once; the memory cache is bounded by size and keeps the countries in use", async () => {
+  _resetPartners();
+  const big = (cc, n) => ({ country: cc, orgs: Array.from({ length: n }, (_, i) => ({ id: cc + i, name: `${cc} ORG ${i}`, kind: "other", n: 1, coord: 0, terms: "youth " + "x".repeat(40), projects: [] })) });
+  const files = { "/org/partners/index.json": { source: {}, countries: { RS: 1, HU: 1, DE: 1, ES: 1, FR: 1 }, idf: {} }, "/org/partners/RS.json": big("RS", 3), "/org/partners/HU.json": big("HU", 3),
+    "/org/partners/DE.json": big("DE", 60000), "/org/partners/ES.json": big("ES", 60000), "/org/partners/FR.json": big("FR", 60000) };
+  const read = [];
+  const env = { ASSETS: { fetch: async (u) => { const p = new URL(u).pathname; read.push(p); return files[p] ? new Response(JSON.stringify(files[p])) : new Response("", { status: 404 }); } } };
+  const row = { idea: JSON.stringify({ title: "Youth" }), call_id: "", call_title: "", proposal: null };
+  const db = { prepare: () => ({ bind: () => ({ first: async () => row }) }) };
+  const ask = (cc) => suggestPartners({ env, db, orgId: "o", ideaId: "i", url: "https://x.test/p?country=" + cc });
+  await ask("RS");
+  assert.deepEqual(read, ["/org/partners/index.json", "/org/partners/RS.json"], "the index and the one country searched");
+  read.length = 0; await ask("RS"); await ask("RS,HU");
+  assert.deepEqual(read, ["/org/partners/HU.json"], "a country already read is not read again");
+  read.length = 0; await ask("DE,ES,FR");
+  const st = partnerCacheState();
+  assert.ok(st.bytes <= 12e6, "the cache stays within its budget: " + st.bytes);
+  assert.deepEqual(st.files, ["FR"], "after the search the least recently used countries leave memory first");
 });
 
 await t("the published files: every country file is listed in the index and small enough for the server", () => {

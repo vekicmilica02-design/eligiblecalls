@@ -4,20 +4,27 @@
 import { HttpError, json } from "./http.js";
 import { callData } from "./callfile.js";
 
-const FILES = new Map(), MAX_FILES = 12;
-let INDEX = null;
+// Country files stay in memory between requests of the same Worker, least recently used first out, within a budget
+// of their size as JSON (parsed, about three times as much memory): the six largest countries (Spain, Germany, France,
+// Italy, the Netherlands, Belgium) are about 12 MB as JSON. Only the countries a search names are read.
+const FILES = new Map(), MAX_BYTES = 12e6;
+let INDEX = null, BYTES = 0;
+export const partnerCacheState = () => ({ files: [...FILES.keys()], bytes: BYTES });
 async function asset(env, url, path) {
-  try { const r = await env.ASSETS.fetch(new URL(path, url)); return r.ok ? await r.json() : null; } catch { return null; }
+  try { const r = await env.ASSETS.fetch(new URL(path, url)); if (!r.ok) return null; const t = await r.text(); return { data: JSON.parse(t), bytes: t.length }; } catch { return null; }
 }
-async function indexOf(env, url) { if (!INDEX) INDEX = await asset(env, url, "/org/partners/index.json"); return INDEX; }
-async function country(env, url, cc) {
-  if (FILES.has(cc)) return FILES.get(cc);
-  const f = await asset(env, url, `/org/partners/${cc}.json`);
-  if (FILES.size >= MAX_FILES) FILES.delete(FILES.keys().next().value);
-  FILES.set(cc, f);
-  return f;
+async function indexOf(env, url) { if (!INDEX) { const a = await asset(env, url, "/org/partners/index.json"); INDEX = a ? a.data : null; } return INDEX; }
+async function country(env, url, cc, keep = []) {
+  if (FILES.has(cc)) { const hit = FILES.get(cc); FILES.delete(cc); FILES.set(cc, hit); return hit.data; }
+  const a = await asset(env, url, `/org/partners/${cc}.json`);
+  if (!a) return null;
+  for (const k of [...FILES.keys()]) { if (BYTES + a.bytes <= MAX_BYTES) break; if (keep.includes(k)) continue; BYTES -= FILES.get(k).bytes; FILES.delete(k); }
+  FILES.set(cc, a); BYTES += a.bytes;
+  return a.data;
 }
-export const _resetPartners = () => { FILES.clear(); INDEX = null; };
+// after a search: back within the budget, the least recently used first
+function trim() { for (const k of [...FILES.keys()]) { if (BYTES <= MAX_BYTES) break; BYTES -= FILES.get(k).bytes; FILES.delete(k); } }
+export const _resetPartners = () => { FILES.clear(); INDEX = null; BYTES = 0; };
 
 // The same words as ingest/partners.py: lower case, stop words out, a light stem.
 const STOP = new Set(("a about above across after again against all also am an and any are as at be because been before being below between both but by can could did do does doing down during each few for from further had has have having he her here hers him his how i if in into is it its itself just me more most my no nor not now of off on once only or other our out over own same she should so some such than that the their them then there these they this those through to too under until up very was we were what when where which while who whom why will with would you your "
@@ -71,9 +78,10 @@ export async function suggestPartners({ env, db, orgId, ideaId, url }) {
   const query = [idea.title, idea.title, idea.concept, idea.problem, idea.solution, idea.objectives, idea.activities, draft && draft.plan && draft.plan.summary].map(txt).join(" ");
   const extra = [row.call_title, cd && cd.text ? cd.text.slice(0, 3000) : ""].join(" ");
   const exclude = draft ? (draft.participants || []).map((p) => p.name) : [];
-  const per = await Promise.all(ccs.map((cc) => country(env, url, cc)));
+  const per = await Promise.all(ccs.map((cc) => country(env, url, cc, ccs)));
   const orgs = per.flatMap((f) => (f ? f.orgs.map((o) => ({ ...o, cc: f.country })) : []));
   const ranked = rankPartners(orgs, { query, extra, callId: row.call_id || "", kind, idf: idx.idf || {}, exclude, limit: 12 });
+  trim();
   return json({
     source: idx.source, countries: ccs, kind: kind || null,
     partners: ranked.map(({ o, hits, same }) => ({ id: o.id, name: o.name, short: o.short || null, country: o.cc, city: o.city, kind: o.kind, sme: !!o.sme, url: o.url || null,

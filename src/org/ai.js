@@ -304,13 +304,13 @@ function quoteEnds(s, k) { let m = k + 1; while (m < s.length && /[ \t\r]/.test(
 // last one); an answer that stops anywhere else is cut and stays unread.
 function objectEnd(s, start) {
   const stack = [];
-  let q = null, last = -1;
+  let q = null;
   for (let i = start; i < s.length; i++) {
     const ch = s[i];
     if (q) { if (ch === "\\") i++; else if (ch === q && quoteEnds(s, i)) q = null; continue; }
     if (ch === '"' || ch === "'") q = ch;
     else if (ch === "{" || ch === "[") stack.push(ch === "{" ? "}" : "]");
-    else if (ch === "}" || ch === "]") { stack.pop(); last = i; if (!stack.length) return i; }
+    else if (ch === "}" || ch === "]") { if (stack[stack.length - 1] !== ch) continue; stack.pop(); if (!stack.length) return i; }   // a closer of the wrong kind is a slip
   }
   return -1;
 }
@@ -322,7 +322,7 @@ function closeCut(s, start) {
     if (q) { if (ch === "\\") i++; else if (ch === q && quoteEnds(s, i)) q = null; continue; }
     if (ch === '"' || ch === "'") q = ch;
     else if (ch === "{" || ch === "[") stack.push(ch === "{" ? "}" : "]");
-    else if (ch === "}" || ch === "]") stack.pop();
+    else if ((ch === "}" || ch === "]") && stack[stack.length - 1] === ch) stack.pop();
   }
   const body = s.slice(start).replace(/\s*(```\s*)?$/, "");
   if (q || !stack.length || stack.length > 2 || !/[}\]]$/.test(body)) return null;
@@ -332,7 +332,8 @@ function closeCut(s, start) {
 // of items, single-quoted strings, keys and plain words without quotes (M6, T2.1); inside strings: raw line breaks.
 export function repairJson(s) {
   let out = "", i = 0;
-  const n = s.length;
+  const n = s.length, stack = [];
+  const valueMissing = () => /:\s*$/.test(out);   // "note": } or "note": , gets null
   while (i < n) {
     const ch = s[i];
     if (ch === '"' || ch === "'") {
@@ -359,6 +360,7 @@ export function repairJson(s) {
         break;
       }
       if (s[j] === "}" || s[j] === "]") { i = j; continue; }
+      if (valueMissing()) out += "null";
       if (!/[[{,]$/.test(out.trimEnd())) out += ",";
       i++; continue;
     }
@@ -374,7 +376,14 @@ export function repairJson(s) {
       out += /^-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?$/.test(tok) || ["true", "false", "null"].includes(tok) ? tok : JSON.stringify(tok.replace(/^[\u2018\u2019]+|[\u2018\u2019]+$/g, ""));
       i = j; continue;
     }
-    if (ch === "}" || ch === "]") out = out.replace(/,\s*$/, "");   // a comma left before it by a comment
+    if (ch === "{" || ch === "[") { stack.push(ch === "{" ? "}" : "]"); out += ch; i++; continue; }
+    if (ch === "}" || ch === "]") {
+      out = out.replace(/,\s*$/, "");   // a comma left before it by a comment
+      if (valueMissing()) out += "null";
+      // a closing bracket of another kind than the open one is a slip and is dropped (the same rule finds the end)
+      if (stack[stack.length - 1] !== ch) { i++; continue; }
+      stack.pop(); out += ch; i++; continue;
+    }
     out += ch; i++;
   }
   return out;

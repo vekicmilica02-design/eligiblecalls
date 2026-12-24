@@ -7,6 +7,17 @@ on:
   schedule:
     - cron: "53 4 * * *"     # daily fallback
     - cron: "41 6 * * 1"     # Mondays: also check the lists of participating countries
+  # A merge that changes how the call files are written (the Erasmus+ Programme Guide rules, the call-file writer, the
+  # partner data reader or this workflow) refreshes at once, so the published call files follow the merged code
+  # without waiting for the next 2-hour run. Pushes by this workflow use the default token and start no workflow.
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/refresh.yml"
+      - "ingest/call_files.py"
+      - "ingest/erasmus_guide.py"
+      - "ingest/partners.py"
+      - "site/org/erasmus-*.json"
   workflow_dispatch:
     inputs:
       lists:
@@ -109,7 +120,8 @@ jobs:
             # at least 4 hours old, or when it is 6 hours old; otherwise the commit starts with [CF-Pages-Skip] and its
             # data goes out with the next build.
             skip=""
-            if [ "$(python ingest/deploy_needed.py)" = "skip" ]; then skip="[CF-Pages-Skip] "; fi
+            # after such a merge the refreshed files are published at once, not with the next data build
+            if [ "${{ github.event_name }}" != "push" ] && [ "$(python ingest/deploy_needed.py)" = "skip" ]; then skip="[CF-Pages-Skip] "; fi
             git commit -m "${skip}Data refresh $(date -u +%Y-%m-%dT%H:%MZ)"
             # main also receives pull requests while a run takes several minutes, so the first push can be rejected
             # (non-fast-forward). Rebase the data commit on the new main and push again; on a file changed in both,

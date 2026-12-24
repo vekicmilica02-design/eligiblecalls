@@ -5,7 +5,7 @@ import { assessAll, assess, buildDF, band, scoreTier, STATUS_ORDER, DEFAULT_WEIG
 import { TEXT_FIELDS, textHash, estTokens, nonStandardSerbian, serbianLexFix } from "./lang.js";
 import { rubricFor, rubricStatus, erasmusYear } from "./rubric.js";
 import { ASSIST_FIELDS, assistFields, pickPassages } from "./assist.js";
-import { templateFor, tplOf, unitsOf, checkDraft, documentModel, factsText, ERASMUS_FIELDS, suggestFacts, factWarnings, draftHash, tbcCount, tbcPlaces, fillPlace, tbcSplit, TBC_SRC, tidyText, blocksOf, cleanTitle, toLatin } from "./templates.js";
+import { templateFor, tplOf, unitsOf, checkDraft, documentModel, factsText, ERASMUS_FIELDS, suggestFacts, factWarnings, draftHash, tbcCount, tbcPlaces, fillPlace, tbcSplit, TBC_SRC, tidyText, blocksOf, cleanTitle, toLatin, placePartner } from "./templates.js";
 import { makeProjects } from "./projects.js";
 import { CLIENT_VERSION, GATE_POLICY_PAGE } from "./version.js";
 import { appPdfDoc, textParts, ganttCols, NO_LIGATURES } from "./apppdf.js";
@@ -257,6 +257,9 @@ const S = {
       pf: { title: "Find partners in EU project data", lede: "(organisations from Horizon Europe projects)", country: "Countries", kind: "Kind", go: "Suggest partners", pick: "Choose at least one country.", searching: "Searching…",
         found: (n) => `${n} organisations, ordered by how closely the topics of their past projects match this idea.`, none: "No organisation with matching projects in these countries.", exp: (n, c) => `${n} Horizon Europe project${n === 1 ? "" : "s"}${c ? `, coordinator of ${c}` : ""}`,
         same: (n) => `${n} in the same part of Horizon Europe`, words: "matching words", coord: "coordinator", site: "website", add: "Add as a partner", added: "Added to the partners field as a partner not yet confirmed.", role: "role to be agreed, not yet confirmed",
+        filled: (pl) => `Put in the open place “${pl}” as a partner not yet confirmed: it meets the country and type that place states. Check its role and eligibility.`,
+        separate: (pl, why) => `Added on a line of its own as a partner not yet confirmed. It does not meet the open places (for example “${pl}”: ${why}), so they stay unchanged.`,
+        why: { country: "country", kind: "organisation type", unchecked: "a requirement the platform cannot check" },
         note: "Source: CORDIS open data on Horizon Europe projects (European Commission, CC BY 4.0). The list shows organisations that took part in Horizon Europe projects, ordered by how closely their project topics match this idea. The number of projects shows past participation only: it is not a measure of quality and does not show whether an organisation is available or interested. Many NGOs, schools and youth organisations have no Horizon Europe project and are not in this data; Erasmus+ project data is not included yet. A partner you add stays unconfirmed until you agree the partnership with it; nothing is sent to the organisation.",
         kinds: { any: "Any kind", university: "University", research: "Research organisation", company: "Company", public: "Public body", other: "Other (NGO, association, foundation)" } },
       qc: { fixTitle: "Fix the items of a part", fixLede: "The part is written again once, with only the sentences these items concern corrected; values no source gives become (to be confirmed). It uses 1 AI action per part. Check the result: the text from before can be put back.", fixN: (n) => `${n} item${n === 1 ? "" : "s"}`, fixBtn: "Fix this part (1 AI action)", fixing: "Correcting this part…", fixedN: (a, b) => `Corrected: ${a} item${a === 1 ? "" : "s"} before, ${b} after.`, fixNone: "Nothing to correct in this part.", undo: (t) => `Put back the text of ${t} from before the correction`,
@@ -575,6 +578,9 @@ const S = {
       pf: { title: "Pronađite partnere u podacima o EU projektima", lede: "(organizacije iz projekata programa Horizont Evropa)", country: "Države", kind: "Vrsta", go: "Predloži partnere", pick: "Izaberite bar jednu državu.", searching: "Pretraga…",
         found: (n) => `Organizacija: ${n}, poređane po tome koliko se teme njihovih ranijih projekata poklapaju sa ovom idejom.`, none: "U ovim državama nema organizacije sa sličnim projektima.", exp: (n, c) => `projekata Horizonta Evropa: ${n}${c ? `, koordinator u ${c}` : ""}`,
         same: (n) => `u istom delu Horizonta Evropa: ${n}`, words: "reči koje se poklapaju", coord: "koordinator", site: "veb-sajt", add: "Dodaj kao partnera", added: "Dodato u polje partnera kao partner koji još nije potvrđen.", role: "uloga po dogovoru, još nije potvrđeno",
+        filled: (pl) => `Upisano na otvoreno mesto „${pl}” kao partner koji još nije potvrđen: odgovara zemlji i vrsti koje to mesto navodi. Proverite ulogu i prihvatljivost.`,
+        separate: (pl, why) => `Dodato u poseban red kao partner koji još nije potvrđen. Ne odgovara otvorenim mestima (na primer „${pl}”: ${why}), pa su ona ostala nepromenjena.`,
+        why: { country: "zemlja", kind: "vrsta organizacije", unchecked: "uslov koji platforma ne može da proveri" },
         note: "Izvor: CORDIS otvoreni podaci o projektima Horizonta Evropa (Evropska komisija, CC BY 4.0). Na spisku su organizacije koje su učestvovale u projektima Horizonta Evropa, poređane po tome koliko se teme njihovih projekata poklapaju sa ovom idejom. Broj projekata pokazuje samo ranije učešće: nije mera kvaliteta i ne pokazuje da li je organizacija dostupna ili zainteresovana. Mnoga udruženja, škole i omladinske organizacije nemaju projekat Horizonta Evropa i nisu u ovim podacima; podaci o Erasmus+ projektima još nisu uključeni. Partner koga dodate ostaje nepotvrđen dok s njim ne dogovorite partnerstvo; organizaciji se ništa ne šalje.",
         kinds: { any: "Bilo koja vrsta", university: "Univerzitet", research: "Istraživačka organizacija", company: "Preduzeće", public: "Javno telo", other: "Ostalo (udruženje, fondacija)" } },
       qc: { fixTitle: "Ispravka stavki jednog dela", fixLede: "Deo se piše ponovo jednom, a ispravljaju se samo rečenice na koje se stavke odnose; vrednosti koje nijedan izvor ne navodi postaju (potrebno potvrditi). Troši se 1 AI akcija po delu. Proverite rezultat: tekst od pre ispravke može da se vrati.", fixN: (n) => `stavki: ${n}`, fixBtn: "Ispravi ovaj deo (1 AI akcija)", fixing: "Ispravljanje ovog dela…", fixedN: (a, b) => `Ispravljeno: stavki pre ${a}, posle ${b}.`, fixNone: "U ovom delu nema šta da se ispravi.", undo: (t) => `Vrati tekst dela ${t} od pre ispravke`,
@@ -3441,12 +3447,14 @@ function bindPartnerFinder(form, x) {
         <br><button type="button" class="linkbtn" data-pfadd="${i}">${esc(T("app.pf.add"))}</button></li>`).join("");
       list.querySelectorAll("[data-pfadd]").forEach((b) => b.addEventListener("click", () => {
         const p = r.partners[+b.dataset.pfadd], ta = form.elements.partners;
-        const line = `${p.name} | ${ccName(p.country)} | ${kindWord(p.kind)} | ${T("app.pf.role")}`;
-        // an open place ("(partner to be confirmed) | | type |") is filled before a new line is added
-        const lines = String(ta.value || "").split("\n").filter((l) => l.trim());
-        const open = lines.findIndex((l) => /^\s*\(?\s*partner to be confirmed\s*\)?\s*\|/i.test(l));
-        if (open >= 0) { const parts = lines[open].split("|").map((v) => v.trim()); lines[open] = [p.name, ccName(p.country), parts[2] || kindWord(p.kind), parts[3] || T("app.pf.role")].join(" | "); } else lines.push(line);
-        ta.value = lines.join("\n"); b.replaceWith(Object.assign(document.createElement("span"), { className: "fine", textContent: T("app.pf.added") }));
+        // an open place is filled only when the organisation meets every requirement it states; otherwise the
+        // organisation gets a line of its own and the open places stay as they were (placePartner, templates.js)
+        const c = (EC.TAX.countries || []).find((y) => y.id === p.country) || {};
+        const res = placePartner(ta.value, p, { names: [c.en, c.sr, ccName(p.country)], kindWord, role: T("app.pf.role"), country: ccName(p.country) });
+        ta.value = res.text;
+        const why = res.why.map((w) => T("app.pf.why")[w] || w).join(", ");
+        const note = res.filled ? T("app.pf.filled", res.place) : res.place ? T("app.pf.separate", res.place, why) : T("app.pf.added");
+        b.replaceWith(Object.assign(document.createElement("span"), { className: "fine", textContent: note }));
       }));
     } catch (e) { m.textContent = errText(e); }
     btn.disabled = false;

@@ -25,6 +25,25 @@ const words = (t) => new Set([...(String(t || "").toLowerCase().match(/[a-zà-ž
   ...(String(t || "").match(/\b[A-Z]{3,6}\b/g) || []).map((w) => w.toLowerCase())]);
 const overlap = (a, b) => { let n = 0; for (const w of a) if (b.has(w)) n++; return n; };
 
+// ---------- titles ----------
+// Two titles say the same thing: the same words (spelling, plural and small words aside), or, with three or more
+// words, nearly all of them, and the same numbers ("Pilot 1" and "Pilot 2" differ).
+const TSTOP = new Set("a an and the of for to in on at by with from each all every per its their our new first second third final project i u za na sa od do se je".split(" "));
+export function titleWords(t) {
+  return String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter((w) => w && !TSTOP.has(w))
+    .map((w) => (w.length > 4 ? w.replace(/(ies|es|s)$/, "") : w));
+}
+export function sameTitle(a, b) {
+  const x = titleWords(a), y = titleWords(b);
+  if (!x.length || !y.length) return false;
+  const nx = x.filter((w) => /^\d+$/.test(w)).join(","), ny = y.filter((w) => /^\d+$/.test(w)).join(",");
+  if (nx !== ny) return false;
+  const X = new Set(x), Y = new Set(y), both = [...X].filter((w) => Y.has(w)).length;
+  const jac = both / new Set([...X, ...Y]).size;
+  return jac === 1 || (Math.min(X.size, Y.size) >= 3 && jac >= 0.8);
+}
+export const similarTitle = sameTitle;
+
 // ---------- requirements of the call ----------
 const BULLET = /^\s*(?:[-•*▪●–]|\d{1,2}[.)]|\([a-z0-9]{1,2}\))\s+(\S.*?)\s*$/;
 const HEAD = /^\s*([A-Z][^:\n]{1,58}):\s*$/;
@@ -45,7 +64,7 @@ const label = (t) => { t = clip(t, 400); if (t.length <= 110) return t; const c 
 export function callRequirements(text, { max = 24 } = {}) {
   const t = String(text || "").replace(/\r/g, "").replace(/\[\d+\]\s*https?:\/\/\S+/g, "").replace(/\s?\[\d+\]/g, "").replace(/\u00a0/g, " ");
   const found = [];
-  let kind = null, last = null;
+  let kind = null, last = null, objective = false;
   const add = (k, s) => {
     s = clip(s.replace(/^[-–:;,.\s]+/, ""), 400);
     if (s.length < 15 || /:\s*$/.test(s)) return;
@@ -56,16 +75,19 @@ export function callRequirements(text, { max = 24 } = {}) {
     const line = raw.trim();
     if (!line) { last = null; continue; }
     const hi = line.match(HEAD_INLINE);
-    if (hi) { kind = kindOfHead(hi[1]) || kind; last = null; for (const s of sentencesOf(hi[2])) if (CUE.test(s) || kind) add(kind, s); continue; }
+    if (hi) { kind = kindOfHead(hi[1]) || kind; objective = false; last = null; for (const s of sentencesOf(hi[2])) if (CUE.test(s) || kind) add(kind, s); continue; }
     const h = line.match(HEAD);
     // a section heading ("Scope:", "Expected Outcome:") sets the kind; a lead-in sentence ending with a colon
     // ("Projects are expected to contribute to:") keeps the kind of the section it is in
-    if (h) { const k = kindOfHead(h[1]); if (k && (!kind || h[1].trim().split(/\s+/).length <= 4 || !CUE.test(h[1]))) kind = k; last = null; continue; }
+    if (h) { const k = kindOfHead(h[1]); if (k && (!kind || h[1].trim().split(/\s+/).length <= 4 || !CUE.test(h[1]))) kind = k; objective = /^\s*(?:general |specific )?objectives?\s*$/i.test(h[1]); last = null; continue; }
     const b = line.match(BULLET);
     if (b) { add(kind || "scope", b[1]); last = found[found.length - 1] || null; continue; }
     // a continuation of the previous bullet (starts in lower case)
     if (last && /^[a-z(]/.test(line)) { last.text = clip(last.text + " " + line, 400); continue; }
     last = null;
+    // under an "Objective:" heading every sentence states what the projects must do ("Develop sustainable networks of
+    // towns ..."), with or without "should"
+    if (objective) { for (const s of sentencesOf(line)) if (s.length >= 40 && !/:\s*$/.test(s)) add("scope", s); continue; }
     for (const s of sentencesOf(line)) if (CUE.test(s) && !/following\b[^.]*:\s*$/i.test(s)) add(kind && kind !== "outcome" ? kind : kind === "outcome" ? "outcome" : "condition", s);
   }
   // dedupe, keep the call's order; initiatives and outcomes first when the list is cut
@@ -134,7 +156,36 @@ export function consortiumState(draft) {
   const ps = (draft.participants || []).map((x) => (isPlaceholder(x) ? { ...x, placeholder: true } : x)), cr = draft.callRules || {};
   const known = ps.filter((x) => !x.placeholder && x.name);
   const countries = uniq(known.filter((x) => x.country).map((x) => String(x.country).toLowerCase()));
-  return { minApplicants: cr.minApplicants || null, minCountries: cr.minCountries || null, known: known.length, countries: countries.length, placeholders: ps.filter((x) => x.placeholder).map((x) => x.code) };
+  const eu = known.filter((x) => isEU(x.country)).length;
+  // the countries the applicants must come from (the call's applicant condition), not where activities take place
+  const minC = cr.applicantCountries || cr.minCountries || null;
+  return { minApplicants: cr.minApplicants || null, minCountries: minC, minEU: cr.minEU || null, eu, known: known.length, countries: countries.length, placeholders: ps.filter((x) => x.placeholder).map((x) => x.code) };
+}
+// EU Member States, by English and Serbian name (and ISO code); every other eligible country (associated countries
+// such as Serbia, Norway or Ukraine) is not one.
+const EU27_ISO = "AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE".split(" ");
+const EU27 = ["Austria", "Belgium", "Bulgaria", "Croatia", "Cyprus", "Czechia", "Czech Republic", "Denmark", "Estonia", "Finland", "France", "Germany", "Greece", "Hungary", "Ireland", "Italy", "Latvia", "Lithuania", "Luxembourg", "Malta", "Netherlands", "Poland", "Portugal", "Romania", "Slovakia", "Slovenia", "Spain", "Sweden",
+  "Austrija", "Belgija", "Bugarska", "Hrvatska", "Kipar", "Češka", "Danska", "Estonija", "Finska", "Francuska", "Nemačka", "Grčka", "Mađarska", "Irska", "Italija", "Letonija", "Litvanija", "Luksemburg", "Malta", "Holandija", "Poljska", "Portugalija", "Rumunija", "Slovačka", "Slovenija", "Španija", "Švedska"];
+const NON_EU = ["Serbia", "Montenegro", "North Macedonia", "Albania", "Bosnia and Herzegovina", "Kosovo", "Ukraine", "Moldova", "Georgia", "Armenia", "Türkiye", "Turkey", "Norway", "Iceland", "Liechtenstein", "Switzerland", "United Kingdom", "Faroe Islands",
+  "Srbija", "Srbiji", "Crna Gora", "Severna Makedonija", "Albanija", "Bosna i Hercegovina", "Ukrajina", "Moldavija", "Gruzija", "Jermenija", "Turska", "Norveška", "Island", "Lihtenštajn", "Švajcarska", "Ujedinjeno Kraljevstvo"];
+export const isEU = (c) => { const v = String(c || "").trim(); return EU27_ISO.includes(v.toUpperCase()) || EU27.some((n) => n.toLowerCase() === v.toLowerCase()); };
+const NON_EU_RE = new RegExp("\\b(" + NON_EU.map((c) => c.replace(/ /g, "\\s+")).join("|") + ")\\b");
+const EU_CLAIM = [
+  /\b(?:other|another|one more|further|second)\s+EU\s+(?:Member\s+States?|countr(?:y|ies))\b/i,
+  /\bEU\s+(?:Member\s+States?|countr(?:y|ies))\s*(?:\(|:|,?\s*(?:such as|including|like|namely|i\.e\.|e\.g\.))[^.]{0,80}$/i,
+  /\b(?:drug\w*|još jedn\w*)\s+(?:zemlj\w+|držav\w+)\s+(?:članic\w+\s+)?(?:EU|Evropske unije)\b/i,
+];
+// A sentence that counts a non-EU country among the EU Member States ("Serbia and at least one other EU country",
+// "Serbia, an EU Member State", "EU Member States such as Serbia").
+export function euMisclassified(sentence) {
+  const m = String(sentence || "").match(NON_EU_RE);
+  if (!m) return null;
+  const c = m[1].replace(/\s+/g, " "), after = sentence.slice(m.index + m[0].length), before = sentence.slice(0, m.index);
+  if (/^\s*(?:,|\(|is|as|being)?\s*(?:an?\s+)?(?:EU\s+(?:Member\s+State|country)|Member\s+State\s+of\s+the\s+(?:EU|European Union))\b/i.test(after)) return c;
+  if (EU_CLAIM[0].test(after) && !/\bnon-EU\b|\bassociated\b|\boutside\b/i.test(sentence)) return c;
+  if (EU_CLAIM[1].test(before)) return c;
+  if (EU_CLAIM[2].test(after)) return c;
+  return null;
 }
 
 // ---------- messages ----------
@@ -168,6 +219,18 @@ const MSG = {
     P_WP_PM: "{0} has no person-months.",
     P_PM_GIVEN: "{0}: the person-months given for the work package ({1}) differ from the sum of its tasks ({2}); the tasks count.",
     P_SHARE_SUM: "The budget shares of the work packages add up to {0}%, not 100%.",
+    P_SHARES_RESCALED: "The work packages' budget shares in the AI plan added up to {0}%; they were scaled to exactly 100%. Check the shares.",
+    P_DUP_DROPPED: "Left out of the plan as a repeat of an item it already has: {0}.",
+    P_SIMILAR: "{0} and {1} look like the same {2} at different places in the plan; check that both are needed.",
+    P_LEAD_NO_PM: "{0} is led by {1}, who has no person-months in it (effort: {2}).",
+    P_CONSORTIUM_EU: "The call needs at least {0} applicants from EU Member States; known so far: {1}.",
+    S_EU_MS: "{0} is described as an EU Member State or EU country; it is not one (it may still be an eligible associated country).",
+    S_PART_SHARE_WP: "{0}: {1}% of the budget is the share of {2}, not of {0}; in the plan {0} has {3}% of the effort.",
+    S_PART_SHARE: "{0}: {1}% of the budget; the plan gives no budget share per participant ({0} has {2}% of the effort).",
+    S_PART_PM: "{0}: {1} person-months{2} in the text; the plan gives {3}.",
+    S_PART_PM_SUM: "{0}: the person-months listed here add up to {1}; the plan gives {2}.",
+    S_DEL_NAME: "{0} is called \"{1}\"; in the plan {0} is \"{2}\"{3}.",
+    S_ALL_LEAD: "The text says {0} leads all {1}; in the plan {2} are led by others.",
     P_SHARE_EFFORT: "{0} has {1}% of the budget but {2}% of the effort, and no reason is given (travel, events, equipment, subcontracting).",
     P_COST_PM: "Requested {0} EUR with {1} person-months: about {2} EUR per person-month of personnel cost ({3}). Plausible range used for this check: {4}-{5} EUR. Check the effort against the budget.",
     P_COST_PM_ALL: "Requested {0} EUR with {1} person-months: {2} EUR per person-month even if every euro were personnel cost. Check the effort against the budget.",
@@ -248,6 +311,18 @@ const MSG = {
     P_WP_PM: "{0} nema čovek-mesece.",
     P_PM_GIVEN: "{0}: čovek-meseci dati za radni paket ({1}) razlikuju se od zbira zadataka ({2}); važi zbir zadataka.",
     P_SHARE_SUM: "Udeli radnih paketa u budžetu daju zbir {0}%, a ne 100%.",
+    P_SHARES_RESCALED: "Udeli radnih paketa u budžetu u AI planu davali su zbir {0}%; svedeni su tačno na 100%. Proverite udele.",
+    P_DUP_DROPPED: "Izostavljeno iz plana kao ponavljanje stavke koju plan već ima: {0}.",
+    P_SIMILAR: "{0} i {1} izgledaju kao ista stavka ({2}) na različitim mestima u planu; proverite da li su obe potrebne.",
+    P_LEAD_NO_PM: "{0} vodi {1}, koji u njemu nema osoba-meseci (angažovanje: {2}).",
+    P_CONSORTIUM_EU: "Poziv traži najmanje {0} podnosilaca iz država članica EU; za sada je poznato {1}.",
+    S_EU_MS: "{0} se opisuje kao država članica EU ili zemlja EU; to nije (može ipak biti prihvatljiva pridružena zemlja).",
+    S_PART_SHARE_WP: "{0}: {1}% budžeta je udeo {2}, a ne {0}; u planu {0} ima {3}% angažovanja.",
+    S_PART_SHARE: "{0}: {1}% budžeta; plan ne daje udeo u budžetu po učesniku ({0} ima {2}% angažovanja).",
+    S_PART_PM: "{0}: u tekstu {1} osoba-meseci{2}; plan daje {3}.",
+    S_PART_PM_SUM: "{0}: ovde navedeni osoba-meseci daju zbir {1}; plan daje {2}.",
+    S_DEL_NAME: "{0} se naziva \"{1}\"; u planu je {0} \"{2}\"{3}.",
+    S_ALL_LEAD: "U tekstu piše da {0} vodi sve ({1}); u planu {2} vode drugi.",
     P_SHARE_EFFORT: "{0} ima {1}% budžeta, ali {2}% rada, bez navedenog razloga (putovanja, događaji, oprema, podugovaranje).",
     P_COST_PM: "Traženo {0} EUR za {1} čovek-meseci: oko {2} EUR troškova osoblja po čovek-mesecu ({3}). Raspon prihvatljivosti za ovu proveru: {4}-{5} EUR. Proverite rad u odnosu na budžet.",
     P_COST_PM_ALL: "Traženo {0} EUR za {1} čovek-meseci: {2} EUR po čovek-mesecu čak i da je ceo iznos za osoblje. Proverite rad u odnosu na budžet.",
@@ -399,8 +474,19 @@ export function validatePlan(draft, tpl) {
       }
     }
   }
+  // what the code changed in the AI plan: shares scaled to 100, repeats left out; items that only look alike
+  if (p.sharesGiven) out.push(F("review", "P_SHARES_RESCALED", [p.sharesGiven]));
+  if ((p.dropped || []).length) out.push(F("review", "P_DUP_DROPPED", [p.dropped.map((x) => (x.kind === "task" ? `${x.id} "${x.title}" (as ${x.as})` : `${x.kind} "${x.name}" (M${x.month})`)).slice(0, 8).join("; ")]));
+  for (const w of wps) {
+    const ts = w.tasks || [];
+    for (let i = 0; i < ts.length; i++) for (let j = i + 1; j < ts.length; j++) if (similarTitle(ts[i].title, ts[j].title)) out.push(F("review", "P_SIMILAR", [ts[i].id, ts[j].id, "task"]));
+    for (const t of ts) { const pm = t.pm || {}; if (pmSum(pm) > 0 && t.lead && !(pm[t.lead] > 0)) out.push(F("review", "P_LEAD_NO_PM", [t.id, code(t.lead), Object.entries(pm).map(([k, v]) => `${k} ${v}`).join(", ")])); }
+  }
+  { const ds = p.deliverables || []; for (let i = 0; i < ds.length; i++) for (let j = i + 1; j < ds.length; j++) if (ds[i].wp === ds[j].wp && similarTitle(ds[i].name, ds[j].name)) out.push(F("review", "P_SIMILAR", [ds[i].id, ds[j].id, "deliverable"])); }
+  { const ms = p.milestones || []; for (let i = 0; i < ms.length; i++) for (let j = i + 1; j < ms.length; j++) if (similarTitle(ms[i].name, ms[j].name)) out.push(F("review", "P_SIMILAR", [ms[i].id, ms[j].id, "milestone"])); }
   // consortium the call needs
   const cs = consortiumState(draft);
+  if (cs.minEU && cs.eu < cs.minEU) out.push(F("missing", "P_CONSORTIUM_EU", [cs.minEU, cs.eu], { severity: "high", source: "call conditions" }));
   if (cs.minApplicants && (cs.known < cs.minApplicants || cs.countries < (cs.minCountries || 0))) out.push(F("missing", "P_CONSORTIUM", [cs.minApplicants, cs.minCountries || cs.minApplicants, cs.known, cs.countries], { severity: "high", source: "call conditions" }));
   for (const x of ps.filter((y) => y.placeholder)) {
     out.push(F("missing", "P_PLACEHOLDER", [x.code]));
@@ -468,7 +554,7 @@ const nounKey = (t) => { const s = String(t || "").toLowerCase(); for (const n o
 const QUAL = /\b(?:first|initial|remaining|additional|further|at least|up to|per|each|another|other|of the|out of|more than|over|about|around|minimum of|maximum of|every|last|next|second|third|subsequent|planned for|included in|one of|two of|three of)\s*$/i;
 const CLAIM = /%|\bper ?cent\b|\bCO₂|\bCO2\b|\bMt\b|\btonnes?\b|\bkWh|\bMWh|\bGWh|\bTWh|\bEUR\b|€|\bdownloads?\b|\busers?\b|\battendees\b|\bparticipants\b|\binteractions\b|\borgani[sz]ations\b|\binstitutions\b|\bcompanies\b|\boperators\b|\bbodies\b|\bmembers\b|\bvisitors\b|\bsubscribers\b|\bfollowers\b|\bcitations\b|\bR&D (?:sites|centres)|\bsites\b|\bclusters\b|\bFTE\b|\bbaseline\b|\breduc|\bincreas|\bimprov|\bsaving|\bgrowth\b|\bfaster\b|\baccuracy\b|\bstakeholders\b|\bpeople\b|\bresearchers\b|\bstudents\b|\bcitizens\b|\bpilot studies\b|\bstudies\b|\bpersons?\b|\bkLOC\b|\blines of code\b|\btests\b|\bpages?\b|\bspeakers\b|\bexperts\b|\binterviews\b|\bTB\b|\bGB\b/i;
 const FACT = /\bbaseline\b|\brecorded\b|\balready\b|\bachieved\b|\bhas (?:reached|delivered|attracted|trained|served)|\bhave (?:reached|delivered|attracted|trained|served)|\bexisting\b|\bcurrently (?:has|counts|serves)|\bpreliminary benchmark|\bmeasured\b|\bin the past\b|\bpreviously\b/i;
-const RES = /\b(?:HPC|high-performance computing|laborator(?:y|ies)|test ?beds?|R&D (?:centres?|centers?|sites?)|data cent(?:re|er)s?|supercomput\w*|computing clusters?|clusters?|pilot sites?|facilit(?:y|ies)|research infrastructures?|cloud (?:platform|environment|infrastructure)|FTE)\b/i;
+const RES = /\b(?:HPC|high-performance computing|laborator(?:y|ies)|test ?beds?|R&D (?:centres?|centers?|sites?)|data cent(?:re|er)s?|supercomput\w*|computing clusters?|clusters?|pilot sites?|facilit(?:y|ies)|research infrastructures?|cloud (?:platform|environment|infrastructure)|FTE|staff members|team of (?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|twelve)|employees)\b/i;
 const PREV = /\b(?:previous|earlier|past|former|ongoing|existing)\b[^.]{0,40}\bprojects?\b|\bprojects?\b[^.]{0,10}\((?:[A-Z][\w-]+)/i;
 const EXT = /\b(?:portal|repository|network|observatory|registry|catalogue|catalog|hub|community|platform)\b/i;
 const KNOWN_EXT = /^(?:European Network of Transmission System Operators(?: for Electricity)?(?: \(ENTSO-E\))?|European Open Science Cloud(?: \(EOSC\))?|GitHub|GitLab|Zenodo|OpenAIRE|EOSC|European Open Science Cloud|Software Heritage|CORDIS|Funding|Tenders|Portal|LinkedIn|ResearchGate|ORCID|ENTSO-E|EU DSO Entity|Horizon Europe|Horizon|Europe|European Commission|Commission|European Union|Union|European|EU|BRIDGE|Twitter|X|YouTube|Mastodon|Bluesky|Slack|Zoom|Teams)$/i;
@@ -493,6 +579,28 @@ const STANDARD_BEFORE = /\b(?:IEC|ISO|EN|IEEE|CEN|CENELEC|ETSI|RFC|ITU|Regulatio
 const UNIT_AFTER = /^\s*(?:%|per ?cent|Mt|t\b|tonnes?|[kMGT]Wh|EUR|€|million|bn)/i;
 const LEAD_VERB = /\b(?:lead(?:s|er)?(?: of)?|will lead|is the lead(?:er)?(?: of| for)?|coordinates?|is responsible for)\b/i;
 const FINAL_RE = /\b(?:final|closing|end-of-project|end of the project|lessons learned|consolidat\w*)\b/gi;
+// The words naming a deliverable just before or inside its code's brackets, when they end in a deliverable noun
+// ("mid-term project report", "governance structures report"); verbs and connecting words before them are cut.
+const DEL_NOUN = /(?:report|plan|package|materials?|agreements?|website|platform|event|conference|strategy|toolkit|guide|guidelines|study|review|assessment|brief|charter|roadmap|dataset|module|software|demonstrator|kit|manual|curriculum|video|campaign|newsletter|recommendations|analysis|map|catalogue|handbook|statement|policy)$/i;
+const CUT = new Set("the a an in with by through and of to for from on is are will be was were as at its their our this that these those which who reported presented documented described produced delivered submitted prepared see under via including includes".split(" "));
+function delPhrase(s) {
+  const ws = String(s || "").trim().split(/\s+/);
+  const out = [];
+  for (let i = ws.length - 1; i >= 0 && out.length < 6; i--) { const w = ws[i].replace(/[^\w&'-]/g, ""); if (!w || CUT.has(w.toLowerCase())) break; out.unshift(w); }
+  const ph = out.join(" ");
+  return ph && DEL_NOUN.test(ph) && out.length >= 2 ? ph : null;
+}
+const GENERIC_DEL = new Set(["report", "plan", "deliverable", "document", "package", "project", "d"]);
+const SMALL = new Set("a an and the of for to in on at by with from".split(" "));
+const delWords = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter((w) => w && !SMALL.has(w)).map((w) => (w.length > 4 ? w.replace(/(ies|es|s)$/, "") : w));
+function namesDeliverable(phrase, name, strong = false) {
+  const a = delWords(phrase).filter((w) => !GENERIC_DEL.has(w)), b = delWords(name).filter((w) => !GENERIC_DEL.has(w));
+  const initials = delWords(name).map((w) => w[0]).join("");
+  if (delWords(phrase).length === 1 && delWords(phrase)[0] === initials) return true;
+  if (!a.length) return !strong;
+  const both = a.filter((w) => b.includes(w)).length;
+  return strong ? both >= Math.min(2, a.length) : both > 0;
+}
 export function checkSections(draft, units) {
   const out = [], p = draft.plan || {}, ps = (draft.participants || []).map((x) => (isPlaceholder(x) ? { ...x, placeholder: true } : x)), S = draft.sections || {};
   const dur = p.durationMonths || 0, wps = p.workPackages || [], tasks = allTasks(p);
@@ -500,6 +608,9 @@ export function checkSections(draft, units) {
   const src = sourceText(draft), srcNums = numbersIn(src), srcLow = src.toLowerCase();
   for (const n of [dur, ...wps.flatMap((w) => [w.start, w.end, wpPm(w)])]) if (n) srcNums.add(n);
   srcNums.add(r1(totalPm(p)));
+  // each participant's effort in total, per work package and per task is the plan's too
+  for (const x of draft.participants || []) srcNums.add(r1(wps.reduce((t, w) => t + ((w.pm || {})[x.code] || 0), 0)));
+  for (const w of wps) { for (const v of Object.values(w.pm || {})) srcNums.add(r1(v)); for (const t of w.tasks || []) { for (const v of Object.values(t.pm || {})) srcNums.add(r1(v)); srcNums.add(r1(pmSum(t.pm))); } }
   // percentages: only those written as percentages in the sources (a budget share is a percentage only next to "budget")
   const srcPct = new Set([...String(src).matchAll(/(\d+(?:[.,]\d+)?)\s?(?:%|per ?cent)/gi)].map((m) => parseNum(m[1])));
   const sharePct = new Set(wps.map((w) => Math.round(+w.share || 0)).concat((p.budget || []).map((b) => Math.round(b.share))));
@@ -551,6 +662,66 @@ export function checkSections(draft, units) {
     const u = { ...u0, title2: s.title || u0.title };
     const thisWp = u.ref && wpIds.has(u.ref) ? u.ref : null;
     const sents = sentencesOf(text.replace(/^\s*(?:###|-)\s+/gm, ""));
+    // EU Member States: a non-EU country (an eligible associated country such as Serbia) counted as an EU country
+    for (const sx of sents) { const c = euMisclassified(sx); if (c) push("contradiction", "S_EU_MS", [c], u, sx, { source: "EU membership" }); }
+    // participants: share of the budget, person-months in total and per work package, sums of staff lists
+    for (const sx of sents) {
+      const who = refsIn(sx);
+      if (who.length !== 1 || !tpm) continue;
+      const x = who[0], own = pPm(x.code), effort = Math.round((100 * own) / tpm);
+      const at = sx.search(refs.find((r) => r.x === x && r.re.test(sx)).re);
+      for (const m of sx.matchAll(/(\d+(?:[.,]\d+)?)\s?(?:%|per ?cent)\s+of\s+the\s+(?:total\s+|overall\s+)?budget/gi)) {
+        if (m.index < at) continue;
+        const between = sx.slice(at, m.index);
+        if (/\bWP\d|\bwork package\b|\bT\d+\.\d/i.test(between)) continue;
+        const v = parseNum(m[1]); if (v === null || Math.abs(v - effort) <= 2) continue;
+        const w = shareSum > 0 ? wps.find((y) => Math.round((100 * (+y.share || 0)) / shareSum) === Math.round(v)) : null;
+        if (w) push("contradiction", "S_PART_SHARE_WP", [x.code, v, w.id, effort], u, sx, { expected: `${effort}% of the effort` });
+        else push("review", "S_PART_SHARE", [x.code, v, effort], u, sx);
+      }
+      for (const m of sx.matchAll(/(\d+(?:[.,]\d+)?)\s*(?:PM|person[- ]?months?)?\s+(?:in|for|on)\s+(WP\d{1,2})\b/gi)) {
+        if (m.index < at || !/PM|person[- ]?month/i.test(sx)) continue;
+        if (/\bT\d+\.\d/.test(sx.slice(Math.max(at, m.index - 25), m.index))) continue;
+        const w = wps.find((y) => y.id === m[2].toUpperCase()); if (!w) continue;
+        const v = parseNum(m[1]), plan = (w.pm || {})[x.code] || 0;
+        if (v !== null && Math.abs(v - plan) > 0.5) push("contradiction", "S_PART_PM", [x.code, v, " in " + w.id, r1(plan)], u, sx, { expected: String(r1(plan)) });
+      }
+      for (const m of sx.matchAll(/\b(?:contributes?|supplies|provides|brings|allocates?|has|totals?|with)\s+(?:a\s+total\s+of\s+)?(\d+(?:[.,]\d+)?)\s*(?:PM\b|person[- ]?months?)(?!\s+(?:in|for|on)\s+(?:WP|T\d|task))/gi)) {
+        // a participant's total: not in a work package's own part, not in a sentence about a work package or task
+        if (m.index < at || thisWp || /\bWP\d|\bT\d+\.\d|\bwork package\b|\btask\b/i.test(sx.slice(0, m.index))) continue;
+        const v = parseNum(m[1]);
+        if (v !== null && Math.abs(v - own) > 0.5) push("contradiction", "S_PART_PM", [x.code, v, "", r1(own)], u, sx, { expected: String(r1(own)) });
+      }
+    }
+    { // staff lists: "(P1 name, 12 person-months; P2, 4 person-months)" summed per participant within this part
+      const per = new Map();
+      for (const r of refs) for (const m of text.matchAll(new RegExp(r.re.source + "\\)?\\s*,\\s*(\\d+(?:[.,]\\d+)?)\\s*(?:PM\\b|person[- ]?months?)", r.re.flags.includes("i") ? "gi" : "g"))) {
+        const k = r.x.code, list = per.get(k) || new Map(); list.set(m.index + m[0].length, parseNum(m[m.length - 1])); per.set(k, list);
+      }
+      for (const [k, list] of per) {
+        if (list.size < 2) continue;
+        const sum = r1([...list.values()].reduce((t, v) => t + (v || 0), 0)), plan = r1(pPm(k));
+        if (plan && Math.abs(sum - plan) > 0.5) push("review", "S_PART_PM_SUM", [k, sum, plan], u, text.slice(0, 200));
+      }
+    }
+    // "all tasks are led by the coordinator" against the plan's leads
+    for (const sx of sents) {
+      const m = sx.match(/\ball(?:\s+the)?\s+(tasks|work packages)\s+(?:are|will be)\s+led\s+by\b/i) || sx.match(/\bleads?\s+all(?:\s+the)?\s+(tasks|work packages)\b/i);
+      if (!m) continue;
+      const who = refsIn(sx.slice(m.index)).concat(/\bcoordinator\b/i.test(sx) ? ps.filter((y) => y.role === "coordinator" || y.applicant) : []);
+      const x = who[0]; if (!x) continue;
+      const items = /work/i.test(m[1]) ? wps : tasks, others = items.filter((y) => y.lead && y.lead !== x.code);
+      if (others.length) push("contradiction", "S_ALL_LEAD", [pname(x.code), m[1].toLowerCase(), others.map((y) => y.id).slice(0, 6).join(", ")], u, sx);
+    }
+    // deliverables named as another deliverable ("mid-term report (D3.3)" where D3.3 is the workshop package)
+    for (const m of text.matchAll(/([A-Za-z][A-Za-z&' -]{2,70}?)\s*\((D\d{1,2}\.\d{1,2})\s*[,)/&]|\b(D\d{1,2}\.\d{1,2})\s*\(([A-Za-z][^,()\n]{2,60})[,)]/g)) {
+      const code = m[2] || m[3], phrase0 = m[1] || m[4];
+      const d = dById.get(code); if (!d) continue;
+      const phrase = delPhrase(phrase0);
+      if (!phrase || namesDeliverable(phrase, d.name)) continue;
+      const alt = (p.deliverables || []).find((y) => y.id !== d.id && namesDeliverable(phrase, y.name, true));
+      push(alt ? "contradiction" : "review", "S_DEL_NAME", [d.id, phrase, d.name, alt ? ` (that is ${alt.id} "${alt.name}")` : ""], u, around(text, m.index), { expected: d.name });
+    }
     // codes, months, durations
     for (const m of text.matchAll(/\b(WP\d{1,2}|T\d{1,2}\.\d{1,2}|D\d{1,2}\.\d{1,2}|MS\d{1,2}|M\d{1,2}\.\d{1,2})\b/g)) {
       const c = m[1];
@@ -654,6 +825,8 @@ export function checkSections(draft, units) {
         else for (const m of pmHits) wpPms.push({ v: parseNum(m[1]), total: false, sx });
       } else for (const m of pmHits) {
         const w = sx.slice(0, m.index).match(/\bWP(\d{1,2})\b[^.;]{0,50}$/);
+        // "P1 will lead WP1, WP3 and WP4 and will contribute 40 person-months": the participant's own total, not WP1's
+        if (w && who.length === 1 && Math.abs(parseNum(m[1]) - pPm(who[0].code)) <= 0.5 && /\b(?:contribut\w*|suppl\w*|provid\w*|allocat\w*|bring\w*)\b/i.test(sx.slice(0, m.index))) continue;
         if (w && wpIds.has("WP" + w[1])) { const plan = wpPm(wps.find((x) => x.id === "WP" + w[1])); const v = parseNum(m[1]); if (Math.abs(plan - v) > 0.5) push("contradiction", "S_PM_REF", ["WP" + w[1], v, r1(plan)], u, sx, { expected: r1(plan) + " PM" }); }
       }
       for (const m of sx.matchAll(/(\d+(?:[.,]\d+)?)\s*FTE\b/g)) {
@@ -708,16 +881,19 @@ export function checkSections(draft, units) {
       }
       // resources, facilities and earlier projects of participants that no source names
       if ((RES.test(sx) || PREV.test(sx)) && !TBC_NEAR.test(sx) && (who.length || /\b(?:its|our|their)\b/i.test(sx))) {
-        const names = uniq((sx.match(CAPS) || []).filter((w) => !COMMON_CAPS.has(w) && !COMMON_CAPS.has(w.split(/[ -]/)[0]) && !ps.some((x) => (x.name || "").includes(w) || x.code === w) && !COUNTRIES.includes(w) && !/^(?:WP|D|MS|M|T|P|O|R|Q)\d/.test(w)));
+        // a capitalised word that opens the sentence, a list item or a label ("Activity 3: Promote ...") is not a name
+        const opener = (w) => { const i = sx.indexOf(w); return i >= 0 && /(?:^|[:;•–-]|\d[.)])\s*$/.test(sx.slice(0, i)); };
+        const names = uniq((sx.match(CAPS) || []).filter((w) => !opener(w) && !COMMON_CAPS.has(w) && !COMMON_CAPS.has(w.split(/[ -]/)[0]) && !ps.some((x) => (x.name || "").includes(w) || x.code === w) && !COUNTRIES.includes(w) && !/^(?:WP|D|MS|M|T|P|O|R|Q)\d/.test(w)));
         const unknown = names.filter((w) => !ownLow.includes(w.toLowerCase()) && !srcLow.includes(w.toLowerCase()));
-        const nums = [...sx.matchAll(/(\d+(?:[.,]\d+)?)\s*(?:FTE|R&D (?:sites|centres|centers)|sites|clusters|laborator\w*|data cent\w*)/gi)].filter((m) => !ownNums.has(parseNum(m[1]))).map((m) => m[0]);
+        const nums = [...sx.matchAll(/(\d+(?:[.,]\d+)?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|fifty)\s*(?:FTE|R&D (?:sites|centres|centers)|sites|clusters|laborator\w*|data cent\w*|staff members|staff|employees|team members|trainers|facilitators)\b/gi)].filter((m) => !ownNums.has(parseNum(m[1]))).map((m) => m[0]);
         if (unknown.length || nums.length) push("unsupported", "S_RESOURCE", [uniq([...nums, ...unknown]).slice(0, 5).join(", ")], u, sx, { source: "profile, facts" });
       }
       // named external services or networks that no source names: multi-word names with a service noun in them, or an
       // abbreviation written next to one
       for (const m of sx.matchAll(/\b((?:[A-Z][\w-]+\s){1,5}(?:Portal|Repository|Network|Platform|Observatory|Registry|Catalogue|Catalog|Cloud|Hub|Alliance|Initiative)\b(?:\s(?:of|for)\s(?:[A-Z][\w-]+\s?){1,5})?(?:\s\([A-Z][\w-]{1,10}\))?|[A-Z][A-Z0-9-]{2,}\s(?:network|portal|repository|platform|initiative)\b)/g)) {
         const w = m[1].trim();
-        if (KNOWN_EXT.test(w) || srcLow.includes(w.toLowerCase().replace(/\s\([^)]*\)$/, "")) || ps.some((x) => (x.name || "").includes(w))) continue;
+        const own = String(p.title || "").toLowerCase(), wl = w.toLowerCase().replace(/^the\s+/, "").replace(/\s\([^)]*\)$/, "");
+        if (KNOWN_EXT.test(w) || srcLow.includes(w.toLowerCase().replace(/\s\([^)]*\)$/, "")) || ps.some((x) => (x.name || "").includes(w)) || (own && (own.includes(wl) || wl.includes(own))) || (p.acronym && w.includes(`(${p.acronym})`))) continue;   // the project's own name
         out.push({ cat: "review", rule: "S_EXTERNAL", args: [w], where: u.key, title: u.title2, quote: clip(sx, 260), expected: "", source: "", severity: "normal", fix: false });
       }
       // deliverables or milestones described as final but due early: the code right after the words

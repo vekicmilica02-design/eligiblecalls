@@ -793,6 +793,8 @@ export async function editDraft({ db, org, ideaId, body, now }) {
     for (const q of unit.questions) { const v = String(a[q.id] ?? "").replace(/\r/g, "").trim(); if (v) answers[q.id] = v.slice(0, 12000); }
     next = { ...prev, answers, text: unit.questions.map((q) => answers[q.id] || "").join("\n\n").trim() };
   } else next = { ...prev, text: String(body.text ?? "").replace(/\r/g, "").trim().slice(0, 30000) };
+  // the member's own text replaces the correction's result: "put back the text from before the correction" no longer applies
+  delete next.prev; delete next.fixed;
   next.edited = true; next.editedAt = now;
   await db.prepare("UPDATE project_ideas SET proposal = json_set(proposal, '$.sections.' || ?, json(?)), updated_at = ? WHERE id = ? AND org_id = ?")
     .bind(unit.key, JSON.stringify(next), now, ideaId, org.id).run();

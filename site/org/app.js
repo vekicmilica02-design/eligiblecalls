@@ -262,7 +262,10 @@ const S = {
         why: { country: "country", kind: "organisation type", unchecked: "a requirement the platform cannot check" },
         note: "Source: CORDIS open data on Horizon Europe projects (European Commission, CC BY 4.0). The list shows organisations that took part in Horizon Europe projects, ordered by how closely their project topics match this idea. The number of projects shows past participation only: it is not a measure of quality and does not show whether an organisation is available or interested. Many NGOs, schools and youth organisations have no Horizon Europe project and are not in this data; Erasmus+ project data is not included yet. A partner you add stays unconfirmed until you agree the partnership with it; nothing is sent to the organisation.",
         kinds: { any: "Any kind", university: "University", research: "Research organisation", company: "Company", public: "Public body", other: "Other (NGO, association, foundation)" } },
-      qc: { fixTitle: "Fix the items of a part", fixLede: "The part is written again once, with only the sentences these items concern corrected; values no source gives become (to be confirmed). It uses 1 AI action per part. Check the result: the text from before can be put back.", fixN: (n) => `${n} item${n === 1 ? "" : "s"}`, fixBtn: "Fix this part (1 AI action)", fixing: "Correcting this part…", fixedN: (a, b) => `Corrected: ${a} item${a === 1 ? "" : "s"} before, ${b} after.`, fixNone: "Nothing to correct in this part.", undo: (t) => `Put back the text of ${t} from before the correction`,
+      qc: { fixTitle: "Fix the items of a part", fixLede: "The part is written again once, with only the sentences these items concern corrected; values no source gives become (to be confirmed). It uses 1 AI action per part. Check the result: the text from before can be put back.", fixN: (n) => `${n} item${n === 1 ? "" : "s"}`, fixBtn: "Fix this part (1 AI action)", fixing: "Correcting this part…", fixedN: (a, b) => `Corrected: ${a} item${a === 1 ? "" : "s"} before, ${b} after.`, fixNone: "Nothing to correct in this part.",
+        fixReverted: (n) => `${n} change${n === 1 ? "" : "s"} outside the flagged sentences undone.`, fixCrossing: (n) => `${n} change${n === 1 ? "" : "s"} across the edge of a flagged sentence not applied.`,
+        fixUnlocated: (n) => `${n} item${n === 1 ? "" : "s"} not found in the text, left for you.`, fixIntroduced: (n) => `${n} new item${n === 1 ? "" : "s"}: check this part.`,
+        fixUnchanged: "No correction could be applied safely, so the text is unchanged. The AI action was used.", fixNotFound: "The items of this part could not be found in its text, so nothing was sent to the AI and no action was used. Correct them by hand.", undo: (t) => `Put back the text of ${t} from before the correction`,
         title: "Consistency check", lede: "The platform compares every written part with the plan (the single source of truth) and with the other parts, and looks for numbers and facts no source gives. Nothing is changed automatically: check each item.",
         plan: "Plan check (before writing)", sections: "Written parts", none: "No problems found.", counts: (c) => `${c.contradiction} contradiction(s), ${c.missing} missing, ${c.unsupported} unsupported claim(s), ${c.review} to check`,
         statement: "Statement", expected: "Expected", source: "Source of truth", where: "Where", repaired: (n) => `The plan was completed once before writing (${n} addition(s)).`,
@@ -583,7 +586,10 @@ const S = {
         why: { country: "zemlja", kind: "vrsta organizacije", unchecked: "uslov koji platforma ne može da proveri" },
         note: "Izvor: CORDIS otvoreni podaci o projektima Horizonta Evropa (Evropska komisija, CC BY 4.0). Na spisku su organizacije koje su učestvovale u projektima Horizonta Evropa, poređane po tome koliko se teme njihovih projekata poklapaju sa ovom idejom. Broj projekata pokazuje samo ranije učešće: nije mera kvaliteta i ne pokazuje da li je organizacija dostupna ili zainteresovana. Mnoga udruženja, škole i omladinske organizacije nemaju projekat Horizonta Evropa i nisu u ovim podacima; podaci o Erasmus+ projektima još nisu uključeni. Partner koga dodate ostaje nepotvrđen dok s njim ne dogovorite partnerstvo; organizaciji se ništa ne šalje.",
         kinds: { any: "Bilo koja vrsta", university: "Univerzitet", research: "Istraživačka organizacija", company: "Preduzeće", public: "Javno telo", other: "Ostalo (udruženje, fondacija)" } },
-      qc: { fixTitle: "Ispravka stavki jednog dela", fixLede: "Deo se piše ponovo jednom, a ispravljaju se samo rečenice na koje se stavke odnose; vrednosti koje nijedan izvor ne navodi postaju (potrebno potvrditi). Troši se 1 AI akcija po delu. Proverite rezultat: tekst od pre ispravke može da se vrati.", fixN: (n) => `stavki: ${n}`, fixBtn: "Ispravi ovaj deo (1 AI akcija)", fixing: "Ispravljanje ovog dela…", fixedN: (a, b) => `Ispravljeno: stavki pre ${a}, posle ${b}.`, fixNone: "U ovom delu nema šta da se ispravi.", undo: (t) => `Vrati tekst dela ${t} od pre ispravke`,
+      qc: { fixTitle: "Ispravka stavki jednog dela", fixLede: "Deo se piše ponovo jednom, a ispravljaju se samo rečenice na koje se stavke odnose; vrednosti koje nijedan izvor ne navodi postaju (potrebno potvrditi). Troši se 1 AI akcija po delu. Proverite rezultat: tekst od pre ispravke može da se vrati.", fixN: (n) => `stavki: ${n}`, fixBtn: "Ispravi ovaj deo (1 AI akcija)", fixing: "Ispravljanje ovog dela…", fixedN: (a, b) => `Ispravljeno: stavki pre ${a}, posle ${b}.`, fixNone: "U ovom delu nema šta da se ispravi.",
+        fixReverted: (n) => `Poništenih izmena van označenih rečenica: ${n}.`, fixCrossing: (n) => `Neprimenjenih izmena preko granice označene rečenice: ${n}.`,
+        fixUnlocated: (n) => `Stavki koje nisu pronađene u tekstu, ostavljenih vama: ${n}.`, fixIntroduced: (n) => `Novih stavki: ${n}; proverite ovaj deo.`,
+        fixUnchanged: "Nijedna ispravka nije mogla bezbedno da se primeni, pa je tekst nepromenjen. AI akcija je potrošena.", fixNotFound: "Stavke ovog dela nisu pronađene u njegovom tekstu, pa ništa nije poslato AI i akcija nije potrošena. Ispravite ih ručno.", undo: (t) => `Vrati tekst dela ${t} od pre ispravke`,
         title: "Provera doslednosti", lede: "Platforma poredi svaki napisani deo sa planom (jedinim izvorom istine) i sa ostalim delovima i traži brojeve i činjenice koje nijedan izvor ne navodi. Ništa se ne menja automatski: proverite svaku stavku.",
         plan: "Provera plana (pre pisanja)", sections: "Napisani delovi", none: "Nisu pronađeni problemi.", counts: (c) => `protivrečnosti: ${c.contradiction}, nedostaje: ${c.missing}, nepotkrepljenih tvrdnji: ${c.unsupported}, za proveru: ${c.review}`,
         statement: "Tvrdnja", expected: "Očekivano", source: "Izvor istine", where: "Gde", repaired: (n) => `Plan je jednom dopunjen pre pisanja (dodataka: ${n}).`,
@@ -3515,7 +3521,7 @@ function qcHTML(d, tpl, units, can = false) {
   const undoable = units.filter((u) => d.sections[u.key] && d.sections[u.key].prev && d.sections[u.key].fixed);
   const fixes = can && (byUnit.length || undoable.length) ? `<div class="app-qcfix"><p><b>${esc(T("app.qc.fixTitle"))}</b> <span class="fine">${esc(T("app.qc.fixLede"))}</span></p><ul>`
     + byUnit.map(([u, n]) => `<li data-qcunit="${esc(u.key)}">${esc(title(u.key))}: ${esc(T("app.qc.fixN", n))} <button type="button" class="btn quiet" data-qcfix="${esc(u.key)}">${esc(T("app.qc.fixBtn"))}</button> <span class="fine" data-qcmsg role="status"></span></li>`).join("")
-    + undoable.filter((u) => !byUnit.some(([y]) => y.key === u.key)).map((u) => `<li data-qcunit="${esc(u.key)}">${esc(title(u.key))}: ${esc(T("app.qc.fixedN", d.sections[u.key].fixed.before, d.sections[u.key].fixed.after))} <span class="fine" data-qcmsg role="status"></span></li>`).join("")
+    + undoable.filter((u) => !byUnit.some(([y]) => y.key === u.key)).map((u) => `<li data-qcunit="${esc(u.key)}">${esc(title(u.key))}: <span class="fine" data-qcmsg role="status">${esc(fixMessage(d.sections[u.key].fixed))}</span></li>`).join("")
     + `</ul>${undoable.length ? `<p class="fine">${undoable.map((u) => `<button type="button" class="linkbtn" data-qcundo="${esc(u.key)}">${esc(T("app.qc.undo", title(u.key)))}</button>`).join(" · ")}</p>` : ""}</div>` : "";
   const tm = traceMatrix(d, units), ps = d.participants || [];
   const trace = tm.length ? `<details class="app-trace"><summary><b>${esc(T("app.qc.trace"))}</b> <span class="fine">(${tm.filter((r) => r.covered).length}/${tm.length})</span></summary><div class="tw"><table class="oi-t app-tt"><thead><tr><th>${esc(T("app.qc.req"))}</th><th>${esc(T("app.qc.wp"))}</th><th>${esc(T("app.qc.tasks"))}</th><th>${esc(T("app.qc.who"))}</th><th>${esc(T("app.qc.outputs"))}</th><th>${esc(T("app.qc.parts"))}</th></tr></thead><tbody>`
@@ -3644,6 +3650,13 @@ function drawApp(card, x, tpl) {
     });
   });
 }
+// The result of "Fix this" in one line: the counts, then what the guard did (src/org/fixguard.js).
+function fixMessage(f) {
+  if (!f) return "";
+  const g = f.guard || f;
+  return [T("app.qc.fixedN", f.before, f.after), g.reverted ? T("app.qc.fixReverted", g.reverted) : "", g.crossing ? T("app.qc.fixCrossing", g.crossing) : "",
+    g.unlocated ? T("app.qc.fixUnlocated", g.unlocated) : "", g.introduced ? T("app.qc.fixIntroduced", g.introduced) : ""].filter(Boolean).join(" ");
+}
 // "Fix this" in the consistency check: one rewrite of a part that corrects the items listed for it, then the check again
 // (src/org/proposal.js writeSection with fix). "Undo" puts back the text from before the correction.
 function bindQcFix(card, x, tpl, d, body) {
@@ -3655,8 +3668,10 @@ function bindQcFix(card, x, tpl, d, body) {
       try {
         const r = await api("POST", `/orgs/${ST.org.id}/ideas/${x.id}/proposal/section`, { key, fix: true });
         d.sections[key] = r.section; syncDraft(x, d); drawApp(card, x, tpl); redrawEval(card, x);
+        // a correction that was applied is shown by its own line (fixMessage); the other outcomes are said here once
         const nm = card.querySelector(`[data-qcunit="${CSS.escape(key)}"] [data-qcmsg]`);
-        if (nm) nm.textContent = r.skipped ? T("app.qc.fixNone") : T("app.qc.fixedN", r.before, r.after);
+        const say = r.notIsolated ? T("app.qc.fixNotFound") : r.skipped ? T("app.qc.fixNone") : r.unchanged ? T("app.qc.fixUnchanged") : "";
+        if (nm && say) nm.textContent = say;
         return;
       } catch (e) {
         if (e.message === "ai_busy" && attempt < 4) { for (let s2 = 30; s2 > 0; s2 -= 5) { opState(m, "generating", T("app.busyWait", s2)); await sleep(5000); } continue; }
@@ -3670,7 +3685,8 @@ function bindQcFix(card, x, tpl, d, body) {
     if (!prev) return;
     b.disabled = true;
     try {
-      const r = await api("PATCH", `/orgs/${ST.org.id}/ideas/${x.id}/proposal`, tpl.kind === "form" ? { key, answers: prev.answers || {} } : { key, text: prev.text });
+      // the server puts back the text it kept, exactly, and drops the correction's record (no Undo link afterwards)
+      const r = await api("PATCH", `/orgs/${ST.org.id}/ideas/${x.id}/proposal`, { key, undo: true });
       d.sections[key] = r.section; syncDraft(x, d); drawApp(card, x, tpl); redrawEval(card, x);
     } catch (e) { b.disabled = false; b.textContent = errText(e); }
   }));

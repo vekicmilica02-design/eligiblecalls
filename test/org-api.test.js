@@ -1381,6 +1381,12 @@ await t("full application: plan, then one unit at a time; tables and amounts by 
     assert.equal(r.status, 200); assert.equal(r.j.section.text, bad.trim(), "Undo restores the exact text");
     assert.ok(!r.j.section.prev && !r.j.section.fixed, "no Undo is offered afterwards");
     assert.equal((await call("PATCH", `/api/orgs/${o}/ideas/ih/proposal`, { cookie: u, body: { key: "s11", undo: true } })).status, 409);
+    // an own edit after a correction also ends the offer to put back the text from before it
+    aiAnswer = "Our coordinator appoints the project manager (to be confirmed) for the whole action. " + filler;
+    r = await call("POST", `/api/orgs/${o}/ideas/ih/proposal/section`, { cookie: u, body: { key: "s11", fix: true } });
+    assert.ok(r.j.section.prev);
+    r = await call("PATCH", `/api/orgs/${o}/ideas/ih/proposal`, { cookie: u, body: { key: "s11", text: bad } });
+    assert.ok(!r.j.section.prev && !r.j.section.fixed, "an own edit drops the correction's record");
     // a model answer that changes only sentences outside the flagged ones: nothing is applied, the part is not touched
     const left2 = (await call("GET", "/api/me/ai", { cookie: u })).j.left;
     aiAnswer = bad.replace("objectives of the project", "aims of the whole project");

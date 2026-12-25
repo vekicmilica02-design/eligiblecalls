@@ -16,6 +16,7 @@ import { FIELD } from "../../site/org/schema.js";
 import { templateFor, TEMPLATES, tplOf, unitsOf, cleanFacts, participants, cleanPlan, checkDraft, ERASMUS_FIELDS, tidyText, toLatin, cleanTitle, planItems, finishPlan, callLumpSum } from "../../site/org/templates.js";
 import { PV, callRequirements, validatePlan, checkSections, findingText, FIXABLE, allTasks, wpPm, totalPm, consortiumState, traceMatrix } from "../../site/org/plancheck.js";
 import { rubricFor, erasmusYear } from "../../site/org/rubric.js";
+import { protectCorrection, fixableFindings } from "./fixguard.js";
 
 const clip = (s, n) => { s = String(s ?? "").replace(/[ \t]+/g, " ").trim(); return s.length > n ? s.slice(0, n - 1) + "…" : s; };
 const list = (v, n, len) => (Array.isArray(v) ? v : typeof v === "string" && v ? [v] : []).map((x) => clip(x, len)).filter(Boolean).slice(0, n);
@@ -676,7 +677,7 @@ export async function writeSection({ env, db, org, user, profile, ideaId, body, 
   if (!unit) throw new HttpError(400, "bad_unit");
   const improve = !!body.improve, fix = !!body.fix && !improve;
   if (draft.sections[unit.key] && draft.sections[unit.key].text && !body.fresh && !improve && !fix) return json({ key: unit.key, section: draft.sections[unit.key], cached: true });
-  let revise = null, before = null;
+  let revise = null, before = null, fixQuotes = null, fixBefore = null, unlocated = 0;
   if (fix) {
     // "Fix this": the consistency check's items for this part (site/org/plancheck.js), corrected in one rewrite that
     // changes only the sentences concerned. One AI action, whatever the allowance of the draft.
@@ -684,11 +685,18 @@ export async function writeSection({ env, db, org, user, profile, ideaId, body, 
     if (!cur || !cur.text) throw new HttpError(409, "no_text");
     if ((draft.pv || 0) < PV) throw new HttpError(409, "no_check");
     const fl = draft.facts.lang === "sr" ? "sr" : "en";
-    const fs = checkSections(draft, units).filter((f) => f.where === unit.key);
-    before = fs.length;
-    if (!fs.length) return json({ key: unit.key, section: cur, skipped: true, before: 0, after: 0 });
+    const all = checkSections(draft, units).filter((f) => f.where === unit.key);
+    before = all.length;
+    if (!all.length) return json({ key: unit.key, section: cur, skipped: true, before: 0, after: 0 });
+    // only findings whose sentence can be found in the text can be corrected in place (src/org/fixguard.js); the
+    // others stay for the member, and with none of them the model is not asked
+    const fs = fixableFindings(cur.text, all).slice(0, 14);
+    unlocated = all.length - fs.length;
+    if (!fs.length) return json({ key: unit.key, section: cur, skipped: true, notIsolated: true, before, after: before, unlocated });
+    fixQuotes = fs.map((f) => f.quote);
+    fixBefore = new Set(all.map((f) => f.rule));
     const label = { contradiction: "contradiction", unsupported: "no source", review: "check" };
-    const comments = fs.slice(0, 14).map((f, i) => `${i + 1}. [${label[f.cat] || f.cat}] ${findingText(f, fl)}${f.quote ? ` In the text: "${clip(f.quote, 260)}"` : ""}${f.expected ? ` Value of the plan: ${f.expected}.` : ""}`).join("\n");
+    const comments = fs.map((f, i) => `${i + 1}. [${label[f.cat] || f.cat}] ${findingText(f, fl)}${f.quote ? ` In the text: "${clip(f.quote, 260)}"` : ""}${f.expected ? ` Value of the plan: ${f.expected}.` : ""}`).join("\n");
     revise = { current: tpl.kind === "form" ? JSON.stringify({ answers: cur.answers || {} }) : cur.text, comments, mode: "fix" };
   }
   if (improve) {
@@ -725,13 +733,28 @@ export async function writeSection({ env, db, org, user, profile, ideaId, body, 
   const sec = cleanSection(r.text, unit, tpl);
   if (!sec) throw new HttpError(502, "ai_bad_answer");
   const stored = { ...sec, title: unit.n ? `${unit.n} ${unit.title}${unit.part ? " · " + unit.part : ""}` : `${unit.section}${unit.sub ? " · " + unit.sub : ""}${unit.ref ? " · " + unit.ref : ""}${unit.english ? " (English)" : ""}`, at: now, model: r.model || null, edited: false, ...(revise && !fix ? { improved: true } : {}) };
-  let after = null;
+  let after = null, guard = null;
   if (fix) {
-    // the text before the correction is kept once, so the member can go back to it; the check runs again on the new text
+    // Only the flagged sentences may change: every change of the model outside them is undone, and a change that
+    // crosses the edge of one is not applied (src/org/fixguard.js). The rest of the part stays as the member had it.
     const cur = draft.sections[unit.key];
+    guard = { applied: 0, reverted: 0, crossing: 0, unlocated, compared: true };
+    const protect = (b, a) => { const g = protectCorrection(b, a, fixQuotes); guard.applied += g.applied; guard.reverted += g.reverted; guard.crossing += g.crossing; guard.compared = guard.compared && g.compared; return g.text; };
+    if (tpl.kind === "form") {
+      const answers = {};
+      for (const q of unit.questions) { const v = protect((cur.answers || {})[q.id] || "", (sec.answers || {})[q.id] || ""); if (v) answers[q.id] = v; }
+      stored.answers = answers; stored.text = unit.questions.map((q) => answers[q.id] || "").join("\n\n").trim();
+    } else stored.text = protect(cur.text, stored.text);
+    if (stored.text === cur.text) {
+      // nothing could be applied safely: the part is not touched (the model was asked, so the action is used)
+      return json({ key: unit.key, section: cur, unchanged: true, before, after: before, guard, charged: charge });
+    }
+    // the text before the correction is kept once, so the member can go back to it; the check runs again on the new text
     stored.prev = tpl.kind === "form" ? { answers: cur.answers || {}, text: cur.text } : { text: cur.text };
-    after = checkSections({ ...draft, sections: { ...draft.sections, [unit.key]: stored } }, units).filter((f) => f.where === unit.key).length;
-    stored.fixed = { at: now, before, after };
+    const now2 = checkSections({ ...draft, sections: { ...draft.sections, [unit.key]: stored } }, units).filter((f) => f.where === unit.key);
+    after = now2.length;
+    guard.introduced = now2.filter((f) => !fixBefore.has(f.rule)).length;
+    stored.fixed = { at: now, before, after, ...guard };
   }
   // Only this unit and the run counter change, so a unit written in another tab is not overwritten.
   { const g = roleGuard(org.id, user.id, "editor");
@@ -739,7 +762,7 @@ export async function writeSection({ env, db, org, user, profile, ideaId, body, 
       .bind(unit.key, JSON.stringify(stored), now, row.id, org.id, ...g.args).run();
     await stillAllowed(db, org.id, user.id, "editor"); }
   const written = units.filter((u) => u.key === unit.key || (draft.sections[u.key] && draft.sections[u.key].text)).length;
-  return json({ key: unit.key, section: stored, written, total: units.length, charged: charge, ...(fix ? { before, after } : {}) });
+  return json({ key: unit.key, section: stored, written, total: units.length, charged: charge, ...(fix ? { before, after, guard } : {}) });
 }
 
 // The applicant's own edit of a unit: plain text (Part B) or answers by question id (forms). No AI.
@@ -753,6 +776,17 @@ export async function editDraft({ db, org, ideaId, body, now }) {
   if (!unit) throw new HttpError(400, "bad_unit");
   const prev = draft.sections[unit.key] || { title: unit.n ? `${unit.n} ${unit.title}` : unit.section };
   let next;
+  if (body.undo) {
+    // "Put back the text from before the correction": the text kept by "Fix this", exactly as it was; the correction's
+    // record goes with it, so the page no longer offers to put it back
+    if (!prev.prev) throw new HttpError(409, "no_previous");
+    next = { ...prev, text: prev.prev.text, ...(tpl.kind === "form" ? { answers: prev.prev.answers || {} } : {}) };
+    delete next.prev; delete next.fixed;
+    next.edited = true; next.editedAt = now; next.undoneAt = now;
+    await db.prepare("UPDATE project_ideas SET proposal = json_set(proposal, '$.sections.' || ?, json(?)), updated_at = ? WHERE id = ? AND org_id = ?")
+      .bind(unit.key, JSON.stringify(next), now, ideaId, org.id).run();
+    return json({ key: unit.key, section: next });
+  }
   if (tpl.kind === "form") {
     const a = body.answers && typeof body.answers === "object" ? body.answers : {};
     const answers = {};

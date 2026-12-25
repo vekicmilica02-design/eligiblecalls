@@ -17,7 +17,7 @@
 // Erasmus+ forms show each field's character limit only in the online form; the limits are not published in the
 // templates, so the page shows the length of every answer and the applicant checks it against the form.
 import { trustedProfile } from "./schema.js";
-import { sameTitle, isEU } from "./plancheck.js";
+import { sameTitle, isEU, erasmusGroup, erasmusRegion, notBeneficiary, countriesIn } from "./plancheck.js";
 
 const clip = (s, n) => { s = String(s ?? "").replace(/[ \t]+/g, " ").trim(); return s.length > n ? s.slice(0, n - 1) + "…" : s; };
 
@@ -349,13 +349,26 @@ export const factsText = (f) => f.partners.map((p) => [p.name, p.country, p.type
 // Participants: the applicant (P1) and the partners named by the applicant, then placeholders up to the minimum the
 // programme requires. Codes P1..Pn are what the plan and every section refer to.
 const PH_NAME = /^\s*\(?\s*(?:partner to be confirmed|potrebno potvrditi|partner koji treba potvrditi|to be confirmed)\s*\)?\s*$/i;
-export function participants(profile, facts, tpl, rules, callMin = 0) {
+export function participants(profile, facts, tpl, rules, callMin = 0, parts = null) {
   const ps = [{ code: "P1", name: (profile && profile.name) || "(applicant organisation)", country: (profile && profile.country) || "", type: (profile && profile.orgType) || "", role: facts.role === "partner" ? "partner" : "coordinator", applicant: true }];
   // A partner line the page pre-filled from the idea ("(partner to be confirmed) |  | type |") names no organisation:
   // it is a place to fill, like the placeholders below, and its country is not confirmed.
   facts.partners.forEach((p, i) => ps.push({ code: "P" + (i + 2), name: p.name, country: p.country, type: p.type, role: p.role, named: true, ...(PH_NAME.test(p.name) ? { placeholder: true } : {}) }));
   const min = Math.max(tpl ? tpl.minParticipants || 0 : 0, rules && rules.minOrganisations ? rules.minOrganisations : 0, +callMin || 0);
-  while (ps.length < min) ps.push({ code: "P" + (ps.length + 1), name: "(partner to be confirmed)", country: "", type: "", role: "", placeholder: true });
+  // the parts of the consortium the call states: open places get the kind of partner each part still needs
+  // ("organisation from an eligible third country not associated to the Programme"), never a country of their own
+  const open = ps.filter((x) => x.placeholder);
+  for (const pt of parts || []) {
+    let need = Math.max(0, (+pt.n || 0) - ps.filter((x) => !x.placeholder && !notBeneficiary(x) && erasmusGroup(x.country) === pt.group).length);
+    const kind = pt.group === "third" ? "organisation from an eligible third country not associated to the Programme" + (pt.sameRegion ? " (same region as the other such partners)" : "") : "organisation from an EU Member State or a third country associated to the Programme";
+    while (need-- > 0) {
+      const x = open.shift();
+      if (x) x.type = x.type ? `${x.type}; ${kind}` : kind;
+      else ps.push({ code: "P" + (ps.length + 1), name: "(partner to be confirmed)", country: "", type: kind, role: "", placeholder: true });
+    }
+  }
+  // associated partners and affiliated entities do not count for the consortium: places are added for beneficiaries
+  while (ps.filter((x) => !notBeneficiary(x)).length < min) ps.push({ code: "P" + (ps.length + 1), name: "(partner to be confirmed)", country: "", type: "", role: "", placeholder: true });
   return ps;
 }
 
@@ -589,6 +602,8 @@ export function checkDraft(draft, { rules, callMax } = {}) {
     if (cr.minApplicants > 1) out.push(named >= cr.minApplicants && countries.size >= minC ? { level: "ok", key: "consortium", args: [named, countries.size] } : { level: "bad", key: "consortiumCall", args: [cr.minApplicants, cr.applicantCountries || cr.minCountries || cr.minApplicants, named, countries.size] });
     // EU Member States among the applicants: an associated country (Serbia, Norway, Ukraine...) is eligible but is not one
     if (cr.minEU > 0) { const eu = ps.filter((x) => !x.placeholder && isEU(x.country)).length; out.push({ level: eu >= cr.minEU ? "ok" : "bad", key: "consortiumEU", args: [cr.minEU, eu] }); }
+    // the duration the guide gives for the action ("12, 24 or 36 months", "between 12 and 36 months")
+    if (cr.months && cr.months.length && f.durationMonths) { const ok = cr.range ? f.durationMonths >= cr.range[0] && f.durationMonths <= cr.range[1] : cr.months.includes(+f.durationMonths); out.push({ level: ok ? "ok" : "warn", key: ok ? "durationGuide" : "durationGuideOff", args: [f.durationMonths, cr.range ? cr.range.join("-") : cr.months.join(", ")] }); }
     // no consortium condition read from the call: the applicant checks it in the call document (never a guess here)
     if (!(cr.minApplicants > 1) && !(tpl.minParticipants > 1) && ps.length > 1) out.push({ level: "warn", key: "consortiumUnknown", args: [ps.length] });
     else if (!(cr.minApplicants > 1) && tpl.minParticipants > 1) out.push(named >= 3 && countries.size >= 3 ? { level: "ok", key: "consortium", args: [named, countries.size] } : { level: "warn", key: "consortiumHE", args: [named, countries.size] });
@@ -1007,4 +1022,69 @@ export function blocksOf(text) {
   if (table.length) flushT();
   flushP();
   return blocks;
+}
+
+// A suggested partner (from the partner finder: name, country code, kind, sme) and the partners field of the idea form
+// ("Name | Country | type | role" per line). An open place ("(partner to be confirmed) | country | type | role") is
+// filled only when the organisation meets every requirement the place states and the platform can check: its
+// country (named, EU, EU or associated, not associated, a region), its organisation type and SME status. A place that
+// states anything else the platform cannot check (the same region as other partners, grid operators, schools ...) is
+// not filled. Otherwise the organisation is added on a line of its own and every open place stays as it was. The new
+// partner is never confirmed: its role says so, and nothing outside the form changes.
+const PLACE_RE = /^\s*\(?\s*(?:partner to be confirmed|potrebno potvrditi|partner koji treba potvrditi|to be confirmed)\s*\)?\s*\|/i;   // the names of PH_NAME
+const KIND_RE = {
+  university: /universit|higher education|\bHEIs?\b|academi|fakultet|univerzitet|visokoškol/i,
+  research: /research (?:organi[sz]ations?|institutes?|centres?|centers?|bod(?:y|ies)|performing)|\bRTOs?\b|\binstitutes?\b|istraživačk\w* (?:organizacij|institut|centr)/i,
+  company: /compan(?:y|ies)|\bSMEs?\b|enterprises?|industr|business|\bfirms?\b|start-?ups?|preduze|kompanij|privredn/i,
+  public: /public (?:authorit|bod|administration|sector|institution)|municipalit|ministr|government|local authorit|regional authorit|\bcit(?:y|ies)\b|opštin|ministarst|javn\w* (?:ustanov|preduze|organ)/i,
+  other: /\bNGOs?\b|non-?governmental|non-?profit|civil society|associations?\b|foundations?\b|youth (?:organi|work)|udruženj|fondacij|nevladin|organizacij\w* civilnog/i,
+};
+// organisation kinds the partner finder cannot tell apart from its own five
+const UNCHECKED_KIND = /operators?\b|schools?\b|hospitals?|clusters?\b|networks?\b|chambers?\b|media\b|museums?|librar|clubs?\b|federations?|cooperatives?|škol|bolnic|klaster|komor/i;
+export function placeRequirements(line) {
+  const parts = String(line || "").split("|").map((v) => v.trim());
+  const country = parts[1] || "", type = parts[2] || "";
+  const head = type.split(":")[0];   // "University research groups, EU: grid planning expertise" -> the place, not the expertise
+  const req = { country: null, group: null, eu: false, regions: [], kinds: [], sme: /\bSMEs?\b/.test(head), unchecked: [] };
+  if (country) req.country = [country.toLowerCase()];
+  else {
+    const named = countriesIn(head); if (named.length) req.country = named;
+  }
+  if (/\bsame (?:eligible )?region\b|\bistog regiona\b/i.test(type)) req.unchecked.push("same region");
+  if (/\bnot associated\b|\beligible third countr|nisu pridružen|nije pridružen/i.test(head)) req.group = "third";
+  else if (/associated to the Programme|associated countr|pridružen\w* Program/i.test(head)) req.group = "programme";
+  else if (/\bEU\b|European Union|Evropsk\w* unij/i.test(head)) req.eu = true;
+  const RG = [[1, /Western Balkans|Zapadn\w* Balkan/i], [2, /Neighbourhood East|Eastern Partnership|Istočn\w* partnerstv/i], [3, /South(?:ern)?[- ]Mediterranean|Južn\w* Mediteran/i], [9, /Sub-Saharan|Subsaharsk/i]];
+  for (const [r, re] of RG) if (re.test(head)) req.regions.push(r);
+  for (const [k, re] of Object.entries(KIND_RE)) if (re.test(head)) req.kinds.push(k);
+  if (!req.kinds.length && UNCHECKED_KIND.test(head)) req.unchecked.push((head.match(UNCHECKED_KIND) || [""])[0].toLowerCase());
+  return req;
+}
+export function placeMisses(req, p, names = []) {
+  const why = [], cc = String(p.country || "").toUpperCase(), own = [cc, ...names].filter(Boolean).map((v) => String(v).toLowerCase());
+  if (req.country && !req.country.some((c) => own.includes(c))) why.push("country");
+  if (req.eu && !isEU(cc)) why.push("country");
+  if (req.group && erasmusGroup(cc) !== req.group) why.push("country");
+  if (req.regions.length && !req.regions.includes(erasmusRegion(cc))) why.push("country");
+  if (req.kinds.length && !req.kinds.includes(p.kind)) why.push("kind");
+  if (req.sme && !p.sme) why.push("kind");
+  if (req.unchecked.length) why.push("unchecked");
+  return [...new Set(why)];
+}
+export function placePartner(text, p, { names = [], kindWord = (k) => k, role = "role to be agreed, not yet confirmed", country = "" } = {}) {
+  const lines = String(text || "").split("\n").filter((l) => l.trim());
+  const own = `${p.name} | ${country || p.country} | ${kindWord(p.kind)} | ${role}`;
+  let first = null;
+  for (let i = 0; i < lines.length; i++) {
+    if (!PLACE_RE.test(lines[i])) continue;
+    const parts = lines[i].split("|").map((v) => v.trim());
+    const why = placeMisses(placeRequirements(lines[i]), p, names);
+    if (!first) first = { place: (parts[2] || "").split(":")[0].trim(), why };
+    if (!why.length) {
+      lines[i] = [p.name, country || p.country, parts[2] || kindWord(p.kind), parts[3] ? `${parts[3]}; ${role}` : role].join(" | ");
+      return { text: lines.join("\n"), filled: true, place: (parts[2] || "").split(":")[0].trim(), why: [] };
+    }
+  }
+  lines.push(own);
+  return { text: lines.join("\n"), filled: false, place: first ? first.place : null, why: first ? first.why : [] };
 }

@@ -13,6 +13,7 @@ import { generateIdeas, listIdeas, updateIdea, explainFit, improveIdea, translat
 import { listProjects, createProject, getProject, updateProject, developProject, getRevision, deleteProject } from "./projects.js";
 import { requireAccess, accessOf, isAdmin, userAccessRoute, adminRoute } from "./access.js";
 import { makeProposal, getProposal, writeSection, editDraft, repairPlan } from "./proposal.js";
+import { suggestPartners } from "./partners.js";
 import { evaluateIdea } from "./evaluate.js";
 import { resolveIdentity, profileIdentity, sourceIdentity, sourceKey, conflictRecord, releasedParts, identityConflicts, documentDecision, anchorsOf, identityRev, nextIdentityRev } from "./identity.js";
 import { latestRun, latestRunId, runComplete, documentStates, dropOldFingerprints, documentEvidence, confirmable, memberConfirmedTags, MAX_CONFIRMATIONS, namesDigest, apvOf } from "./doctrust.js";
@@ -561,6 +562,8 @@ export async function handleApi({ request, env, now = Date.now(), fetchImpl = fe
         if (own && own.call_id === "") throw new HttpError(404, "not_found");
       }
       if (M === "GET" && parts[4] === "proposal") { await requireRole(db, orgId, user, "viewer"); return await getProposal(db, orgId, parts[3]); }
+      // Partner suggestions from public EU project data (CORDIS, src/org/partners.js): no AI, read only.
+      if (M === "GET" && parts[3] && parts[4] === "partners" && !parts[5]) { await requireRole(db, orgId, user, "viewer"); return await suggestPartners({ env, db, orgId, ideaId: parts[3], url: request.url }); }
       // The idea and its evaluations in the reader's language (a stored copy; any member may ask for it).
       if (M === "POST" && parts[3] && parts[4] === "translate") {
         const mv = await requireRole(db, orgId, user, "viewer");

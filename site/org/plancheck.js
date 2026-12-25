@@ -154,12 +154,36 @@ const PH_NAME = /^\s*\(?\s*(?:partner to be confirmed|potrebno potvrditi|to be c
 export const isPlaceholder = (x) => !!(x && (x.placeholder || PH_NAME.test(x.name || "")));
 export function consortiumState(draft) {
   const ps = (draft.participants || []).map((x) => (isPlaceholder(x) ? { ...x, placeholder: true } : x)), cr = draft.callRules || {};
-  const known = ps.filter((x) => !x.placeholder && x.name);
+  // affiliated entities and associated partners do not count for the consortium composition (Programme Guide; Horizon
+  // Europe likewise counts beneficiaries only)
+  const named = ps.filter((x) => !x.placeholder && x.name);
+  const nonBen = named.filter(notBeneficiary);
+  const ben = named.filter((x) => !notBeneficiary(x));
+  // "from three different EU Member States or third countries associated to the Programme": only those count
+  const known = cr.countGroup ? ben.filter((x) => erasmusGroup(x.country) === cr.countGroup) : ben;
   const countries = uniq(known.filter((x) => x.country).map((x) => String(x.country).toLowerCase()));
   const eu = known.filter((x) => isEU(x.country)).length;
+  // third countries not associated to the Programme: their region; organisations from different regions cannot take
+  // part in the same project when a part asks for the same region; a region the action does not name is not eligible
+  const thirds = named.filter((x) => erasmusGroup(x.country) === "third").map((x) => ({ code: x.code, country: x.country, region: erasmusRegion(x.country) }));
+  const sameRegion = (cr.parts || []).some((pt) => pt.sameRegion);
+  const offRegion = cr.regions && cr.regions.length ? thirds.filter((x) => (x.region && !cr.regions.includes(x.region)) || (cr.regionExcept || []).includes(iso2(x.country))) : [];
+  const inRegion = thirds.filter((x) => x.region && !offRegion.includes(x));
+  const crossRegion = sameRegion && uniq(inRegion.map((x) => x.region)).length > 1 ? inRegion : [];
+  const notOpen = cr.onlyProgramme ? thirds : [];
   // the countries the applicants must come from (the call's applicant condition), not where activities take place
   const minC = cr.applicantCountries || cr.minCountries || null;
-  return { minApplicants: cr.minApplicants || null, minCountries: minC, minEU: cr.minEU || null, eu, known: known.length, countries: countries.length, placeholders: ps.filter((x) => x.placeholder).map((x) => x.code) };
+  // the parts of the consortium the guide states ("minimum 2 legal entities from 2 different eligible third countries
+  // not associated to the Programme"): how many of each the known participants give
+  const parts = (cr.parts || []).map((pt) => {
+    let m = ben.filter((x) => erasmusGroup(x.country) === pt.group);
+    // "2 legal entities from 2 different eligible third countries ... belonging to the same eligible Region": the
+    // largest group within one region counts
+    if (pt.sameRegion && pt.group === "third") { const by = {}; for (const x of m) { const r = erasmusRegion(x.country) || "?" + x.country; (by[r] = by[r] || []).push(x); } m = Object.values(by).sort((a, b) => uniq(b.map((x) => String(x.country).toLowerCase())).length - uniq(a.map((x) => String(x.country).toLowerCase())).length)[0] || []; }
+    return { ...pt, known: m.length, knownCountries: uniq(m.map((x) => String(x.country).toLowerCase())).length };
+  });
+  return { minApplicants: cr.minApplicants || null, minCountries: minC, minEU: cr.minEU || null, eu, known: known.length, countries: countries.length, placeholders: ps.filter((x) => x.placeholder).map((x) => x.code), parts,
+    countGroup: cr.countGroup || null, nonBeneficiaries: nonBen.map((x) => x.code), crossRegion, offRegion, notOpen };
 }
 // EU Member States, by English and Serbian name (and ISO code); every other eligible country (associated countries
 // such as Serbia, Norway or Ukraine) is not one.
@@ -168,6 +192,33 @@ const EU27 = ["Austria", "Belgium", "Bulgaria", "Croatia", "Cyprus", "Czechia", 
   "Austrija", "Belgija", "Bugarska", "Hrvatska", "Kipar", "Češka", "Danska", "Estonija", "Finska", "Francuska", "Nemačka", "Grčka", "Mađarska", "Irska", "Italija", "Letonija", "Litvanija", "Luksemburg", "Malta", "Holandija", "Poljska", "Portugalija", "Rumunija", "Slovačka", "Slovenija", "Španija", "Švedska"];
 const NON_EU = ["Serbia", "Montenegro", "North Macedonia", "Albania", "Bosnia and Herzegovina", "Kosovo", "Ukraine", "Moldova", "Georgia", "Armenia", "Türkiye", "Turkey", "Norway", "Iceland", "Liechtenstein", "Switzerland", "United Kingdom", "Faroe Islands",
   "Srbija", "Srbiji", "Crna Gora", "Severna Makedonija", "Albanija", "Bosna i Hercegovina", "Ukrajina", "Moldavija", "Gruzija", "Jermenija", "Turska", "Norveška", "Island", "Lihtenštajn", "Švajcarska", "Ujedinjeno Kraljevstvo"];
+// Erasmus+ "EU Member States and third countries associated to the Programme" (Programme Guide 2027, Part A, Eligible
+// countries): the EU 27 and Iceland, Liechtenstein, North Macedonia, Norway, Serbia, Switzerland and Türkiye.
+// The United Kingdom is associated from the 2027 Guide on ("subject to complying with all the conditions of the
+// respective association agreement").
+const ERASMUS_ASSOC = ["IS", "LI", "MK", "NO", "RS", "CH", "TR", "GB", "UK", "Iceland", "Liechtenstein", "North Macedonia", "Republic of North Macedonia", "Norway", "Serbia", "Republic of Serbia", "Switzerland", "Türkiye", "Turkiye", "Turkey", "Republic of Türkiye",
+  "United Kingdom", "Great Britain", "Island", "Lihtenštajn", "Severna Makedonija", "Norveška", "Srbija", "Republika Srbija", "Švajcarska", "Turska", "Ujedinjeno Kraljevstvo", "Velika Britanija"].map((x) => x.toLowerCase());
+// Third countries not associated to the Programme by region (Programme Guide 2027, Part A, Eligible countries):
+// 1 Western Balkans, 2 Neighbourhood East, 3 South-Mediterranean countries, 4 Russian Federation, 9 Sub-Saharan Africa.
+const REGION_OF = {};
+const addRegion = (r, list) => list.forEach((x) => { REGION_OF[x.toLowerCase()] = r; });
+addRegion(1, ["AL", "BA", "XK", "ME", "Albania", "Bosnia and Herzegovina", "Kosovo", "Montenegro", "Albanija", "Bosna i Hercegovina", "Crna Gora"]);
+addRegion(2, ["AM", "AZ", "BY", "GE", "MD", "UA", "Armenia", "Azerbaijan", "Belarus", "Georgia", "Moldova", "Republic of Moldova", "Ukraine", "Jermenija", "Azerbejdžan", "Belorusija", "Gruzija", "Moldavija", "Ukrajina"]);
+addRegion(3, ["DZ", "EG", "IL", "JO", "LB", "LY", "MA", "PS", "SY", "TN", "Algeria", "Egypt", "Israel", "Jordan", "Lebanon", "Libya", "Morocco", "Palestine", "Syria", "Tunisia", "Alžir", "Egipat", "Izrael", "Jordan", "Liban", "Libija", "Maroko", "Palestina", "Sirija", "Tunis"]);
+addRegion(4, ["RU", "Russia", "Russian Federation", "Rusija"]);
+addRegion(9, ["AO", "BJ", "BW", "BF", "BI", "CM", "CV", "CF", "TD", "KM", "CG", "CD", "CI", "DJ", "GQ", "ER", "ET", "SZ", "GA", "GM", "GH", "GN", "GW", "KE", "LS", "LR", "MG", "MW", "ML", "MR", "MU", "MZ", "NA", "NE", "NG", "RW", "ST", "SN", "SC", "SL", "SO", "ZA", "SS", "SD", "TZ", "TG", "UG", "ZM", "ZW",
+  "Angola", "Benin", "Botswana", "Burkina Faso", "Burundi", "Cameroon", "Cabo Verde", "Cape Verde", "Central African Republic", "Chad", "Comoros", "Congo", "Democratic Republic of the Congo", "Côte d'Ivoire", "Côte d’Ivoire", "Ivory Coast", "Djibouti", "Equatorial Guinea", "Eritrea", "Ethiopia", "Eswatini", "Gabon", "Gambia", "Ghana", "Guinea", "Guinea-Bissau", "Kenya", "Lesotho", "Liberia", "Madagascar", "Malawi", "Mali", "Mauritania", "Mauritius", "Mozambique", "Namibia", "Niger", "Nigeria", "Rwanda", "Sao Tome and Principe", "Senegal", "Seychelles", "Sierra Leone", "Somalia", "South Africa", "South Sudan", "Sudan", "Tanzania", "Togo", "Uganda", "Zambia", "Zimbabwe"]);
+export const erasmusRegion = (c) => REGION_OF[String(c || "").trim().toLowerCase()] || null;
+// Country names (English and Serbian) a text names: EU Member States, other European countries and the third
+// countries of Regions 1 to 4 and 9. Used to read a country requirement from a partner place's description.
+const NAMED = [...new Set([...EU27, ...NON_EU, ...Object.keys(REGION_OF).filter((k) => k.length > 2)].map((x) => x.toLowerCase()))].sort((a, b) => b.length - a.length);
+export const countriesIn = (text) => { const t = " " + String(text || "").toLowerCase() + " "; return NAMED.filter((n) => new RegExp("[^\\p{L}]" + n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "[^\\p{L}]", "u").test(t)); };
+const ISO_OF = { belarus: "BY", belorusija: "BY" };
+const iso2 = (c) => { const v = String(c || "").trim(); return /^[A-Za-z]{2}$/.test(v) ? v.toUpperCase() : ISO_OF[v.toLowerCase()] || null; };
+// a participant that is not a beneficiary: an associated partner or an affiliated entity, by its role or type
+const NON_BEN = /\bassociated partners?\b|\baffiliated entit(?:y|ies)\b|\bpridružen\w*\s+partner\w*|\bpovezan\w*\s+(?:lic\w*|subjek\w*|entitet\w*)/i;
+export const notBeneficiary = (x) => NON_BEN.test(`${(x && x.role) || ""} ${(x && x.type) || ""}`);
+export const erasmusGroup = (c) => { const v = String(c || "").trim(); if (!v) return null; return isEU(v) || ERASMUS_ASSOC.includes(v.toLowerCase()) ? "programme" : "third"; };
 export const isEU = (c) => { const v = String(c || "").trim(); return EU27_ISO.includes(v.toUpperCase()) || EU27.some((n) => n.toLowerCase() === v.toLowerCase()); };
 const NON_EU_RE = new RegExp("\\b(" + NON_EU.map((c) => c.replace(/ /g, "\\s+")).join("|") + ")\\b");
 const EU_CLAIM = [
@@ -237,6 +288,14 @@ const MSG = {
     P_AMOUNT: "The requested amount is not set; the call states up to {0} EUR per project.",
     P_OVERMAX: "The requested amount {0} EUR is above the call's {1} EUR per project.",
     P_CONSORTIUM: "The call needs at least {0} independent legal entities from {1} different countries; known so far: {2} entities from {3} countries.",
+    P_CONSORTIUM_PART: "The consortium needs: {0}. Known so far: {1} such organisations from {2} countries.",
+    P_CONSORTIUM_GROUP: "Only organisations from EU Member States and third countries associated to the Programme count towards this minimum.",
+    P_CONSORTIUM_NONBEN: "{0}: associated partners and affiliated entities do not count for the consortium composition.",
+    P_CONSORTIUM_REGION: "Organisations from different eligible regions cannot take part in the same project: {0}.",
+    P_CONSORTIUM_OFFREGION: "{0}: this action names third countries not associated to the Programme of Regions {1} only.",
+    P_CONSORTIUM_THIRD: "{0}: this action is open to organisations from EU Member States and third countries associated to the Programme; check this participant's eligibility in the Programme Guide.",
+    P_GUIDE_NONE: "No eligibility rule of the Erasmus+ Programme Guide was matched to this call: the platform states no minimum number of organisations. Check eligibility in the call document and the Guide.",
+    P_GUIDE_NONUM: "{0}: the Guide gives the consortium rule in words the platform does not turn into numbers (for example several project types). Check which rule applies.",
     P_PLACEHOLDER: "{0} is a place for a partner: its identity and country are not confirmed.",
     P_PH_COUNTRY: "{0}: the country written in its description ({1}) is not a confirmed country.",
     P_TARGET_TASK: "Target {0} names {1}, which is not a task of the plan.",
@@ -336,6 +395,14 @@ const MSG = {
     P_AMOUNT: "Traženi iznos nije unet; poziv navodi do {0} EUR po projektu.",
     P_OVERMAX: "Traženi iznos {0} EUR je veći od iznosa poziva od {1} EUR po projektu.",
     P_CONSORTIUM: "Poziv traži najmanje {0} nezavisnih pravnih lica iz {1} različitih zemalja; za sada je poznato {2} lica iz {3} zemalja.",
+    P_CONSORTIUM_PART: "Konzorcijum mora da ima: {0}. Za sada poznato: {1} takvih organizacija iz {2} zemalja.",
+    P_CONSORTIUM_GROUP: "U ovaj minimum se računaju samo organizacije iz država članica EU i trećih zemalja pridruženih Programu.",
+    P_CONSORTIUM_NONBEN: "{0}: pridruženi partneri i povezani subjekti se ne računaju u sastav konzorcijuma.",
+    P_CONSORTIUM_REGION: "Organizacije iz različitih prihvatljivih regiona ne mogu da učestvuju u istom projektu: {0}.",
+    P_CONSORTIUM_OFFREGION: "{0}: ova akcija od trećih zemalja koje nisu pridružene Programu navodi samo regione {1}.",
+    P_CONSORTIUM_THIRD: "{0}: ova akcija je otvorena za organizacije iz država članica EU i trećih zemalja pridruženih Programu; proverite prihvatljivost ovog učesnika u Vodiču kroz Program.",
+    P_GUIDE_NONE: "Ovom pozivu nije pridruženo nijedno pravilo prihvatljivosti iz Vodiča kroz Program Erasmus+: platforma ne navodi najmanji broj organizacija. Proverite prihvatljivost u dokumentu poziva i u Vodiču.",
+    P_GUIDE_NONUM: "{0}: Vodič navodi pravilo o konzorcijumu rečima koje platforma ne pretvara u brojeve (na primer više vrsta projekata). Proverite koje pravilo važi.",
     P_PLACEHOLDER: "{0} je mesto za partnera: njegov identitet i zemlja nisu potvrđeni.",
     P_PH_COUNTRY: "{0}: zemlja navedena u opisu ({1}) nije potvrđena.",
     P_TARGET_TASK: "Cilj {0} navodi {1}, što nije zadatak plana.",
@@ -502,6 +569,16 @@ export function validatePlan(draft, tpl) {
   const cs = consortiumState(draft);
   if (cs.minEU && cs.eu < cs.minEU) out.push(F("missing", "P_CONSORTIUM_EU", [cs.minEU, cs.eu], { severity: "high", source: "call conditions" }));
   if (cs.minApplicants && (cs.known < cs.minApplicants || cs.countries < (cs.minCountries || 0))) out.push(F("missing", "P_CONSORTIUM", [cs.minApplicants, cs.minCountries || cs.minApplicants, cs.known, cs.countries], { severity: "high", source: "call conditions" }));
+  for (const pt of cs.parts || []) if (pt.known < pt.n || pt.knownCountries < pt.countries) out.push(F("missing", "P_CONSORTIUM_PART", [pt.text, pt.known, pt.knownCountries], { severity: "high", source: (draft.callRules || {}).source || "call conditions" }));
+  { const src = (draft.callRules || {}).source || "call conditions", lab = (xs) => xs.map((x) => `${x.code} (${x.country}${x.region ? ", Region " + x.region : ""})`).join(", ");
+    if (cs.countGroup === "programme" && cs.minApplicants && (cs.known < cs.minApplicants || cs.countries < (cs.minCountries || 0))) out.push(F("review", "P_CONSORTIUM_GROUP", [], { source: src }));
+    if (cs.nonBeneficiaries.length && cs.minApplicants) out.push(F("review", "P_CONSORTIUM_NONBEN", [cs.nonBeneficiaries.join(", ")], { source: src }));
+    if (cs.crossRegion.length) out.push(F("contradiction", "P_CONSORTIUM_REGION", [lab(cs.crossRegion)], { severity: "high", source: src }));
+    if (cs.offRegion.length) out.push(F("contradiction", "P_CONSORTIUM_OFFREGION", [lab(cs.offRegion), (draft.callRules.regions || []).join(", ")], { severity: "high", source: src }));
+    if (cs.notOpen.length) out.push(F("review", "P_CONSORTIUM_THIRD", [lab(cs.notOpen)], { source: src }));
+    const cr = draft.callRules || {};
+    if (cr.guideMissing) out.push(F("review", "P_GUIDE_NONE", [], { source: "Erasmus+ Programme Guide" }));
+    if (cr.guideNoNumbers) out.push(F("review", "P_GUIDE_NONUM", [(cr.guide && cr.guide.source) || "Erasmus+ Programme Guide"], { source: (cr.guide && cr.guide.source) || "Erasmus+ Programme Guide" })); }
   for (const x of ps.filter((y) => y.placeholder)) {
     out.push(F("missing", "P_PLACEHOLDER", [x.code]));
     const c = countryIn(`${x.type || ""} ${x.role || ""}`);
@@ -693,8 +770,10 @@ export function checkSections(draft, units) {
       if (QUAL.test(pre) || /\b(?:first|initial|remaining|additional|further)\b/i.test(m[2])) continue;
       if (wpOnly) { if (!/^(?:work packages?|deliverables?|milestones?|partners?|participants?|beneficiaries)/.test(noun)) { const key = nounKey(noun); if (!counts.has(key)) counts.set(key, []); counts.get(key).push({ n, u, sx, noun }); } continue; }
       if (/^work packages?/.test(noun)) { if (n !== wps.length) push("contradiction", "S_COUNT_PLAN", [n, noun, wps.length], u, sx, { expected: String(wps.length) }); continue; }
-      if (/^deliverables?/.test(noun)) { if (n !== (p.deliverables || []).length && !/\bWP\d/.test(sx)) push("review", "S_COUNT_PLAN", [n, noun, (p.deliverables || []).length], u, sx); continue; }
-      if (/^milestones?/.test(noun)) { if (n !== (p.milestones || []).length) push("review", "S_COUNT_PLAN", [n, noun, (p.milestones || []).length], u, sx); continue; }
+      // in a work package's own part a count is that work package's ("2 deliverables (D1.1, D1.2)")
+      const ownWp = u && u.ref && wps.some((w) => w.id === u.ref) ? u.ref : null;
+      if (/^deliverables?/.test(noun)) { const all = (p.deliverables || []).length, own = ownWp ? (p.deliverables || []).filter((d) => d.wp === ownWp).length : null; if (n !== all && n !== own && !/\bWP\d/.test(sx)) push("review", "S_COUNT_PLAN", [n, noun, own ?? all], u, sx); continue; }
+      if (/^milestones?/.test(noun)) { const all = (p.milestones || []).length, own = ownWp ? (p.milestones || []).filter((m) => (m.wps || []).includes(ownWp)).length : null; if (n !== all && n !== own) push("review", "S_COUNT_PLAN", [n, noun, own ?? all], u, sx); continue; }
       if (/^(?:partners?|participants?|beneficiaries)/.test(noun)) { if (/\bconsortium\b|\bpartners? (?:from|in)\b|\bbrings together\b/i.test(sx) && n !== ps.length && n < 20) push("contradiction", "S_COUNT_PLAN", [n, noun, ps.length], u, sx, { expected: String(ps.length) }); continue; }
       const key = nounKey(noun);
       if (!counts.has(key)) counts.set(key, []);
@@ -914,6 +993,9 @@ export function checkSections(draft, units) {
         else if (who.length && !tcode && (/\b(?:across|over|in total|altogether|allocat\w*)\b/i.test(sx) || who.some((x) => pmHits.some((m) => Math.abs(parseNum(m[1]) - ((wps.find((w) => w.id === thisWp).pm || {})[x.code] || 0)) <= 0.01)))) { /* not a part */ }
         else for (const m of pmHits) {
           const v = parseNum(m[1]); if (v === null) continue;
+          // the work package's own total named among its tasks ("... and 9 person-months" for WP1 of 9) is not a part
+          const wpTotal = wpPm(wps.find((w) => w.id === thisWp) || {});
+          if (Math.abs(v - wpTotal) <= 0.01 && /\bwork package\b|\bWP\d|\btotal\b|\boverall\b|\bin all\b/i.test(sx) && !(curTask && !taskPmSeen.has(curTask) && head)) continue;
           // the task's own effort (its first figure), then the figures of its activities ("– 0.5 PM"), which are part of it
           const tk = curTask && tasks.find((t) => t.id === curTask);
           // the task's heading named again with the same figure is not one of its activities

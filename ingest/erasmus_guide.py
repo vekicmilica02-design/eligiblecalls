@@ -507,6 +507,163 @@ def pdf_check(pdf, p, ids=(), after=0):
 
 # ---------------------------------------------------------------------------------------------------
 
+# ---------------------------------------------------------------------------------------------------
+# Eligibility of an EACEA action: who can apply, the consortium, the duration, the maximum grant and the funding model,
+# each as the guide's own text, with the numbers read from it only where the wording is unambiguous. The generator uses
+# the numbers (minimum applicants and countries, the parts of the consortium) and gives the texts to the model.
+
+SCHEMA = 2   # version of this file's layout: a new layout reads the guide again even when its version is unchanged
+ELIG_START = re.compile(r"^(?:Which|What) are the criteria to be met\b", re.I)
+ELIG_END = re.compile(r"^(?:Award criteria\b|What are the award criteria|Where to apply\?|When to apply\?|How to apply\?|Setting up a project|What else should you know)", re.I)
+SUB = [("who", re.compile(r"^(?:Who can apply\??|Eligible participating organisations\b.*|Eligible participants\b.*)$", re.I)),
+       ("consortium", re.compile(r"^(?:Consortium composition\b.*|Number and profile of participating organisations?\b.*|Composition of the consortium\b.*)$", re.I)),
+       ("venue", re.compile(r"^(?:Geographic(?:al)? (?:location|coverage)\b.*|Venue(?:\(s\))? of the activit\w*\b.*)$", re.I)),
+       ("duration", re.compile(r"^Duration of (?:the )?projects?\b.*$", re.I)),
+       ("other", re.compile(r"^(?:Priorities addressed|Eligibility criteria|Other criteria|Additional eligibility criteria|Where to apply\?|When to apply\?)\s*$", re.I))]
+WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12}
+NUMW = r"(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)"
+ORGS = r"(?:applicants|organisations|organizations|HEIs|legal entities|entities|beneficiaries|full partners|partners|institutions|VET providers)"
+
+
+def _num(v):
+    return int(v) if str(v).isdigit() else WORDS.get(str(v).lower())
+
+
+def _clean(lines):
+    """Lines of a block as text: footnote numbers left on their own line by the page are dropped."""
+    out = []
+    for l in lines:
+        l = l.strip()
+        if not l or re.fullmatch(r"\d{1,2}", l):
+            continue
+        # a line the page broke (a footnote mark, an open bracket, a phrase cut after "at least"), not a new list item
+        if out and (re.match(r"^[,.;:)]", l) or re.search(r"[(]$", out[-1]) or re.search(r"\b(?:the|of|and|or|to|from|in|a|an|for|at|least|by|with)$", out[-1], re.I)):
+            out[-1] = out[-1] + " " + l
+        else:
+            out.append(l)
+    return "\n".join(out)
+
+
+def consortium_numbers(text):
+    """Minimum applicants and countries, and the parts of the consortium, where the text states them plainly."""
+    flat = N(text)
+    out = {}
+    # the whole consortium's minimum, not a per-country one ("each of these countries must involve at least 1 HEI")
+    m = next((x for x in re.finditer(r"(?:consortium of|must be submitted by|must include|(?:must )?involv(?:es?|ing)\s+(?=minimum|a minimum|at least))\s*(?:a minimum of |minimum of |at least |minimum )?" + NUMW + r"\s+" + ORGS, flat, re.I)
+              if not re.search(r"\b(?:each|country|countries)\b[^.;:]{0,25}$", flat[max(0, x.start() - 40):x.start()], re.I)
+              and not (x.group(0).lower().startswith("involving") and not re.search(r"applicants|beneficiaries", x.group(0), re.I))), None)
+    if m:
+        out["minApplicants"] = _num(m.group(1))
+        tail = re.sub(r"\([^)]*\)", "", flat[m.end():m.end() + 200])
+        c = re.match(r"[^.;:]*?\bfrom (?:at least |a minimum of |minimum )?" + NUMW + r"\s+(?:different\s+)?(?:eligible\s+)?(?:countries|EU Member States)", tail, re.I)
+        if c:
+            out["minCountries"] = _num(c.group(1))
+    # "minimum 6 independent entities from 6 different eligible countries": the whole consortium's countries
+    if "minCountries" not in out:
+        cs = [_num(x.group(1)) for x in re.finditer(r"\bfrom (?:at least |a minimum of |minimum )?" + NUMW + r"\s+(?:different\s+)?(?:eligible\s+)?countries\b", flat, re.I)]
+        if cs:
+            out["minCountries"] = max(cs)
+    parts = []
+    for l in re.split(r"[:;]\s+|\n", text):
+        q = re.match(r"^(?:minimum|at least)\s+" + NUMW + r"\s+(?:[\w-]+\s+){0,3}?" + ORGS[:-1] + r"|legal entity|organisation|entity|HEI)\b(.*)$", l.strip(), re.I) \
+            or re.match(r"^(?:minimum|at least)\s+" + NUMW + r"\s+(?:legal entit(?:y|ies)|organi[sz]ations?|entit(?:y|ies)|HEIs?)\b(.*)$", l.strip(), re.I)
+        if not q:
+            continue
+        rest = q.group(q.lastindex)
+        group = "third" if re.search(r"not associated", rest, re.I) else "programme" if re.search(r"Member State|associated to the Programme", rest, re.I) else None
+        if not group:
+            continue
+        nc = re.search(r"from\s+" + NUMW + r"\s+different", rest, re.I)
+        n = _num(q.group(1))
+        # "7 entities from different EU Member States": as many countries as entities
+        parts.append({"n": n, "group": group, "countries": _num(nc.group(1)) if nc else n if re.search(r"from different", rest, re.I) else 1,
+                      **({"sameRegion": True} if re.search(r"same (?:eligible )?region", rest, re.I) else {}), "text": l.strip()})
+    # several kinds of project with their own minimums ("Type I: ...", "Type II: ...", "European-wide events: ..."):
+    # which one the applicant writes is not known here, so no numbers
+    if len(re.findall(r"(?m)^[^:\n]{3,60}\s?:\s*(?:at least|a minimum of|minimum)\s+\d", text)) >= 2:
+        return {}
+    if parts:
+        out["parts"] = parts
+        if "minCountries" not in out:
+            out["minCountries"] = sum(p["countries"] for p in parts)
+    return out
+
+
+def eligibility_blocks(t):
+    """Each "criteria to be met" section of the page: {who, consortium, venue, duration} texts and numbers."""
+    lines = t.split("\n")
+    blocks, cur, key = [], None, None
+    for l in lines:
+        s = l.strip()
+        if ELIG_START.match(s) or (cur is None and re.match(r"^Eligibility criteria\s*$", s, re.I)) or re.match(r"^For .{5,160}?:\s*in order to be eligible\b", s, re.I):
+            cur = {"title": s, "_": {}}
+            blocks.append(cur)
+            key = None
+            continue
+        if cur is None:
+            continue
+        if ELIG_END.match(s) and not re.match(r"^(?:Where|When) to apply", s, re.I) or (key and re.match(r"^(?:Where|When) to apply\?", s, re.I)):
+            cur = None
+            continue
+        sub = next((k for k, rx in SUB if rx.match(s)), None)
+        if sub:
+            key = sub
+            cur["_"].setdefault(key, [])
+            continue
+        if key:
+            cur["_"][key].append(l)
+    out = []
+    for b in blocks:
+        e = {"title": b["title"]}
+        for k in ("who", "consortium", "duration"):
+            if b["_"].get(k):
+                e[k] = {"text": _clean(b["_"][k])[:2500]}
+        if "consortium" in e:
+            e["consortium"].update(consortium_numbers(e["consortium"]["text"]))
+        if "duration" in e:
+            ms = sorted({int(x) for x in re.findall(r"\b(\d{1,3})\b(?=[^.]{0,30}?months)", N(e["duration"]["text"])) if 3 <= int(x) <= 96})
+            if ms:
+                e["duration"]["months"] = ms
+            rng = re.search(r"between\s+(\d{1,3})\s+and\s+(\d{1,3})\s+months", N(e["duration"]["text"]), re.I)
+            if rng:
+                e["duration"]["range"] = [int(rng.group(1)), int(rng.group(2))]
+        if len(e) > 1:
+            out.append(e)
+    return out
+
+
+def funding_of(t):
+    """The maximum EU grant sentence(s) and the funding model of the page."""
+    flat = N(t)
+    out = {}
+    found = [m for m in re.finditer(r"[^.]*\bmaximum (?:EU )?(?:grant|contribution)(?: amount)? per (?:project|grant) is (?:EUR|€)\s?(\d{1,3}(?:[  ,.]?\d{3})*)\b[^.]*\.?", flat, re.I)]
+    if found:
+        vals = [int(re.sub(r"[^\d]", "", m.group(1))) for m in found]
+        out["maxGrant"] = {"text": " ".join(m.group(0).strip() for m in found)[:600], "values": vals, **({"eur": vals[0]} if len(set(vals)) == 1 else {})}
+    l = re.search(r"[^.]*\blump sum\b[^.]*\.", flat, re.I)
+    if l:
+        out["lumpSum"] = {"text": l.group(0).strip()[:400]}
+    return out
+
+
+def eligibility_for_sets(t, cfgs):
+    """The eligibility of each set: one section per set when the page has as many, the same section for all sets when the
+    page has one, else the sections' texts without numbers (which set a number belongs to is not certain)."""
+    blocks, fund = eligibility_blocks(t), funding_of(t)
+    if not blocks:
+        return [None] * len(cfgs)
+    if len(blocks) == len(cfgs):
+        return [{**b, **fund} for b in blocks]
+    if len(blocks) == 1:
+        return [{**blocks[0], **fund} for _ in cfgs]
+    joined = {"title": " / ".join(b["title"] for b in blocks), "ambiguous": True}
+    for k in ("who", "consortium", "duration"):
+        txt = "\n\n".join(b[k]["text"] for b in blocks if k in b)
+        if txt:
+            joined[k] = {"text": txt[:4000]}
+    return [{**joined, **fund} for _ in cfgs]
+
+
 def topic_res(cfg, year):
     return [r.replace("{Y}", str(year)) for r in cfg["topics"]]
 
@@ -522,7 +679,8 @@ def central_action(a, t, year, pdf):
     if len(found) != len(cfgs):
         raise ValueError(f"{len(found)} sets of award criteria on the page, {len(cfgs)} expected")
     sets, end = [], 0
-    for cfg, s in zip(cfgs, found):
+    elig = eligibility_for_sets(t, cfgs)
+    for i, (cfg, s) in enumerate(zip(cfgs, found)):
         if cfg.get("label") and not re.search(cfg["label"], s["label"]):
             raise ValueError(f"set {cfg['key']}: introduced by '{s['label'][:80]}', expected '{cfg['label']}'")
         res = topic_res(cfg, year)
@@ -533,7 +691,7 @@ def central_action(a, t, year, pdf):
         problems = pdf_check(pdf, p, listed, end)
         end = p.pop("_end", end)
         sets.append({"key": cfg["key"], **({"name": cfg["name"]} if cfg.get("name") else {}), "label": s["label"], "topics": res, "pageTopicIds": listed, **p,
-                     "pdfVerified": not problems, **({"pdfProblems": problems} if problems else {})})
+                     "pdfVerified": not problems, **({"pdfProblems": problems} if problems else {}), **({"eligibility": elig[i]} if elig[i] else {})})
     out = {"id": a["id"], "name": a["name"], "url": BASE + a["slug"], "sets": sets}
     if a.get("strands"):
         out["strands"] = strand_names(lines)
@@ -606,7 +764,7 @@ def build(year, num, date, page_text, pdf_pages, pdf_note=None):
             central.append(central_action(a, t, year, pdf))
         except ValueError as e:
             unavailable.append({"id": a["id"], "name": a["name"], "url": url, "topics": topics, "reason": "not_parsed", "detail": str(e)})
-    return {"programme": "Erasmus+", "guideYear": year, "callYear": year, "guideVersion": version,
+    return {"programme": "Erasmus+", "schema": SCHEMA, "guideYear": year, "callYear": year, "guideVersion": version,
             "guideUrl": GUIDE_PAGE, "pdf": {"url": PDF.get(year), "used": bool(pdf), **({"note": pdf_note} if pdf_note else {})},
             "countriesUrl": SITE + "/programme-guide/part-a/eligible-countries",
             "nationalAgenciesUrl": SITE + "/about-erasmus/contacts/national-agencies",
@@ -622,7 +780,8 @@ def main():
         raise SystemExit(f"the guide online belongs to the {year} call, not {want}")
     path = os.path.join(HERE, "..", "site", "org", f"erasmus-{year}.json")
     version = f"Version {num} of {'.'.join(date)}"
-    if "--if-changed" in sys.argv and os.path.exists(path) and json.load(open(path, encoding="utf-8")).get("guideVersion") == version:
+    prev = json.load(open(path, encoding="utf-8")) if os.path.exists(path) else {}
+    if "--if-changed" in sys.argv and prev.get("guideVersion") == version and prev.get("schema") == SCHEMA:
         print(f"Erasmus+ Programme Guide {year}: {version}, unchanged; nothing read")
         return
     pages, note = None, None

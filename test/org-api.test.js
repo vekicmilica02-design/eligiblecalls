@@ -1361,17 +1361,32 @@ await t("full application: plan, then one unit at a time; tables and amounts by 
     r = await call("PATCH", `/api/orgs/${o}/ideas/ih/proposal`, { cookie: u, body: { key: "s11", text: bad } });
     assert.equal(r.status, 200);
     const left1 = (await call("GET", "/api/me/ai", { cookie: u })).j.left, prevAns = aiAnswer;
-    aiAnswer = "Our coordinator appoints the project manager (to be confirmed) for the whole action. " + filler;
+    // the model corrects the flagged sentence and also rewrites every other sentence: the guard keeps only the first
+    aiAnswer = "Our coordinator appoints the project manager (to be confirmed) for the whole action. " + filler.replaceAll("expected results", "planned outcomes and impacts");
     r = await call("POST", `/api/orgs/${o}/ideas/ih/proposal/section`, { cookie: u, body: { key: "s11", fix: true } });
     assert.equal(r.status, 200, JSON.stringify(r.j));
     assert.ok(r.j.before >= 1 && r.j.after < r.j.before, JSON.stringify([r.j.before, r.j.after]));
     assert.match(aiSeen.at(-1).messages[0].content, /This is a CORRECTION/); assert.match(aiSeen.at(-1).messages[1].content, /CONSISTENCY CHECK OF THIS PART[\s\S]*Ana Kovač/);
     assert.equal(r.j.section.prev.text, bad.trim(), "the text before is kept"); assert.deepEqual([r.j.section.fixed.before, r.j.section.fixed.after], [r.j.before, r.j.after]);
+    assert.equal(r.j.section.text, ("Our coordinator appoints the project manager (to be confirmed) for the whole action. " + filler).trim(), "only the flagged sentence changed");
+    assert.ok(r.j.guard.reverted >= 6 && r.j.guard.applied >= 1 && r.j.guard.crossing === 0, JSON.stringify(r.j.guard));
+    assert.equal(r.j.guard.introduced, 0);
     assert.equal((await call("GET", "/api/me/ai", { cookie: u })).j.left, left1 - 1, "a correction uses one action");
     if (r.j.after === 0) {
       const again = await call("POST", `/api/orgs/${o}/ideas/ih/proposal/section`, { cookie: u, body: { key: "s11", fix: true } });
       assert.equal(again.j.skipped, true); assert.equal((await call("GET", "/api/me/ai", { cookie: u })).j.left, left1 - 1, "nothing to correct: no action");
     }
+    // Undo: the server puts back the kept text exactly and drops the correction's record; a second Undo has nothing to put back
+    r = await call("PATCH", `/api/orgs/${o}/ideas/ih/proposal`, { cookie: u, body: { key: "s11", undo: true } });
+    assert.equal(r.status, 200); assert.equal(r.j.section.text, bad.trim(), "Undo restores the exact text");
+    assert.ok(!r.j.section.prev && !r.j.section.fixed, "no Undo is offered afterwards");
+    assert.equal((await call("PATCH", `/api/orgs/${o}/ideas/ih/proposal`, { cookie: u, body: { key: "s11", undo: true } })).status, 409);
+    // a model answer that changes only sentences outside the flagged ones: nothing is applied, the part is not touched
+    const left2 = (await call("GET", "/api/me/ai", { cookie: u })).j.left;
+    aiAnswer = bad.replace("objectives of the project", "aims of the whole project");
+    r = await call("POST", `/api/orgs/${o}/ideas/ih/proposal/section`, { cookie: u, body: { key: "s11", fix: true } });
+    assert.equal(r.status, 200); assert.equal(r.j.unchanged, true); assert.equal(r.j.section.text, bad.trim()); assert.ok(!r.j.section.prev);
+    assert.equal((await call("GET", "/api/me/ai", { cookie: u })).j.left, left2 - 1, "the model was asked: the action is used");
     aiAnswer = prevAns;
     r = await call("PATCH", `/api/orgs/${o}/ideas/ih/proposal`, { cookie: u, body: { key: "s11", text: "My own objectives text." } });
     assert.equal(r.status, 200);

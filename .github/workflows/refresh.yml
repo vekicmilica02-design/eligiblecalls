@@ -14,6 +14,10 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/refresh.yml"
+      - "ingest/build.py"
+      - "ingest/country_rules.py"
+      - "ingest/country_rules.json"
+      - "ingest/eligibility_docs.py"
       - "ingest/call_files.py"
       - "ingest/erasmus_guide.py"
       - "ingest/partners.py"

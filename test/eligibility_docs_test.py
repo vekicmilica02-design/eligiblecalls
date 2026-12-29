@@ -87,6 +87,23 @@ def test_number_words_and_file_names():
     assert E.fname("A/B C:1") == "A_B_C_1.json"
 
 
+def test_call_page_section():
+    page = """<html><header><h2>Eligibility menu</h2></header><nav><h3>Who can apply</h3><a>Home</a></nav>
+    <h2>About</h2><p>Text about the call.</p>
+    <h2>Who can apply?</h2><p>Applicants must be legal entities established in one of the following countries: Austria, Italy or Slovenia.</p>
+    <h3>Partners</h3><ul><li>Small and medium-sized enterprises</li><li>Research organisations working with them on the pilot action</li></ul>
+    <h2>Budget</h2><p>Grants up to EUR 60 000.</p><footer>eligibility footer</footer></html>"""
+    head, body = E.html_section(page)
+    assert head == "Who can apply?", head
+    assert "following countries" in body and "Small and medium-sized enterprises" in body, body
+    assert "Grants up to" not in body and "Text about the call" not in body and "Home" not in body, body
+
+
+def test_call_page_without_a_section_gives_nothing():
+    assert E.html_section("<h2>About</h2><p>" + "No conditions here. " * 20 + "</p>") == (None, None)
+    assert E.html_section("<h2>Eligibility</h2><p>See the call.</p><h2>Contact</h2>") == (None, None)
+
+
 if __name__ == "__main__":
     n = 0
     for name, fn in list(globals().items()):

@@ -1,7 +1,7 @@
 // Organization Intelligence: the organisation dashboard of Eligible Calls.
 // Uses the page's loaded data through window.EC (index.html) and the API under /api/.
 import { trustOfRecord, FIELDS, FIELD, ORG_TYPES, TARGET_GROUPS, SCOPES, EXPERIENCE, completeness, metaStatus, untrustedFields, trustedProfile, statusOf, legacyReview, legacyReviewFields, checkState, currentChecks, splitNames, otherNameOk, CORE_FIELDS } from "./schema.js";
-import { assessAll, assess, buildDF, band, scoreTier, STATUS_ORDER, DEFAULT_WEIGHTS, HIGH, isHigh, mandatorySummary, setGlossary, glossaryVersion, reconcileAiCountry, listEntry, isEU } from "./rules.js";
+import { assessAll, assess, buildDF, band, scoreTier, STATUS_ORDER, DEFAULT_WEIGHTS, HIGH, isHigh, mandatorySummary, setGlossary, glossaryVersion, reconcileAiCountry, isUnconfirmed, listEntry, isEU } from "./rules.js";
 import { TEXT_FIELDS, textHash, estTokens, nonStandardSerbian, serbianLexFix } from "./lang.js";
 import { rubricFor, rubricStatus, erasmusYear } from "./rubric.js";
 import { ASSIST_FIELDS, assistFields, pickPassages } from "./assist.js";
@@ -47,7 +47,7 @@ const S = {
     prov: { manual: "entered by hand", document: "from document", web: "from website", assistant: "written by the assistant" }, unverified: "auto-filled: please check", verifiedBy: "approved",
     yes: "Yes", no: "No", unknown: "Not stated",
     docsTitle: "Documents and sources", docsLede: "Upload a statute, registration certificate, annual report or project document (also scanned, in Cyrillic or Latin script), or name your website. The text is read in your browser, with OCR for scans, and sent once to the AI model; the file itself is not stored. Values found with clear evidence fill empty profile fields only when the source is about your organisation: the same registration number, the same registered name and seat, or your confirmation. They are marked with their source and count in matching after you confirm them. Values that differ from the profile are shown for you to decide.",
-    upload: "Choose a document or scan", reading: "Reading the document…", sending: (i, n) => `Analysing part ${i} of ${n}…`, jobOpen: "Review the values found", jobDocs: "Documents and sources", jobClose: "Close", namesErr: "Separate names with semicolons. Each name needs two words or more, or an abbreviation of 3 to 8 capital letters (for example NSHC). At most 4 names.", namesHint: "For example the name in English, a translation or an abbreviation, separated by semicolons", jobBusy: "A document is still being read. Wait until it is finished, then upload the next one.", aiWait: (i, n, s) => `Part ${i} of ${n}: the AI service's per-minute limit is reached, trying again in ${s} s…`, scanned: "No text could be read from this file. Type the facts in the profile, or try another copy of the document.",
+    upload: "Choose a document or scan", reading: "Reading the document…", sending: (i, n) => `Analysing part ${i} of ${n}…`, jobOpen: "Review the values found", jobDocs: "Documents and sources", jobClose: "Close", bgOpen: "Open the result", bgView: "Go to the page", namesErr: "Separate names with semicolons. Each name needs two words or more, or an abbreviation of 3 to 8 capital letters (for example NSHC). At most 4 names.", namesHint: "For example the name in English, a translation or an abbreviation, separated by semicolons", jobBusy: "A document is still being read. Wait until it is finished, then upload the next one.", aiWait: (i, n, s) => `Part ${i} of ${n}: the AI service's per-minute limit is reached, trying again in ${s} s…`, scanned: "No text could be read from this file. Type the facts in the profile, or try another copy of the document.",
     tooLong: (n, max) => `The document is long: only the first ${max} parts (${n} characters) are analysed.`,
     aiLeft: (l, n, t) => `AI actions left today: ${l} of ${n} (renewed at ${t})`, partCached: (i, n) => `Part ${i} of ${n} was read before: no AI action used.`,
     docNeeds: (n, l) => `This document has ${n} parts and needs up to ${n} AI actions; you have ${l} left today. Parts read before need none.`,
@@ -103,7 +103,7 @@ const S = {
     ideasDone: (n, k) => `${n} idea(s) generated for ${k} selected call(s).`, ideasZero: "No idea could be generated for the selected calls.",
     ideasMissing: "No idea for:", ideasRetry: "To try these calls again, save the ideas you want to keep first: generating again replaces unsaved suggestions.",
     ideaWhy: { closed: "the call is closed", not_eligible: "organisations from your country cannot apply", unknown_call: "the call is no longer published", too_many: "more than 6 calls were selected", no_fit: "the AI found that the organisation cannot take part in this call", incomplete: "the AI answer was incomplete", ai_bad_answer: "the AI answer could not be read", ai_user_limit: "your AI actions for today are used up", ai_resting: "the AI allowance for today is used up", ai_busy: "the AI service was busy", ai_unavailable: "the AI service did not answer" },
-    ideasNone: "No ideas yet.", ideasSaved: "Saved ideas", ideasSuggested: "Latest suggestions", ideasViewerNote: "You can read the ideas. Editors and owners generate, save and annotate them.",
+    ideasNone: "No ideas yet.", ideasSaved: "Saved ideas", unconfirmed: "Country rule not checked yet", srcRule: "Source of the country rule", srcT: "Official sources and documents", srcCall: "Call page", srcElig: "Eligibility text", srcCrit: "Award criteria", srcForm: "Application form", nextT: "What you can do with this idea:", nextEval: "Evaluate the application", ideasWritten: "Your project proposals", ideasMore: "Choose calls and generate new ideas", ideasSuggested: "Latest suggestions", ideasViewerNote: "You can read the ideas. Editors and owners generate, save and annotate them.",
     ideaSavedChip: "Saved", ideaSave: "Save", ideaUnsave: "Remove from saved", ideaNotes: "Notes", ideaNotesSave: "Save notes", ideaNotesSaved: "Notes saved.", ideaCompare: "Compare", ideaDelete: "Delete",
     ideaF: { concept: "Project concept", problem: "Problem addressed", solution: "Proposed solution", objectives: "Main objectives", targetGroups: "Target groups", activities: "Proposed activities", expectedResults: "Expected results and impact", potentialPartners: "Potential partners", whyItFits: "Why this project makes sense", methodology: "Methodology", workPlan: "Work plan", impactPathway: "Pathway to impact", dissemination: "Dissemination, exploitation and communication", management: "Management, resources and risks" },
     fitExplainT: "Why this estimate", fitStrengths: "What fits", fitWeak: "What is weak or missing", fitImprove: "To raise the fit", fitExplainRun: "Explain this estimate", ideaCall: "Matching funding opportunity", compatRule: "Organisation–call compatibility (rules)", conceptFitL: "Concept fit (AI estimate)", fitTitle: "AI ratings (1–5)",
@@ -162,7 +162,7 @@ const S = {
         not_enough_to_match: () => "At most one detail matches, which is not enough to establish identity.", name_changed_same_registration: (p, s) => `Same registration number, different name (${p} / ${s}): probably a change of name.` } },
     cl: { staleReading: "This reading was made before the current checks, so its values cannot be confirmed. Read the source again on this page; the new reading lists its values to confirm.", title: "Values found in this source", lede: "Nothing from a source enters your profile on its own. Confirm each value you agree with, one at a time; a confirmed value is used for matching and by the AI. Sentences are used by the profile assistant only after you allow each one.",
       loading: "Loading the values…", none: "No values to confirm from this reading.", confirm: "Confirm this value", replace: "Replace my current value with this one", attest: "Let the assistant use this sentence", attested: "The assistant may use this sentence.",
-      done: "Confirmed.", state: { pending: "waiting for your confirmation", decision_required: "decide first whether this source is about your organisation", rejected: "cannot be confirmed", stale: "read the source again" },
+      done: "Confirmed.", allDone: (n, name) => `All values from ${name} are confirmed (${n}).`, showDone: (n) => `Show confirmed documents (${n})`, hideDone: "Hide confirmed documents", state: { pending: "waiting for your confirmation", decision_required: "decide first whether this source is about your organisation", rejected: "cannot be confirmed", stale: "read the source again" },
       reason: { other_organisation: "the sentence is about another organisation", quote_not_found: "the quote was not found in the source", held_part: "from a part about another organisation", malformed: "not a valid value", newer_reading: "a newer reading exists", stale_reading: "read under older rules", document_incomplete: "not every part was read", seal: "the reading cannot be checked", names_changed: "your organisation's names changed", competing_organisation: "the source states another organisation's identity; only sentences that name your organisation count", none: "no decision on this source yet", different: "you marked this source as another organisation", related: "you marked this source as a related organisation", other_run: "your decision was made on another reading of this source", legacy: "your decision was made before the current rules", matched_not_member: "matched automatically; a member has not decided", no_admitted_name: "your organisation's legal name or name is not confirmed yet: confirm it in the profile first", stale: "your organisation's identity details changed after the decision", needs_review: "the decision needs a new review" } },
     st: { quoteLegacy: "It was saved from:", otherQuote: "This value rests on a quote about another organisation, so it cannot be confirmed as it stands. Use Replace and type the value yourself.", unverified: "not confirmed: not used for matching", confirm: "Confirm", replace: "Replace", confirmed: "confirmed by you", verified: "verified", confirmAll: (n) => `Confirm all ${n}`,
       note: (n) => `${n} ${n === 1 ? "value" : "values"} taken from documents, websites or the assistant ${n === 1 ? "is" : "are"} shown in the profile but not used for matching or eligibility until you confirm ${n === 1 ? "it" : "them"}.`, review: "Review in the profile",
@@ -230,7 +230,7 @@ const S = {
       footer: "AI-assisted draft, check before use" },
     app: {
       title: "Full application", follows: "Follows the official structure",
-      basisCriteria: "This call's official application form is not in our data, so the structure follows the call's award criteria. Check the call's own form and move the text into it.",
+      formUnread: "The official form of this call could not be read automatically, so this text does not follow its headings. Copy it into the official form:", noForm: "Our data has no official application form for this call, so this text is not in its format. Before submitting, take the form from the call page:", formMany: (n) => `This call lists ${n} forms. Check which one fits your action:`, basisCriteria: "This call's official application form is not in our data, so the structure follows the call's award criteria. Check the call's own form and move the text into it.",
       basisGeneral: "This call's official application form and award criteria are not in our data, so the text follows a general project structure. Check the call's own form and move the text into it.", premium: "Writing the full application is a premium feature.",
       lede: "Writes the whole application in the order of the official template, part by part, from your profile, this idea and the details below. Tables, months and amounts are made from one plan, so they match everywhere. You review it, fill in what is marked, and submit it yourself on the official portal.",
       start: "Write the full application", open: "Open the application", hide: "Close the application", cont: "Continue writing", again: "Write again with new details",
@@ -241,7 +241,7 @@ const S = {
       fDur: "Duration (months)", fAmount: "Requested EU contribution (EUR)", fAmountMax: (m) => `The call states up to ${m} EUR per project.`, fLump: "Lump sum (EUR)", fLumpPick: "Choose…",
       fLumpTopic: "This topic uses lump sum funding (page limit is higher)", fField: "Field", fRole: "Our role", fCoord: "Coordinator", fPartner: "Partner",
       fTrl: "Technology readiness level (optional)", fTrlStart: "at the start", fTrlEnd: "at the end", improved: "improved after the evaluation",
-      tbcTitle: (n) => `Places to fill in (${n})`, tbcLede: "Facts the platform did not have are marked in the text. Type each fact and press Fill in, or open the place in the text to rewrite the sentence around it. The PDF and Word files highlight the places still open.",
+      tbcTitle: (n) => `Places to fill in (${n})`, tbcShow: "See it in the text", tbcGo: "Fill in the open places", tbcLede: "Facts the platform did not have are marked in the text. Type each fact and press Fill in, or open the place in the text to rewrite the sentence around it. The PDF and Word files highlight the places still open.",
       tbcPartner: "To name a partner everywhere, including the tables, use \"Write again with new details\" and add the partner there.", tbcFill: "Fill in", tbcPh: "Type the missing fact", tbcShow: "Show in the text", tbcDone: "All places are filled in.", tbcEmpty: "Type the fact first.", serverRetry: (s) => `The server did not finish the request. Trying again in ${s} s…`,
       suggNote: "The values below are suggested from the call, the idea and your organisation profile. Check them and change what does not fit before writing.",
       sugg: { call: "from the call", rules: "programme rule", usual: "usual for this type of action; the call states none", callMax: "the call's amount per project", callRange: "the top of the call's range",
@@ -371,7 +371,7 @@ const S = {
     prov: { manual: "uneto ručno", document: "iz dokumenta", web: "sa sajta", assistant: "napisao asistent" }, unverified: "automatski popunjeno: proverite", verifiedBy: "odobreno",
     yes: "Da", no: "Ne", unknown: "Nije navedeno",
     docsTitle: "Dokumenti i izvori", docsLede: "Otpremite statut, rešenje o registraciji, godišnji izveštaj ili projektni dokument (i skeniran, na ćirilici ili latinici), ili navedite svoj sajt. Tekst se čita u vašem pregledaču, sa OCR-om za skenirane dokumente, i jednom šalje AI modelu; sama datoteka se ne čuva. Vrednosti sa jasnim dokazom popunjavaju prazna polja profila samo kada se izvor odnosi na vašu organizaciju: isti matični broj, isti registrovani naziv i sedište, ili vaša potvrda. Označene su izvorom i računaju se u usklađenost kada ih potvrdite. Vrednosti koje se razlikuju od profila prikazuju se da vi odlučite.",
-    upload: "Izaberite dokument ili sken", reading: "Čitanje dokumenta…", sending: (i, n) => `Analiza dela ${i} od ${n}…`, jobOpen: "Pregledajte pronađene podatke", jobDocs: "Dokumenti i izvori", jobClose: "Zatvori", namesErr: "Nazive razdvojite tačkom i zarezom. Svaki naziv treba da ima bar dve reči ili da bude skraćenica od 3 do 8 velikih slova (na primer NSHC). Najviše 4 naziva.", namesHint: "Na primer naziv na engleskom, prevod ili skraćenica, razdvojeni tačkom i zarezom", jobBusy: "Dokument se još čita. Sačekajte da se završi, pa otpremite sledeći.", aiWait: (i, n, s) => `Deo ${i} od ${n}: dostignuto je ograničenje AI servisa po minutu, novi pokušaj za ${s} s…`, scanned: "Iz ove datoteke nije moguće pročitati tekst. Unesite podatke u profil ili pokušajte sa drugom kopijom dokumenta.",
+    upload: "Izaberite dokument ili sken", reading: "Čitanje dokumenta…", sending: (i, n) => `Analiza dela ${i} od ${n}…`, jobOpen: "Pregledajte pronađene podatke", jobDocs: "Dokumenti i izvori", jobClose: "Zatvori", bgOpen: "Otvorite rezultat", bgView: "Idite na stranu", namesErr: "Nazive razdvojite tačkom i zarezom. Svaki naziv treba da ima bar dve reči ili da bude skraćenica od 3 do 8 velikih slova (na primer NSHC). Najviše 4 naziva.", namesHint: "Na primer naziv na engleskom, prevod ili skraćenica, razdvojeni tačkom i zarezom", jobBusy: "Dokument se još čita. Sačekajte da se završi, pa otpremite sledeći.", aiWait: (i, n, s) => `Deo ${i} od ${n}: dostignuto je ograničenje AI servisa po minutu, novi pokušaj za ${s} s…`, scanned: "Iz ove datoteke nije moguće pročitati tekst. Unesite podatke u profil ili pokušajte sa drugom kopijom dokumenta.",
     tooLong: (n, max) => `Dokument je dugačak: analizira se samo prvih ${max} delova (${n} znakova).`,
     aiLeft: (l, n, t) => `Preostale AI akcije danas: ${l} od ${n} (obnavljaju se u ${t})`, partCached: (i, n) => `Deo ${i} od ${n} je već pročitan: AI akcija nije potrošena.`,
     docNeeds: (n, l) => `Dokument ima ${n} delova i treba mu najviše ${n} AI akcija; danas vam je ostalo ${l}. Delovi koji su već pročitani ne troše akcije.`,
@@ -427,7 +427,7 @@ const S = {
     ideasDone: (n, k) => `Napravljeno ideja: ${n} (izabranih poziva: ${k}).`, ideasZero: "Za izabrane pozive nije bilo moguće napraviti nijednu ideju.",
     ideasMissing: "Nema ideje za:", ideasRetry: "Da biste ponovo probali ove pozive, prvo sačuvajte ideje koje želite da zadržite: novo pokretanje zamenjuje nesačuvane predloge.",
     ideaWhy: { closed: "poziv je zatvoren", not_eligible: "organizacije iz vaše države ne mogu da konkurišu", unknown_call: "poziv više nije objavljen", too_many: "izabrano je više od 6 poziva", no_fit: "AI je utvrdio da organizacija ne može da učestvuje u ovom pozivu", incomplete: "odgovor AI modela je bio nepotpun", ai_bad_answer: "odgovor AI modela nije mogao da se pročita", ai_user_limit: "iskoristili ste današnje AI akcije", ai_resting: "današnja AI kvota je potrošena", ai_busy: "AI servis je bio zauzet", ai_unavailable: "AI servis nije odgovorio" },
-    ideasNone: "Još nema ideja.", ideasSaved: "Sačuvane ideje", ideasSuggested: "Najnoviji predlozi", ideasViewerNote: "Možete da čitate ideje. Urednici i vlasnici ih prave, čuvaju i dopisuju beleške.",
+    ideasNone: "Još nema ideja.", ideasSaved: "Sačuvane ideje", unconfirmed: "Pravilo za državu još nije provereno", srcRule: "Izvor pravila o državama", srcT: "Zvanični izvori i dokumenta", srcCall: "Stranica poziva", srcElig: "Tekst o podobnosti", srcCrit: "Kriterijumi ocenjivanja", srcForm: "Obrazac za prijavu", nextT: "Šta možete sa ovom idejom:", nextEval: "Ocenite prijavu", ideasWritten: "Vaši predlozi projekata", ideasMore: "Izaberite pozive i generišite nove ideje", ideasSuggested: "Najnoviji predlozi", ideasViewerNote: "Možete da čitate ideje. Urednici i vlasnici ih prave, čuvaju i dopisuju beleške.",
     ideaSavedChip: "Sačuvano", ideaSave: "Sačuvaj", ideaUnsave: "Ukloni iz sačuvanih", ideaNotes: "Beleške", ideaNotesSave: "Sačuvaj beleške", ideaNotesSaved: "Beleške su sačuvane.", ideaCompare: "Uporedi", ideaDelete: "Obriši",
     ideaF: { concept: "Koncept projekta", problem: "Problem koji se rešava", solution: "Predloženo rešenje", objectives: "Glavni ciljevi", targetGroups: "Ciljne grupe", activities: "Predložene aktivnosti", expectedResults: "Očekivani rezultati i uticaj", potentialPartners: "Mogući partneri", whyItFits: "Zašto ovaj projekat ima smisla", methodology: "Metodologija", workPlan: "Plan rada", impactPathway: "Put do uticaja", dissemination: "Diseminacija, eksploatacija i komunikacija", management: "Upravljanje, resursi i rizici" },
     fitExplainT: "Zašto ova procena", fitStrengths: "Šta se uklapa", fitWeak: "Šta je slabo ili nedostaje", fitImprove: "Kako povećati uklapanje", fitExplainRun: "Objasni ovu procenu", ideaCall: "Odgovarajući poziv", compatRule: "Kompatibilnost organizacije i poziva (pravila)", conceptFitL: "Uklapanje koncepta (AI procena)", fitTitle: "AI ocene (1–5)",
@@ -486,7 +486,7 @@ const S = {
         not_enough_to_match: () => "Poklapa se najviše jedan podatak, što nije dovoljno da se utvrdi identitet.", name_changed_same_registration: (p, s) => `Isti matični broj, drugi naziv (${p} / ${s}): verovatno promena naziva.` } },
     cl: { staleReading: "Ovo čitanje je napravljeno pre važećih provera, pa njegove vrednosti ne mogu da se potvrde. Pročitajte izvor ponovo na ovoj strani; novo čitanje navodi vrednosti za potvrdu.", title: "Vrednosti pronađene u ovom izvoru", lede: "Ništa iz izvora ne ulazi u profil samo od sebe. Potvrdite svaku vrednost sa kojom se slažete, jednu po jednu; potvrđena vrednost se koristi za usklađenost i u AI obradi. Asistent za profil koristi rečenice tek pošto dozvolite svaku od njih.",
       loading: "Učitavanje vrednosti…", none: "Iz ovog čitanja nema vrednosti za potvrdu.", confirm: "Potvrdi ovu vrednost", replace: "Zameni moju trenutnu vrednost ovom", attest: "Dozvoli asistentu da koristi ovu rečenicu", attested: "Asistent može da koristi ovu rečenicu.",
-      done: "Potvrđeno.", state: { pending: "čeka vašu potvrdu", decision_required: "prvo odlučite da li se ovaj izvor odnosi na vašu organizaciju", rejected: "ne može da se potvrdi", stale: "pročitajte izvor ponovo" },
+      done: "Potvrđeno.", allDone: (n, name) => `Sve vrednosti iz izvora ${name} su potvrđene (${n}).`, showDone: (n) => `Prikaži potvrđene dokumente (${n})`, hideDone: "Sakrij potvrđene dokumente", state: { pending: "čeka vašu potvrdu", decision_required: "prvo odlučite da li se ovaj izvor odnosi na vašu organizaciju", rejected: "ne može da se potvrdi", stale: "pročitajte izvor ponovo" },
       reason: { other_organisation: "rečenica se odnosi na drugu organizaciju", quote_not_found: "citat nije pronađen u izvoru", held_part: "iz dela o drugoj organizaciji", malformed: "vrednost nije ispravna", newer_reading: "postoji novije čitanje", stale_reading: "pročitano po starijim pravilima", document_incomplete: "nisu pročitani svi delovi", seal: "čitanje ne može da se proveri", names_changed: "nazivi vaše organizacije su promenjeni", competing_organisation: "izvor navodi identitet druge organizacije; važe samo rečenice koje imenuju vašu organizaciju", none: "o ovom izvoru još nije odlučeno", different: "označili ste ovaj izvor kao drugu organizaciju", related: "označili ste ovaj izvor kao povezanu organizaciju", other_run: "odluka je doneta za drugo čitanje ovog izvora", legacy: "odluka je doneta pre važećih pravila", matched_not_member: "automatski upareno; član nije odlučio", no_admitted_name: "pravni naziv ili naziv vaše organizacije još nije potvrđen: prvo ga potvrdite u profilu", stale: "identifikacioni podaci vaše organizacije su promenjeni posle odluke", needs_review: "odluku treba ponovo pregledati" } },
     st: { quoteLegacy: "Sačuvano je iz:", otherQuote: "Ova vrednost se oslanja na navod o drugoj organizaciji, pa ne može da se potvrdi takva kakva je. Izaberite Zameni i sami upišite vrednost.", unverified: "nije potvrđeno: ne koristi se za usklađenost", confirm: "Potvrdi", replace: "Zameni", confirmed: "potvrdili ste", verified: "provereno", confirmAll: (n) => `Potvrdi sve (${n})`,
       note: (n) => `Vrednosti preuzete iz dokumenata, sa sajtova ili od asistenta (${n}) prikazane su u profilu, ali se ne koriste za usklađenost ni podobnost dok ih ne potvrdite.`, review: "Pregledajte u profilu",
@@ -554,7 +554,7 @@ const S = {
       footer: "nacrt uz pomoć AI, proverite pre upotrebe" },
     app: {
       title: "Cela prijava", follows: "Prati zvaničnu strukturu",
-      basisCriteria: "Zvanični obrazac prijave za ovaj poziv nije u našim podacima, pa struktura prati kriterijume za dodelu iz poziva. Proverite obrazac samog poziva i prenesite tekst u njega.",
+      formUnread: "Zvanični obrazac ovog poziva nije mogao automatski da se pročita, pa ovaj tekst ne prati njegove naslove. Unesite ga u zvanični obrazac:", noForm: "U našim podacima nema zvaničnog obrasca za ovaj poziv, pa ovaj tekst nije u njegovom formatu. Pre predaje preuzmite obrazac sa stranice poziva:", formMany: (n) => `Ovaj poziv navodi ${n} obrasca. Proverite koji odgovara vašoj akciji:`, basisCriteria: "Zvanični obrazac prijave za ovaj poziv nije u našim podacima, pa struktura prati kriterijume za dodelu iz poziva. Proverite obrazac samog poziva i prenesite tekst u njega.",
       basisGeneral: "Zvanični obrazac prijave i kriterijumi za ovaj poziv nisu u našim podacima, pa tekst prati opštu strukturu projekta. Proverite obrazac samog poziva i prenesite tekst u njega.", premium: "Pisanje cele prijave je premium funkcija.",
       lede: "Piše celu prijavu redom kojim ide zvanični obrazac, deo po deo, na osnovu vašeg profila, ove ideje i podataka ispod. Tabele, meseci i iznosi nastaju iz jednog plana, pa se svuda slažu. Vi pregledate tekst, popunite označena mesta i sami podnosite prijavu na zvaničnom portalu.",
       start: "Napiši celu prijavu", open: "Otvori prijavu", hide: "Zatvori prijavu", cont: "Nastavi pisanje", again: "Napiši ponovo sa novim podacima",
@@ -565,7 +565,7 @@ const S = {
       fDur: "Trajanje (meseci)", fAmount: "Traženi doprinos EU (EUR)", fAmountMax: (m) => `Poziv navodi najviše ${m} EUR po projektu.`, fLump: "Paušalni iznos (EUR)", fLumpPick: "Izaberite…",
       fLumpTopic: "Ova tema se finansira paušalnim iznosom (ograničenje broja strana je veće)", fField: "Oblast", fRole: "Naša uloga", fCoord: "Koordinator", fPartner: "Partner",
       fTrl: "Nivo tehnološke spremnosti (TRL, nije obavezno)", fTrlStart: "na početku", fTrlEnd: "na kraju", improved: "dorađeno posle ocene",
-      tbcTitle: (n) => `Mesta za popunjavanje (${n})`, tbcLede: "Podaci koje platforma nije imala označeni su u tekstu. Upišite svaki podatak i pritisnite Popuni, ili otvorite mesto u tekstu da biste preradili rečenicu oko njega. PDF i Word fajlovi ističu mesta koja su još otvorena.",
+      tbcTitle: (n) => `Mesta za popunjavanje (${n})`, tbcShow: "Pogledaj u tekstu", tbcGo: "Popunite otvorena mesta", tbcLede: "Podaci koje platforma nije imala označeni su u tekstu. Upišite svaki podatak i pritisnite Popuni, ili otvorite mesto u tekstu da biste preradili rečenicu oko njega. PDF i Word fajlovi ističu mesta koja su još otvorena.",
       tbcPartner: "Da biste partnera naveli svuda, uključujući tabele, koristite „Napiši ponovo sa novim podacima“ i tamo dodajte partnera.", tbcFill: "Popuni", tbcPh: "Upišite podatak koji nedostaje", tbcShow: "Prikaži u tekstu", tbcDone: "Sva mesta su popunjena.", tbcEmpty: "Prvo upišite podatak.", serverRetry: (s) => `Server nije završio zahtev. Novi pokušaj za ${s} s…`,
       suggNote: "Vrednosti ispod su predložene na osnovu poziva, ideje i profila vaše organizacije. Proverite ih i izmenite ono što ne odgovara pre pisanja.",
       sugg: { call: "iz poziva", rules: "pravilo programa", usual: "uobičajeno za ovu vrstu akcije; poziv ga ne navodi", callMax: "iznos po projektu iz poziva", callRange: "gornja granica raspona iz poziva",
@@ -684,9 +684,18 @@ const groupName = (id) => nm(TARGET_GROUPS.find((g) => g.id === id)) || id;
 const ccName = (cc) => nm((EC.TAX.countries || []).find((c) => c.id === cc)) || cc;
 const fieldName = (id) => nm(FIELD[id]) || id;
 const listOf = (a, f = (x) => x) => (a || []).map(f).join(", ");
+// Missing profile values, each a link to its own field.
+const fieldLinks = (ids, orgId) => (ids || []).map((id) => (FIELD[id] ? `<a href="#org/${orgId}/profile/f/${id}">${esc(fieldName(id))}</a>` : esc(fieldName(id)))).join(", ");
+// Scrolls to an answer field and puts the cursor in it.
+function focusField(box) {
+  if (!box) return;
+  box.scrollIntoView({ block: "center" });
+  const inp = box.matches("input,select,textarea") ? box : box.querySelector("input,select,textarea");
+  if (inp) inp.focus({ preventScroll: true });
+}
 const appSrc = (p) => (p.quote && /^(text|source)$/.test(p.basis) && !/^From the source's/.test(p.quote) ? `${T("appQuote")}: “${p.quote}”` : p.basis === "source" ? T("appSourceList") : "");
-const OFFST = { robots: "the site's robots.txt does not allow automated reading", unavailable: "the document did not open", not_pdf: "the link is not a document", no_section: "no eligibility section was found", no_document: "the Portal names no call document" };
-const OFFST_SR = { robots: "robots.txt sajta ne dozvoljava automatsko čitanje", unavailable: "dokument nije mogao da se otvori", not_pdf: "veza ne vodi do dokumenta", no_section: "deo o podobnosti nije pronađen", no_document: "portal ne navodi dokument poziva" };
+const OFFST = { not_page: "the link is not a web page", robots: "the site's robots.txt does not allow automated reading", unavailable: "the document did not open", not_pdf: "the link is not a document", no_section: "no eligibility section was found", no_document: "the Portal names no call document" };
+const OFFST_SR = { not_page: "veza ne vodi do veb-stranice", robots: "robots.txt sajta ne dozvoljava automatsko čitanje", unavailable: "dokument nije mogao da se otvori", not_pdf: "veza ne vodi do dokumenta", no_section: "deo o podobnosti nije pronađen", no_document: "portal ne navodi dokument poziva" };
 // Serbian number agreement: 1 / 2-4 / 5 and more (and 11-14 take the last form).
 const sr3 = (n, one, few, many) => { n = Math.abs(+n) || 0; return n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? few : many; };
 const srYears = (n) => `${n} ${sr3(n, "godinu", "godine", "godina")}`;
@@ -746,7 +755,7 @@ const CODES = {
     "role.document": () => "The data does not say who may coordinate. Read the call document before you take the lead.",
     "str.sectors": (p) => `Shared areas of activity: ${listOf(p.sectors, sectorName)}.`, "str.words": (p) => `Words shared with the call text: ${p.words.join(", ")}.`, "str.groups": (p) => `The call mentions your target groups: ${listOf(p.groups, groupName)}.`,
     "str.experience": (p) => `Experience as ${p.role === "both" ? "partner and coordinator" : p.role} in ${p.programme === "ERASMUS" ? "Erasmus+" : "EU-funded"} projects.`, "str.capacity": () => "Team size fits the size of the grant.", "str.country": (p) => `${ccName(p.cc)} is fully eligible.`,
-    "off.unverified": (p) => (p.status === "not_researched" ? "Eligible Calls does not read the official documents of this call (it is published outside the EU Funding & Tenders Portal and UKRI). The mandatory conditions are not verified: read them in the call's own documents." : `The official eligibility text could not be read (${OFFST[p.status] || p.status}). The mandatory conditions are not verified: read them in the call document.`),
+    "off.unverified": (p) => (p.status === "page_text" ? "No condition is taken from this call by rule. The eligibility section of its own page was read; the AI check below compares your organisation with it. Confirm the result in the call's documents." : p.status === "not_researched" ? "Eligible Calls does not read the official documents of this call (it is published outside the EU Funding & Tenders Portal and UKRI). The mandatory conditions are not verified: read them in the call's own documents." : `The official eligibility text could not be read (${OFFST[p.status] || p.status}). The mandatory conditions are not verified: read them in the call document.`),
     "off.read": (p) => `The official eligibility text was read (${p.title}). None of the conditions that can be checked automatically excludes your organisation; the AI check below lists them all.`,
     "off.country.pass": (p) => `${ccName(p.cc)} is among the eligible countries listed in the call document.`, "off.country.fail": (p) => `The call document lists the eligible countries and ${ccName(p.cc)} is not among them.`,
     "off.natural.pass": () => "Natural persons are not eligible; your organisation applies as an organisation.", "off.natural.fail": () => "Natural persons are not eligible for this call.", "off.natural.missing": () => "Natural persons are not eligible; the organisation type is missing in the profile.",
@@ -817,7 +826,7 @@ const CODES = {
     "role.document": () => "Podaci ne navode ko može da koordinira. Pročitajte dokument poziva pre nego što preuzmete vođenje.",
     "str.sectors": (p) => `Zajedničke oblasti delovanja: ${listOf(p.sectors, sectorName)}.`, "str.words": (p) => `Reči zajedničke sa tekstom poziva: ${p.words.join(", ")}.`, "str.groups": (p) => `Poziv pominje vaše ciljne grupe: ${listOf(p.groups, groupName)}.`,
     "str.experience": (p) => `Iskustvo kao ${p.role === "both" ? "partner i koordinator" : p.role === "coordinator" ? "koordinator" : "partner"} u ${p.programme === "ERASMUS" ? "Erasmus+" : "EU"} projektima.`, "str.capacity": () => "Veličina tima odgovara veličini granta.", "str.country": (p) => `Država ${ccName(p.cc)} je u potpunosti podobna.`,
-    "off.unverified": (p) => (p.status === "not_researched" ? "Eligible Calls ne čita zvanična dokumenta ovog poziva (objavljen je van portala EU Funding & Tenders i UKRI). Obavezni uslovi nisu provereni: pročitajte ih u dokumentima poziva." : `Zvanični tekst o podobnosti nije mogao da se pročita (${OFFST_SR[p.status] || p.status}). Obavezni uslovi nisu provereni: pročitajte ih u dokumentu poziva.`),
+    "off.unverified": (p) => (p.status === "page_text" ? "Nijedan uslov ovog poziva nije preuzet po pravilima. Pročitan je deo o podobnosti sa stranice poziva; AI provera ispod poredi vašu organizaciju sa njim. Potvrdite rezultat u dokumentima poziva." : p.status === "not_researched" ? "Eligible Calls ne čita zvanična dokumenta ovog poziva (objavljen je van portala EU Funding & Tenders i UKRI). Obavezni uslovi nisu provereni: pročitajte ih u dokumentima poziva." : `Zvanični tekst o podobnosti nije mogao da se pročita (${OFFST_SR[p.status] || p.status}). Obavezni uslovi nisu provereni: pročitajte ih u dokumentu poziva.`),
     "off.read": (p) => `Zvanični tekst o podobnosti je pročitan (${p.title}). Nijedan uslov koji može automatski da se proveri ne isključuje vašu organizaciju; AI provera ispod navodi sve uslove.`,
     "off.country.pass": (p) => `Država ${ccName(p.cc)} je među podobnim državama navedenim u dokumentu poziva.`, "off.country.fail": (p) => `Dokument poziva navodi podobne države, a ${ccName(p.cc)} nije među njima.`,
     "off.natural.pass": () => "Fizička lica nisu podobna; vaša organizacija konkuriše kao organizacija.", "off.natural.fail": () => "Fizička lica nisu podobna za ovaj poziv.", "off.natural.missing": () => "Fizička lica nisu podobna; u profilu nedostaje vrsta organizacije.",
@@ -861,6 +870,7 @@ const OP_ANIM = new Set(["uploading", "reading", "ocr", "analysing", "researchin
 const OP_TIMED = new Set(["generating", "analysing", "checking", "translating", "researching"]);
 function opState(el, state, detail = "", pct = null) {
   if (!el) return;
+  if (el.bg) return bgSay(el, state, detail, pct);
   if (el._opTimer) { clearInterval(el._opTimer); el._opTimer = null; }
   if (state === "idle") { el.className = "op"; el.removeAttribute("aria-busy"); el.innerHTML = ""; return; }
   const busy = OP_BUSY.has(state), p = pct === null || pct === undefined || isNaN(pct) ? null : Math.max(0, Math.min(100, Math.round(pct)));
@@ -877,6 +887,69 @@ function opState(el, state, detail = "", pct = null) {
   } else { el._opStart = null; el._opState = null; }
   el.innerHTML = `${busy && !OP_ANIM.has(state) ? "" : `<span class="op-ic${busy ? " ec-loader" : ""}" aria-hidden="true"></span>`}<span class="op-t"><b>${esc(T("op." + state))}</b>${detail ? ` <span>${esc(detail)}</span>` : ""}</span>${p !== null ? `<span class="op-bar" role="progressbar" aria-valuenow="${p}" aria-valuemin="0" aria-valuemax="100"><i style="width:${p}%"></i></span><span class="fine num">${p}%</span>` : ""}${busy && OP_TIMED.has(state) ? `<span class="op-time fine num" aria-hidden="true">0:00</span>` : ""}`;
 }
+/* ---------- generation and evaluation that keep running across pages ---------- */
+// A running piece of AI work is a task, not a status line: it keeps its state here, writes it into whatever status line
+// of its page is on screen, and shows it in a small box on every other page. The requests are sent by this tab, so
+// closing or reloading it stops them and the browser asks first.
+const BG = new Map();
+const bgBusy = (key) => { const t = BG.get(key); return !!(t && !t.done); };
+const bgGuard = (ev) => { ev.preventDefault(); ev.returnValue = ""; };
+const ideaEl = (id, sel) => document.querySelector(`article.idea[data-idea="${CSS.escape(id)}"]${sel ? " " + sel : ""}`);
+function bgStart(key, t) {
+  const task = { bg: true, key, done: false, state: "generating", text: "", pct: null, ...t };
+  BG.set(key, task); window.addEventListener("beforeunload", bgGuard);
+  return task;
+}
+// What the page of a task shows while it runs: its status, and the buttons that would start it a second time held back.
+function bgPaint(t) {
+  const el = t.find();
+  if (!el) return false;
+  opState(el, t.state, t.text, t.pct);
+  if (!t.done && t.hold) t.hold().forEach((b) => { if (b) b.disabled = true; });
+  return true;
+}
+function bgSay(t, state, detail, pct) {
+  if (state === "idle") return;
+  Object.assign(t, { state, text: detail, pct });
+  if (BG.get(t.key) === t) { bgPaint(t); bgDraw(); }
+}
+// Ends a task; ok false or a failed status keeps it listed until it has been seen or closed.
+function bgEnd(t) {
+  if (BG.get(t.key) !== t) return;
+  t.done = true;
+  if (![...BG.values()].some((x) => !x.done)) window.removeEventListener("beforeunload", bgGuard);
+  if (t.find()) BG.delete(t.key);
+  bgDraw();
+}
+function bgDraw() {
+  let box = document.getElementById("ecTasks");
+  if (!box) { box = document.createElement("div"); box.id = "ecTasks"; box.className = "ec-tasks"; box.setAttribute("role", "status"); box.setAttribute("aria-live", "polite"); document.body.appendChild(box); }
+  const away = [...BG.values()].filter((t) => !t.find());
+  box.innerHTML = away.map((t) => `<div class="ec-job" data-bg="${esc(t.key)}"><div class="ec-job-h"><b>${esc(t.name)}</b><span class="fine">${esc(t.orgName || "")}</span>${t.done ? `<button type="button" class="linkbtn ec-job-x" aria-label="${esc(T("jobClose"))}">×</button>` : ""}</div>
+    <div class="op"></div><a href="${esc(t.href)}">${esc(T(t.done && t.state !== "failed" ? "bgOpen" : "bgView"))} →</a></div>`).join("");
+  away.forEach((t, i) => {
+    const c = box.children[i];
+    opState(c.querySelector(".op"), t.state, t.text, t.pct);
+    const x = c.querySelector(".ec-job-x"); if (x) x.addEventListener("click", () => { BG.delete(t.key); bgDraw(); });
+    c.querySelector("a").addEventListener("click", () => { ST.toIdea = t.ideaId || null; });
+  });
+  const doc = document.getElementById("ecJob");
+  box.style.bottom = doc && !doc.hidden ? `${doc.offsetHeight + 24}px` : "";
+}
+// After a page is drawn: its running tasks take over their status lines again; a finished one seen here is done with.
+function bgSync() {
+  for (const t of [...BG.values()]) if (bgPaint(t) && t.done) BG.delete(t.key);
+  bgDraw();
+}
+window.addEventListener("hashchange", () => setTimeout(bgDraw, 0));
+const ownOrgName = () => (ST.org && ((ST.org.profile && ST.org.profile.name) || ST.org.name)) || "";
+function ideaTask(kind, x, msgSel) {
+  const orgId = ST.org.id, title = (ideaIn(x, L()) || x.idea || {}).title || "";
+  return bgStart(kind + ":" + x.id, { orgId, ideaId: x.id, orgName: ownOrgName(), name: title, href: `#org/${orgId}/ideas`, find: () => ideaEl(x.id, msgSel),
+    hold: () => [...(ideaEl(x.id) ? ideaEl(x.id).querySelectorAll('[data-act="appstart"],[data-act="appagain"],[data-act="appcont"],[data-act="evaluate"],[data-act="evimprove"],[data-act="del"],[data-uact],[data-qcfix],[data-tbcsave],[data-appform] [type="submit"]') : [])] });
+}
+// The page of an idea is drawn again when work on it ended while its card was replaced (the member came back meanwhile).
+function bgRefresh(card, orgId) { if (card && !card.isConnected && new RegExp(`^#org/${orgId}/ideas$`).test(location.hash)) refresh(); }
 // Placeholder cards with a soft shimmer where generated ideas will appear, one per selected call.
 const ideaSkeletons = (n) => `<div class="skel-list" aria-hidden="true">${Array.from({ length: Math.max(1, Math.min(n, 3)) }, () =>
   `<div class="skel-card"><i class="sk w40"></i><i class="sk w90"></i><i class="sk w75"></i><i class="sk w60"></i></div>`).join("")}</div>`;
@@ -1014,6 +1087,7 @@ async function render(h) {
     if (now[0] !== "org" || now[1] !== id || (now[2] || "overview") !== sec || !ST.org || ST.org.id !== id) return;
     shell(id, sec === "match" ? "matching" : sec === "report" ? "reports" : sec, body);
     afterRender[sec] && afterRender[sec](arg);
+    bgSync();
   } catch (e) {
     if (e.status === 401) { ST.me = undefined; return renderLogin(null, (await loadMe(true)).signin); }
     app().innerHTML = `<div class="wrap page"><h1>${esc(T("title"))}</h1><p class="note err">${esc(errText(e))}</p><p><a href="#org">${esc(T("nav.overview"))}</a></p></div>`;
@@ -1227,7 +1301,7 @@ function renderSignin(token) {
 // Sign out, and account deletion in two steps (the first click asks for confirmation).
 function bindAccount() {
   const out = document.getElementById("oiOut");
-  if (out && !out.dataset.bound) out.dataset.bound = "1", out.addEventListener("click", async () => { await api("POST", "/auth/logout").catch(() => {}); await ldocClear(); ST.me = undefined; ST.org = null; go("org"); });
+  if (out && !out.dataset.bound) out.dataset.bound = "1", out.addEventListener("click", async () => { await api("POST", "/auth/logout").catch(() => {}); await ldocClear(); BG.clear(); bgDraw(); window.removeEventListener("beforeunload", bgGuard); ST.me = undefined; ST.org = null; go("org"); });
   const del = document.getElementById("oiDelMe"), msg = document.getElementById("oiAccMsg");
   if (!del || !msg || del.dataset.bound) return;
   del.dataset.bound = "1";
@@ -1235,7 +1309,7 @@ function bindAccount() {
     msg.innerHTML = `<p class="note warn">${esc(T("deleteAccountNote"))}</p><div class="oi-row"><button type="button" class="btn" id="oiDelYes">${esc(T("deleteAccountConfirm"))}</button><button type="button" class="btn ghost" id="oiDelNo">${esc(T("cancel"))}</button></div>`;
     document.getElementById("oiDelNo").addEventListener("click", () => { msg.innerHTML = ""; });
     document.getElementById("oiDelYes").addEventListener("click", async () => {
-      try { await api("DELETE", "/me"); await ldocClear(); ST.me = undefined; ST.org = null; go("org"); }
+      try { await api("DELETE", "/me"); await ldocClear(); BG.clear(); bgDraw(); window.removeEventListener("beforeunload", bgGuard); ST.me = undefined; ST.org = null; go("org"); }
       catch (e) { msg.innerHTML = `<p class="note err">${esc(errText(e))}</p>`; }
     });
   });
@@ -1252,7 +1326,7 @@ function renderCreate() {
   app().innerHTML = `<div class="wrap"><form class="auth ob-create" id="obStart" novalidate><span class="eyebrow">${esc(T("title"))}</span><h1>${esc(OT("startTitle"))}</h1><p>${esc(OT("startLede"))}</p>
     <div class="fld"><label for="obSite">${esc(OT("startSite"))}</label><input type="url" id="obSite" placeholder="https://" autocomplete="url"></div>
     ${suggest ? `<p class="fine">${esc(OT("websiteHint", suggest))} <button type="button" class="linkbtn" data-usesite="${esc(suggest)}">${esc(OT("useIt"))}</button></p>` : ""}
-    <div class="fld"><span class="lbl">${esc(OT("startFiles"))}</span><div class="drop"><label class="btn ghost" for="obFiles">${esc(OT("upload"))}</label><input type="file" id="obFiles" accept="${ACCEPT}" multiple hidden><p class="fine">${esc(OT("startFilesNote"))}</p><ul class="st-list" id="obFileList"></ul></div></div>
+    <div class="fld"><span class="lbl">${esc(OT("startFiles"))}</span><div class="drop"><label class="btn cta alt" for="obFiles">${esc(OT("upload"))}</label><input type="file" id="obFiles" accept="${ACCEPT}" multiple hidden><p class="fine">${esc(OT("startFilesNote"))}</p><ul class="st-list" id="obFileList"></ul></div></div>
     <div><button class="btn" type="submit" id="obGo">${esc(OT("startGo"))}</button></div><div class="op" id="oiMsg" role="status" aria-live="polite"></div>
     <p class="fine"><button type="button" class="linkbtn" id="obManual">${esc(OT("startManual"))}</button></p>
     ${me ? `<p class="fine">${esc(T("signedInAs", me.user.email))} · <button type="button" class="linkbtn" id="oiOut">${esc(T("signOut"))}</button>${me.orgs.length ? "" : ` · <button type="button" class="linkbtn" id="oiDelMe">${esc(T("deleteAccount"))}</button>`}</p><div id="oiAccMsg" role="status"></div>` : ""}</form></div>`;
@@ -1379,7 +1453,7 @@ function renderCreateManual() {
 }
 
 /* ---------- overview ---------- */
-const statusBadge = (s) => `<span class="st ${s}">${esc(T("statusL." + s))}</span>`;
+const statusBadge = (s, checks) => (isUnconfirmed(s, checks) ? `<span class="st potential" data-unconfirmed>${esc(T("unconfirmed"))}</span>` : `<span class="st ${s}">${esc(T("statusL." + s))}</span>`);
 const meter = (pct, cls = "") => `<div class="meter ${cls}"><i style="width:${Math.max(0, Math.min(100, pct))}%"></i></div>`;
 // Compatibility scores everywhere use the same three colours (scoreTier); status badges use the mandatory checks.
 // A call that is not eligible keeps its score for reference, in neutral grey: thematic similarity never overrides
@@ -1420,7 +1494,7 @@ async function secOverview(arg) {
     </div>
     <div class="oi-card"><h2>${esc(T("upcoming"))}</h2>${soon.length ? `<div class="tw"><table class="oi-t upc"><tbody>${soon.map(({ r, dl }) => `<tr><td class="num">${esc(EC.fmtDate(dl))}</td><td><a href="#org/${id}/match/${encodeURIComponent(r.call.key)}">${trs(r.call.title)}</a><div class="fine">${esc((EC.P[r.call.programme] || {}).short || r.call.programmeName || "")}</div></td><td class="num">${scoreNum(r.score, r.status)}</td><td>${statusBadge(r.status)}</td></tr>`).join("")}</tbody></table></div>` : `<p class="fine">${esc(T("none"))}</p>`}</div>
     <div class="oi-cols mt">
-      <div class="oi-card"><h2>${esc(T("missingTitle"))}</h2>${c.missing.length ? `<p>${esc(listOf(c.missing.slice(0, 12), fieldName))}</p><p><a href="#org/${id}/profile/missing">${esc(T("fillProfile"))} →</a></p>` : `<p class="fine">${esc(T("missingNone"))}</p>`}
+      <div class="oi-card"><h2>${esc(T("missingTitle"))}</h2>${c.missing.length ? `<p>${fieldLinks(c.missing.slice(0, 12), id)}</p><p><a href="#org/${id}/profile/missing">${esc(T("fillProfile"))} →</a></p>` : `<p class="fine">${esc(T("missingNone"))}</p>`}
         <h2 class="mt">${esc(T("strengthsTitle"))}</h2>${strengths.length ? `<ul>${strengths.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : `<p class="fine">${esc(T("none"))}</p>`}</div>
     </div>
     <p><a class="btn quiet" href="#org/${id}/matching/all">${esc(T("openMatching"))} →</a></p>
@@ -1709,7 +1783,7 @@ async function asSourcesDraw() {
     <p class="fine" data-ascheckfail role="status">${esc(T("as.srcCheckNote"))} <button type="button" class="linkbtn" data-asretry>${esc(T("as.recheck"))}</button></p>` : ""}
     ${docs.length ? docs.map((d) => `<label class="as-doc"><input type="checkbox" data-asdoc="${esc(d.key)}"${sel[d.key] !== false ? " checked" : ""}> ${esc(d.name)} <span class="fine">(${esc(T("as.chars", d.chars.toLocaleString(L() === "sr" ? "sr-Latn" : "en-GB")))})</span> ${docHTML(d)} <button type="button" class="linkbtn" data-asdocdel="${esc(d.key)}">${esc(T("as.forget"))}</button></label><div class="as-sent" data-assentbox="${esc(d.key)}" hidden></div>`).join("") : `<p class="fine">${esc(T("as.noDocs"))}</p>`}
     <label class="as-doc"><input type="checkbox" id="asWeb"${site ? (sel.web !== false ? " checked" : "") : " disabled"}> ${esc(T("as.website"))}: ${site ? esc(site) + " " + stHTML(webKey, `data-kind="web" data-url="${esc(site)}"`) : `<span class="fine">${esc(T("as.noSite"))}</span>`}</label>
-    <div class="oi-row"><label class="btn ghost" for="asFile">${esc(T("as.addDoc"))}</label><input type="file" id="asFile" accept="${ACCEPT}" hidden><span class="fine">${esc(T("as.docNote"))}</span></div><div class="op" id="asFileMsg" role="status"></div>`;
+    <div class="oi-row"><label class="btn cta alt" for="asFile">${esc(T("as.addDoc"))}</label><input type="file" id="asFile" accept="${ACCEPT}" hidden><span class="fine">${esc(T("as.docNote"))}</span></div><div class="op" id="asFileMsg" role="status"></div>`;
   // PCFA-10 (AUD09-N01, N03): an answer to an action on this card acts only while its organisation is still the one open
   const here = () => !!ST.org && ST.org.id === org.id && routeOrg() === org.id;
   box.querySelectorAll("[data-asdoc]").forEach((c) => c.addEventListener("change", () => (sel[c.dataset.asdoc] = c.checked)));
@@ -1917,7 +1991,13 @@ afterRender.profile = (arg) => {
     const miss = completeness(ST.org.profile).missing;
     miss.forEach((k) => { const box = form.querySelector(`[data-f="${k}"]`); if (box) box.classList.add("need"); });
     const first = miss.length && form.querySelector(`[data-f="${miss[0]}"]`);
-    if (first) { first.scrollIntoView({ block: "center" }); const inp = first.querySelector("input,select,textarea"); if (inp) inp.focus({ preventScroll: true }); }
+    focusField(first);
+  }
+  if (arg && arg.startsWith("f/")) {
+    const box = form.querySelector(`[data-f="${CSS.escape(arg.slice(2))}"]`);
+    if (box) { box.classList.add("need"); focusField(box); }
+    // used once: a page drawn again keeps the member where they are
+    try { history.replaceState(null, "", location.pathname + location.search + `#org/${ST.org.id}/profile`); } catch { /* the address keeps the field */ }
   }
   bindTr();
   bindAssist();
@@ -2188,6 +2268,32 @@ function fillHTML(run) {
   const heldBox = held.length ? `<h3>${esc(T("idn.held"))}</h3><p class="fine">${esc(T("idn.heldLede"))}</p><ul class="st-list" id="held-${run.id}">${held.map((h) => `<li>${esc(T("idn.part", h.part))}: ${esc(T("idn.partState." + h.state) || h.state)}${canEdit() ? ` <button type="button" class="btn ghost" data-approve-part="${h.part}" data-run="${run.id}">${esc(T("idn.approvePart", h.part))}</button>` : ""}</li>`).join("")}</ul>` : "";
   return `<div class="oi-card fill" id="fill-${run.id}">${idBox}${heldBox}<h3>${esc(T("cl.title"))}</h3><p class="fine">${esc(T("cl.lede"))}</p><div data-claims="${run.id}"><p class="fine">${esc(T("cl.loading"))}</p></div><div role="status" class="fill-msg"></div></div>`;
 }
+// A document with nothing left to decide: its values were confirmed, so its card and its row leave the page.
+const waiting = (c) => c.state === "pending" && !c.confirmed;
+const settledRuns = (claims) => new Set([...new Set(claims.map((c) => c.originId))].filter((id) => { const mine = claims.filter((c) => c.originId === id); return mine.some((c) => c.confirmed) && !mine.some(waiting); }));
+// Whether the organisation's decision on a document keeps any of its parts back (fillHTML lists them for approval).
+function heldLeft(run) {
+  const dec = (ST.org.profile._sources || {})[runKeyOf(run)], conf = dec && dec.conflict && dec.conflict.run === run.id ? dec.conflict : null;
+  const approved = new Set(((conf && conf.approved) || []).map((a) => +a.part));
+  return !!conf && Object.entries(conf.parts || {}).some(([n, st]) => st !== "agrees" && !approved.has(+n));
+}
+function closeSettled(box, run, mine) {
+  const card = box.querySelector(`#fill-${run.id}`);
+  if (!card || card.querySelector("[data-approve-part]")) return;
+  ST.openRun = null;
+  box.innerHTML = `<p class="note ok" role="status">${esc(T("cl.allDone", mine.filter((c) => c.confirmed).length, run.sourceName))}</p>`;
+  const row = document.querySelector(`tr[data-run="${run.id}"]`);
+  if (row) { row.classList.add("settled"); row.hidden = true; settledView(); }
+}
+// The list of read documents shows the ones still waiting; confirmed ones are behind one link, so they can be removed.
+function settledView() {
+  const card = document.getElementById("oiRuns"), btn = document.getElementById("oiSettled");
+  if (!card || !btn) return;
+  const done = card.querySelectorAll("tr.settled").length, all = card.querySelectorAll("tr[data-run]").length, show = !!ST.showSettled;
+  card.querySelectorAll("tr.settled").forEach((r) => { r.hidden = !show; });
+  btn.hidden = !done; btn.textContent = T(show ? "cl.hideDone" : "cl.showDone", done);
+  card.classList.toggle("bare", !show && done === all && all > 0);
+}
 async function loadClaims(box, run) {
   const list = box.querySelector(`[data-claims="${run.id}"]`); if (!list) return;
   let v; try { v = await api("GET", `/orgs/${ST.org.id}/claims`); } catch (e) { list.innerHTML = `<p class="note err">${esc(errText(e))}</p>`; return; }
@@ -2206,7 +2312,11 @@ async function loadClaims(box, run) {
     const li = b.closest("li"), m = li.querySelector("[data-cmsg]"), c = byField.get(b.dataset.cconfirm);
     b.disabled = true;
     const send = (replace) => api("POST", `/orgs/${ST.org.id}/claims/confirm`, { origin: "run", originId: run.id, field: c.field, valueHash: c.hash, baseVersion: ST.org.version, ...(replace ? { replace: true } : {}) });
-    try { await send(b.dataset.replace === "1"); await loadOrg(ST.org.id, true); ST.resultsKey = null; m.textContent = " " + T("cl.done"); b.remove(); }
+    try {
+      await send(b.dataset.replace === "1"); await loadOrg(ST.org.id, true); ST.resultsKey = null; m.textContent = " " + T("cl.done"); b.remove();
+      c.confirmed = true;
+      if (!mine.some(waiting)) closeSettled(box, run, mine);
+    }
     catch (e) {
       b.disabled = false;
       if (e.message === "replace_required") { b.dataset.replace = "1"; b.textContent = T("cl.replace"); m.textContent = ""; }
@@ -2227,14 +2337,18 @@ async function secDocuments() {
   try { runs = (await api("GET", `/orgs/${org.id}/extractions`)).extractions; } catch { /* shown empty */ }
   if (!stillOpen(org.id)) return "";
   ST.runs = runs;
+  let done = new Set(); if (runs.length) try { done = settledRuns((await api("GET", `/orgs/${org.id}/claims`)).claims || []); } catch { /* every document stays listed */ }
+  for (const r of runs) if (heldLeft(r)) done.delete(r.id);   // a part still waits for its own approval
+  if (!stillOpen(org.id)) return "";
   // A document read in the background for this organisation opens its values when the page is visited.
   if (JOB.cur && JOB.cur.done && JOB.cur.orgId === org.id && !JOB.cur.seen) { ST.openRun = JOB.cur.runId; JOB.cur.seen = true; }
+  if (done.has(ST.openRun) && !ST.showSettled) ST.openRun = null;
   const open = ST.openRun && runs.find((r) => r.id === ST.openRun);
   return `<h1>${esc(T("docsTitle"))}</h1><p class="lede">${esc(T("docsLede"))}</p>${dis ? `<p class="note">${esc(T("viewerNote"))}</p>` : ""}
-    ${dis ? "" : `<div class="drop"><label class="btn" for="oiFile">${esc(T("upload"))}</label><input type="file" id="oiFile" accept="${ACCEPT}" hidden><p class="fine">${esc(T("uploadFormats"))}</p><div class="op" id="oiProg" role="status" aria-live="polite"></div><div class="op" id="oiTrMsg" role="status" aria-live="polite"></div></div>
+    ${dis ? "" : `<div class="drop"><label class="btn cta" for="oiFile">${esc(T("upload"))}</label><input type="file" id="oiFile" accept="${ACCEPT}" hidden><p class="fine">${esc(T("uploadFormats"))}</p><div class="op" id="oiProg" role="status" aria-live="polite"></div><div class="op" id="oiTrMsg" role="status" aria-live="polite"></div></div>
     <form class="oi-card" id="oiWeb"><h2>${esc(T("webTitle"))}</h2><p class="fine">${esc(T("webLede"))}</p><div class="fld"><label for="oiUrl">${esc(T("url"))}</label><input type="url" id="oiUrl" placeholder="https://" value="${esc(org.profile.website || "")}"></div><div><button class="btn" type="submit">${esc(T("readSite"))}</button></div><div class="op" id="oiWebMsg" role="status"></div></form>`}
     <div id="oiReview">${open ? fillHTML(open) : ""}</div>
-    <div class="oi-card"><h2>${esc(T("runs"))}</h2>${runs.length ? `<div class="tw"><table class="oi-t"><tbody>${runs.map((r) => `<tr><td>${esc(fmtTime(r.at))}</td><td>${esc(r.sourceName)}${r.sourceUrl ? ` <a class="fine" href="${esc(r.sourceUrl)}" target="_blank" rel="noopener">↗</a>` : ""}<div class="fine">${r.result ? esc(T("runSummary", r.result.filled.length, r.result.conflicts.length)) : Object.keys(r.fields).length + " · " + esc(T("status." + r.status))}</div></td><td><button type="button" class="btn ghost" data-open="${r.id}">${esc(T("open"))}</button>${dis ? "" : ` <button type="button" class="linkbtn" data-del="${r.id}">${esc(T("del"))}</button>`}</td></tr>`).join("")}</tbody></table></div>` : `<p class="fine">${esc(T("none"))}</p>`}</div>`;
+    <div class="oi-card" id="oiRuns"><button type="button" class="linkbtn" id="oiSettled" hidden></button><h2>${esc(T("runs"))}</h2>${runs.length ? `<div class="tw"><table class="oi-t"><tbody>${runs.map((r) => `<tr data-run="${esc(r.id)}"${done.has(r.id) ? ' class="settled" hidden' : ""}><td>${esc(fmtTime(r.at))}</td><td>${esc(r.sourceName)}${r.sourceUrl ? ` <a class="fine" href="${esc(r.sourceUrl)}" target="_blank" rel="noopener">↗</a>` : ""}<div class="fine">${r.result ? esc(T("runSummary", r.result.filled.length, r.result.conflicts.length)) : Object.keys(r.fields).length + " · " + esc(T("status." + r.status))}</div></td><td><button type="button" class="btn ghost" data-open="${r.id}">${esc(T("open"))}</button>${dis ? "" : ` <button type="button" class="linkbtn" data-del="${r.id}">${esc(T("del"))}</button>`}</td></tr>`).join("")}</tbody></table></div>` : `<p class="fine">${esc(T("none"))}</p>`}</div>`;
 }
 /* ---------- document upload that keeps running across pages ---------- */
 // One document at a time is read (OCR runs in this browser tab), analysed and applied to the organisation's profile
@@ -2350,6 +2464,8 @@ afterRender.documents = () => {
     }));
   };
   bindFill(document.getElementById("oiReview"));
+  const sb = document.getElementById("oiSettled");
+  if (sb) { sb.addEventListener("click", () => { ST.showSettled = !ST.showSettled; settledView(); }); settledView(); }
   document.querySelectorAll("[data-open]").forEach((b) => b.addEventListener("click", () => show(ST.runs.find((x) => x.id === b.dataset.open))));
   document.querySelectorAll("[data-del]").forEach((b) => b.addEventListener("click", async () => { await api("DELETE", `/orgs/${org.id}/extractions/${b.dataset.del}`).catch(() => {}); if (ST.openRun === b.dataset.del) ST.openRun = null; refresh(); }));
   const file = document.getElementById("oiFile");
@@ -2433,7 +2549,7 @@ function researchHTML(org, webRuns) {
 function documentsStepHTML(d) {
   const org = ST.org, seen = new Set(), runs = d.runs.filter((r) => { const k = (r.fields && r.fields._key) || r.id; if (seen.has(k)) return false; seen.add(k); return true; });
   return `<div class="oi-card"><h2>${esc(OT("docsTitle"))}</h2><p>${esc(OT("docsLede"))}</p>
-    <div class="drop"><label class="btn" for="oiFile">${esc(OT("upload"))}</label><input type="file" id="oiFile" accept="${ACCEPT}" hidden><p class="fine">${esc(OT("uploadNote"))}</p><div class="op" id="oiProg" role="status" aria-live="polite"></div></div></div>
+    <div class="drop"><label class="btn cta" for="oiFile">${esc(OT("upload"))}</label><input type="file" id="oiFile" accept="${ACCEPT}" hidden><p class="fine">${esc(OT("uploadNote"))}</p><div class="op" id="oiProg" role="status" aria-live="polite"></div></div></div>
     <div class="oi-card"><h2>${esc(OT("sourcesRead"))}</h2>${runs.length ? `<ul class="st-list">${runs.map((r) => `<li>${esc(OT("src." + (r.kind === "web" ? "web" : "document")))}: <b>${esc(r.sourceName)}</b> <span class="fine">${esc(fmtTime(r.at))}</span></li>`).join("")}</ul>` : `<p class="fine">${esc(OT("noSources"))}</p>`}</div>
     <p class="oi-row"><a class="btn quiet" href="#org/${org.id}/setup/research">← ${esc(OT("back"))}</a> <a class="btn" href="#org/${org.id}/setup/review">${esc(OT("next"))} →</a></p>`;
 }
@@ -2763,6 +2879,7 @@ afterRender.setup = (arg) => {
   }));
   // the guided interview: answers are the member's own values (one profile save with the answered fields only)
   const form = document.getElementById("obInterview");
+  if (form && !ST.quiet) focusField(form.querySelector("[data-q]"));
   if (form) form.addEventListener("submit", async (ev) => {
     ev.preventDefault();
     const msg = document.getElementById("obIMsg"), out = {};
@@ -2790,7 +2907,7 @@ function matchCard(r) {
   return `<article class="oi-card match-card">
     <div class="sc${r.status === "ineligible" ? " sc-off" : ""}"><span class="sc-k">${esc(T("compatK"))}</span>${scoreNum(r.score, r.status)}${scoreMeter(r.score, r.status)}<span class="fine">${esc(bandText(r.band, r.status))}</span></div>
     <div class="mc-main">
-      <div class="mc-meta">${statusBadge(r.status)}<span class="mc-req">${esc(T("mreq", n.pass, n.verify, n.fail))}</span>${roleLine(r.role)}</div>
+      <div class="mc-meta">${statusBadge(r.status, r.checks)}<span class="mc-req">${esc(T("mreq", n.pass, n.verify, n.fail))}</span>${roleLine(r.role)}</div>
       <h3><a href="${href}">${trs(c.title)}</a></h3>
       <div class="mc-sub"><span>${esc((EC.P[c.programme] || {}).short || c.programmeName || c.programme)}</span>${dl ? `<span>${esc(T("deadline"))}: <b>${esc(EC.fmtDate(dl))}</b> · <span data-dl="${esc(dl)}">${esc(EC.leftText(dl))}</span></span>` : ""}${fund ? `<span>${esc(fund)}</span>` : ""}</div>
       <div class="cols">${r.strengths.length ? `<div><h4>${esc(T("strengths"))}</h4><ul>${r.strengths.slice(0, 2).map((s) => `<li>${esc(codeText(s))}</li>`).join("")}</ul></div>` : ""}
@@ -2860,7 +2977,7 @@ function reportSections(a, id) {
   const srcLabel = (s) => (s ? T("srcL." + s) : "");
   const n = mandatorySummary(a.checks);
   return `<section class="oi-card"><h2>${esc(T("repA"))}</h2>
-      <div class="rep-dims"><div class="rep-dim"><h3>${esc(T("mandT"))}</h3><div class="oi-row">${statusBadge(a.status)}</div><p class="fine">${esc(T("mreq", n.pass, n.verify, n.fail))}</p><p>${esc(T("explain." + a.status))}</p>${roleBlock(a.role)}</div>
+      <div class="rep-dims"><div class="rep-dim"><h3>${esc(T("mandT"))}</h3><div class="oi-row">${statusBadge(a.status, a.checks)}</div><p class="fine">${esc(T("mreq", n.pass, n.verify, n.fail))}</p><p>${esc(T("explain." + a.status))}</p>${roleBlock(a.role)}</div>
         <div class="rep-dim"><h3>${esc(T("stratT"))}</h3><div class="oi-row"><span class="score">${scoreNum(a.score, a.status)} ${esc(bandText(a.band, a.status))}</span></div>${scoreMeter(a.score, a.status)}<p class="fine">${esc(T("stratWhat"))}</p>${a.status === "ineligible" ? `<p class="note warn">${esc(T("offNote"))}</p>` : ""}${a.capApplied ? `<p class="fine">${esc(T("capNote"))}</p>` : ""}${a.geoCap ? `<p class="fine">${esc(T("geoCapNote", regionName(a.geoRegion, L())))}</p>` : ""}</div></div>
       <p class="note">${esc(T("notice"))}</p></section>
     <section class="oi-card"><h2>${esc(T("repB"))}</h2><div class="tw"><table class="oi-t"><thead><tr><th>${esc(T("requirement"))}</th><th>${esc(T("result"))}</th><th>${esc(T("basis"))}</th></tr></thead><tbody>
@@ -2869,7 +2986,7 @@ function reportSections(a, id) {
     <h3>${esc(T("repB2"))}</h3><div class="dims">${Object.keys(DEFAULT_WEIGHTS).filter((k) => a.dims[k] !== undefined).map((k) => `<div class="dim"><span>${esc(T("dims." + k))}</span><span class="fine num">${esc(T("weight"))} ${a.weights[k]}%</span>${scoreMeter(Math.round(100 * a.dims[k]))}</div>`).join("")}</div></section>
     <section class="oi-card"><h2>${esc(T("repC"))}</h2>${a.strengths.length ? `<ul>${a.strengths.map((x) => `<li>${esc(codeText(x))}</li>`).join("")}</ul>` : `<p class="fine">${esc(T("none"))}</p>`}</section>
     <section class="oi-card"><h2>${esc(T("repD"))}</h2>${a.gaps.length ? `<ul>${a.gaps.map((x) => `<li><span class="res ${x.result}">${esc(T("resL." + x.result))}</span> ${esc(codeText(x))}</li>`).join("")}</ul>` : `<p class="fine">${esc(T("none"))}</p>`}</section>
-    <section class="oi-card"><h2>${esc(T("repE"))}</h2>${a.missing.length ? `<p>${esc(listOf(a.missing, fieldName))}</p><p><a href="#org/${id}/profile">${esc(T("fillProfile"))} →</a></p>` : `<p class="fine">${esc(T("missingCall"))}</p>`}</section>
+    <section class="oi-card"><h2>${esc(T("repE"))}</h2>${a.missing.length ? `<p>${fieldLinks(a.missing, id)}</p><p><a href="#org/${id}/profile">${esc(T("fillProfile"))} →</a></p>` : `<p class="fine">${esc(T("missingCall"))}</p>`}</section>
     <section class="oi-card"><h2>${esc(T("repF"))}</h2><ol>${a.next.map((x) => `<li>${esc(codeText(x))}</li>`).join("")}</ol></section>`;
 }
 const callMeta = (c) => `<div class="oi-row"><span>${esc((EC.P[c.programme] || {}).name || c.programmeName || "")}</span>${c.deadline ? `<span>${esc(T("deadline"))}: <b>${esc(EC.fmtDate(c.deadline))}</b></span>` : ""}${c.funding ? `<span>${esc(T("funding"))}: ${esc(c.funding)}</span>` : ""}${c.url ? `<a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(T("official"))} ↗</a>` : ""}${EC.BYKEY[c.key] ? ` · <a href="#c-${encodeURIComponent(c.key)}">Eligible Calls</a>` : ""}</div>`;
@@ -2877,11 +2994,12 @@ async function secReport(key) {
   const c = EC.BYKEY[decodeURIComponent(key)];
   if (!c) return `<p class="note err">${esc(T("errors.not_found"))}</p>`;
   const r = assess(matchProfile(), c, assessOpts());
+  await loadForms(); await loadFormsIdx();
   const snap = snapshot(c, r), id = ST.org.id;
   ST.lastSnap = snap;
   return `<a class="back" href="#org/${id}/matching">← ${esc(T("matchTitle"))}</a>
     <h1>${trs(c.title)}</h1>${callMeta(snap.call)}
-    ${canEdit() && r.status !== "ineligible" ? `<div class="oi-row gen-idea"><a class="btn" href="#org/${id}/ideas/gen/${encodeURIComponent(c.id)}">${esc(T("genIdea"))}</a><span class="fine">${esc(T("genIdeaNote"))}</span></div>` : ""}
+    ${canEdit() && r.status !== "ineligible" ? `<div class="oi-row gen-idea"><a class="btn cta" href="#org/${id}/ideas/gen/${encodeURIComponent(c.id)}">${esc(T("genIdea"))}</a><span class="fine">${esc(T("genIdeaNote"))}</span></div>` : ""}
     ${reportSections(snap.assessment, id)}
     ${officialHTML(c)}
     <section class="oi-card"><h2>${esc(T("repEval"))}</h2>${critHTML((await loadCriteria()).calls[c.id], c)}</section>
@@ -2889,6 +3007,15 @@ async function secReport(key) {
       <div class="oi-row"><div class="fld grow"><label for="rsNote">${esc(T("repNote"))}</label><input type="text" id="rsNote" maxlength="1000" placeholder="${esc(T("repNotePh"))}"></div><button type="button" class="btn" id="rsSave">${esc(T("repSave"))}</button></div>
       <div role="status" id="rsMsg"></div></section>` : ""}
     <p class="fine">${esc(T("assessedAt", fmtTime(Date.now()), ST.org.version, EC.fmtDate(EC.META.generated)))}</p>`;
+}
+// The official pages and documents behind a call's report: its page, the text the conditions come from, the
+// description of the award criteria and the application form, each once.
+function sourcesHTML(c, e) {
+  const forms = ST.forms && ST.forms.forms, names = (ST.forms && ST.forms.calls && ST.forms.calls[c.id] && ST.forms.calls[c.id].forms) || [];
+  const crit = ST.crit && ST.crit.calls && ST.crit.calls[c.id];
+  const rows = [["srcCall", c.url], ["srcRule", c.countrySource && c.countrySource.url], ["srcElig", e && e.docUrl], ["srcCrit", crit && crit.url], ...names.map((n) => ["srcForm", forms && forms[n] && forms[n].url, n])];
+  const seen = new Set(), list = rows.filter(([, u]) => /^https?:\/\//.test(u || "") && !seen.has(u) && seen.add(u));
+  return list.length ? `<h3>${esc(T("srcT"))}</h3><ul class="off-src">${list.map(([k, u, n]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(T(k))}${n ? " (" + esc(n) + ")" : ""} ↗</a></li>`).join("")}</ul>` : "";
 }
 // Where a call's mandatory conditions come from, and the AI check of the profile against that official text.
 function officialHTML(c) {
@@ -2908,9 +3035,9 @@ function officialHTML(c) {
   const res = chk ? `<ul class="off-list">${fix.conditions.map((x) => `<li><span class="res ${x.result}">${esc(T("resL." + x.result))}</span> <b>${esc(x.condition)}</b> <span class="fine">(${esc(T("aiApplies." + x.appliesTo))})</span>${why(x)}<p class="quote">${esc(x.quote)}</p></li>`).join("")}</ul>
       ${fix.corrected ? `<p class="fine">${esc(T("aiFixSummary"))}</p>` : chk.summary ? `<p>${esc(chk.summary)}</p>` : ""}<p class="fine">${esc(T("aiMade", fmtTime(chk.at)))} · ${chk.source.url ? `<a href="${esc(chk.source.url)}" target="_blank" rel="noopener">${esc(chk.source.title || T("official"))} ↗</a>` : esc(chk.source.title || "")}${stale ? "" : " · " + esc(T("aiCounts"))}</p>${stale ? `<p class="note warn">${esc(state === "version" ? T("aiStale", chk.profileVersion) : T("aiStalePolicy"))}</p>` : ""}` : "";
   const can = e && e.hasText;
-  return `<section class="oi-card off"><h2>${esc(T("offT"))}</h2><p class="fine">${esc(T("offLede"))}</p>${src}
+  return `<section class="oi-card off"><h2>${esc(T("offT"))}</h2><p class="fine">${esc(T("offLede"))}</p>${src}${sourcesHTML(c, e)}
     <h3>${esc(T("aiT"))}</h3><p class="fine">${esc(T("aiLede"))}</p>${res}
-    ${can ? (canEdit() ? `<div class="oi-row"><button type="button" class="btn quiet" id="offRun" data-call="${esc(c.id)}"${!chk ? ` data-auto="${esc(c.id + ":" + ST.org.version)}" hidden` : ""}>${esc(T(chk ? "aiRerun" : "aiRun"))}</button></div><div class="op" id="offMsg" role="status" aria-live="polite"></div>` : "") : `<p class="fine">${esc(T("aiNoText"))}</p>`}</section>`;
+    ${can ? (canEdit() ? `<div class="oi-row"><button type="button" class="btn cta" id="offRun" data-call="${esc(c.id)}"${!chk ? ` data-auto="${esc(c.id + ":" + ST.org.version)}" hidden` : ""}>${esc(T(chk ? "aiRerun" : "aiRun"))}</button></div><div class="op" id="offMsg" role="status" aria-live="polite"></div>` : "") : `<p class="fine">${esc(T("aiNoText"))}</p>`}</section>`;
 }
 afterRender.match = () => {
   const run = document.getElementById("offRun");
@@ -2948,6 +3075,11 @@ async function loadCriteria() {
   return ST.crit;
 }
 // Which official application form each call uses (site/org/forms-index.json, written by ingest/app_forms.py).
+// The forms with their addresses (site/org/forms.json), for the links on a call's report and above an application.
+async function loadForms() {
+  if (ST.forms === undefined) { try { const r = await fetch("org/forms.json", { cache: "no-cache" }); ST.forms = r.ok ? await r.json() : null; } catch { ST.forms = null; } }
+  return ST.forms;
+}
 async function loadFormsIdx() {
   if (ST.formsIdx === undefined) { try { const r = await fetch("org/forms-index.json", { cache: "no-cache" }); ST.formsIdx = r.ok ? await r.json() : null; } catch { ST.formsIdx = null; } }
   return ST.formsIdx;
@@ -3078,8 +3210,9 @@ afterRender.evaluation = () => {
 };
 /* ---------- project ideas ---------- */
 const IDEA_CALLS = 6;
-// Calls offered for ideas: open, not failing a mandatory check, score 50% or more, most compatible first.
-const ideaCandidates = () => results().filter((r) => (r.status === "eligible" || r.status === "potential") && r.score >= 50).slice(0, 12);
+// Calls offered for ideas: open, not failing a mandatory check, score 50% or more, most compatible first; calls whose
+// country condition nothing confirms only after those, so they are not preselected ahead of them.
+const ideaCandidates = () => results().filter((r) => (r.status === "eligible" || r.status === "potential") && r.score >= 50).sort((a, b) => !!a.unconfirmed - !!b.unconfirmed).slice(0, 12);
 const ideaReady = (p) => p.name && p.orgType && p.country && (p.description || p.objectives || p.mission);
 const premium = () => !!(ST.me && ST.me.access && ST.me.access.active);
 // Indicative evaluation of one idea against the award criteria of the call it targets (site/org/rubric.js):
@@ -3222,14 +3355,14 @@ function evalBox(x) {
   const gate = !rb ? "" : !p ? `<p class="note">${esc(T("evNeedApp"))}</p>` : !complete ? `<p class="note">${esc(T("evNeedParts", p.written || 0, p.total || "?"))}</p>` : "";
   const stale = !!(e && p && e.appHash && p.hash && e.appHash !== p.hash);
   const can = canEdit() && premium();
-  return `<details class="ev-box"${keys.length || complete ? " open" : ""}><summary>${esc(T("evTitle"))}${keys.length ? ` · ${keys.map((k) => `${esc(evShort(evs[k], k))} ${ptsTxt(evs[k].total)}/${ptsTxt(evs[k].max)}`).join(" · ")}` : ""}</summary>
+  return `<details class="ev-box" open><summary>${esc(T("evTitle"))}${keys.length ? ` · ${keys.map((k) => `${esc(evShort(evs[k], k))} ${ptsTxt(evs[k].total)}/${ptsTxt(evs[k].max)}`).join(" · ")}` : ""}</summary>
     <p class="fine">${esc(T("evLede"))}</p>${basis}${gate}
     ${keys.length > 1 ? `<div class="oi-row"><select data-evsel aria-label="${esc(T("evShown"))}">${keys.map((k) => `<option value="${esc(k)}"${sel === k ? " selected" : ""}>${esc(evTitle(evs[k]))}</option>`).join("")}</select></div>` : ""}
-    ${canEdit() && rb && complete ? `<div class="oi-row"><button type="button" class="btn quiet" data-act="evaluate"${premium() ? "" : " disabled"}>${esc(T(e ? "evRerun" : "evRun"))}${premium() ? "" : " · " + esc(T("premiumTag"))}</button><span class="op" role="status" data-evmsg></span></div>` : ""}
+    ${canEdit() && rb && complete ? `<div class="oi-row"><button type="button" class="btn cta" data-act="evaluate"${premium() ? "" : " disabled"}>${esc(T(e ? "evRerun" : "evRun"))}${premium() ? "" : " · " + esc(T("premiumTag"))}</button><span class="op" role="status" data-evmsg></span></div>` : ""}
     ${stale ? `<p class="note warn">${esc(T("evStale"))}</p>` : ""}
     ${e ? evalHTML(evalIn(e, L()) || e) : ""}
-    ${e && p && p.tbc ? `<p class="note">${esc(T("evTbc", p.tbc))}</p>` : ""}
-    ${e && can && complete && !stale && e.total < e.max ? `<div class="ev-improve"><p class="fine">${esc(T("evImproveLede"))}</p><div class="oi-row"><button type="button" class="btn" data-act="evimprove">${esc(T("evImprove"))}</button><span class="op" role="status" data-evimsg></span></div></div>` : ""}
+    ${e && p && p.tbc ? `<p class="note">${esc(T("evTbc", p.tbc))}${can ? ` <button type="button" class="linkbtn" data-act="gotbc">${esc(T("app.tbcGo"))} →</button>` : ""}</p>` : ""}
+    ${e && can && complete && !stale && e.total < e.max ? `<div class="ev-improve"><p class="fine">${esc(T("evImproveLede"))}</p><div class="oi-row"><button type="button" class="btn cta alt" data-act="evimprove">${esc(T("evImprove"))}</button><span class="op" role="status" data-evimsg></span></div></div>` : ""}
   </details>`;
 }
 // Why the concept received its fit estimate: written by the AI for this concept and this call, checked to name the
@@ -3256,6 +3389,7 @@ function ideaCard(x, res) {
     ${x.idea.checks && (x.idea.checks.pastDates || []).length ? `<p class="note warn">${esc(T("ideaPast", [...new Set(x.idea.checks.pastDates.map((d) => d.date))].join(", ")))}</p>` : ""}
     ${other ? `<p class="note">${esc(T("trNeeded"))} <button type="button" class="linkbtn" data-act="translate">${esc(T("trRun"))}</button><span class="op" data-trmsg role="status"></span></p>` : ""}
     <p>${esc(it.concept)}</p>
+    ${canEdit() && appTpl(x) ? `<div class="idea-next" role="group" aria-label="${esc(T("nextT"))}"><span class="fine">${esc(T("nextT"))}</span><button type="button" class="btn cta" data-act="goapp">${esc(T(x.proposal && x.proposal.v === 2 ? "app.open" : "app.start"))}${premium() || (x.proposal && x.proposal.v === 2) ? "" : ` <span class="lock">${esc(T("premiumTag"))}</span>`}</button><button type="button" class="btn cta alt" data-act="goeval">${esc(T("nextEval"))}</button></div>` : ""}
     ${it.previous ? `<p class="fine">${esc(T("revised", it.revisions || 1, ptsTxt(it.previous.evaluation && it.previous.evaluation.total), ptsTxt(it.previous.evaluation && it.previous.evaluation.max)))}</p>` : ""}
     <details class="idea-more"><summary><span class="t">${esc(T("ideaMore"))}</span><span class="s">${esc(T("ideaMoreHint"))}</span></summary>
       <div class="idea-body">${["problem", "solution", "objectives", "targetGroups", "activities", "methodology", "workPlan", "expectedResults", "impactPathway", "dissemination", "management", "potentialPartners", "whyItFits"].map(sec).join("")}
@@ -3265,14 +3399,14 @@ function ideaCard(x, res) {
       ${call ? `<a href="#org/${org.id}/match/${encodeURIComponent(call.key)}">${trs(call.title)}</a>` : `<span>${trs(x.callTitle || x.callId)}</span>`}
       <div class="oi-row">${call ? `<span>${esc((EC.P[call.programme] || {}).short || call.programmeName || call.programme)}</span>` : ""}${dl ? `<span>${esc(T("deadline"))}: <b>${esc(EC.fmtDate(dl))}</b> · <span data-dl="${esc(dl)}">${esc(EC.leftText(dl))}</span></span>` : `<span class="note warn">${esc(T("ideaClosed"))}</span>`}${call && call.url ? `<a class="fine" href="${esc(call.url)}" target="_blank" rel="noopener">${esc(T("official"))} ↗</a>` : ""}</div></div>
     <div class="idea-scores">
-      <div><span class="fine">${esc(T("compatRule"))}</span><div class="oi-row">${scoreNum(score, status)}${statusBadge(status)}</div>${scoreMeter(score, status)}</div>
+      <div><span class="fine">${esc(T("compatRule"))}</span><div class="oi-row">${scoreNum(score, status)}${statusBadge(status, (live || x.match).checks)}</div>${scoreMeter(score, status)}</div>
       <div><span class="fine">${esc(T("conceptFitL"))}</span><div class="oi-row">${fit == null ? "<b>–</b>" : scoreNum(fit)}</div>${fit == null ? "" : scoreMeter(fit)}</div>
     </div>
     <p class="fine">${esc(T("conceptFitBasis"))}</p>
     ${fit == null ? "" : fitExplainHTML(x, it)}
     ${x.profileVersion !== ST.org.version ? `<p class="fine">${esc(T("ideaStale", x.profileVersion))}</p>` : ""}
     ${appTpl(x) ? appTools(x, appTpl(x)) : `<div class="idea-tools">
-      <button type="button" class="btn pdf" data-act="pdf"${premium() || x.proposal ? "" : ` aria-describedby="pw-${esc(x.id)}"`}${x.proposal || (premium() && canEdit()) ? "" : " disabled"}><span class="pdf-ic" aria-hidden="true">PDF</span> ${esc(T(x.proposal ? "pdfDownload" : "pdfCreate"))}${premium() || x.proposal ? "" : ` <span class="lock">${esc(T("premiumTag"))}</span>`}</button>
+      <button type="button" class="btn pdf cta" data-act="pdf"${premium() || x.proposal ? "" : ` aria-describedby="pw-${esc(x.id)}"`}${x.proposal || (premium() && canEdit()) ? "" : " disabled"}><span class="pdf-ic" aria-hidden="true">PDF</span> ${esc(T(x.proposal ? "pdfDownload" : "pdfCreate"))}${premium() || x.proposal ? "" : ` <span class="lock">${esc(T("premiumTag"))}</span>`}</button>
       ${x.proposal && premium() && canEdit() ? `<button type="button" class="linkbtn" data-act="pdfnew">${esc(T("pdfRegenerate"))}</button>` : ""}
       ${premium() || x.proposal ? "" : `<span class="fine" id="pw-${esc(x.id)}">${esc(T("premiumNeeded"))}${canEdit() ? ` <a href="#oiPaywall" data-pw>${esc(T("premiumHow"))}</a>` : ""}</span>`}
       <span class="fine" role="status" data-pdfmsg></span>
@@ -3371,16 +3505,26 @@ const unitTitle = (u, d) => {
   if (u.ref) { const w = (d.plan.workPackages || []).find((x) => x.id === u.ref), a = (d.plan.activities || []).find((x) => x.id === u.ref); t += " · " + (w ? `${w.id}: ${w.title}` : a ? a.title : u.ref); }
   return t + (u.english ? " (English)" : "");
 };
+// How far the structure of an application follows the call's official form, said plainly, with the form to fill in.
+function formNote(x, tpl) {
+  const idx = ST.formsIdx && ST.formsIdx.calls && ST.formsIdx.calls[x.callId], files = (idx && idx.forms) || [];
+  const url = (f) => ST.forms && ST.forms.forms && ST.forms.forms[f] && ST.forms.forms[f].url;
+  const links = files.length <= 4 ? files.filter(url).map((f) => `<a href="${esc(url(f))}" target="_blank" rel="noopener">${esc(f)} ↗</a>`).join(" · ") : "";
+  const call = (EC.CALLS || []).find((c) => c.id === x.callId);
+  const page = call && call.url ? `<a href="${esc(call.url)}" target="_blank" rel="noopener">${esc(T("official"))} ↗</a>` : "";
+  if (tpl.basis === "criteria" || tpl.basis === "general") return `<p class="note warn">${esc(T(files.length ? "app.formUnread" : "app.noForm"))} ${links || page}</p>`;
+  return files.length > 1 && files.length <= 4 ? `<p class="note">${esc(T("app.formMany", files.length))} ${links}</p>` : "";
+}
 function appTools(x, tpl) {
   const p = x.proposal && x.proposal.v === 2 ? x.proposal : null, old = x.proposal && !x.proposal.v ? x.proposal : null;
   const can = premium() && canEdit(), src = tpl.source;
   return `<div class="idea-tools app-tools" data-app>
     <div class="app-head"><b>${esc(T("app.title"))}</b><span class="fine">${tpl.basis === "criteria" || tpl.basis === "general" ? esc(T(tpl.basis === "criteria" ? "app.basisCriteria" : "app.basisGeneral")) : `${esc(T("app.follows"))}: ${trs(tpl.name)} · ${trs(src.title)}${src.version ? ", " + esc(src.version) : ""}${src.date ? ` (${esc(src.date)})` : ""}`}${src.url ? ` <a href="${esc(src.url)}" target="_blank" rel="noopener">↗</a>` : ""}</span></div>
-    <p class="fine">${esc(T("app.lede"))}</p>
+    <p class="fine">${esc(T("app.lede"))}</p>${formNote(x, tpl)}
     <div class="oi-row">
-      ${p ? `<button type="button" class="btn pdf" data-act="appopen" aria-expanded="${ST.appOpen.has(x.id)}">${esc(T(ST.appOpen.has(x.id) ? "app.hide" : "app.open"))}</button><span class="fine">${esc(T("app.partsWritten", p.written || 0))}</span>`
-        : `<button type="button" class="btn pdf" data-act="appstart"${can ? "" : " disabled"}>${esc(T("app.start"))}${premium() ? "" : ` <span class="lock">${esc(T("premiumTag"))}</span>`}</button>`}
-      ${p && can ? `<button type="button" class="linkbtn" data-act="appagain">${esc(T("app.again"))}</button>` : ""}
+      ${p ? `<button type="button" class="btn pdf cta alt" data-act="appopen" aria-expanded="${ST.appOpen.has(x.id)}">${esc(T(ST.appOpen.has(x.id) ? "app.hide" : "app.open"))}</button><span class="fine">${esc(T("app.partsWritten", p.written || 0))}</span>`
+        : `<button type="button" class="btn pdf cta" data-act="appstart"${can ? "" : " disabled"}>${esc(T("app.start"))}${premium() ? "" : ` <span class="lock">${esc(T("premiumTag"))}</span>`}</button>`}
+      ${p && can ? `<button type="button" class="btn ghost" data-act="appagain">${esc(T("app.again"))}</button>` : ""}
       ${old ? `<button type="button" class="linkbtn" data-act="pdf">${esc(T("app.earlier"))}</button>` : ""}
       ${premium() ? "" : `<span class="fine">${esc(T("app.premium"))}${canEdit() ? ` <a href="#oiPaywall" data-pw>${esc(T("premiumHow"))}</a>` : ""}</span>`}
     </div>
@@ -3500,9 +3644,9 @@ function tbcListHTML(d, units, can) {
   const title = (p) => { const u = units.find((y) => y.key === p.key); return u ? unitTitle(u, d) + (p.q && u.questions ? " · " + clip(((u.questions.find((x) => x.id === p.q) || {}).q || ""), 70) : "") : p.key; };
   const shut = ST.tbcShut && ST.tbcShut.has(d.at);
   return `<details class="app-tbc" id="tbc-list"${shut ? "" : " open"}><summary><b>${esc(T("app.tbcTitle", ps.length))}</b></summary><p class="fine">${esc(T("app.tbcLede"))}${ps.some((p) => p.partner) ? " " + esc(T("app.tbcPartner")) : ""}</p>
-    <ol>${ps.map((p) => `<li data-place="${esc(p.key)}|${esc(p.q || "")}|${p.i}"><button type="button" class="linkbtn" data-tbcgo>${esc(title(p))}</button>
+    <ol>${ps.map((p) => `<li data-place="${esc(p.key)}|${esc(p.q || "")}|${p.i}"><button type="button" class="linkbtn" data-tbcgo>${esc(title(p))}</button>${can ? ` <button type="button" class="linkbtn fine" data-tbcshow>${esc(T("app.tbcShow"))}</button>` : ""}
       <span class="ctx">${esc(p.before)}<mark class="tbc">${esc(p.marker)}</mark>${esc(p.after)}</span>
-      ${can ? `<span class="tbc-fill"><input type="text" maxlength="400" placeholder="${esc(T("app.tbcPh"))}" aria-label="${esc(T("app.tbcPh"))}"><button type="button" class="btn quiet" data-tbcsave>${esc(T("app.tbcFill"))}</button><span class="fine" data-tbcmsg role="status"></span></span>` : ""}</li>`).join("")}</ol></details>`;
+      ${can ? `<span class="tbc-fill"><input type="text" maxlength="400" placeholder="${esc(T("app.tbcPh"))}" aria-label="${esc(T("app.tbcPh"))}"><button type="button" class="btn cta alt" data-tbcsave>${esc(T("app.tbcFill"))}</button><span class="fine" data-tbcmsg role="status"></span></span>` : ""}</li>`).join("")}</ol></details>`;
 }
 const clip = (t, n) => (String(t).length > n ? String(t).slice(0, n - 1) + "…" : String(t));
 const numArg = (a) => (Array.isArray(a) ? a.map(numArg) : typeof a === "number" && a >= 1000 ? fmtInt(a) : a);
@@ -3533,13 +3677,12 @@ function qcHTML(d, tpl, units, can = false) {
 // One request before writing: the plan check's gaps that additions can close are sent back to the model once
 // (src/org/proposal.js repairPlan). A per-minute limit is waited out like for a part; any other failure leaves the
 // plan as it is (its gaps stay listed) and writing goes on.
-async function planStep(card, x, d) {
+async function planStep(x, d, msg) {
   if ((d.pv || 0) < PV || (d.planCheck && d.planCheck.repaired) || !((d.planCheck && d.planCheck.findings) || []).some((f) => f.fix)) return d;
   if (Object.values(d.sections || {}).some((s) => s && s.text)) return d;
-  const msg = card.querySelector("[data-appmsg]");
   for (let attempt = 0, hic = 0; ; attempt++) {
     opState(msg, "generating", T("app.planFixing"));
-    try { const r = await api("POST", `/orgs/${ST.org.id}/ideas/${x.id}/proposal/plan`, {}); ST.drafts[x.id] = r.proposal; return r.proposal; }
+    try { const r = await api("POST", `/orgs/${msg.orgId}/ideas/${x.id}/proposal/plan`, {}); ST.drafts[x.id] = r.proposal; return r.proposal; }
     catch (e) {
       if (e.message === "ai_busy" && attempt < 4) { for (let s2 = 30; s2 > 0; s2 -= 5) { opState(msg, "generating", T("app.busyWait", s2)); await sleep(5000); } continue; }
       if (serverHiccup(e) && ++hic <= 2) { await retryWait(msg, "generating", 0); continue; }
@@ -3552,7 +3695,7 @@ function viewerHTML(x, tpl, d) {
   const missing = units.filter((u) => !(d.sections[u.key] && d.sections[u.key].text)).length;
   const checks = checkDraft(d, { rules: epRules(tpl), callMax: d.call && d.call.maxPerProject });
   return `<div class="app-view">
-    <div class="oi-row"><button type="button" class="btn" data-act="apppdf"><span class="pdf-ic" aria-hidden="true">PDF</span> ${esc(T("app.pdf"))}</button><button type="button" class="btn quiet" data-act="appdocx">${esc(T("app.docx"))}</button>${missing && can ? `<button type="button" class="btn quiet" data-act="appcont">${esc(T("app.cont"))}</button>` : ""}</div>
+    <div class="oi-row"><button type="button" class="btn cta" data-act="apppdf"><span class="pdf-ic" aria-hidden="true">PDF</span> ${esc(T("app.pdf"))}</button><button type="button" class="btn cta alt" data-act="appdocx">${esc(T("app.docx"))}</button>${missing && can ? `<button type="button" class="btn cta alt" data-act="appcont">${esc(T("app.cont"))}</button>` : ""}</div>
     <p class="note">${esc(tpl.kind === "partb" ? T("app.heNote") : T("app.declaration") + " " + T("app.formLimits"))}</p>
     <h4>${esc(T("app.checks"))}</h4><ul class="app-checks">${checks.map((c) => `<li class="chk-${c.level}">${esc(T("app.chk." + c.key, ...c.args.map(numArg)))}</li>`).join("")}</ul>
     ${qcHTML(d, tpl, units, can)}
@@ -3574,9 +3717,9 @@ function syncDraft(x, d, total) {
 // after a short wait, at most twice; the part is written once either way.
 const serverHiccup = (e) => !!e && (e.message === "server_error" || [500, 502, 503, 504].includes(e.status)) && !["ai_busy", "ai_unavailable", "ai_resting", "data_unavailable"].includes(e.message);
 async function retryWait(msg, state, pct) { for (let s = 6; s > 0; s -= 2) { opState(msg, state, T("app.serverRetry", s), pct); await sleep(2000); } }
-async function writeMissing(card, x, tpl, d) {
+async function writeMissing(x, tpl, d, msg) {
   tpl = tplOf(d) || tpl;
-  const msg = card.querySelector("[data-appmsg]"), units = unitsOf(tpl, d.plan, d.facts.lang);
+  const units = unitsOf(tpl, d.plan, d.facts.lang);
   const todo = units.filter((u) => !(d.sections[u.key] && d.sections[u.key].text));
   let i = units.length - todo.length, hiccups = 0;
   for (const u of todo) {
@@ -3584,7 +3727,7 @@ async function writeMissing(card, x, tpl, d) {
     for (let attempt = 0; ; attempt++) {
       opState(msg, "generating", T("app.writing", i, units.length, unitTitle(u, d)), (100 * (i - 1)) / units.length);
       try {
-        const r = await api("POST", `/orgs/${ST.org.id}/ideas/${x.id}/proposal/section`, { key: u.key });
+        const r = await api("POST", `/orgs/${msg.orgId}/ideas/${x.id}/proposal/section`, { key: u.key });
         d.sections[u.key] = r.section; syncDraft(x, d, units.length); hiccups = 0;
         break;
       } catch (e) {
@@ -3617,7 +3760,13 @@ function drawApp(card, x, tpl) {
   body.querySelector('[data-act="apppdf"]').addEventListener("click", () => dl("pdf"));
   body.querySelector('[data-act="appdocx"]').addEventListener("click", () => dl("docx"));
   const cont = body.querySelector('[data-act="appcont"]');
-  if (cont) cont.addEventListener("click", async () => { cont.disabled = true; const d2 = await planStep(card, x, d); await writeMissing(card, x, tpl, d2); drawApp(card, x, tpl); redrawEval(card, x); });
+  if (cont) cont.addEventListener("click", async () => {
+    if (bgBusy("app:" + x.id)) return;
+    const task = ideaTask("app", x, "[data-appmsg]"); cont.disabled = true;
+    try { const d2 = await planStep(x, d, task); await writeMissing(x, tpl, d2, task); } catch (e) { opState(task, "failed", errText(e)); }
+    bgEnd(task);
+    drawApp(card, x, tpl); redrawEval(card, x); bgRefresh(card, task.orgId);
+  });
   bindTbc(card, x, tpl, d, body);
   bindQcFix(card, x, tpl, d, body);
   body.querySelectorAll(".app-unit").forEach((det) => {
@@ -3705,8 +3854,9 @@ function bindTbc(card, x, tpl, d, body) {
   };
   body.querySelectorAll("#tbc-list li[data-place]").forEach((li) => {
     const [key, q, i] = li.dataset.place.split("|");
-    li.querySelector("[data-tbcgo]").addEventListener("click", () => open(key, q, +i));
     const inp = li.querySelector("input"), btn = li.querySelector("[data-tbcsave]"), m = li.querySelector("[data-tbcmsg]");
+    li.querySelector("[data-tbcgo]").addEventListener("click", () => (inp ? focusField(inp) : open(key, q, +i)));
+    const show = li.querySelector("[data-tbcshow]"); if (show) show.addEventListener("click", () => open(key, q, +i));
     if (!btn) return;
     const save = async () => {
       const v = inp.value.trim();
@@ -3749,20 +3899,22 @@ function bindApp(card, x) {
       const ws = factsWarn(form, x, tpl);
       if (ws.length && !confirm(T("app.warnConfirm", ws.map((w) => "- " + T("app.warn." + w.key, ...w.args.map(numArg))).join("\n")))) return;
       const btn = form.querySelector('[type="submit"]'); btn.disabled = true;
-      opState(msg, "generating", T("app.planning"));
+      const task = ideaTask("app", x, "[data-appmsg]");
+      opState(task, "generating", T("app.planning"));
       try {
-        const r = await api("POST", `/orgs/${ST.org.id}/ideas/${x.id}/proposal`, { facts: readFacts(form), lang: L() });
+        const r = await api("POST", `/orgs/${task.orgId}/ideas/${x.id}/proposal`, { facts: readFacts(form), lang: L() });
         ST.drafts[x.id] = r.proposal; x.proposal = { v: 2, at: r.proposal.at, template: r.proposal.template, written: 0, total: (r.units || []).length, hash: draftHash(r.proposal), tbc: 0 };
         x.evaluations = {}; redrawEval(card, x);
         ST.appOpen.add(x.id);
         const head = box.querySelector('[data-act="appstart"]');
-        if (head) head.outerHTML = `<button type="button" class="btn pdf" data-act="appopen" aria-expanded="true">${esc(T("app.hide"))}</button><span class="fine">${esc(T("app.partsWritten", 0))}</span>`;
+        if (head) head.outerHTML = `<button type="button" class="btn pdf cta alt" data-act="appopen" aria-expanded="true">${esc(T("app.hide"))}</button><span class="fine">${esc(T("app.partsWritten", 0))}</span>`;
         bindOpen();
         body.innerHTML = "";
-        await planStep(card, x, ST.drafts[x.id]);
-        await writeMissing(card, x, tpl, ST.drafts[x.id]);
-        drawApp(card, x, tpl); redrawEval(card, x);
-      } catch (e) { opState(msg, "failed", errText(e)); btn.disabled = false; }
+        await planStep(x, ST.drafts[x.id], task);
+        await writeMissing(x, tpl, ST.drafts[x.id], task);
+        bgEnd(task);
+        drawApp(card, x, tpl); redrawEval(card, x); bgRefresh(card, task.orgId);
+      } catch (e) { opState(task, "failed", errText(e)); bgEnd(task); btn.disabled = false; }
     });
     form.scrollIntoView({ behavior: "smooth", block: "nearest" });
   };
@@ -3867,10 +4019,10 @@ function paywallHTML(a, set) {
 // Project Generator (site/org/projects.js): "Develop my idea" and each project's workspace; made on first use, when
 // every helper it is given exists.
 let PG = null;
-const pg = () => PG || (PG = makeProjects({ api, esc, L, ST, EC, assess, opState, errText, statusBadge, scoreNum, scoreMeter, roleLine, codeText, fmtTime, canEdit, refresh, go, readDocument, trs, matchProfile, assessOpts, activeCalls }));
+const pg = () => PG || (PG = makeProjects({ bgStart, bgEnd, bgBusy, ownOrgName, api, esc, L, ST, EC, assess, opState, errText, statusBadge, scoreNum, scoreMeter, roleLine, codeText, fmtTime, canEdit, refresh, go, readDocument, trs, matchProfile, assessOpts, activeCalls }));
 async function secIdeas(arg) {
   if (arg === "mine") return `<h1>${esc(T("ideasTitle"))}</h1>${pg().modeTabs("own")}<p class="lede">${esc(pg().P("ownLede"))}</p>${await pg().listHTML()}`;
-  if (arg && arg.startsWith("p/")) return await pg().workspaceHTML(arg.slice(2));
+  if (arg && arg.startsWith("p/")) return await pg().workspaceHTML(arg.split("/")[1]);
   const org = ST.org, p = org.profile;
   let ideas = []; try { ideas = (await api("GET", `/orgs/${org.id}/ideas`)).ideas; } catch { /* shown empty */ }
   try { const a = await api("GET", "/access"); ST.me.access = a; ST.accessSet = a.settings; } catch { /* keeps the access from /me */ }
@@ -3879,7 +4031,7 @@ async function secIdeas(arg) {
   if (!stillOpen(org.id)) return "";
   ST.ideas = ideas;
   try { await loadCriteria(); await loadGuides(ideas.map((x) => x.callId)); } catch { /* the evaluation box says the criteria are unavailable */ }
-  await loadFormsIdx();
+  await loadFormsIdx(); await loadForms();
   ST.compare = new Set([...(ST.compare || [])].filter((id) => ideas.some((x) => x.id === id)));
   const res = results(); let cands = ideaCandidates();
   // "Generate project idea" on a call's page (#org/<id>/ideas/gen/<call id>): that call alone is selected, also when it
@@ -3896,22 +4048,28 @@ async function secIdeas(arg) {
   const keep = ST.ideaPick && ST.ideaPickOrg === org.id ? [...ST.ideaPick].filter((id) => cands.some((r) => r.callId === id)) : [];
   ST.ideaPick = new Set(wanted ? [want] : keep.length ? keep : cands.filter((r) => !weak.has(r.callId)).slice(0, IDEA_CALLS).map((r) => r.callId)); ST.ideaPickOrg = org.id;
   ST.ideaCands = cands;
-  const saved = ideas.filter((x) => x.status === "saved"), rest = ideas.filter((x) => x.status !== "saved").sort((a, b) => a.rank - b.rank);
-  const below = [], sugg = rest;
-  const ready = ideaReady(p);
+  // Ideas with a written proposal come first, then the latest suggestions, then saved ideas; the list of calls to
+  // generate from follows them, so what was generated is never under it.
+  const written = ideas.filter((x) => x.proposal);
+  const sugg = ideas.filter((x) => !x.proposal && x.status !== "saved").sort((a, b) => a.rank - b.rank), saved = ideas.filter((x) => !x.proposal && x.status === "saved");
+  const ready = ideaReady(p), note = ST.ideaNote && (!ST.ideaNote.orgId || ST.ideaNote.orgId === org.id), genMsg = '<div id="oiGenMsg" role="status"></div>';
+  const list = (id, key, rows) => (rows.length ? `<h2 class="idea-h" id="${id}">${esc(T(key))} (${rows.length})</h2><div class="match-list">${rows.map((x) => ideaCard(x, res)).join("")}</div>` : "");
   return `<h1>${esc(T("ideasTitle"))}</h1>${pg().modeTabs("gen")}<p class="lede">${esc(T("ideasLede"))}</p>
     ${!canEdit() ? `<p class="note">${esc(T("ideasViewerNote"))}</p>` : ""}
     ${ST.genNotOpen ? `<p class="note warn">${esc(T("genIdeaNotOpen"))}</p>` : ""}
+    ${note ? genMsg : ""}
+    ${canEdit() && ideas.length ? `<p class="idea-jump"><button type="button" class="btn ghost" data-act="topick">${esc(T("ideasMore"))} ↓</button></p>` : ""}
+    ${list("oiWritten", "ideasWritten", written)}
+    ${list("oiNew", "ideasSuggested", sugg)}
+    ${list("oiSaved", "ideasSaved", saved)}
+    ${!ideas.length ? `<h2 class="idea-h">${esc(T("ideasSuggested"))}</h2><p class="fine">${esc(T("ideasNone"))}</p>` : ""}
     ${canEdit() ? `<section class="oi-card"><h2>${esc(T("ideasPick"))}</h2>
       ${!ready ? `<p class="note warn">${esc(T("ideasNeed"))} <a href="#org/${org.id}/profile">${esc(T("fillProfile"))}</a></p>` : ""}
       ${cands.length ? `<p class="fine">${esc(T("ideasPickNote", IDEA_CALLS))}</p><div class="idea-picks">${cands.map((r) => `<label class="opt"><input type="checkbox" data-pick="${esc(r.callId)}"${ST.ideaPick.has(r.callId) ? " checked" : ""}><span>${trs(r.call.title)} <span class="fine">· ${esc((EC.P[r.call.programme] || {}).short || r.call.programme)}</span>${weak.has(r.callId) ? ` <span class="fine warn">· ${esc(T("pickBelow"))}</span>` : ""}</span>${scoreNum(r.score)}</label>`).join("")}</div>
-        <div class="oi-row"><button type="button" class="btn" id="oiGen"${ready && ST.ideaPick.size && canGen ? "" : " disabled"}>${esc(T(ideas.length ? "ideasRegenerate" : "ideasGenerate"))}</button><span class="fine">${esc(T("ideasUse"))}</span></div><div id="oiGenMsg" role="status"></div><div id="oiEvalMsg" role="status"></div>`
+        <div class="oi-row"><button type="button" class="btn cta" id="oiGen"${ready && ST.ideaPick.size && canGen ? "" : " disabled"}>${esc(T(ideas.length ? "ideasRegenerate" : "ideasGenerate"))}</button><span class="fine">${esc(T("ideasUse"))}</span></div>${note ? "" : genMsg}<div id="oiEvalMsg" role="status"></div>`
         : `<p class="note">${esc(T("ideasNoCalls"))} <a href="#org/${org.id}/matching/all">${esc(T("openMatching"))} →</a></p>`}</section>` : ""}
     ${canEdit() ? paywallHTML(acc, ST.accessSet) : ""}
-    ${ideas.length >= 2 ? `<section class="oi-card"><h2>${esc(T("compareTitle"))}</h2><div id="oiCmp">${compareHTML(ideas, res)}</div></section>` : ""}
-    ${saved.length ? `<h2 class="idea-h" id="oiSaved">${esc(T("ideasSaved"))} (${saved.length})</h2><div class="match-list">${saved.map((x) => ideaCard(x, res)).join("")}</div>` : ""}
-    ${sugg.length || !below.length ? `<h2 class="idea-h">${esc(T("ideasSuggested"))}</h2>${sugg.length ? `<div class="match-list">${sugg.map((x) => ideaCard(x, res)).join("")}</div>` : `<p class="fine">${esc(T("ideasNone"))}</p>`}` : ""}
-    ${below.length ? `<h2 class="idea-h" id="oiBelow">${esc(T("ideasBelow"))} (${below.length})</h2><p class="fine">${esc(T("ideasBelowNote"))}</p><div class="match-list">${below.map((x) => ideaCard(x, res)).join("")}</div>` : ""}`;
+    ${ideas.length >= 2 ? `<section class="oi-card"><h2>${esc(T("compareTitle"))}</h2><div id="oiCmp">${compareHTML(ideas, res)}</div></section>` : ""}`;
 }
 // Evaluates the full application one award criterion at a time (one request each, so the text fits the free AI tier's
 // per-minute limit); a per-minute limit is waited out. The server returns the whole evaluation with the last criterion.
@@ -3924,7 +4082,7 @@ async function runEvaluation(x, m) {
     for (let attempt = 0; ; attempt++) {
       opState(m, "analysing", c ? T("evCrit", i + 1, crits.length, crName(c.name)) : T("evBusy"), (100 * i) / crits.length);
       // fallback: after two waits for the main model, a weaker model may score the criterion (Erasmus+ evaluations wait first).
-      try { r = await api("POST", `/orgs/${ST.org.id}/ideas/${x.id}/evaluate`, { lang: L(), run, ...(c ? { criterion: c.id } : {}), ...(attempt >= 2 ? { fallback: true } : {}) }); break; }
+      try { r = await api("POST", `/orgs/${m.orgId}/ideas/${x.id}/evaluate`, { lang: L(), run, ...(c ? { criterion: c.id } : {}), ...(attempt >= 2 ? { fallback: true } : {}) }); break; }
       catch (e) {
         if (e.message === "ai_busy" && attempt < 4) { for (let s = 30; s > 0; s -= 5) { opState(m, "analysing", T("app.busyWait", s), (100 * i) / crits.length); await sleep(5000); } continue; }
         if (serverHiccup(e) && attempt < 2) { await retryWait(m, "analysing", (100 * i) / crits.length); continue; }
@@ -3950,7 +4108,7 @@ async function improveApplication(card, x, m) {
     const [u, flags] = todo[i];
     for (let attempt = 0; ; attempt++) {
       opState(m, "generating", T("evImproving", i + 1, todo.length, unitTitle(u, d)), (100 * i) / (todo.length + 1));
-      try { const r = await api("POST", `/orgs/${ST.org.id}/ideas/${x.id}/proposal/section`, { key: u.key, ...flags }); d.sections[u.key] = r.section; break; }
+      try { const r = await api("POST", `/orgs/${m.orgId}/ideas/${x.id}/proposal/section`, { key: u.key, ...flags }); d.sections[u.key] = r.section; break; }
       catch (e) {
         if (e.message === "ai_busy" && attempt < 4) { for (let s = 30; s > 0; s -= 5) { opState(m, "generating", T("app.busyWait", s)); await sleep(5000); } continue; }
         if (serverHiccup(e) && attempt < 2) { await retryWait(m, "generating"); continue; }
@@ -3975,25 +4133,39 @@ function bindEval(card, x) {
   const sel = box.querySelector("[data-evsel]"), btn = box.querySelector('[data-act="evaluate"]'), m = box.querySelector("[data-evmsg]");
   const imp = box.querySelector('[data-act="evimprove"]'), im = box.querySelector("[data-evimsg]");
   if (sel) sel.addEventListener("change", () => { ST.evalSel[id] = sel.value; redrawEval(card, x); });
+  const gt = box.querySelector('[data-act="gotbc"]');
+  if (gt) gt.addEventListener("click", async () => {
+    try { await loadDraft(x); } catch (e) { gt.textContent = errText(e); return; }
+    ST.appOpen.add(x.id); drawApp(card, x, appTpl(x));
+    const list = card.querySelector("#tbc-list"); if (list) { list.open = true; focusField(list.querySelector("li input") || list); }
+  });
   const lock = (on) => { [btn, imp].forEach((b) => { if (b) b.disabled = on; }); };
   if (btn) btn.addEventListener("click", async () => {
+    if (bgBusy("eval:" + id)) return;
     lock(true);
+    const task = ideaTask("eval", x, "[data-evmsg]");
     try {
-      const ev = await runEvaluation(x, m); redrawEval(card, x);
+      const ev = await runEvaluation(x, task); opState(task, "completed", T(ev._cached ? "evSame" : "evDone")); bgEnd(task);
+      redrawEval(card, x);
       const nm = card.querySelector("[data-evmsg]"); if (nm) { nm.className = "fine ok"; nm.textContent = T(ev._cached ? "evSame" : "evDone"); }
-    } catch (e) { opState(m, "failed", errText(e)); lock(false); }
+      bgRefresh(card, task.orgId);
+    } catch (e) { opState(task, "failed", errText(e)); bgEnd(task); opState(m, "failed", errText(e)); lock(false); }
   });
   if (imp) imp.addEventListener("click", async () => {
+    if (bgBusy("eval:" + id)) return;
     lock(true);
+    const task = ideaTask("eval", x, "[data-evimsg]");
     try {
-      const r = await improveApplication(card, x, im); redrawEval(card, x);
-      const nm = card.querySelector("[data-evmsg]"); if (nm) { nm.className = "fine ok"; nm.textContent = T("evImproved", ptsTxt(r.before), ptsTxt(r.after), ptsTxt(r.max)); }
-    } catch (e) { opState(im, "failed", errText(e) + (e && e.improveStop ? " " + T("evImproveStop") : "")); lock(false); }
+      const r = await improveApplication(card, x, task), done = T("evImproved", ptsTxt(r.before), ptsTxt(r.after), ptsTxt(r.max));
+      opState(task, "completed", done); bgEnd(task); redrawEval(card, x);
+      const nm = card.querySelector("[data-evmsg]"); if (nm) { nm.className = "fine ok"; nm.textContent = done; }
+      bgRefresh(card, task.orgId);
+    } catch (e) { const why = errText(e) + (e && e.improveStop ? " " + T("evImproveStop") : ""); opState(task, "failed", why); bgEnd(task); opState(im, "failed", why); lock(false); }
   });
 }
 afterRender.ideas = (arg) => {
   if (arg === "mine") return pg().bindList();
-  if (arg && arg.startsWith("p/")) return pg().bindWorkspace(arg.slice(2));
+  if (arg && arg.startsWith("p/")) return pg().bindWorkspace(arg.split("/")[1], arg.split("/")[2] === "q");
   pg().bindFromIdea();
   const org = ST.org;
   document.querySelectorAll('[data-act="explain"]').forEach((b) => b.addEventListener("click", async () => {
@@ -4014,9 +4186,16 @@ afterRender.ideas = (arg) => {
   if (gen) gen.addEventListener("click", async () => {
     const msg = document.getElementById("oiGenMsg");
     const cands = (ST.ideaCands || ideaCandidates()).filter((r) => ST.ideaPick.has(r.callId)).map((r) => ({ id: r.callId, score: r.score, status: r.status, band: r.band }));
-    gen.disabled = true; opState(msg, "generating", T("ideasBusy"));
-    msg.insertAdjacentHTML("afterend", ideaSkeletons(cands.length));
-    const skel = msg.nextElementSibling;
+    if (bgBusy("ideas:" + org.id)) return;
+    gen.parentElement.after(msg); // progress shows beside the button that was pressed
+    const task = bgStart("ideas:" + org.id, { orgId: org.id, orgName: ownOrgName(), name: T("ideasTitle"), href: `#org/${org.id}/ideas`, skel: cands.length,
+      find: () => (location.hash === `#org/${org.id}/ideas` ? document.getElementById("oiGenMsg") : null),
+      hold: () => {
+        const m2 = document.getElementById("oiGenMsg");
+        if (m2 && !document.querySelector(".skel-list")) m2.insertAdjacentHTML("afterend", ideaSkeletons(cands.length));
+        return [document.getElementById("oiGen"), ...document.querySelectorAll("[data-pick]")];
+      } });
+    opState(task, "generating", T("ideasBusy"));
     try {
       // Remediation 12 (review F-13): the same request keeps its key until a definite answer, so a retry after a lost
       // answer or a server error returns the stored result instead of a second generation; another selection is another key.
@@ -4027,12 +4206,18 @@ afterRender.ideas = (arg) => {
       catch (e) { if (e.status && e.status < 500) ST.ideasKey = null; throw e; }
       const miss = (r.missing || []).map((x) => ({ title: x.title || x.callId, why: T("ideaWhy." + x.why) }));
       ST.ideaNote = { ok: r.generated > 0 && !miss.length, text: r.generated ? T("ideasDone", r.generated, cands.length - miss.length) : T("ideasZero"), miss };
+      ST.ideaNote.orgId = org.id;
+      opState(task, "completed", ST.ideaNote.text);
       await loadMe(true);
-      const fresh = (r.ideas || []).filter((x) => x.batchId === r.batchId).map((x) => x.id);
       ST.lastIdeaNote = null;
-      refresh();
-    } catch (e) { gen.disabled = false; opState(msg, "failed", errText(e)); }
-    finally { if (skel && skel.classList.contains("skel-list")) skel.remove(); }
+      document.querySelectorAll(".skel-list").forEach((el) => el.remove());
+      const here = !!task.find(); ST.toNew = r.generated > 0; bgEnd(task);
+      if (here) refresh();
+    } catch (e) {
+      opState(task, "failed", errText(e)); bgEnd(task);
+      document.querySelectorAll(".skel-list").forEach((el) => el.remove());
+      const g = document.getElementById("oiGen"); if (g) g.disabled = false;
+    }
   });
   // Started from a call's page: the address becomes the plain Project Generator one first, so drawing the page again
   // after the ideas arrive does not start another run.
@@ -4041,7 +4226,7 @@ afterRender.ideas = (arg) => {
     history.replaceState(null, "", `#org/${org.id}/ideas`);
     if (gen && !gen.disabled) { gen.scrollIntoView({ block: "center" }); gen.click(); }
   }
-  if (ST.ideaNote) {
+  if (ST.ideaNote && (!ST.ideaNote.orgId || ST.ideaNote.orgId === org.id)) {
     const m = document.getElementById("oiGenMsg"), n = ST.ideaNote;
     ST.lastIdeaNote = n;
     if (m) {
@@ -4063,9 +4248,26 @@ afterRender.ideas = (arg) => {
   if (ST.pwNote && pwMsg) { pwMsg.className = "note ok"; pwMsg.textContent = ST.pwNote; ST.pwNote = null; }
   document.querySelectorAll("[data-pw]").forEach((a) => a.addEventListener("click", (ev) => { ev.preventDefault(); const c = document.getElementById("oiPaywall"); if (c) { c.querySelectorAll("details").forEach((d) => (d.open = true)); c.scrollIntoView({ behavior: "smooth", block: "start" }); } }));
   if (arg === "saved") { const h = document.getElementById("oiSaved") || document.querySelector(".idea-h"); if (h) h.scrollIntoView({ block: "start" }); }
+  const topick = document.querySelector('[data-act="topick"]');
+  if (topick) topick.addEventListener("click", () => { const b = document.getElementById("oiGen") || document.querySelector("[data-pick]"); if (b) b.closest("section").scrollIntoView({ behavior: "smooth", block: "start" }); });
+  // Where a finished generation or evaluation leaves the member: at the new ideas, or at the idea the running-task box named.
+  const to = ST.toIdea ? ideaEl(ST.toIdea) : ST.toNew ? document.getElementById("oiNew") : null;
+  ST.toIdea = null; ST.toNew = false;
+  if (to) requestAnimationFrame(() => to.scrollIntoView({ block: "start" }));
   document.querySelectorAll("article.idea").forEach((card) => {
     const id = card.dataset.idea, x = ST.ideas.find((y) => y.id === id), msg = card.querySelector("[data-msg]");
     const on = (act, ev, fn) => { const el = card.querySelector(`[data-act="${act}"]`); if (el) el.addEventListener(ev, fn); };
+    on("goapp", "click", () => {
+      const box = card.querySelector("[data-app]"); if (!box) return;
+      const b = box.querySelector('[data-act="appstart"], [data-act="appopen"][aria-expanded="false"]');
+      if (b && !b.disabled) b.click();
+      box.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    on("goeval", "click", () => {
+      const box = card.querySelector(".ev-box"); if (!box) return;
+      box.open = true; box.scrollIntoView({ behavior: "smooth", block: "start" });
+      const b = box.querySelector('[data-act="evaluate"]'); if (b) b.focus({ preventScroll: true });
+    });
     on("save", "click", async () => { try { await api("PATCH", `/orgs/${org.id}/ideas/${id}`, { status: x.status === "saved" ? "suggested" : "saved" }); refresh(); } catch (e) { msg.textContent = errText(e); } });
     on("notes", "click", async () => { try { const v = card.querySelector("textarea").value; await api("PATCH", `/orgs/${org.id}/ideas/${id}`, { notes: v }); x.notes = v; msg.textContent = T("ideaNotesSaved"); const cmp = document.getElementById("oiCmp"); if (cmp) cmp.innerHTML = compareHTML(ST.ideas, results()); } catch (e) { msg.textContent = errText(e); } });
     on("del", "click", async () => { try { await api("DELETE", `/orgs/${org.id}/ideas/${id}`); ST.compare.delete(id); refresh(); } catch (e) { msg.textContent = errText(e); } });
@@ -4144,7 +4346,7 @@ function downloadReportsCsv(list) {
   const blob = new Blob(["﻿" + [head, ...rows].map((r) => r.map(q).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" });
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `saved-reports-${new Date().toISOString().slice(0, 10)}.csv`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
-const nowCell = (r) => { const now = liveOf(r.callKey); if (!now) return `<span class="fine">${esc(T("repCallGone"))}</span>`; const d = now.score - r.score; return `${scoreNum(now.score, now.status)}${d ? ` <span class="fine delta ${d > 0 ? "up" : "down"}">${d > 0 ? "+" : ""}${d}</span>` : ""}${now.status !== r.status ? `<div>${statusBadge(now.status)}</div>` : ""}`; };
+const nowCell = (r) => { const now = liveOf(r.callKey); if (!now) return `<span class="fine">${esc(T("repCallGone"))}</span>`; const d = now.score - r.score; return `${scoreNum(now.score, now.status)}${d ? ` <span class="fine delta ${d > 0 ? "up" : "down"}">${d > 0 ? "+" : ""}${d}</span>` : ""}${now.status !== r.status ? `<div>${statusBadge(now.status, now.checks)}</div>` : ""}`; };
 async function secReports(arg) {
   const id = ST.org.id;
   await loadOrg(id, true);   // the comparison with today's assessment needs the latest profile
@@ -4188,8 +4390,8 @@ async function secSavedReport(rid) {
     const added = now.checks.filter((x) => before[x.code] === undefined);
     const delta = now.score - a.score;
     change = `<section class="oi-card"><h2>${esc(T("repChange"))}</h2>
-      <div class="oi-row rep-cmp"><div><span class="fine">${esc(T("repThen"))}</span><div>${scoreNum(a.score, a.status)} ${statusBadge(a.status)}</div></div><span aria-hidden="true">→</span>
-        <div><span class="fine">${esc(T("repNow"))}</span><div>${scoreNum(now.score, now.status)} ${statusBadge(now.status)}${delta ? ` <span class="delta ${delta > 0 ? "up" : "down"}">${delta > 0 ? "+" : ""}${delta}</span>` : ""}</div></div></div>
+      <div class="oi-row rep-cmp"><div><span class="fine">${esc(T("repThen"))}</span><div>${scoreNum(a.score, a.status)} ${statusBadge(a.status, a.checks)}</div></div><span aria-hidden="true">→</span>
+        <div><span class="fine">${esc(T("repNow"))}</span><div>${scoreNum(now.score, now.status)} ${statusBadge(now.status, now.checks)}${delta ? ` <span class="delta ${delta > 0 ? "up" : "down"}">${delta > 0 ? "+" : ""}${delta}</span>` : ""}</div></div></div>
       ${moved.length || added.length ? `<ul>${moved.map((x) => `<li>${esc(codeText(x))}: <span class="res ${before[x.code]}">${esc(T("resL." + before[x.code]))}</span> → <span class="res ${x.result}">${esc(T("resL." + x.result))}</span></li>`).join("")}${added.map((x) => `<li>${esc(codeText(x))}: <span class="res ${x.result}">${esc(T("resL." + x.result))}</span> <span class="fine">(${esc(T("repNewCheck"))})</span></li>`).join("")}</ul>` : `<p class="fine">${esc(T("repSameResult"))}</p>`}
       <p><a href="#org/${id}/match/${encodeURIComponent(rep.callKey)}">${esc(T("repOpenCurrent"))} →</a></p></section>`;
   } else change = `<p class="note warn">${esc(T("repCallGone"))}</p>`;
@@ -4300,5 +4502,20 @@ const profileAssist = {
   },
   error: (e) => (e && e.message === "no_sources" ? T("as.noSources") : errText(e)),
 };
-window.ECOrg = { render, profileAssist };
+// The public search starts from the organisation the member works in: its country and the applicant group of its type,
+// taken from values a member typed or confirmed (schema.js trustedProfile). Asked only in a browser that has opened an
+// organisation before, so a visitor without an account causes no request.
+const APPLICANT_GROUP = (cats) => cats.includes("ngo") ? "a-ngo" : cats.includes("public") ? "a-public" : cats.includes("university") ? "a-uni" : cats.includes("sme") || cats.includes("startup") ? "a-biz" : "a-org";
+async function searchDefaults() {
+  let last = null; try { last = JSON.parse(localStorage.getItem("konkursi.org")); } catch { /* storage blocked */ }
+  if (!last) return null;
+  const me = await loadMe();
+  if (!me.user || !me.orgs.length) return null;
+  const id = me.orgs.some((o) => o.id === last) ? last : me.orgs[0].id;
+  let org = ST.org && ST.org.id === id ? ST.org : null;
+  if (!org) try { org = await api("GET", "/orgs/" + id); } catch { return null; }
+  const tp = trustedProfile(org.profile || {}), type = ORG_TYPES.find((t) => t.id === tp.orgType);
+  return { id, name: org.name, country: tp.country || "", group: type && type.cats.length ? APPLICANT_GROUP(type.cats) : "" };
+}
+window.ECOrg = { render, profileAssist, searchDefaults };
 window.dispatchEvent(new Event("ecorg-ready"));

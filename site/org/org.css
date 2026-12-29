@@ -543,3 +543,22 @@ details.ob-donelist > summary { cursor: pointer; color: var(--ink-2); margin-top
 .pf .pf-list li { margin-bottom: 8px; }
 .app-trace summary { cursor: pointer; margin: 6px 0; }
 .app-trace td { vertical-align: top; font-size: 12.5px; }
+
+/* A list of read documents with every row confirmed shows only the link to them. */
+#oiRuns > #oiSettled { justify-self: end; float: right; }
+#oiRuns.bare > h2, #oiRuns.bare > .tw { display: none; }
+#oiRuns.bare > #oiSettled { float: none; justify-self: start; }
+
+/* Running generation and evaluation, shown on every other page (org/app.js bgDraw). */
+.ec-tasks { position: fixed; left: 16px; bottom: 16px; z-index: 60; display: grid; gap: 8px; max-height: 50vh; overflow: auto; }
+.ec-tasks:empty { display: none; }
+.ec-tasks .ec-job { position: static; }
+
+/* Where the actions on an idea are: the row at the top of its card and the framed blocks they lead to. */
+.idea-next { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.idea .app-tools, .idea .ev-box { border: 2px solid var(--green); scroll-margin-top: 80px; }
+.idea-next .btn, .oi-row .btn.cta, label.btn.cta { white-space: normal; }
+.idea-jump { margin: 0; }
+.idea-h, article.idea { scroll-margin-top: 80px; }
+.st[data-unconfirmed] { background: var(--sunk); color: var(--ink-2); border: 1px dashed var(--ink-2); }
+.off-src { margin: 0; padding-left: 18px; }

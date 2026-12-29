@@ -31,7 +31,7 @@ const S = {
     confirmBtn: "This is correct", conceptT: "Project concept", noConcept: "Not developed yet. Press “Develop with AI”.",
     F: { title: "Title", problem: "Problem", objectives: "Objectives", targetGroups: "Target groups", solution: "Proposed solution", activities: "Main activities", results: "Expected results", indicators: "Indicators", impact: "Impact", partners: "Possible partners and roles", duration: "Suggested duration", budget: "Budget categories" },
     edit: "Edit", editSave: "Save changes", editCancel: "Cancel", listHint: "One item per line.", saved: "Saved.",
-    qT: "Questions to complete the concept", qNone: "No open questions.", qAnswer: "Your answer", qSave: "Save answers", qThen: "After answering, press “Develop again”: answers count as your own input.",
+    qT: "Questions to complete the concept", qNone: "No open questions.", qAnswer: "Your answer", answerNow: "Answer now", qSave: "Save answers", qThen: "After answering, press “Develop again”: answers count as your own input.",
     matchT: "Calls this project could go to", matchLede: "Thematic relevance compares this project's text with each open call. Eligibility, role and restrictions come from your organisation profile and the call data, as on the eligibility page. Check every call on its official page before applying.",
     matchOk: "Relevant and open to your organisation (to verify where marked)", matchNo: "Relevant, but not open to your organisation", matchNone: "No open call is thematically close to this project yet. Add detail to the concept and develop it again.",
     thematic: "Thematic relevance", why: "Shared with the call text", eligibility: "Eligibility", restrictions: "To check", official: "Official page", report: "Full report", target: "Target call", setTarget: "Aim for this call", unsetTarget: "Remove target", noTarget: "No target call chosen.",
@@ -59,7 +59,7 @@ const S = {
     confirmBtn: "Ovo je tačno", conceptT: "Koncept projekta", noConcept: "Još nije razrađen. Pritisnite „Razradi uz AI“.",
     F: { title: "Naziv", problem: "Problem", objectives: "Ciljevi", targetGroups: "Ciljne grupe", solution: "Predloženo rešenje", activities: "Glavne aktivnosti", results: "Očekivani rezultati", indicators: "Pokazatelji", impact: "Uticaj", partners: "Mogući partneri i uloge", duration: "Predloženo trajanje", budget: "Kategorije budžeta" },
     edit: "Izmeni", editSave: "Sačuvaj izmene", editCancel: "Otkaži", listHint: "Svaka stavka u novom redu.", saved: "Sačuvano.",
-    qT: "Pitanja za dopunu koncepta", qNone: "Nema otvorenih pitanja.", qAnswer: "Vaš odgovor", qSave: "Sačuvaj odgovore", qThen: "Kada odgovorite, pritisnite „Razradi ponovo“: odgovori se računaju kao vaš unos.",
+    qT: "Pitanja za dopunu koncepta", qNone: "Nema otvorenih pitanja.", qAnswer: "Vaš odgovor", answerNow: "Odgovorite", qSave: "Sačuvaj odgovore", qThen: "Kada odgovorite, pritisnite „Razradi ponovo“: odgovori se računaju kao vaš unos.",
     matchT: "Pozivi kojima projekat može da odgovara", matchLede: "Tematska relevantnost poredi tekst ovog projekta sa svakim otvorenim pozivom. Podobnost, uloga i ograničenja potiču iz profila organizacije i podataka o pozivu, kao na stranici provere podobnosti. Proverite svaki poziv na zvaničnoj stranici pre prijave.",
     matchOk: "Relevantni i otvoreni za vašu organizaciju (za proveru gde je označeno)", matchNo: "Relevantni, ali nisu otvoreni za vašu organizaciju", matchNone: "Nijedan otvoren poziv još nije tematski blizak ovom projektu. Dopunite koncept i razradite ga ponovo.",
     thematic: "Tematska relevantnost", why: "Zajedničko sa tekstom poziva", eligibility: "Podobnost", restrictions: "Za proveru", official: "Zvanična stranica", report: "Ceo izveštaj", target: "Ciljni poziv", setTarget: "Ciljaj ovaj poziv", unsetTarget: "Ukloni cilj", noTarget: "Ciljni poziv nije izabran.",
@@ -76,7 +76,7 @@ const LISTS = new Set(["objectives", "targetGroups", "activities", "results", "i
 const THEME_MIN = 0.3, SHOW_OK = 8, SHOW_NO = 4;
 
 export function makeProjects(D) {
-  const { api, esc, L, ST, EC, assess, opState, errText, statusBadge, scoreNum, scoreMeter, roleLine, codeText, fmtTime, canEdit, refresh, go, readDocument, trs, matchProfile, assessOpts, activeCalls } = D;
+  const { api, esc, L, ST, EC, assess, opState, errText, statusBadge, scoreNum, scoreMeter, roleLine, codeText, fmtTime, canEdit, refresh, go, readDocument, trs, matchProfile, assessOpts, activeCalls, bgStart, bgEnd, bgBusy, ownOrgName } = D;
   const P = (k, ...a) => { const g = (o) => k.split(".").reduce((x, y) => (x ? x[y] : undefined), o); const v = g(S[L()]) ?? g(S.en); return typeof v === "function" ? v(...a) : v ?? k; };
   const err = (e) => (S[L()].errors[e && e.message] || errText(e));
   const cap = (k) => "f" + k[0].toUpperCase() + k.slice(1);
@@ -87,6 +87,14 @@ export function makeProjects(D) {
       <a href="${base()}"${mode === "gen" ? ' aria-current="page"' : ""}><b>${esc(P("modeGen"))}</b><span class="fine">${esc(P("modeGenNote"))}</span></a>
       <a href="${base()}/mine"${mode === "own" ? ' aria-current="page"' : ""}><b>${esc(P("modeOwn"))}</b><span class="fine">${esc(P("modeOwnNote"))}</span></a></nav>`;
 
+  // Developing a project as a task that keeps running while the member is on other pages (org/app.js bgStart).
+  const devTask = (pid, name, msgId) => {
+    const orgId = ST.org.id, page = `#org/${orgId}/ideas/p/${pid}`;
+    return bgStart("dev:" + pid, { orgId, orgName: ownOrgName(), name: name || P("modeOwn"), href: page,
+      find: () => (location.hash === page ? document.getElementById("pgDevMsg") : msgId ? document.getElementById(msgId) : null),
+      hold: () => [document.getElementById("pgDev")] });
+  };
+
   // ---------- list and submission form ----------
   async function listHTML() {
     let projects = []; try { projects = (await api("GET", `/orgs/${ST.org.id}/projects`)).projects; } catch { /* shown empty */ }
@@ -94,11 +102,11 @@ export function makeProjects(D) {
     const form = canEdit() ? `<section class="oi-card"><h2>${esc(P("ownTitle"))}</h2><form id="pgForm" class="pg-form" novalidate>
         ${INPUT.map((k) => `<div class="fld"><label for="pg-${k}">${esc(P(cap(k)))}</label>${k === "title" ? `<input type="text" id="pg-${k}" maxlength="${INPUT_MAX[k]}">` : `<textarea id="pg-${k}" rows="${k === "description" ? 4 : 2}" maxlength="${INPUT_MAX[k]}"></textarea>`}</div>`).join("")}
         <div class="fld"><label for="pg-docs">${esc(P("fDocs"))}</label><input type="file" id="pg-docs" multiple accept=".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"><span class="fine">${esc(P("docsNote"))}</span><div id="pgDocsMsg" class="fine" role="status"></div></div>
-        <div class="oi-row"><button type="submit" class="btn" data-dev="1">${esc(P("saveDevelop"))}</button><button type="submit" class="btn quiet" data-dev="0">${esc(P("save"))}</button><span class="fine">${esc(P("aiUse"))}</span></div>
+        <div class="oi-row"><button type="submit" class="btn cta" data-dev="1">${esc(P("saveDevelop"))}</button><button type="submit" class="btn quiet" data-dev="0">${esc(P("save"))}</button><span class="fine">${esc(P("aiUse"))}</span></div>
         <div id="pgFormMsg" role="status"></div></form></section>` : `<p class="note">${esc(P("viewer"))}</p>`;
     const card = (x) => `<article class="oi-card pg-item"><div class="oi-row"><span class="st pg-st-${esc(x.stage)}">${esc(P("stage." + x.stage))}</span>${x.origin === "generated" ? `<span class="ai-tag">AI</span>` : ""}<span class="fine">${esc(P("updated", fmtTime(x.updatedAt)))}</span></div>
         <h3><a href="${base()}/p/${esc(x.id)}">${esc(x.title || "…")}</a></h3>
-        <p class="fine">${x.developed ? "" : esc(P("notDeveloped")) + " · "}${x.openQuestions ? esc(P("openQ", x.openQuestions)) + " · " : ""}${x.target ? esc(P("target")) + ": " + esc(callName(x.target)) : esc(P("noTarget"))}</p></article>`;
+        <p class="fine">${x.developed ? "" : esc(P("notDeveloped")) + " · "}${x.openQuestions ? `<a href="${base()}/p/${esc(x.id)}/q">${esc(P("openQ", x.openQuestions))} →</a> · ` : ""}${x.target ? esc(P("target")) + ": " + esc(callName(x.target)) : esc(P("noTarget"))}</p></article>`;
     return `${form}<h2 class="idea-h">${esc(P("myProjects"))} (${projects.length})</h2>${projects.length ? `<div class="match-list">${projects.map(card).join("")}</div>` : `<p class="fine">${esc(P("none"))}</p>`}`;
   }
   const callName = (id) => { const c = (EC.CALLS || []).find((x) => x.id === id); return c ? c.title : id; };
@@ -125,13 +133,19 @@ export function makeProjects(D) {
       if (!Object.keys(input).length) { m.className = "note warn"; m.textContent = P("empty"); return; }
       f.querySelectorAll("button").forEach((b) => { b.disabled = true; });
       try {
-        const r = await api("POST", `/orgs/${ST.org.id}/projects`, { input, lang: L() });
+        const orgId = ST.org.id, r = await api("POST", `/orgs/${orgId}/projects`, { input, lang: L() });
         if (dev) {
-          opState(m, "generating", P("developBusy"));
-          try { await api("POST", `/orgs/${ST.org.id}/projects/${r.project.id}/develop`, { lang: L() }); }
-          catch (e) { ST.pgNote = { warn: true, text: err(e) }; }
+          const task = devTask(r.project.id, input.title, "pgFormMsg");
+          opState(task, "generating", P("developBusy"));
+          try { await api("POST", `/orgs/${orgId}/projects/${r.project.id}/develop`, { lang: L() }); opState(task, "completed", ""); }
+          catch (e) { ST.pgNote = { warn: true, text: err(e) }; opState(task, "failed", err(e)); }
+          // the member who moved on is not pulled back: the box on their page links to the project
+          const stayed = m.isConnected && location.hash === `#org/${orgId}/ideas/mine`;
+          bgEnd(task);
+          if (stayed) go(`org/${orgId}/ideas/p/${r.project.id}`);
+          return;
         }
-        go(`org/${ST.org.id}/ideas/p/${r.project.id}`);
+        go(`org/${orgId}/ideas/p/${r.project.id}`);
       } catch (e) { m.className = "note err"; m.textContent = err(e); f.querySelectorAll("button").forEach((b) => { b.disabled = false; }); }
     });
   }
@@ -166,7 +180,7 @@ export function makeProjects(D) {
       <h3><a href="#org/${ST.org.id}/match/${encodeURIComponent(c.key)}">${trs(c.title)}</a></h3>
       <div class="oi-row"><span>${esc((EC.P[c.programme] || {}).short || c.programme)}</span>${dl ? `<span>${esc(EC.fmtDate(dl))} · <span data-dl="${esc(dl)}">${esc(EC.leftText(dl))}</span></span>` : ""}${c.url ? `<a class="fine" href="${esc(c.url)}" target="_blank" rel="noopener">${esc(P("official"))} ↗</a>` : ""}</div>
       <div class="pg-scores"><div><span class="fine">${esc(P("thematic"))}</span><div class="oi-row">${scoreNum(th, r.status)}</div>${scoreMeter(th, r.status)}${y.words.length ? `<span class="fine">${esc(P("why"))}: ${esc(y.words.slice(0, 6).join(", "))}</span>` : ""}</div>
-        <div><span class="fine">${esc(P("eligibility"))}</span><div class="oi-row">${statusBadge(r.status)}</div>${roleLine(r.role)}</div></div>
+        <div><span class="fine">${esc(P("eligibility"))}</span><div class="oi-row">${statusBadge(r.status, r.checks)}</div>${roleLine(r.role)}</div></div>
       ${open.length ? `<details class="pg-checks"><summary>${esc(P("restrictions"))} (${open.length})</summary><ul>${open.slice(0, 8).map((k) => `<li>${esc(codeText(k))}</li>`).join("")}</ul></details>` : ""}
       ${canEdit() ? `<div class="oi-row"><button type="button" class="btn ${isTarget ? "ghost" : "quiet"}" data-target="${isTarget ? "" : esc(c.id)}">${esc(P(isTarget ? "unsetTarget" : "setTarget"))}</button><a class="fine" href="#org/${ST.org.id}/match/${encodeURIComponent(c.key)}">${esc(P("report"))} →</a></div>` : ""}
     </article>`;
@@ -198,9 +212,10 @@ export function makeProjects(D) {
       <div class="oi-row">${can ? `<label class="fine" for="pgStage">${esc(P("stageL"))}</label><select id="pgStage">${["idea", "developing", "ready", "submitted", "archived"].map((s) => `<option value="${s}"${s === x.stage ? " selected" : ""}>${esc(P("stage." + s))}</option>`).join("")}</select>` : `<span class="st">${esc(P("stage." + x.stage))}</span>`}
         <span class="fine">${esc(P("origin." + x.origin))}</span>${x.developedAt ? `<span class="fine">· ${esc(P("developed", fmtTime(x.developedAt)))}</span>` : ""}</div>
       ${note ? `<p class="note ${note.warn ? "warn" : "ok"}">${esc(note.text)}</p>` : ""}
+      ${can && qs.some((q) => !q.answer) ? `<p class="note warn">${esc(P("openQ", qs.filter((q) => !q.answer).length))} <button type="button" class="btn cta alt" id="pgToQ">${esc(P("answerNow"))}</button></p>` : ""}
       <p class="fine">${esc(P("target"))}: ${x.target ? `<b>${trs(callName(x.target))}</b>` : esc(P("noTarget"))}</p>
       <details class="oi-card pg-sub"><summary>${esc(P(x.origin === "generated" ? "submissionGen" : "submission"))}</summary>${sub || `<p class="fine">${esc(P("submissionNone"))}</p>`}</details>
-      ${can ? `<div class="oi-row"><button type="button" class="btn" id="pgDev">${esc(P(f ? "redevelop" : "develop"))}</button><span class="fine">${esc(P("aiUse"))}</span></div><div id="pgDevMsg" role="status"></div>` : ""}
+      ${can ? `<div class="oi-row"><button type="button" class="btn cta" id="pgDev">${esc(P(f ? "redevelop" : "develop"))}</button><span class="fine">${esc(P("aiUse"))}</span></div><div id="pgDevMsg" role="status"></div>` : ""}
       <section class="oi-card"><h2>${esc(P("conceptT"))}</h2>
         <p class="fine pg-legend">${esc(P("legend"))}: ${["user", "profile", "ai", "confirm"].map((s) => `${chip(s)} <span>${esc(P("srcHelp." + s))}</span>`).join(" · ")}</p>
         ${f ? `<div id="pgView">${FIELDS.map((k) => `<div class="pg-field"><h4>${esc(P("F." + k))}</h4>${valueHTML(k, f[k])}</div>`).join("")}</div>
@@ -223,22 +238,31 @@ export function makeProjects(D) {
       ${can ? `<p><button type="button" class="linkbtn" id="pgDel">${esc(P("del"))}</button></p>` : ""}`;
   }
 
-  function bindWorkspace(pid) {
+  // The first question still without an answer, with the cursor in its field.
+  function toQuestion() {
+    const f = document.getElementById("pgQ"); if (!f) return;
+    const all = [...f.querySelectorAll("textarea")], el = all.find((t) => !t.value.trim()) || all[0];
+    if (el) { el.scrollIntoView({ block: "center" }); el.focus({ preventScroll: true }); }
+  }
+  function bindWorkspace(pid, ask) {
     const x = ST.project, url = `/orgs/${ST.org.id}/projects/${pid}`;
     if (!x || x.id !== pid) return;
     const patch = async (body, msgEl) => {
       try { ST.project = (await api("PATCH", url, body)).project; refresh(); }
       catch (e) { if (msgEl) { msgEl.textContent = err(e); msgEl.className = "fine bad"; } }
     };
+    const jump = document.getElementById("pgToQ"); if (jump) jump.addEventListener("click", toQuestion);
+    if (ask && !ST.quiet) { toQuestion(); try { history.replaceState(null, "", `${base()}/p/${pid}`); } catch { /* the address keeps the step */ } }
     const st = document.getElementById("pgStage"); if (st) st.addEventListener("change", () => patch({ stage: st.value }));
     const dev = document.getElementById("pgDev");
     if (dev) dev.addEventListener("click", async () => {
-      const m = document.getElementById("pgDevMsg"); dev.disabled = true; opState(m, "generating", P("developBusy"));
+      if (bgBusy("dev:" + pid)) return;
+      const m = document.getElementById("pgDevMsg"), task = devTask(pid, (x.fields && x.fields.title && x.fields.title.t) || x.input.title); dev.disabled = true; opState(task, "generating", P("developBusy"));
       // Remediation 12 (review F-13): one key per development until a definite answer (a retry reuses it).
       const sig = url + "|" + L();
       if (!ST.devKey || ST.devKey.sig !== sig) ST.devKey = { sig, key: "dev" + Math.random().toString(36).slice(2, 14) };
-      try { const r = await api("POST", url + "/develop", { lang: L(), requestKey: ST.devKey.key }).catch((e) => { if (e.status && e.status < 500) ST.devKey = null; throw e; }); ST.devKey = null; ST.project = r.project; if (r.cached) ST.pgNote = { text: P("cachedNote") }; refresh(); }
-      catch (e) { opState(m, "failed", err(e)); dev.disabled = false; }
+      try { const r = await api("POST", url + "/develop", { lang: L(), requestKey: ST.devKey.key }).catch((e) => { if (e.status && e.status < 500) ST.devKey = null; throw e; }); ST.devKey = null; ST.project = r.project; if (r.cached) ST.pgNote = { text: P("cachedNote") }; opState(task, "completed", ""); const here = !!task.find(); bgEnd(task); if (here) refresh(); }
+      catch (e) { opState(task, "failed", err(e)); bgEnd(task); if (m.isConnected) opState(m, "failed", err(e)); dev.disabled = false; }
     });
     const ed = document.getElementById("pgEdit"), form = document.getElementById("pgEditForm");
     if (ed && form) {

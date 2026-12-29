@@ -17,6 +17,7 @@ Eligibility is computed per call and per country in layers (first match wins):
 Statuses: Y = eligible, P = eligible with a condition, N = not eligible, C = check call document.
 """
 import json, re, datetime, collections, html, os
+import country_rules
 from zoneinfo import ZoneInfo
 BRU = ZoneInfo("Europe/Brussels")
 import sys
@@ -588,6 +589,8 @@ for c in sorted(calls, key=lambda x: {"portal": 0, "eit": 1, "interreg": 2, "eea
     _kept_x.append(c); _deduped.append(c)
 calls = _deduped
 calls.sort(key=lambda x: x["nextDeadline"])
+# Countries the sources above give no list for, settled by reading each call's documents (ingest/country_rules.json).
+country_rules.apply(calls, COUNTRIES, PROGRAMMES, unreviewed={i for i, _ in unreviewed})
 os.makedirs(OUT, exist_ok=True)
 CALLS_PATH = os.path.join(OUT, "calls.json")
 prev = json.load(open(CALLS_PATH, encoding="utf-8")) if os.path.exists(CALLS_PATH) else None

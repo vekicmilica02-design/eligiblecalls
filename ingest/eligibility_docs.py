@@ -13,8 +13,9 @@ Sources, by call:
 - Horizon Europe topics: Annex B "Eligibility" of the Work Programme General Annexes (consortium composition,
   unless the topic says otherwise) and the topic's own eligibility conditions on the Portal.
 - UKRI opportunities: the section "Who can apply" of the opportunity page on ukri.org.
-- Other sources (Interreg, EEA and Norway Grants, ERA-LEARN, EIT, ESA, calls by EU-funded projects): no document
-  is read; the entry says the conditions were not verified and links to the call page.
+- Other sources (Interreg, EEA and Norway Grants, ERA-LEARN, EIT, ESA, calls by EU-funded projects, national calls):
+  the eligibility section of the call's own web page, when it has one under a heading that names it. No condition is
+  taken from it by rule (status "page_text"); the AI check reads it against the organisation's profile.
 
 robots.txt is respected; a document that cannot be fetched or has no eligibility section is recorded as such,
 never guessed. A document is fetched again after 14 days, or when its address changes.
@@ -26,6 +27,7 @@ from urllib.parse import urlsplit
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import award_criteria as A   # shared fetching, PDF text and Portal link helpers
+from sources.common import text_of
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..")
@@ -265,6 +267,45 @@ def ukri_section(url):
     text = "\n".join(p for p in parts if p)
     return (text or None), (None if text else "no_section")
 
+# A heading that opens a call page's own eligibility section, in the languages of the national calls as well.
+ELIG_HEAD = re.compile(r"eligib|who\s+(?:can|may|should|is\s+able\s+to)\s+(?:apply|participate|submit)|who\s+(?:is\s+(?:this|it)|are\s+we\s+looking)\s*(?:call\s+)?for|"
+                       r"(?:participation|admissibility)\s+(?:conditions|criteria|requirements)|conditions\s+(?:for|of)\s+participation|"
+                       r"ko\s+može\s+(?:da\s+)?(?:se\s+prijavi|prijaviti|učestv|ucestv|konkuri)|pravo\s+(?:učešća|ucesca|da\s+učestv)|uslovi\s+(?:za\s+)?(?:učešć|ucesc|prijav)|"
+                       r"ко\s+може\s+да\s+(?:се\s+пријави|учеств|конкури)|право\s+учешћа|услови\s+(?:за\s+)?(?:учешћ|пријав)", re.I)
+HEADING = re.compile(r"<h([1-6])\b[^>]*>(.*?)</h\1\s*>", re.I | re.S)
+MIN_SECTION = 150
+
+def html_section(page):
+    """(heading, text) of the eligibility section of a web page: from a heading that names it to the next heading of the
+    same or a higher level. Menus, headers, footers and scripts are dropped first. The longest such section wins;
+    (None, None) when there is none with enough text to be a set of conditions."""
+    h = re.sub(r"(?is)<!--.*?-->", " ", page or "")
+    h = re.sub(r"(?is)<(script|style|noscript|svg|template|nav|header|footer|aside|form)\b[^>]*>.*?</\1\s*>", " ", h)
+    heads = [(m.start(), m.end(), int(m.group(1)), A.norm(html.unescape(re.sub(r"<[^>]+>", " ", m.group(2))))) for m in HEADING.finditer(h)]
+    best = (None, None)
+    for i, (_, end, level, title) in enumerate(heads):
+        if not title or len(title) > 120 or not ELIG_HEAD.search(title):
+            continue
+        stop = next((s for s, _, lv, _ in heads[i + 1:] if lv <= level), len(h))
+        text = text_of(h[end:stop])
+        if len(text) >= MIN_SECTION and len(text) > len(best[1] or ""):
+            best = (title, text[:MAX_TEXT])
+    return best
+
+def page_section(url):
+    """The eligibility section of the call's own web page: (heading, text, None) or (None, None, why)."""
+    if not allowed(url):
+        return None, None, "robots"
+    r = A.get(url)
+    if r is None or getattr(r, "status_code", 200) != 200:
+        return None, None, "unavailable"
+    if r.content.startswith(b"%PDF"):
+        return None, None, "not_page"
+    if "charset" not in r.headers.get("content-type", "").lower():
+        r.encoding = r.apparent_encoding
+    head, body = html_section(r.text)
+    return (head, body, None) if body else (None, None, "no_section")
+
 def fname(cid):
     return re.sub(r"[^A-Za-z0-9._-]+", "_", cid)[:120] + ".json"
 
@@ -351,6 +392,18 @@ def main():
                 e = {"kind": "page", "status": "verified" if body else why, "publisher": PUBLISHER["UKRI"], "url": url, "docUrl": url, "title": "Who can apply (ukri.org)",
                      "checked": NOW.isoformat(timespec="seconds"), "verified": NOW.date().isoformat() if body else None, "conditions": conditions(body) if body else []}
                 text = body
+        elif url.startswith(("https://", "http://")):
+            # Calls outside the Portal and UKRI: the call page's own eligibility section. Its text is shown and checked
+            # against a profile by the AI check; no condition is taken from it by rule, so its status is never "verified".
+            host = urlsplit(url).netloc.removeprefix("www.")
+            path = os.path.join(TEXT_DIR, fname(cid))
+            if p and p.get("kind") == "webpage" and fresh(p, url) and p.get("status") != "unavailable" and (p.get("status") != "page_text" or os.path.exists(path)):
+                e = dict(p)
+                text = json.load(open(path, encoding="utf-8")).get("text") if p.get("status") == "page_text" else None
+            else:
+                head, text, why = page_section(url)
+                e = {"kind": "webpage", "status": "page_text" if text else why, "publisher": host, "url": url, "docUrl": url, "title": f"Eligibility section of the call page ({host})",
+                     "heading": head, "checked": NOW.isoformat(timespec="seconds"), "verified": NOW.date().isoformat() if text else None, "conditions": []}
         else:
             e = {"kind": "none", "status": "not_researched", "url": url, "conditions": []}
         e["hasText"] = bool(text)

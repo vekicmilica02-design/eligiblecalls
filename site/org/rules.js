@@ -826,8 +826,18 @@ export function assess(profile, call, { now = Date.now(), weights = null, stats 
 
   const gaps = checks.filter((x) => x.result !== "pass");
   const next = recommendations(p, c, checks, dims, missing);
+  const unconfirmed = isUnconfirmed(status, checks);
   const role = roleOf(p, c, checks, status, e0);
-  return { callId: c.id, status, score, capApplied, geoCap, band: band(score), weights: w, dims, checks, gaps, strengths, missing, next, role, at: new Date(now).toISOString() };
+  return { callId: c.id, status, unconfirmed, score, capApplied, geoCap, band: band(score), weights: w, dims, checks, gaps, strengths, missing, next, role, at: new Date(now).toISOString() };
+}
+
+// "To verify" for the gravest reason: no source says whether the organisation's country can take part at all, so the
+// call may turn out to be closed to it. Such a result is labelled as not confirmed and ranked after the others.
+export function isUnconfirmed(status, checks) {
+  if (status !== "potential") return false;
+  const all = checks || [];
+  return all.some((x) => x.id === "country" && x.result === "unknown")
+    && !all.some((x) => x.result === "pass" && (x.id === "off.country" || (String(x.id).startsWith("ai.") && x.params && x.params.field === "country")));
 }
 
 // Coordinator and partner: what the data supports, separately from the overall status. coordinator and partner are

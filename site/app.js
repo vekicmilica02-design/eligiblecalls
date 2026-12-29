@@ -35,7 +35,7 @@ const I18N = {
     heroTitleA: "Find European funding", heroTitleB: "you can apply for.",
     heroLede: "Open calls from EU programmes and other official European funders, checked against the official country lists and each call's own conditions where they are published. Choose your country to see whether you can take part.",
     basedIn: "I'm based in", applyingAs: "applying as", workingOn: "working on",
-    anyCountry: "Any country", anyone: "Anyone", anything: "Any sector", plCountry: "Your country", plApp: "Applying as", plSector: "Working on", applyBy: "Apply by", liveCount: (n) => `${n} open calls`, portal: "Source: EU Funding & Tenders Portal",
+    anyCountry: "Any country", anyone: "Anyone", anything: "Any sector", plCountry: "Your country", orgDefault: (n) => `Set for your organisation, ${n}.`, orgDefaultOff: "Search for everyone", plApp: "Applying as", plSector: "Working on", applyBy: "Apply by", liveCount: (n) => `${n} open calls`, portal: "Source: EU Funding & Tenders Portal",
     searchPh: "Keyword or call ID", search: "Search", tryLabel: "Try:",
     closingSoon: "Closing in the next 14 days", seeAll: "All deadlines",
     filters: "Filters", clearAll: "Clear all", showResults: "Show results",
@@ -63,7 +63,7 @@ const I18N = {
     srcCall: "The call's own conditions (official text on the topic page).",
     srcList: "Official list of participating countries",
     srcNone: "The Funding & Tenders Portal data does not state the eligible countries for this call.",
-    srcNoneX: "The source does not state the eligible countries for this call in structured form.", refLbl: "Reference",
+    srcNoneX: "The source does not state the eligible countries for this call in structured form.", refLbl: "Reference", srcRule: "Source of the country rule",
     verifX: (how) => `Listed as open by the source · deadline after the import · call page checked: ${how}`,
     notes: "Call-specific conditions", conditionsH: "Conditions (official text)", descriptionH: "Description (official text)", excerpt: "Excerpt. The full text is on the official call page.",
     keyFacts: "Key facts", topicId: "Topic / call ID", callLbl: "Call", programme: "Programme", toa: "Type of action", opens: "Opening date", deadlinesH: "Deadlines", model: "Submission", placeLbl: "Place of action", "dm_single-stage": "Single stage", "dm_two-stage": "Two stages", "dm_multiple cut-off": "Several cut-off dates", trBtn: "Translate into English", trNote: "Machine translation of the official text. The original is authoritative.", trOrig: "Show original", trTr: "Show translation", trWorking: "Translating…", trFail: "The translation could not be made right now.", trTitle: "Machine translation. Original: ",
@@ -117,7 +117,7 @@ const I18N = {
     heroTitleA: "Pronađite evropske fondove", heroTitleB: "za koje možete da konkurišete.",
     heroLede: "Otvoreni pozivi EU programa i drugih zvaničnih evropskih davalaca sredstava, provereni prema zvaničnim listama zemalja i uslovima svakog poziva gde su objavljeni. Izaberite zemlju da biste videli da li možete da učestvujete.",
     basedIn: "Registrovan/a sam u zemlji", applyingAs: "kao", workingOn: "u oblasti",
-    anyCountry: "Bilo koja zemlja", anyone: "Bilo ko", anything: "Bilo koja oblast", plCountry: "Vaša zemlja", plApp: "Prijavljujem se kao", plSector: "Oblast", applyBy: "Rok", liveCount: (n) => `${n} otvorenih poziva`, portal: "Izvor: EU Funding & Tenders portal",
+    anyCountry: "Bilo koja zemlja", anyone: "Bilo ko", anything: "Bilo koja oblast", plCountry: "Vaša zemlja", orgDefault: (n) => `Podešeno za vašu organizaciju: ${n}.`, orgDefaultOff: "Pretraga za sve", plApp: "Prijavljujem se kao", plSector: "Oblast", applyBy: "Rok", liveCount: (n) => `${n} otvorenih poziva`, portal: "Izvor: EU Funding & Tenders portal",
     searchPh: "Ključna reč ili oznaka poziva", search: "Traži", tryLabel: "Primeri:",
     closingSoon: "Ističu u narednih 14 dana", seeAll: "Svi rokovi",
     filters: "Filteri", clearAll: "Obriši sve", showResults: "Prikaži rezultate",
@@ -145,7 +145,7 @@ const I18N = {
     srcCall: "Uslovi samog poziva (zvanični tekst na stranici teme).",
     srcList: "Zvanična lista zemalja učesnica",
     srcNone: "Podaci EU Funding & Tenders portala ne navode zemlje koje ispunjavaju uslove za ovaj poziv.",
-    srcNoneX: "Izvor ne navodi zemlje koje ispunjavaju uslove za ovaj poziv u strukturisanom obliku.", refLbl: "Oznaka",
+    srcNoneX: "Izvor ne navodi zemlje koje ispunjavaju uslove za ovaj poziv u strukturisanom obliku.", refLbl: "Oznaka", srcRule: "Izvor pravila o državama",
     verifX: (how) => `Izvor ga navodi kao otvoren · rok je posle preuzimanja · stranica poziva proverena: ${how}`,
     notes: "Posebni uslovi poziva", conditionsH: "Uslovi (zvanični tekst, na jeziku izvora)", descriptionH: "Opis (zvanični tekst, na jeziku izvora)", excerpt: "Izvod. Ceo tekst je na zvaničnoj stranici poziva.",
     keyFacts: "Osnovni podaci", topicId: "Oznaka teme / poziva", callLbl: "Poziv", programme: "Program", toa: "Vrsta aktivnosti", opens: "Otvaranje", deadlinesH: "Rokovi", model: "Podnošenje", placeLbl: "Mesto realizacije", "dm_single-stage": "Jednofazno", "dm_two-stage": "Dvofazno", "dm_multiple cut-off": "Više rokova", trBtn: "Prevedi na srpski", trNote: "Mašinski prevod zvaničnog teksta. Merodavan je original.", trOrig: "Prikaži original", trTr: "Prikaži prevod", trWorking: "Prevodim…", trFail: "Prevod trenutno nije mogao da se napravi.", trTitle: "Mašinski prevod. Original: ",
@@ -405,6 +405,9 @@ function stampHTML(c, cc, short) {
 const FACETS = ["status", "scope", "applicants", "sectors", "programmes", "deadline", "types", "partnership"]; // funding: budget range below
 const emptyFilters = () => ({ q: "", country: store.get("country", ""), status: [], scope: [], applicants: [], sectors: [], programmes: [], budget: null, budgetUnknown: false, deadline: [], types: [], partnership: [], elig: ["Y", "P", "C"], sort: "deadline" });
 let F = emptyFilters();
+// Set once the visitor chooses a country or applicant group, or opens a shared search: the organisation's defaults
+// (orgDefaults) then leave the pickers alone for the rest of the visit.
+let PICKED = /^#s\?/.test(location.hash), ORG_DEF = null;
 /* ---------- budget per project (dual-range filter) ----------
    Amount per project in euros, from the call's own funding data: the stated range or maximum per grant, or the topic
    budget divided by the expected number of grants (an estimate). Other currencies are converted at the ECB reference
@@ -732,13 +735,40 @@ function renderHome() {
   document.getElementById("builder").addEventListener("submit", (e) => { e.preventDefault(); clearTimeout(qTimer); F.q = document.getElementById("q").value.trim(); apply(); askQueryEn(); document.getElementById("results").scrollIntoView(); });
   let qTimer = 0;
   document.getElementById("q").addEventListener("input", (e) => { clearTimeout(qTimer); const v = e.target.value.trim(); qTimer = setTimeout(() => { F.q = v; apply(); askQueryEn(); }, 220); });
-  document.getElementById("bCountry").addEventListener("change", (e) => { F.country = e.target.value; store.set("country", F.country); renderHome(); });
-  document.getElementById("bApp").addEventListener("change", (e) => { const g = IDX.applicantGroups[e.target.value]; F.applicants = g ? g.applicants.slice() : []; apply(); });
+  document.getElementById("bCountry").addEventListener("change", (e) => { PICKED = true; F.country = e.target.value; store.set("country", F.country); renderHome(); });
+  document.getElementById("bApp").addEventListener("change", (e) => { PICKED = true; const g = IDX.applicantGroups[e.target.value]; F.applicants = g ? g.applicants.slice() : []; apply(); });
   document.getElementById("bSector").addEventListener("change", (e) => { const g = IDX.sectorGroups[e.target.value]; F.sectors = g ? g.sectors.slice() : []; apply(); });
-  renderFilters(); renderResults();
+  renderFilters(); renderResults(); orgLine(); orgDefaults();
   if (preFocus) { const q = document.getElementById("q"); q.focus(); q.setSelectionRange(q.value.length, q.value.length); if (F.q) askQueryEn(); }
   Wave.mount(app.querySelector("canvas.wave"));
   updateAge();
+}
+// Fills the home pickers from the signed-in member's organisation (org/app.js searchDefaults). The values are not
+// stored, so signing out returns the visitor's own choices on the next load.
+function orgDefaults() {
+  if (PICKED) return;
+  if (!window.ECOrg) { window.addEventListener("ecorg-ready", () => { if (lastRoute === "home") orgDefaults(); }, { once: true }); return; }
+  if (!window.ECOrg.searchDefaults) return;
+  window.ECOrg.searchDefaults().then((d) => {
+    if (!d || PICKED || lastRoute !== "home" || (!d.country && !d.group)) { if (!d && ORG_DEF) { ORG_DEF = null; orgLine(); } return; }
+    const g = d.group && IDX.applicantGroups[d.group], apps = g ? g.applicants : F.applicants;
+    const same = (!d.country || d.country === F.country) && apps.join() === F.applicants.join() && ORG_DEF && ORG_DEF.id === d.id;
+    ORG_DEF = d;
+    if (same) return orgLine();
+    if (d.country) F.country = d.country;
+    F.applicants = apps.slice();
+    const active = document.activeElement && document.activeElement.id === "q";
+    renderHome(); syncSearchHash();
+    if (active) document.getElementById("q").focus();
+  }).catch(() => {});
+}
+function orgLine() {
+  const b = document.getElementById("builder"); if (!b) return;
+  let el = document.getElementById("orgDefault");
+  if (!ORG_DEF || PICKED) { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement("p"); el.id = "orgDefault"; el.className = "org-default"; b.appendChild(el); }
+  el.innerHTML = `${esc(t("orgDefault", ORG_DEF.name))} <button type="button" class="linkbtn">${esc(t("orgDefaultOff"))}</button>`;
+  el.querySelector("button").addEventListener("click", () => { PICKED = true; F.country = ""; F.applicants = []; store.set("country", ""); renderHome(); syncSearchHash(); });
 }
 function syncBuilder() {
   const a = document.getElementById("bApp"); if (!a) return;
@@ -812,7 +842,7 @@ function renderFilters() {
   }).join("");
   el.innerHTML = `<div class="filters-head"><h2>${esc(t("filters"))}</h2>${activeCount() ? `<button type="button" class="linkbtn" id="clearAll">${esc(t("clearAll"))}</button>` : ""}</div>${countryBlock}${html}
     <div class="filters-close"><button type="button" class="btn quiet" id="fClear">${esc(t("clearAll"))}</button><button type="button" class="btn" id="fDone">${esc(t("showResults"))}</button></div>`;
-  el.querySelector("#fCountrySel").addEventListener("change", (e) => { F.country = e.target.value; store.set("country", F.country); const b = document.getElementById("bCountry"); if (b) b.value = F.country; refresh(); });
+  el.querySelector("#fCountrySel").addEventListener("change", (e) => { PICKED = true; F.country = e.target.value; store.set("country", F.country); const b = document.getElementById("bCountry"); if (b) b.value = F.country; refresh(); });
   el.querySelectorAll("input[data-facet]").forEach((cb) => cb.addEventListener("change", () => { const arr = F[cb.dataset.facet]; const i = arr.indexOf(cb.value); cb.checked ? i < 0 && arr.push(cb.value) : i >= 0 && arr.splice(i, 1); refresh(); }));
   el.querySelectorAll("details.facet[data-key]").forEach((d) => d.addEventListener("toggle", () => (openState[d.dataset.key] = d.open)));
   bindBudget(el);
@@ -874,7 +904,7 @@ function renderDetail(key) {
   if (!c) { app.innerHTML = `<div class="wrap page"><h1>${esc(t("notFound"))}</h1><p><a href="#">${esc(t("back"))}</a></p></div>`; return; }
   const p = P[c.programme] || {}; const cc = F.country;
   const e = cc ? elig(c, cc) : null;
-  const src = e && e.s === "C" ? esc(t(c.kind === "1" ? "srcNone" : "srcNoneX")) : c.ruleSource === "source" ? esc(srcName(c.source)) : c.ruleSource === "call" ? esc(t("srcCall")) : c.ruleSource === "programme-list" && p.list ? `${esc(t("srcList"))}: <a href="${esc(p.list.url)}" target="_blank" rel="noopener">${esc(pgx(p).name)}, ${esc(p.list.version)}</a>` : esc(t("srcNone"));
+  const src = e && e.s === "C" ? esc(t(c.kind === "1" ? "srcNone" : "srcNoneX")) : c.countrySource ? `<a href="${esc(c.countrySource.url)}" target="_blank" rel="noopener">${esc(t("srcRule"))} ↗</a>` : c.ruleSource === "source" ? esc(srcName(c.source)) : c.ruleSource === "call" ? esc(t("srcCall")) : c.ruleSource === "programme-list" && p.list ? `${esc(t("srcList"))}: <a href="${esc(p.list.url)}" target="_blank" rel="noopener">${esc(pgx(p).name)}, ${esc(p.list.version)}</a>` : esc(t("srcNone"));
   const f = c.funding || {}; const td = todayISO();
   app.innerHTML = `<div class="wrap">
     <a class="back" href="#" data-back>← ${esc(t("back"))}</a>
@@ -1020,6 +1050,7 @@ function aboutEn(k, st) {
   <li><b>Programme participation.</b> Whether the country is on the official list for that programme.</li>
   <li><b>Other sources: what the source states.</b> Interreg calls: countries in the programme area are “eligible with a condition” (only organisations in the eligible regions), others are not eligible. EEA and Norway Grants: the beneficiary country publishing the call is eligible. European partnership joint calls: countries whose funding organisation takes part are “eligible with a condition” (national funding rules apply). UKRI: UK organisations that meet UKRI's rules; other countries are not eligible where the call page says so.</li>
   <li><b>Otherwise: “Not available from the source”.</b> Never “Eligible” by default. This applies when the Portal data does not state the eligible countries and only refers to a call document (for example the Chips Joint Undertaking calls and programmes without a published list of participating countries). A Joint Undertaking call whose conditions point to Annex B of the Horizon Europe General Annexes uses the Horizon Europe list.</li></ol>
+  <p>Where none of this gives an answer, we read the call document, work programme, list of participating countries or organiser page and record “Eligible” or “Not eligible” with a link to the source.</p>
   <p>Across ${CALLS.length} calls and ${TAX.countries.length} countries: ${st.Y} eligible, ${st.P} eligible with a condition, ${st.N} not eligible, ${st.C} to be checked in the call document.</p>
   <p>Programme-level rules do not cover everything. Calls can add conditions such as a minimum consortium, restrictions on entities controlled from outside the EU, or security rules in the call document. These are listed under “Call-specific conditions” when they appear in the official text.</p>
   <h2>What Eligible Calls adds</h2>
@@ -1052,6 +1083,7 @@ function aboutSr(k, st) {
   <li><b>Učešće u programu.</b> Da li je zemlja na zvaničnom spisku za taj program.</li>
   <li><b>Ostali izvori: ono što izvor navodi.</b> Pozivi Interreg: zemlje u programskoj oblasti su „podobne uz uslov“ (samo organizacije iz podobnih regiona), ostale nisu podobne. EEP i Norveški grantovi: podobna je zemlja korisnica koja objavljuje poziv. Zajednički pozivi evropskih partnerstava: zemlje čija organizacija za finansiranje učestvuje su „podobne uz uslov“ (važe nacionalna pravila finansiranja). UKRI: organizacije iz Ujedinjenog Kraljevstva koje ispunjavaju pravila UKRI; ostale zemlje nisu podobne kada to stranica poziva navodi.</li>
   <li><b>U ostalim slučajevima: „Nije dostupno u izvoru“.</b> Nikada „Podobno“ podrazumevano. To važi kada podaci portala ne navode podobne zemlje, već upućuju na dokument poziva (na primer pozivi zajedničkog preduzeća Chips i programi bez objavljenog spiska zemalja učesnica). Poziv zajedničkog preduzeća čiji uslovi upućuju na aneks B Opštih aneksa programa Horizont Evropa koristi spisak programa Horizont Evropa.</li></ol>
+  <p>Kada ništa od navedenog ne daje odgovor, čitamo dokument poziva, program rada, spisak zemalja učesnica ili stranicu organizatora i upisujemo „Ispunjava uslove“ ili „Ne ispunjava uslove“, uz link ka izvoru.</p>
   <p>Za ${CALLS.length} poziva i ${TAX.countries.length} zemalja: podobno ${st.Y}, podobno uz uslov ${st.P}, nije podobno ${st.N}, treba proveriti u dokumentu poziva ${st.C}.</p>
   <p>Pravila na nivou programa ne obuhvataju sve. Pozivi mogu da dodaju uslove kao što su najmanji konzorcijum, ograničenja za pravna lica koja kontrolišu subjekti izvan EU ili bezbednosna pravila u dokumentu poziva. Oni se navode pod „Posebni uslovi poziva“ kada se pojave u zvaničnom tekstu.</p>
   <h2>Šta Eligible Calls dodaje</h2>

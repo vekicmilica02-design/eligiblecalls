@@ -1,7 +1,7 @@
-# Import audit — 2026-12-31T02:17:27.000Z
+# Import audit — 2026-12-31T04:17:31.000Z
 
 - Search results (types grant/cfp/cascade, status Open): 1252 rows, 1177 unique
-- Kept after topic check (topic page exists, status Open or Forthcoming, a deadline after 2026-12-31 03:17 Brussels, deadlines counted at 17:00 Brussels): 473, of which forthcoming: 227
+- Kept after topic check (topic page exists, status Open or Forthcoming, a deadline after 2026-12-31 05:17 Brussels, deadlines counted at 17:00 Brussels): 473, of which forthcoming: 227
 - Not published by design: EU external action calls 28 (the call page needs EU Login and could not be verified)
 
 ## Other sources
@@ -13,7 +13,7 @@
 - EIT opportunities (eit.europa.eu, European Institute of Innovation and Technology): OK · listed 21, noFutureDeadline 0, linkNotVerified 0, published 16
 - ESA Business Applications funding (business.esa.int): OK · listed 8, noClosingDate 4, noFutureDeadline 0, published 4
 - Erasmus+ Programme Guide (actions managed by the national agencies): OK · guideYear 2027, rounds 4, noFutureDeadline 0, pageUnavailable 0, published 4
-- Innovation Fund of the Republic of Serbia (Fond za inovacionu delatnost): OK · listed 0, notFundingCall 0, read 0, pageUnavailable 0, closed 0, noDeadline 0, pastDeadline 0, published 0
+- Innovation Fund of the Republic of Serbia (Fond za inovacionu delatnost): FAILED (RuntimeError: listing page https://www.inovacionifond.rs/cir/programi answered None), kept last good data from 2026-12-31T02:18:29.000Z · listed 0, notFundingCall 0, read 0, pageUnavailable 0, closed 0, noDeadline 0, pastDeadline 0, published 0
 - Ministry of Tourism and Youth of the Republic of Serbia (Ministarstvo turizma i omladine): OK · listed 75, notFundingCall 65, read 10, pageUnavailable 0, closed 0, noDeadline 5, pastDeadline 5, published 0
 - Ministry for Human and Minority Rights and Social Dialogue of the Republic of Serbia: OK · listed 20, notFundingCall 15, read 5, pageUnavailable 0, closed 0, noDeadline 1, pastDeadline 4, published 0
 - Development Agency of Serbia (Razvojna agencija Srbije): OK · listed 2, notFundingCall 0, read 2, pageUnavailable 0, closed 0, noDeadline 1, pastDeadline 0, published 1
